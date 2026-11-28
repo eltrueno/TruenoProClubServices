@@ -2,7 +2,8 @@ import { Router, json } from "express"
 import { requireAdmin, requireAuth } from "../middleware/requireAdmin.js"
 import { patchMember, uploadMemberImage, imageProxy, setMatchVoided } from "../controllers/admin.controller.js"
 import { getPendingLinkRequests, approveLinkRequest, rejectLinkRequest } from "../controllers/linkRequest.controller.js"
-import { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
+import { getSettings, putSettings, getBot, testBotChannel } from "../controllers/adminSettings.controller.js"
+import { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
 
 const router = Router()
 
@@ -37,6 +38,15 @@ router.get("/jobs/:id", getJob)
 router.get("/maintenance", listMaintenance)
 router.post("/maintenance/:name/preview", previewMaintenance)
 router.post("/maintenance/:name/apply", applyMaintenance)
+// TOTW: las últimas semanas y rehacer una (sin volver a anunciarla, salvo announce: true)
+router.get("/totw/weeks", getTotwWeeks)
+router.post("/totw/:week/regenerate", regenerateTotw)
 router.get("/audit", getAudit)
+
+// Bot y avisos: ajustes del club (bot, worker, aviso en la web), el bot en directo y mensajes de prueba
+router.get("/settings", getSettings)
+router.put("/settings", putSettings)
+router.get("/bot", getBot)
+router.post("/bot/test", testBotChannel)
 
 export default router

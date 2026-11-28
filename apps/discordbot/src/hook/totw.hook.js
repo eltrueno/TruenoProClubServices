@@ -2,84 +2,61 @@ const { AttachmentBuilder } = require("discord.js")
 const { render } = require("@trueno-proclub-services/imagerenderer-client")
 require('dotenv').config();
 const WWW_URL = process.env.WWW_URL || "https://city.casemuro.stream"
-const { mention } = require("../utils/players")
+const settings = require("../settings")
+const { sendTo, who } = require("../utils/announce")
+
+/**
+ * `totw.new`: el mejor XI y el peor de la semana, cada uno con su interruptor y sus canales (ajustes
+ * del club; sin canales elegidos, los de config.js).
+ */
+
+const KINDS = {
+    best: {
+        setting: "totwBest",
+        players: (t) => [...t.bestPlayers].sort((a, b) => b.avgRating - a.avgRating),
+        title: (t) => "¡Ya tenemos el mejor XI de la semana! (Semana " + t.weekNumber + ")",
+        field: "El mejor jugador de la semana es: ",
+    },
+    worst: {
+        setting: "totwWorst",
+        players: (t) => [...t.worstPlayers].sort((a, b) => a.avgRating - b.avgRating),
+        title: (t) => "¡Aquí llegan los más cojos de la semana! (Semana " + t.weekNumber + ")",
+        field: "El peor jugador de la semana es: ",
+    },
+}
+
+async function announce(client, totw, type) {
+    const k = KINDS[type]
+    if (!settings.isOn(k.setting)) return
+    const players = k.players(totw)
+    if (!players.length) return
+    const top = players[0]
+    const filename = `totw_${totw.weekIso}_${type}.jpeg`
+    const embed = new client.discord.EmbedBuilder()
+        .setTitle(k.title(totw))
+        .addFields({ name: k.field, value: (await who(top)) + " con una valoración de ***" + top.avgRating.toFixed(2) + "***", inline: false })
+        .setAuthor({ name: 'Ver más en la web', iconURL: WWW_URL + '/logo.webp', url: WWW_URL + '/totw?semana=' + totw.weekIso + '&tipo=' + type })
+        .setColor(13110541)
+    let files = []
+    try {
+        const img = await render({ type: 'totw', data: { week: totw.weekIso, type } })
+        files = [new AttachmentBuilder(img, { name: filename })]
+        embed.setImage('attachment://' + filename)
+    } catch (e) {
+        console.warn(`[Event Listener] 'totw.new' (${type}): sin imagen`, e && e.message)
+    }
+    const n = await sendTo(client, settings.channelsFor(k.setting), { embeds: [embed], files }, `totw ${type}`)
+    console.info(`[Event Listener] 'totw.new' (${type}): anunciado en ${n} canal(es)`)
+}
 
 async function handle(client, totw) {
     try {
-        console.log("[Event Listener] 'totw.new' event recieved")
-        const totwBestChannels = client.config.totwBestChannelsID.map(id => client.channels.cache.get(id)).filter(c => !!c)
-        const totwWorstChannels = client.config.totwWorstChannelsID.map(id => client.channels.cache.get(id)).filter(c => !!c)
-        if (totwBestChannels.length === 0 || totwWorstChannels.length === 0) {
-            console.error("[Event Listener] 'totw.new' hook: One or more channels not found")
-            return
-        }
-
-        const playersBest = totw.bestPlayers.sort((a, b) => b.avgRating - a.avgRating)
-        const playerMentionsBest = (await mention(playersBest[0])) + " "
-
-        const playersWorst = totw.worstPlayers.sort((a, b) => a.avgRating - b.avgRating)
-        const playerMentionsWorst = (await mention(playersWorst[0])) + " "
-
-        const imgBufferBest = await render({
-            type: 'totw',
-            data: { week: totw.weekIso, type: "best" }
-        })
-        const filenameBest = `totw_${totw.weekIso}_best.jpeg`
-        const imgattachBest = new AttachmentBuilder(imgBufferBest, { name: filenameBest })
-        let embedMsgBest = new client.discord.EmbedBuilder()
-            .setTitle("¡Ya tenemos el mejor XI de la semana! (Semana " + totw.weekNumber + ")")
-            .addFields(
-                {
-                    name: "El mejor jugador de la semana es: ",
-                    value: playerMentionsBest + " con una valoración de ***" + totw.bestPlayers[0].avgRating.toFixed(2) + "***", inline: false
-                }
-            )
-            .setAuthor(
-                { name: 'Ver más en la web', iconURL: 'https://city.casemuro.stream/logo.webp', url: 'https://city.casemuro.stream/totw?semana=' + totw.weekIso }
-            )
-            .setColor(13110541)
-            .setImage('attachment://' + filenameBest)
-        for (const channel of totwBestChannels) {
-            try {
-                await channel.send({ embeds: [embedMsgBest], files: [imgattachBest] })
-            } catch (e) {
-                console.error("[Event Listener] 'totw.new' hook: Error sending to channel", channel?.id, e)
-            }
-        }
-
-        const imgBufferWorst = await render({
-            type: 'totw',
-            data: { week: totw.weekIso, type: "worst" }
-        })
-        const filenameWorst = `totw_${totw.weekIso}_worst.jpeg`
-        const imgattachWorst = new AttachmentBuilder(imgBufferWorst, { name: filenameWorst })
-        let embedMsgWorst = new client.discord.EmbedBuilder()
-            .setTitle("¡Aquí llegan los más cojos de la semana! (Semana " + totw.weekNumber + ")")
-            .addFields(
-                {
-                    name: "El peor jugador de la semana es: ",
-                    value: playerMentionsWorst + " con una valoración de ***" + totw.worstPlayers[0].avgRating.toFixed(2) + "***", inline: false
-                }
-            )
-            .setAuthor(
-                { name: 'Ver más en la web', iconURL: 'https://city.casemuro.stream/logo.webp', url: 'https://city.casemuro.stream/totw?semana=' + totw.weekIso }
-            )
-            .setColor(13110541)
-            .setImage('attachment://' + filenameWorst)
-        for (const channel of totwWorstChannels) {
-            try {
-                await channel.send({ embeds: [embedMsgWorst], files: [imgattachWorst] })
-            } catch (e) {
-                console.error("[Event Listener] 'totw.new' hook: Error sending to channel", channel?.id, e)
-            }
-        }
-
-        console.info("[Event Listener] 'totw.new' hook: Message sended")
+        console.log("[Event Listener] 'totw.new' recibido", totw.weekIso)
+        await announce(client, totw, "best")
+        await announce(client, totw, "worst")
     } catch (e) {
         console.error("[Event Listener] 'totw.new' hook: ", e)
     }
 }
 
-module.exports = {
-    handle
-}
+module.exports = { handle }

@@ -13,6 +13,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Copiar el cliente (dependencia interna necesaria)
 COPY packages/image-renderer-client ./packages/image-renderer-client
+# RabbitMQ común (RPC con el api: ajustes del club, canales, mensajes de prueba)
+COPY packages/mq/package.json ./packages/mq/
+COPY packages/mq/tsconfig.json ./packages/mq/
+COPY packages/mq/src ./packages/mq/src
 
 # Copiar la app del bot
 COPY apps/discordbot ./apps/discordbot
@@ -22,6 +26,7 @@ RUN pnpm install --frozen-lockfile
 
 # Compilar el cliente para generar el /dist que usa el bot
 RUN pnpm --filter @trueno-proclub-services/imagerenderer-client build
+RUN pnpm --filter @trueno-proclub-services/mq build
 
 # ===========================
 # Stage 2: Runtime

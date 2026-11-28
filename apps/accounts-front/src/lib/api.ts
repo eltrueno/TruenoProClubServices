@@ -1,4 +1,4 @@
-import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IClubMember, IMaintenancePreview, IMaintenanceTask, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
+import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
@@ -188,6 +188,17 @@ export const clubApi = (club: ClubLink) => {
             previewMaintenance: (name: string) => api<IMaintenancePreview>(`/admin/maintenance/${encodeURIComponent(name)}/preview`, { method: "POST" }),
             applyMaintenance: (name: string, expected: number) =>
                 api<IWorkerJob>(`/admin/maintenance/${encodeURIComponent(name)}/apply`, { method: "POST", body: { expected } }),
+            /** Ajustes del club (bot, worker, aviso en la web): leer y guardar enteros (devuelve cómo quedan y si el bot/worker se han enterado) */
+            settings: () => api<IClubSettings>("/admin/settings"),
+            saveSettings: (settings: IClubSettings) => api<{ settings: IClubSettings; notified: boolean }>("/admin/settings", { method: "PUT", body: settings }),
+            /** El bot en directo: su usuario, servidores y canales de texto (alive: false si no contesta) */
+            bot: () => api<IAdminBotHealth>("/admin/bot"),
+            /** Mensaje de prueba a un canal (409 BOT_CANNOT_SEND si no puede escribir ahí) */
+            testBotChannel: (channelId: string) => api<{ channelName: string }>("/admin/bot/test", { method: "POST", body: { channelId } }),
+            /** TOTW: las últimas semanas y rehacer una (`announce`: volver a anunciarla en Discord) */
+            totwWeeks: () => api<ITotwWeek[]>("/admin/totw/weeks"),
+            regenerateTotw: (week: string, announce: boolean) =>
+                api<IWorkerJob>(`/admin/totw/${encodeURIComponent(week)}/regenerate`, { method: "POST", body: { announce } }),
             /** Acciones de admin de este club y las globales (vínculos, fotos) */
             audit: (limit = 100) => api<IAdminAuditEntry[]>(`/admin/audit?limit=${limit}`),
         },

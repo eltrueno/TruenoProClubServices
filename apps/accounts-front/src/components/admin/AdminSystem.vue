@@ -6,7 +6,7 @@
  * de acciones de admin (lo de los clubes y lo del servicio de cuentas, juntos y por fecha).
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
-import type { IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, IWorkerJob } from "@trueno-proclub-services/shared"
+import type { IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { relativeTime, roleLabel } from "@/lib/format"
@@ -120,6 +120,7 @@ function finished(c: ClubLink, job: IWorkerJob) {
     else toast(`${c.name} · ${job.label} ha fallado: ${job.error ?? "sin detalle"}`, "error")
     void loadStatus()
     void loadWorkers()
+    if (job.kind === "totw") void loadTotwWeeks(c)
 }
 const secs = (from?: string | null, to?: string | null) => {
     if (!from) return ""
@@ -206,6 +207,41 @@ async function applyPreview() {
         applying.value = false
     }
 }
+// ── Herramientas (desplegable al final): TOTW y mantenimientos. Se cargan al abrirlo ──
+const toolsLoaded = ref(false)
+function onToolsToggle(e: Event) {
+    if (!(e.target as HTMLDetailsElement).open || toolsLoaded.value) return
+    toolsLoaded.value = true
+    void loadTasks()
+    for (const c of CLUBS) void loadTotwWeeks(c)
+}
+const totwWeeks = ref<Record<string, ITotwWeek[] | null>>({})
+const totwWeek = ref<Record<string, string>>({})
+const totwAnnounce = ref<Record<string, boolean>>({})
+async function loadTotwWeeks(c: ClubLink) {
+    try {
+        const weeks = await clubApi(c).admin.totwWeeks()
+        totwWeeks.value[c.id] = weeks
+        if (!weeks.some((w) => w.week === totwWeek.value[c.id])) totwWeek.value[c.id] = weeks[0]?.week ?? ""
+    } catch {
+        totwWeeks.value[c.id] = null
+    }
+}
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })
+const weekLabel = (w: ITotwWeek) => `Semana ${Number(w.week.slice(5))} · ${shortDay(w.start)} – ${shortDay(w.end)} · ${w.weekNumber ? `TOTW nº ${w.weekNumber}` : "sin TOTW"}`
+const totwLabel = (c: ClubLink) => `TOTW ${totwWeek.value[c.id] ?? ""}`
+async function regenerateTotw(c: ClubLink) {
+    const week = totwWeek.value[c.id]
+    if (!week) return
+    busy.value[`${c.id}-totw`] = true
+    try {
+        track(c, await clubApi(c).admin.regenerateTotw(week, !!totwAnnounce.value[c.id]))
+    } catch (e) {
+        toast(`${c.name}: no se ha podido (${errText(e)})`, "error")
+    } finally {
+        busy.value[`${c.id}-totw`] = false
+    }
+}
 const fmtDay = (ts: number) => new Date(ts * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "2-digit" })
 
 function askRecalc(c: ClubLink) {
@@ -255,6 +291,7 @@ const ACTION_TEXT: Record<string, string> = {
     "worker.sync": "pidió sincronizar con EA",
     "worker.recalculate": "pidió recalcular stats",
     "worker.maintenance": "aplicó el mantenimiento",
+    "worker.totw": "rehízo el",
     "user.role": "cambió el rol de",
     "token.create": "creó el token",
     "token.revoke": "revocó un token",
@@ -275,7 +312,7 @@ function extra(e: IAdminAuditEntry): string {
     return ""
 }
 
-onMounted(() => { loadStatus(); loadAudit(); loadTasks() })
+onMounted(() => { loadStatus(); loadAudit() })
 </script>
 
 <template>
@@ -363,39 +400,6 @@ onMounted(() => { loadStatus(); loadAudit(); loadTasks() })
             </div>
         </section>
 
-        <!-- Mantenimientos -->
-        <section>
-            <div class="flex items-center justify-between gap-3 mb-1">
-                <h2 class="text-lg font-black">Mantenimientos</h2>
-                <button type="button" class="btn btn-sm btn-ghost" :disabled="tasksLoading" @click="loadTasks">Actualizar</button>
-            </div>
-            <p class="text-sm text-base-content/70 mb-3">Arreglos de partidos ya guardados. Primero se revisa qué cambiaría (no toca nada) y luego se aplica.</p>
-            <div v-if="tasksLoading && !tasks.length" class="skeleton h-28 rounded-box"></div>
-            <p v-else-if="!tasks.length" class="text-sm text-error">No se han podido cargar ({{ tasksError ?? "ningún worker contesta" }}).</p>
-            <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <article v-for="t in tasks" :key="t.name" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
-                    <div>
-                        <h3 class="font-black">{{ t.title }}</h3>
-                        <p class="text-sm text-base-content/70 mt-1">{{ t.description }}</p>
-                        <p v-if="t.recalculates" class="text-xs text-base-content/60 mt-1">Si arregla algo, recalcula stats, logros y medias del club.</p>
-                    </div>
-                    <ul class="flex flex-col gap-2 mt-auto">
-                        <li v-for="c in CLUBS" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span class="flex items-center gap-2 font-bold text-sm flex-1 min-w-0"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
-                            <button type="button" class="btn btn-xs btn-outline"
-                                :disabled="!!previewLoading || isLive(trackedFor(c, 'maintenance', t.title))" @click="openPreview(c, t)">
-                                <span v-if="previewLoading === `${c.id}:${t.name}` || isLive(trackedFor(c, 'maintenance', t.title))" class="loading loading-spinner loading-xs"></span>
-                                Revisar
-                            </button>
-                            <p v-if="trackedFor(c, 'maintenance', t.title)" class="basis-full text-xs" :class="jobLine(trackedFor(c, 'maintenance', t.title)!).tone" aria-live="polite">
-                                {{ jobLine(trackedFor(c, 'maintenance', t.title)!).text }}
-                            </p>
-                        </li>
-                    </ul>
-                </article>
-            </div>
-        </section>
-
         <!-- Registro de acciones -->
         <section>
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -424,6 +428,77 @@ onMounted(() => { loadStatus(); loadAudit(); loadTasks() })
         </section>
 
         <!-- Confirmación del recálculo (tarda y deja las stats a medias mientras dura) -->
+        <!-- Herramientas: lo que se usa poco (rehacer un TOTW, arreglos de datos), plegado al final -->
+        <details class="group rounded-box bg-base-200/60" @toggle="onToolsToggle">
+            <summary class="cursor-pointer list-none flex items-center gap-2 px-5 py-4 font-black select-none">
+                <svg class="size-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
+                Herramientas
+                <span class="font-normal text-sm text-base-content/60">TOTW y arreglos de datos</span>
+            </summary>
+            <div class="flex flex-col gap-8 px-5 pb-5">
+                <!-- Rehacer un TOTW -->
+                <section>
+                    <h3 class="font-black mb-1">Rehacer un TOTW</h3>
+                    <p class="text-sm text-base-content/70 mb-3">Lo vuelve a calcular con los partidos de esa semana (p. ej. tras marcar un nulo), con el mismo número. No se anuncia otra vez en Discord salvo que lo marques.</p>
+                    <ul class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <li v-for="c in CLUBS" :key="c.id" class="rounded-box bg-base-200 p-4 flex flex-col gap-2">
+                            <span class="flex items-center gap-2 font-bold text-sm"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
+                            <div v-if="totwWeeks[c.id] === undefined" class="skeleton h-8"></div>
+                            <p v-else-if="totwWeeks[c.id] === null" class="text-sm text-error">El worker no contesta.</p>
+                            <template v-else>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select v-model="totwWeek[c.id]" class="select select-sm flex-1 min-w-52" :aria-label="`Semana del TOTW de ${c.name}`">
+                                        <option v-for="w in totwWeeks[c.id]!" :key="w.week" :value="w.week">{{ weekLabel(w) }}</option>
+                                    </select>
+                                    <button type="button" class="btn btn-sm btn-outline" :disabled="!totwWeek[c.id] || busy[`${c.id}-totw`] || isLive(trackedFor(c, 'totw', totwLabel(c)))" @click="regenerateTotw(c)">
+                                        <span v-if="busy[`${c.id}-totw`] || isLive(trackedFor(c, 'totw', totwLabel(c)))" class="loading loading-spinner loading-xs"></span>
+                                        Rehacer
+                                    </button>
+                                </div>
+                                <label class="label cursor-pointer justify-start gap-2 text-sm">
+                                    <input v-model="totwAnnounce[c.id]" type="checkbox" class="checkbox checkbox-sm" />
+                                    Volver a anunciarlo en Discord
+                                </label>
+                                <p v-if="trackedFor(c, 'totw', totwLabel(c))" class="text-xs" :class="jobLine(trackedFor(c, 'totw', totwLabel(c))!).tone" aria-live="polite">
+                                    {{ jobLine(trackedFor(c, 'totw', totwLabel(c))!).text }}
+                                </p>
+                            </template>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Mantenimientos -->
+                <section>
+                    <h3 class="font-black mb-1">Mantenimientos</h3>
+                    <p class="text-sm text-base-content/70 mb-3">Arreglos de partidos ya guardados. Primero se revisa qué cambiaría (no toca nada) y luego se aplica.</p>
+                    <div v-if="tasksLoading && !tasks.length" class="skeleton h-28 rounded-box"></div>
+                    <p v-else-if="!tasks.length" class="text-sm text-error">No se han podido cargar ({{ tasksError ?? "ningún worker contesta" }}).</p>
+                    <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <article v-for="t in tasks" :key="t.name" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+                            <div>
+                                <h4 class="font-black">{{ t.title }}</h4>
+                                <p class="text-sm text-base-content/70 mt-1">{{ t.description }}</p>
+                                <p v-if="t.recalculates" class="text-xs text-base-content/60 mt-1">Si arregla algo, recalcula stats, logros y medias del club.</p>
+                            </div>
+                            <ul class="flex flex-col gap-2 mt-auto">
+                                <li v-for="c in CLUBS" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <span class="flex items-center gap-2 font-bold text-sm flex-1 min-w-0"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
+                                    <button type="button" class="btn btn-xs btn-outline"
+                                        :disabled="!!previewLoading || isLive(trackedFor(c, 'maintenance', t.title))" @click="openPreview(c, t)">
+                                        <span v-if="previewLoading === `${c.id}:${t.name}` || isLive(trackedFor(c, 'maintenance', t.title))" class="loading loading-spinner loading-xs"></span>
+                                        Revisar
+                                    </button>
+                                    <p v-if="trackedFor(c, 'maintenance', t.title)" class="basis-full text-xs" :class="jobLine(trackedFor(c, 'maintenance', t.title)!).tone" aria-live="polite">
+                                        {{ jobLine(trackedFor(c, 'maintenance', t.title)!).text }}
+                                    </p>
+                                </li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
+            </div>
+        </details>
+
         <dialog ref="recalcDialog" class="modal" closedby="any" aria-labelledby="recalc-title">
             <div class="modal-box text-left">
                 <h3 id="recalc-title" class="font-black text-lg">¿Recalcular {{ confirmRecalc?.name }}?</h3>

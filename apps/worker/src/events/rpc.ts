@@ -6,13 +6,15 @@ import { getJob, recentJobs, startJob } from "../utils/jobs.js"
 import { runSync } from "../utils/NewMatchesFinder.js"
 import { recalculateEverything } from "../services/voidMatches.service.js"
 import { applyMaintenance, listMaintenance, maintenanceRecalculates, maintenanceTitle, previewMaintenance } from "../services/maintenance.js"
+import { recentTOTWWeeks, regenerateTOTW } from "../jobs/totw.job.js"
 
 /**
  * Lo que el api puede pedir al worker por RPC (packages/mq, tipos en shared `WorkerRpc`):
  * - ping: vivo, versión, qué tiene en la cola y los últimos trabajos;
  * - sincronizar / recalcular: se aceptan al momento como trabajo (utils/jobs.ts) y el panel los
  *   sigue con `worker.job`;
- * - mantenimientos (services/maintenance.ts): lista, vista previa y aplicar (también como trabajo).
+ * - mantenimientos (services/maintenance.ts): lista, vista previa y aplicar (también como trabajo);
+ * - TOTW: las últimas semanas y rehacer una (como trabajo; sin volver a anunciarla, salvo que se pida).
  */
 
 const STARTED_AT = new Date()
@@ -78,6 +80,21 @@ export async function setupRpc(mq: MqConnection, clubId: number): Promise<void> 
                 changed,
             }
         }, "maintenance"))
+    })
+
+    rpc.handle("totw.weeks", () => recentTOTWWeeks(8))
+    rpc.handle("totw.regenerate", ({ week, announce, requestedBy }) => {
+        if (!/^\d{4}-\d{2}$/.test(week)) throw new RpcError("bad_request", `Semana no válida: ${week} (aaaa-ss)`)
+        return startJob("totw", `TOTW ${week}`, requestedBy, (started) => runExclusive(async () => {
+            started()
+            console.info(`[TOTW] Regenerar ${week} pedido desde el panel${requestedBy ? ` por ${requestedBy}` : ""}${announce ? " (se anuncia)" : ""}`)
+            const r = await regenerateTOTW(week, announce)
+            if (!r.saved) return { summary: "Sin partidos esa semana: no hay TOTW", saved: false }
+            return {
+                summary: `${r.existed ? "Rehecho" : "Calculado"} (semana ${r.weekNumber})${announce ? " y anunciado en Discord" : ""}`,
+                saved: true, weekNumber: r.weekNumber,
+            }
+        }, "totw"))
     })
 
     await rpc.init()

@@ -24,7 +24,7 @@ const TOTW_SLOTS = {
 
 const POSITION_ORDER = ['goalkeeper', 'defender', 'forward', 'midfielder'] as const
 
-const getWeekRangeFromKey = (weekKey: string) => {
+export const getWeekRangeFromKey = (weekKey: string) => {
     const [yearStr, weekStr] = weekKey.split("-")
     const year = Number(yearStr)
     const week = Number(weekStr)
@@ -302,8 +302,12 @@ const addTOTWAppearances = async (players: ITOTWPlayer[],
     }
 }
 
-//const MIN_GAMES_LEVELS = [MIN_GAMES_PLAYED, MIN_GAMES_FLOOR]
-export const calculateAndSaveTOTW = async (weekKey: string): Promise<void> => {
+/**
+ * Calcula y guarda el TOTW de una semana (aaaa-ss).
+ * - `weekNumber`: el que tenía si se está regenerando (si no, el siguiente).
+ * - `announce`: publicar `totw.new` (el bot lo anuncia en Discord). Al regenerar, por defecto no.
+ */
+export const calculateAndSaveTOTW = async (weekKey: string, opts: { weekNumber?: number; announce?: boolean } = {}): Promise<{ saved: boolean; best: number; worst: number; weekNumber?: number }> => {
     const { start, end } = getWeekRangeFromKey(weekKey)
     const weekStart = Math.floor(start.getTime() / 1000)
     const weekEnd = Math.floor(end.getTime() / 1000)
@@ -336,7 +340,7 @@ export const calculateAndSaveTOTW = async (weekKey: string): Promise<void> => {
     // Solo skip si no hay absolutamente nada
     if (!bestPlayers.length && !worstPlayers.length) {
         console.info('[TOTW] No matches found for week', weekKey, '— skipping')
-        return
+        return { saved: false, best: 0, worst: 0 }
     }
 
     // Aviso si algún equipo quedó incompleto pero guardamos igual
@@ -349,14 +353,15 @@ export const calculateAndSaveTOTW = async (weekKey: string): Promise<void> => {
         )
     }
 
-    const weekNumber = (await TOTWModel.countDocuments()) + 1
+    const weekNumber = opts.weekNumber ?? (await TOTWModel.countDocuments()) + 1
     const totw = await TOTWModel.create({ weekNumber, weekIso: weekKey, bestPlayers, worstPlayers })
     await addTOTWAppearances(bestPlayers, weekKey, 'best')
     await addTOTWAppearances(worstPlayers, weekKey, 'worst')
 
     const affected = [...new Map([...bestPlayers, ...worstPlayers].map(p => [p.playerId, { playerId: p.playerId, playerName: p.playerName }])).values()]
     await processTOTWAchievements(affected)
-    await getTOTWProducer().publish(totw.toObject())
+    if (opts.announce !== false) await getTOTWProducer().publish(totw.toObject())
 
     console.info('[TOTW] Created successfully — week', weekNumber, `(${weekKey})`)
+    return { saved: true, best: bestPlayers.length, worst: worstPlayers.length, weekNumber }
 }

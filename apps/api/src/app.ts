@@ -43,6 +43,10 @@ app.use("/totw", totwRouter)
 app.use("/playeraverages", playerAveragesRouter)
 app.use("/admin", adminRouter)
 
+// Lo público de los ajustes del club (el aviso de la web)
+import { getPublicSettings } from "./controllers/adminSettings.controller.js"
+app.get("/settings/public", getPublicSettings)
+
 import matchesRouter from "./routes/matches.js"
 app.use("/matches", matchesRouter)
 

@@ -1,15 +1,14 @@
 import type { MqConnection } from "@trueno-proclub-services/mq";
-import type { IAchievementUnlocked, IAchievementDefinition } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, type IAchievementUnlocked, type IAchievementDefinition } from "@trueno-proclub-services/shared"
 
 export interface IMilestonePublishPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> { }
 
+/** Hito recién alcanzado (cada 25 goles, cada 50 partidos…); el bot decide si lo anuncia */
 export class MilestoneEvent {
     constructor(private mqManager: MqConnection) { }
 
     async publish(payload: IMilestonePublishPayload) {
-        /*await this.mqManager.publish('player.achievement.unlock.milestone', payload);
-        console.info(`[Event System] 'player.achievement.unlock.milestone' event published for ${payload.playerName}: ${payload.achievementId} (${payload.name} - Reached: ${payload.reached})`);
-        */
+        const ok = await this.mqManager.publish(EVENT_KEYS.achievementMilestone, payload)
+        if (!ok) console.warn(`[Event System] '${EVENT_KEYS.achievementMilestone}' NOT published for ${payload.playerName}: ${payload.achievementId} (${payload.reached})`)
     }
 }
-

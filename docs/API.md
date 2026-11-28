@@ -50,6 +50,7 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 | `GET` | `/members` | — | Lista de miembros (`IClubMember[]`), ordenada por nombre. |
 | `GET` | `/members/stats` | — | `{ official: IPlayerStats[], friendly: IPlayerStats[] }` de todos los jugadores. Un doc por jugador **y posición**. |
 | `GET` | `/members/stats/:type` | — | `type` = `official` \| `friendly`. |
+| `GET` | `/settings/public` | — | Lo público de los ajustes del club: `{ notice: { text, tone } \| null }` (el aviso que la web enseña arriba; ver `/admin/settings`). Cacheado 1 min. |
 | `GET` | `/members/me` | sesión | Miembro vinculado a la cuenta con sesión (`IClubMember` o `null`). `null` también si la cuenta tiene jugador pero no ha jugado en este club. |
 | `GET` | `/members/me/identity` | sesión | Jugador de la cuenta en una sola petición: `{ playerId: string \| null, member: IClubMember \| null }`. `playerId` es el EA ID vinculado (global, juegue o no en este club) y `member` su miembro aquí si juega en este club. Distingue "sin vincular" de "vinculado, pero sin partidos aquí". |
 | `DELETE` | `/members/me/identity` | sesión | La cuenta suelta su jugador y retira su solicitud pendiente: `{ unlinked: boolean }`. Lo llama accounts justo antes de borrar la cuenta. Volver a vincularlo exige una solicitud aprobada por un admin. |
@@ -144,8 +145,14 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 | `GET` | `/admin/maintenance` | — | Mantenimientos disponibles (`IMaintenanceTask[]`: `name`, `title`, `description`, `recalculates`): arreglos de partidos ya guardados. Hoy: `penalties` (penaltis mal detectados por la detección antigua) y `friendly-dnf` (amistosos con abandono y el 3-0 de EA). |
 | `POST` | `/admin/maintenance/:name/preview` | — | Vista previa sin tocar nada (`IMaintenancePreview`): `scanned` (partidos revisados), `affected` (cuántos cambiarían) y `changes` (los 50 más recientes: `matchId`, `timestamp`, `rival`, `before` y `after`, p. ej. `1–2 (pen. 1–1) · empate` → `2–3 · derrota`). |
 | `POST` | `/admin/maintenance/:name/apply` | `{ "expected": number }` | Lo aplica si siguen siendo `expected` partidos (los `affected` de la vista previa); si no, 409 `WORKER_CONFLICT` con el motivo en `message`. Devuelve el trabajo (`IWorkerJob`); si cambia algo y el mantenimiento lo pide, el worker recalcula stats, logros y medias. Queda en el registro (`worker.maintenance`). |
+| `GET` | `/admin/totw/weeks` | — | Las 8 últimas semanas acabadas, la más reciente primero (`ITotwWeek[]`: `week` aaaa-ss, `start`, `end` y `weekNumber`, `null` si esa semana no tiene TOTW). |
+| `POST` | `/admin/totw/:week/regenerate` | `{ "announce"?: boolean }` | Rehace el TOTW de esa semana (borra el que hubiera y sus apariciones y lo vuelve a calcular con el mismo número). Con `announce: true` publica otra vez `totw.new` (el bot lo anuncia en Discord); por defecto no. Devuelve el trabajo (`IWorkerJob`). Queda en el registro (`worker.totw`). |
 | | | | Errores comunes de las rutas que hablan con el worker: 503 `WORKER_UNAVAILABLE` (no escucha) / `WORKER_TIMEOUT` (no contesta), 501 `WORKER_OUTDATED` (worker de una versión sin ese método), 500 `WORKER_ERROR`, siempre con `message` legible. |
 | `GET` | `/admin/audit?limit=&before=` | — | Registro de acciones de admin (`IAdminAuditEntry[]`, más recientes primero, máx. 500): las de este club (nulos, sincronizar, recalcular) y las globales (vínculos, fotos globales, solicitudes). `before` (ISO) para paginar. Se guarda en la base compartida (`admin_audit`, se borra a los 180 días). Lo apuntan el `PATCH` y la subida de foto de miembros, aprobar / rechazar solicitudes, el nulo de partidos y `/admin/sync` / `/admin/recalculate`. |
+| `GET` | `/admin/settings` | — | Ajustes del club (`IClubSettings`, colección `club_settings`): `bot` (`enabled` —silenciar todo—, `mentions`, y por tipo de aviso `{ enabled, channels }`: `matches` con `scope` `all` \| `official` \| `derby`, `moments`, `totwBest`, `totwWorst` y `achievements` con `minRarity`, `unique` y `milestones`), `worker` (`syncPaused`, `totwAuto`), `web.notice` (`enabled`, `text`, `tone` `info` \| `warning`), `updatedAt` y `updatedBy`. Sin nada guardado, los de por defecto (`DEFAULT_CLUB_SETTINGS`: solo el TOTW, como antes). |
+| `PUT` | `/admin/settings` | `IClubSettings` | Los guarda enteros (se validan con `normalizeSettings`: lo que no vale se queda por defecto; canales, solo IDs de Discord, sin repetir y como mucho 5; el texto del aviso, 280 caracteres) y publica `settings.changed` para que el bot y el worker los apliquen sin reiniciar. Devuelve `{ settings, notified }` (`notified: false`: RabbitMQ no contestó; el bot los cogerá al arrancar). Queda en el registro (`settings.update`, con las rutas cambiadas). |
+| `GET` | `/admin/bot` | — | El bot del club en directo por RPC (`IAdminBotHealth`): `{ alive: true, latencyMs, tag, guilds, channels }` (`channels`: sus canales de texto con servidor, categoría y si puede escribir) o `{ alive: false, reason, message }`. Siempre 200. |
+| `POST` | `/admin/bot/test` | `{ "channelId": string }` | El bot manda un mensaje de prueba a ese canal. `{ channelName }`; 409 `BOT_CANNOT_SEND` (no lo encuentra o le faltan permisos, con el motivo en `message`), 503 `BOT_UNAVAILABLE` / `BOT_TIMEOUT`. Queda en el registro (`bot.test`). |
 | `PUT` | `/admin/matches/:matchId/voided` | `{ "voided": true \| false \| null }` | Marca (`true`) o desmarca (`false`) el partido como nulo a mano (`voidedBy: "admin"`); `null` lo devuelve al criterio automático. Avisa al worker por RabbitMQ (`stats.recalculate`) y este recalcula stats, logros y medias al momento. Devuelve `{ match, recalculation: "queued" \| "unavailable" }` (`unavailable`: RabbitMQ no respondió o falta `RABBITMQ_URL`; el cambio queda guardado, pero sin recalcular). 404 si no existe. |
 
 ### Variables de entorno
@@ -231,10 +238,15 @@ Exchange `events` (topic). Routing keys en `EVENT_KEYS` de shared:
 | Key | Payload | Estado |
 |---|---|---|
 | `totw.new` | `ITOTW` | activo |
-| `match.new` | `IMatch` | producer comentado |
-| `player.achievement.unlock.onetime` | `IAchievementEventPayload` | producer comentado |
-| `player.achievement.unlock.milestone` | `IMilestoneEventPayload` | producer comentado |
+| `match.new` | `IMatchAnnouncement` | activo · partido nuevo ya resumido (marcador, tanda, nuestros jugadores, `isDerby`) con sus **momentos** (`IMatchMoment[]`: debut, partido 10/25/50/100…, primer gol con el club, hat-trick, rachas de victorias o derrotas —a la 3ª, a la 5ª y cada 5— e invicto desde 10). Solo los no nulos y de las últimas 12 h (tras días sin sincronizar no sale el atasco). Amistosos incluidos: el bot decide con los ajustes. |
+| `player.achievement.unlock.onetime` | `IAchievementEventPayload` | activo · logro de una vez recién conseguido (desbloqueo + definición). Solo si es nuevo de verdad (no al rehacer un TOTW ni en recálculos). |
+| `player.achievement.unlock.milestone` | `IMilestoneEventPayload` | activo · hito recién alcanzado (cada 25 goles, cada 50 partidos…), con `reached`. |
+| `settings.changed` | `IClubSettings` | activo · **api → bot y worker**: han cambiado los ajustes del club desde el panel. El bot los aplica al momento (su cola `discordbot`); el worker los lee de la base cuando los necesita. |
 | `stats.recalculate` | `IStatsRecalculatePayload` | activo · **api → worker**: un admin ha marcado o desmarcado un partido como nulo o ha pulsado «Recalcular stats» en el panel. El worker lo consume en su cola durable `worker.stats-recalculate` y recalcula stats, logros y medias (si llegan varios seguidos, uno solo). Necesita `RABBITMQ_URL` también en el api, con el mismo vhost que el worker del club. |
+
+### RPC con el bot y del bot
+
+Mismo mecanismo (`packages/mq`), otras colas: el api pregunta al bot en `bot.rpc` (`BotRpc`: `bot.info` —usuario, servidores y canales de texto— y `bot.test` —mensaje de prueba a un canal—) y el bot pregunta al api en `api.rpc` (`ApiRpc`: `settings.get`, al arrancar; luego le llegan con `settings.changed`). La del api no es exclusiva: la comparten sus réplicas y se borra cuando no queda ninguna.
 
 ### RPC api → worker
 
@@ -249,3 +261,5 @@ Preguntas con respuesta (no avisos). Lo largo (sincronizar, recalcular, aplicar 
 | `maintenance.list` | — | `IMaintenanceTask[]`. |
 | `maintenance.preview` | `{ name }` | `IMaintenancePreview`. |
 | `maintenance.apply` | `{ name, expected, requestedBy }` | `IWorkerJob`; `bad_request` si ya no son `expected` partidos. Resultado `{ summary, changed }`. |
+| `totw.weeks` | — | `ITotwWeek[]` (las 8 últimas semanas acabadas). |
+| `totw.regenerate` | `{ week, announce, requestedBy }` | `IWorkerJob`; `bad_request` si `week` no es aaaa-ss. Resultado `{ summary, saved, weekNumber }`. |
