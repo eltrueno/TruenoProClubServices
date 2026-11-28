@@ -2,7 +2,7 @@ import { syncRecentMatches } from "../services/sync.service.js";
 import { syncMembersFromEA } from "../services/member.service.js";
 import { recalculateAllPlayerStats } from "../services/playerStats.service.js";
 import { syncAchievementDefinitions } from "../services/achievement.service.js";
-import { PlayerStatsOfficialModel } from "@trueno-proclub-services/shared/models"
+import { PlayerStatsOfficialModel, loadClubSettings } from "@trueno-proclub-services/shared/models"
 import { computePlayerStatsAverages } from "../services/averageStats.service.js";
 import { migrateVoidMatches } from "../services/voidMatches.service.js";
 import { syncAccountAchievements } from "../services/accountAchievement.service.js";
@@ -84,7 +84,18 @@ function startWorker() {
         console.error("[Member Worker] Startup error:", err)
     })
 
-    setInterval(() => { runSync("scheduled") }, WORKER_INTERVAL * 1000)
+    // Con la sincronización en pausa (ajustes del club, desde el panel) no va sola; «Sincronizar ahora» sí
+    let pausedLogged = false
+    setInterval(async () => {
+        const settings = await loadClubSettings().catch(() => null)
+        if (settings?.worker.syncPaused) {
+            if (!pausedLogged) console.info("[Match Finder Worker] Sincronización automática en pausa (ajustes del club)")
+            pausedLogged = true
+            return
+        }
+        pausedLogged = false
+        void runSync("scheduled")
+    }, WORKER_INTERVAL * 1000)
 }
 
 export { startWorker }

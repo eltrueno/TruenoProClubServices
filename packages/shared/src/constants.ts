@@ -136,10 +136,16 @@ export const EVENT_KEYS = {
     achievementMilestone: "player.achievement.unlock.milestone",
     achievementOneTime: "player.achievement.unlock.onetime",
     totwNew: "totw.new",
+    /** api → bot y worker: han cambiado los ajustes del club (IClubSettings) */
+    settingsChanged: "settings.changed",
     /** api → worker: recalcular stats, logros y medias (IStatsRecalculatePayload) */
     statsRecalculate: "stats.recalculate",
 } as const
 export type EventKey = typeof EVENT_KEYS[keyof typeof EVENT_KEYS]
+
+/** Los clubes de la comunidad: un partido entre dos de ellos es un derbi */
+export const COMMUNITY_CLUB_NAMES = ["Casemuro City", "Casemuro United"] as const
+export const isCommunityClub = (name?: string | null) => !!name && COMMUNITY_CLUB_NAMES.some((n) => n.toLowerCase() === name.trim().toLowerCase())
 
 /** Routing key del aviso api → worker para recalcular stats */
 export const STATS_RECALCULATE_ROUTING_KEY = EVENT_KEYS.statsRecalculate

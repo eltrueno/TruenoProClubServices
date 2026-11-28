@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Navbar from "../components/layout/Navbar.astro";
+import SiteNotice from "../components/layout/SiteNotice.astro";
 import Mainheader from "../components/layout/Mainheader.astro";
 import Footer from "../components/layout/Footer.astro";
 import { ClientRouter } from "astro:transitions";
@@ -85,6 +86,7 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content transition-colors duration-300 flex flex-col">
 		{isindex && <Mainheader />}
 		<Navbar isindex={isindex} />
+		<SiteNotice />
 		<main class="flex-1 w-full max-w-[100rem] 4xl:max-w-[112rem] 5xl:max-w-[125rem] mx-auto">
 			<!-- Sin JS solo se ve un resumen (ver lib/buildData.ts): por si es una persona, que sepa por qué -->
 			<noscript>

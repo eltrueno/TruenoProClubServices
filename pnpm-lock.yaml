@@ -161,6 +161,9 @@ importers:
       '@trueno-proclub-services/imagerenderer-client':
         specifier: workspace:*
         version: link:../../packages/image-renderer-client
+      '@trueno-proclub-services/mq':
+        specifier: workspace:*
+        version: link:../../packages/mq
       amqplib:
         specifier: ^0.10.8
         version: 0.10.9

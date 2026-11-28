@@ -16,6 +16,7 @@ import type { MqConnection } from "./connection.js"
  * `WorkerRpc`), y así `call("worker.ping")` sabe qué devuelve.
  */
 
+/** Cola del worker (por defecto); el bot escucha en `bot.rpc` y el api en `api.rpc` */
 export const RPC_QUEUE = "worker.rpc"
 const REPLY_TO = "amq.rabbitmq.reply-to"
 
@@ -116,7 +117,13 @@ export class RpcClient<M extends RpcMap> {
     private channel: Channel | null = null
     private readonly pending = new PendingCalls()
 
-    constructor(private readonly mq: MqConnection, private readonly defaultTimeoutMs = 10_000) {
+    private readonly queue: string
+    private readonly defaultTimeoutMs: number
+
+    /** `queue`: a quién se pregunta (por defecto, al worker) */
+    constructor(private readonly mq: MqConnection, opts: { queue?: string; defaultTimeoutMs?: number } = {}) {
+        this.queue = opts.queue ?? RPC_QUEUE
+        this.defaultTimeoutMs = opts.defaultTimeoutMs ?? 10_000
         mq.onDown(() => {
             this.channel = null
             this.pending.failAll(new RpcError("unavailable", "Se ha perdido la conexión con RabbitMQ"))
@@ -132,7 +139,7 @@ export class RpcClient<M extends RpcMap> {
             // Devuelta por RabbitMQ: no hay cola worker.rpc (el worker no está)
             ch.on("return", (msg: ConsumeMessage) => {
                 const id = msg.properties.correlationId as string | undefined
-                if (id) this.pending.fail(id, new RpcError("unavailable", "El worker no está escuchando"))
+                if (id) this.pending.fail(id, new RpcError("unavailable", `Nadie escucha en ${this.queue}`))
             })
             // direct reply-to: hay que consumir (sin ack) en el mismo canal antes de publicar
             await ch.consume(REPLY_TO, (msg) => {
@@ -158,7 +165,7 @@ export class RpcClient<M extends RpcMap> {
         const timeoutMs = opts?.timeoutMs ?? this.defaultTimeoutMs
         const id = randomUUID()
         const result = this.pending.add<M[K]["result"]>(id, method, timeoutMs)
-        ch.sendToQueue(RPC_QUEUE, Buffer.from(JSON.stringify({ params })), {
+        ch.sendToQueue(this.queue, Buffer.from(JSON.stringify({ params })), {
             type: method,
             correlationId: id,
             replyTo: REPLY_TO,
@@ -174,8 +181,20 @@ export class RpcClient<M extends RpcMap> {
 export class RpcServer<M extends RpcMap> {
     private readonly handlers = new Map<string, RpcHandler>()
 
-    /** `prefetch`: cuántas peticiones a la vez (un ping no espera a que acabe otra cosa) */
-    constructor(private readonly mq: MqConnection, private readonly prefetch = 4) { }
+    private readonly queue: string
+    private readonly prefetch: number
+    private readonly exclusive: boolean
+
+    /**
+     * `queue`: dónde escucha (por defecto la del worker). `exclusive`: la cola es suya y desaparece con
+     * él (worker, bot); sin exclusiva la comparten varias réplicas y se borra cuando no queda ninguna
+     * (api). `prefetch`: cuántas peticiones a la vez (un ping no espera a que acabe otra cosa).
+     */
+    constructor(private readonly mq: MqConnection, opts: { queue?: string; exclusive?: boolean; prefetch?: number } = {}) {
+        this.queue = opts.queue ?? RPC_QUEUE
+        this.exclusive = opts.exclusive ?? true
+        this.prefetch = opts.prefetch ?? 4
+    }
 
     handle<K extends keyof M & string>(method: K, fn: RpcHandler<M[K]["params"], M[K]["result"]>): this {
         this.handlers.set(method, fn as RpcHandler)
@@ -186,9 +205,9 @@ export class RpcServer<M extends RpcMap> {
         await this.mq.onReady(async (conn: ChannelModel) => {
             const ch = await conn.createChannel()
             ch.on("error", (err) => console.error("[RPC] Channel error", err))
-            await ch.assertQueue(RPC_QUEUE, { durable: false, exclusive: true })
+            await ch.assertQueue(this.queue, { durable: false, exclusive: this.exclusive, autoDelete: !this.exclusive })
             await ch.prefetch(this.prefetch)
-            await ch.consume(RPC_QUEUE, async (msg) => {
+            await ch.consume(this.queue, async (msg) => {
                 if (!msg) return
                 const decoded = decodeParams(msg.content)
                 const reply: RpcReply = decoded.ok
@@ -198,7 +217,7 @@ export class RpcServer<M extends RpcMap> {
                 if (replyTo) ch.sendToQueue(replyTo, Buffer.from(JSON.stringify(reply)), { correlationId, contentType: "application/json" })
                 ch.ack(msg)
             })
-            console.info(`[RPC] Listening on '${RPC_QUEUE}' (${[...this.handlers.keys()].join(", ")})`)
+            console.info(`[RPC] Listening on '${this.queue}' (${[...this.handlers.keys()].join(", ")})`)
         })
     }
 }

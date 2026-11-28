@@ -64,12 +64,13 @@ async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
     for (const { unlock, def } of newUnlocks) {
         // upsert: no falla si ya estaba (recálculos, reintentos). `reached` va en el filtro:
         // sin él en los únicos y con su escalón en los hitos
-        await AchievementUnlockedModel.updateOne(
+        const r = await AchievementUnlockedModel.updateOne(
             { playerId: unlock.playerId, achievementId: unlock.achievementId, reached: unlock.reached },
             { $setOnInsert: unlock },
             { upsert: true }
         )
-        if (silent) continue
+        // Solo se anuncia si es nuevo de verdad (rehacer un TOTW o reintentar no lo repite)
+        if (silent || !r.upsertedCount) continue
 
         const { _id, ...definition } = def
         const payload = { ...unlock, ...definition, achievementId: _id }

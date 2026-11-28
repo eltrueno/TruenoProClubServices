@@ -48,7 +48,7 @@ export interface IWorkerPing {
 }
 
 /** Trabajo largo pedido desde el panel (sincronizar, recalcular, aplicar un mantenimiento) */
-export type WorkerJobKind = "sync" | "recalculate" | "maintenance"
+export type WorkerJobKind = "sync" | "recalculate" | "maintenance" | "totw"
 export type WorkerJobState = "queued" | "running" | "done" | "failed"
 export interface IWorkerJob {
     id: string
@@ -63,6 +63,14 @@ export interface IWorkerJob {
     /** al acabar bien: un resumen ("3 partidos nuevos") y los números */
     result?: { summary: string; [key: string]: unknown } | null
     error?: string | null
+}
+
+/** Una semana para el TOTW: aaaa-ss, de cuándo a cuándo y su número (null si aún no tiene TOTW) */
+export interface ITotwWeek {
+    week: string
+    start: string
+    end: string
+    weekNumber: number | null
 }
 
 /** Arreglo de datos ya guardados que se puede lanzar desde el panel (con vista previa antes) */
@@ -96,6 +104,35 @@ export type IAdminWorkerHealth =
     | ({ alive: true; latencyMs: number } & IWorkerPing)
     | { alive: false; reason: "disabled" | "unavailable" | "timeout" | "error"; message: string }
 
+/** Un canal de texto del servidor de Discord donde está el bot (para elegirlo en el panel) */
+export interface IDiscordChannel {
+    id: string
+    name: string
+    guildId: string
+    guildName: string
+    /** la categoría en la que está (para agrupar) */
+    category: string | null
+    /** el bot puede escribir ahí */
+    canSend: boolean
+}
+
+/** Lo que dice el bot de sí mismo y sus canales (GET /admin/bot) */
+export type IAdminBotHealth =
+    | { alive: true; latencyMs: number; tag: string; guilds: { id: string; name: string }[]; channels: IDiscordChannel[] }
+    | { alive: false; reason: "disabled" | "unavailable" | "timeout" | "error"; message: string }
+
+/** RPC api → bot (cola `bot.rpc`) */
+export type BotRpc = {
+    "bot.info": { params: void; result: { tag: string; guilds: { id: string; name: string }[]; channels: IDiscordChannel[] } }
+    /** manda un mensaje de prueba a un canal (y dice si ha podido) */
+    "bot.test": { params: { channelId: string; requestedBy: string | null }; result: { channelName: string } }
+}
+
+/** RPC bot → api (cola `api.rpc`): el bot pide los ajustes al arrancar */
+export type ApiRpc = {
+    "settings.get": { params: void; result: import("../settings.js").IClubSettings }
+}
+
 /**
  * Métodos del RPC api → worker (packages/mq): { método: { params, result } }. El api llama con
  * `rpc.call("worker.ping")` y el worker responde con `rpc.handle("worker.ping", …)`.
@@ -111,6 +148,10 @@ export type WorkerRpc = {
     "maintenance.preview": { params: { name: string }; result: IMaintenancePreview }
     /** `expected`: los afectados de la vista previa; si ya no son esos, no se aplica */
     "maintenance.apply": { params: { name: string; expected: number; requestedBy: string | null }; result: IWorkerJob }
+    /** Las últimas semanas acabadas (la más reciente primero) */
+    "totw.weeks": { params: void; result: ITotwWeek[] }
+    /** Rehace el TOTW de una semana (mismo número); `announce`: volver a anunciarlo en Discord */
+    "totw.regenerate": { params: { week: string; announce: boolean; requestedBy: string | null }; result: IWorkerJob }
 }
 
 /** Qué hizo un admin */
@@ -118,7 +159,8 @@ export type AdminAction =
     | "member.link" | "member.unlink" | "member.photo" | "member.photo.upload"
     | "linkRequest.approve" | "linkRequest.reject"
     | "match.void" | "match.unvoid" | "match.voidAuto"
-    | "worker.sync" | "worker.recalculate" | "worker.maintenance"
+    | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
+    | "settings.update" | "bot.test"
     | "user.role" | "token.create" | "token.revoke"
 
 /** Una entrada del registro de acciones de admin */

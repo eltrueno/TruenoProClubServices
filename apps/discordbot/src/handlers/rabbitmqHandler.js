@@ -4,6 +4,7 @@ require('dotenv').config();
 const newMatchHook = require('../hook/newmatch.hook');
 const memberAchievementHook = require('../hook/memberachievement.hook');
 const totwHook = require('../hook/totw.hook');
+const settings = require('../settings');
 
 const EXCHANGE_NAME = 'events';
 const QUEUE_NAME = 'discordbot';
@@ -69,8 +70,13 @@ class RabbitMQManager {
         await this.channel.assertQueue(QUEUE_NAME, { durable: true });
 
         await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'match.new');
-        await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'player.achievement');
+        // Logros: los de una vez y los hitos (player.achievement.unlock.onetime / .milestone)
+        await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'player.achievement.unlock.*');
         await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'totw.new');
+        // Ajustes del club cambiados desde el panel admin
+        await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'settings.changed');
+        // La de antes, que no casaba con lo que publica el worker
+        await this.channel.unbindQueue(QUEUE_NAME, EXCHANGE_NAME, 'player.achievement').catch(() => undefined);
     }
 
     async startConsumption() {
@@ -87,8 +93,14 @@ class RabbitMQManager {
                     case 'match.new':
                         await newMatchHook.handle(this.client, content);
                         break;
-                    case 'player.achievement':
-                        await memberAchievementHook.handle(this.client, content);
+                    case 'player.achievement.unlock.onetime':
+                        await memberAchievementHook.handle(this.client, content, 'unique');
+                        break;
+                    case 'player.achievement.unlock.milestone':
+                        await memberAchievementHook.handle(this.client, content, 'milestone');
+                        break;
+                    case 'settings.changed':
+                        settings.set(content);
                         break;
                     case 'totw.new':
                         await totwHook.handle(this.client, content);

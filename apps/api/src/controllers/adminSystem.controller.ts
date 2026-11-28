@@ -142,6 +142,31 @@ async function applyMaintenance(req: Request, res: Response, next: NextFunction)
     }
 }
 
+/** GET /admin/totw/weeks: las últimas semanas acabadas, con su número de TOTW (null si no tiene) */
+async function getTotwWeeks(_req: Request, res: Response, next: NextFunction) {
+    try {
+        ok(res, await rpc.call("totw.weeks", undefined, { timeoutMs: 10_000 }))
+    } catch (err) {
+        if (!sendRpcError(res, err)) next(err)
+    }
+}
+
+/**
+ * POST /admin/totw/:week/regenerate `{ announce? }`: rehace el TOTW de esa semana (aaaa-ss) con el
+ * mismo número. `announce: true` lo vuelve a anunciar en Discord (por defecto no). Devuelve el trabajo.
+ */
+async function regenerateTotw(req: Request, res: Response, next: NextFunction) {
+    try {
+        const week = String(req.params.week)
+        const announce = req.body?.announce === true
+        const job = await rpc.call("totw.regenerate", { week, announce, requestedBy: req.user?.id ?? null })
+        await logAdminAction(req, "worker.totw", { target: week, targetName: job.label, details: { announce } })
+        ok(res, job)
+    } catch (err) {
+        if (!sendRpcError(res, err)) next(err)
+    }
+}
+
 /** GET /admin/audit?limit=&before= : registro de acciones (este club y las globales) */
 async function getAudit(req: Request, res: Response, next: NextFunction) {
     try {
@@ -165,4 +190,4 @@ async function getLinkRequestHistory(req: Request, res: Response, next: NextFunc
     }
 }
 
-export { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getAudit, getLinkRequestHistory }
+export { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }

@@ -2,14 +2,15 @@
   "name": "@trueno-proclub-services/mq",
   "version": "1.0.0",
   "private": true,
-  "description": "TPCS RabbitMQ: shared connection (events exchange) and RPC between the api and the worker",
+  "description": "TPCS RabbitMQ: shared connection (events exchange) and RPC between the api, the worker and the bot (ESM; the CommonJS bot loads it with require(esm), Node 22+)",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "files": [

@@ -1,7 +1,7 @@
 import cron from "node-cron"
-import { calculateAndSaveTOTW } from "../services/totw.service.js"
+import { calculateAndSaveTOTW, getWeekRangeFromKey } from "../services/totw.service.js"
 import { runExclusive } from "../utils/exclusive.js"
-import { TOTWModel, MemberTotwAppearancesModel } from "@trueno-proclub-services/shared/models"
+import { TOTWModel, MemberTotwAppearancesModel, loadClubSettings } from "@trueno-proclub-services/shared/models"
 import { getISOWeek, getISOWeekYear, subWeeks, isAfter, setHours, setMinutes, setSeconds, endOfISOWeek } from "date-fns"
 import { toZonedTime } from "date-fns-tz"
 import dotenv from "dotenv"
@@ -46,22 +46,63 @@ export const checkMissedTOTW = async (force = false) => {
     if (force || !existing) {
         if (force && existing) {
             console.info(`[TOTW] Forced recalculate: Cleaning up existing records for week ${week}...`)
-            await TOTWModel.deleteOne({ weekIso: week })
-            await MemberTotwAppearancesModel.deleteMany({ isoWeek: week })
-        } else if (!existing) {
-            console.info(`[TOTW] Missed calculation detected for week ${week}, running now...`)
+            await regenerateTOTW(week, true)
+            return
         }
-
+        console.info(`[TOTW] Missed calculation detected for week ${week}, running now...`)
         await calculateAndSaveTOTW(week)
     } else {
         console.info(`[TOTW] Week ${week} already calculated, skipping startup check.`)
     }
 }
 
-export const scheduleTOTWJob = () => {
+/**
+ * Rehace el TOTW de una semana (aaaa-ss): borra el que hubiera y sus apariciones y lo vuelve a
+ * calcular con el mismo número de semana. `announce`: volver a anunciarlo en Discord. Quien llame lo
+ * mete en runExclusive (escribe logros).
+ */
+export const regenerateTOTW = async (week: string, announce = false) => {
+    const existing = await TOTWModel.findOne({ weekIso: week }).lean<{ weekNumber?: number }>()
+    if (existing) {
+        await TOTWModel.deleteOne({ weekIso: week })
+        await MemberTotwAppearancesModel.deleteMany({ isoWeek: week })
+    }
+    const r = await calculateAndSaveTOTW(week, { weekNumber: existing?.weekNumber, announce })
+    return { ...r, existed: !!existing }
+}
+
+/** Las últimas `n` semanas ya acabadas (la más reciente primero), con sus fechas y si tienen TOTW */
+export const recentTOTWWeeks = async (n = 8) => {
+    const latest = getLatestCompletedWeekKey()
+    const [y, w] = latest.split("-").map(Number)
+    // Un día de esa semana ISO (el jueves está siempre en ella) y hacia atrás de 7 en 7
+    const thursday = new Date(Date.UTC(y, 0, 4 + (w - 1) * 7))
+    const keys = Array.from({ length: n }, (_, i) => {
+        const d = subWeeks(thursday, i)
+        return `${getISOWeekYear(d)}-${String(getISOWeek(d)).padStart(2, "0")}`
+    })
+    const docs = await TOTWModel.find({ weekIso: { $in: keys } }, { weekIso: 1, weekNumber: 1 }).lean<{ weekIso: string; weekNumber: number }[]>()
+    const byWeek = new Map(docs.map((d) => [d.weekIso, d.weekNumber]))
+    return keys.map((week) => {
+        const { start, end } = getWeekRangeFromKey(week)
+        return { week, start: start.toISOString(), end: end.toISOString(), weekNumber: byWeek.get(week) ?? null }
+    })
+}
+
+/** El TOTW del domingo está apagado desde el panel (ajustes del club). Rehacer uno a mano sigue funcionando */
+const totwAutoOff = async () => {
+    const settings = await loadClubSettings().catch(() => null)
+    if (settings && !settings.worker.totwAuto) {
+        console.info("[TOTW] Cálculo automático apagado (ajustes del club)")
+        return true
+    }
+    return false
+}
+
+export const scheduleTOTWJob = async () => {
     console.log("[TOTW] TOTW job scheduled")
-    
-    if (FORCE_RECALCULATE) {
+    if (await totwAutoOff()) console.info("[TOTW] Sin comprobación al arrancar")
+    else if (FORCE_RECALCULATE) {
         console.info("[TOTW] Force recalculate enabled, checking latest finished week...")
         // Como la sincronización y el recálculo: escribe logros, así que va por la misma cola
         runExclusive(() => checkMissedTOTW(true), "totw").catch((err) => console.error("[TOTW] Error:", err))
@@ -72,6 +113,7 @@ export const scheduleTOTWJob = () => {
 
     console.log(`[TOTW] Cron schedule set to: ${TOTW_CRON_SCHEDULE} in ${TIMEZONE}`);
     cron.schedule(TOTW_CRON_SCHEDULE, async () => {
+        if (await totwAutoOff()) return
         console.info("[TOTW] Calculating team of the week...")
         const week = getCurrentWeekKey()
         await runExclusive(() => calculateAndSaveTOTW(week), "totw")

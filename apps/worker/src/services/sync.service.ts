@@ -4,6 +4,8 @@ import type { IMatch } from "@trueno-proclub-services/shared"
 import MatchDTO from "../dtos/match.dto.js";
 import { getMatchProducer } from "../events/index.js"
 import { computePlayerStatsAverages } from "./averageStats.service.js"
+import { MatchModel } from "@trueno-proclub-services/shared/models"
+import { buildMatchAnnouncement, isRecent } from "./matchAnnouncement.js"
 
 /**
  * Fetches recent matches from EA and processes any new ones.
@@ -54,9 +56,15 @@ export const syncRecentMatches = async (clubId: number, platform: string): Promi
             for (const match of matchesToInsert) {
                 const inserted = new MatchDTO(match);
                 await insertMatch(match);
-                // Ni los amistosos ni los nulos se anuncian
-                if (match.matchType !== "friendly" && !inserted.voided) {
-                    await getMatchProducer().publish(inserted);
+                // Los nulos no se anuncian, ni los viejos (tras días sin sincronizar). Los amistosos sí:
+                // el bot decide con los ajustes del club (todos, solo oficiales o solo derbis)
+                if (!inserted.voided && isRecent(inserted as unknown as IMatch)) {
+                    try {
+                        const saved = await MatchModel.findOne({ matchId: Number(match.matchId) }).lean<IMatch>()
+                        if (saved) await getMatchProducer().publish(await buildMatchAnnouncement(saved))
+                    } catch (err) {
+                        console.error("[Sync Service] No se ha podido anunciar el partido", match.matchId, err)
+                    }
                 }
             }
 

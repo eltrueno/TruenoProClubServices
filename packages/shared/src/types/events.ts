@@ -6,6 +6,36 @@ import type { ITOTW } from "./totw.js"
 export interface IAchievementEventPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> { }
 export type IMilestoneEventPayload = IAchievementEventPayload
 export type IMatchEventPayload = IMatch
+
+/** Un momento del partido para el bot (lo calcula el worker al guardar el partido) */
+export type MatchMomentKind = "debut" | "games" | "firstGoal" | "hatTrick" | "winStreak" | "loseStreak" | "unbeaten"
+export interface IMatchMoment {
+    kind: MatchMomentKind
+    playerId?: string
+    playerName?: string
+    /** el número: partidos, goles, partidos de racha… */
+    value?: number
+}
+
+/**
+ * `match.new`: un partido nuevo, ya resumido para anunciarlo (el bot no lee la base). Solo los que
+ * cuentan (no nulos) y recientes: tras días sin sincronizar no se anuncia el atasco entero.
+ */
+export interface IMatchAnnouncement {
+    matchId: number
+    timestamp: number
+    matchType: IMatch["matchType"]
+    result: IMatch["result"]
+    /** contra el otro club de la comunidad */
+    isDerby: boolean
+    winnerByPen: boolean
+    winnerByDnf: boolean
+    us: { name: string; goals: number; penalties?: number }
+    them: { name: string; goals: number; penalties?: number }
+    /** los nuestros que jugaron */
+    players: { playerId: string; playerName: string; goals: number; assists: number; rating: number; manOfTheMatch: boolean }[]
+    moments: IMatchMoment[]
+}
 export type ITotwEventPayload = ITOTW
 
 /**

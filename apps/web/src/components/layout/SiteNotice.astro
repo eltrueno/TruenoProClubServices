@@ -1,0 +1,55 @@
+---
+/**
+ * Aviso arriba en la web, puesto desde el panel admin (pestaña «Bot y avisos», ajustes del club):
+ * p. ej. «EA no da datos desde el martes». La web es estática, así que se pide al api al cargar
+ * (`GET /settings/public`, cacheado 1 min) y solo se pinta si hay aviso. Se puede cerrar: no vuelve a
+ * salir ese mismo texto en ese navegador (si cambia el texto, sí).
+ */
+import { CLUB } from "@/config/club";
+---
+
+<div id="site-notice" class="hidden w-full max-w-[100rem] mx-auto px-4 lg:px-8 pt-3" data-api={CLUB.apiUrl}>
+	<div role="status" class="alert text-sm shadow-sm">
+		<svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
+		<span data-text></span>
+		<button type="button" class="btn btn-ghost btn-xs btn-circle" aria-label="Cerrar el aviso" data-close>✕</button>
+	</div>
+</div>
+
+<script>
+	const KEY = "siteNotice:closed"
+	/** Un hash corto del texto: cerrar un aviso no esconde el siguiente */
+	const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7).toString(36)
+
+	type Notice = { text: string; tone: "info" | "warning" } | null
+	/** Una petición por visita: con las transiciones de página el aviso se vuelve a pintar sin pedirlo otra vez */
+	let pending: Promise<Notice> | null = null
+	const fetchNotice = (api: string) => (pending ??= fetch(`${api}/settings/public`)
+		.then((r) => (r.ok ? r.json() : null))
+		.then((b) => (b?.response?.notice ?? null) as Notice)
+		.catch(() => null))
+
+	async function showNotice() {
+		const box = document.getElementById("site-notice")
+		if (!box) return
+		try {
+			const notice = await fetchNotice(box.dataset.api ?? "")
+			if (!notice?.text) return
+			const id = hash(notice.text)
+			let closed: string | null = null
+			try { closed = localStorage.getItem(KEY) } catch { /* sin almacenamiento: se enseña siempre */ }
+			if (closed === id) return
+			box.querySelector("[data-text]")!.textContent = notice.text
+			box.querySelector(".alert")!.classList.add(notice.tone === "warning" ? "alert-warning" : "alert-info")
+			box.classList.remove("hidden")
+			box.querySelector("[data-close]")!.addEventListener("click", () => {
+				box.classList.add("hidden")
+				try { localStorage.setItem(KEY, id) } catch { /* nada */ }
+			}, { once: true })
+		} catch {
+			// Sin api no hay aviso: la web sigue igual
+		}
+	}
+	// En cada página (también la primera): con las transiciones de Astro el layout se vuelve a pintar
+	document.addEventListener("astro:page-load", () => void showNotice())
+</script>
