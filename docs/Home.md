@@ -24,7 +24,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Worker (sync con EA, stats, logros, TOTW) | — | `apps/worker` |
 | Bot de Discord | — | `apps/discordbot` |
 | Renderizado de imágenes | — | `apps/imagerenderer` |
-| Notifier (directo en las webs, SSE) | p. ej. https://live.casemuro.stream | `apps/notifier` |
+| Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
 | Cuenta y panel admin (Cloudflare, estática) | https://accounts.casemuro.stream | `apps/accounts-front` |
 
 Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/image-renderer-client`.

@@ -269,7 +269,7 @@ Las más importantes:
 | `RABBITMQ_URL` | worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
-| `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://live.casemuro.stream`). Sin ella, sin directo |
+| `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
 | `WORKER_INTERVAL` | worker | Segundos entre sincronizaciones con EA |
 | `FORCE_RECALCULATE` | worker | Recalcula todas las stats y logros desde el histórico al arrancar (también lo hace solo si cambian las condiciones de algún logro) |
 | `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | Cuándo se calcula el equipo de la semana |
@@ -626,7 +626,7 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `RABBITMQ_URL` | worker, discordbot, api | RabbitMQ connection: the **club's** vhost, the same for all three (events and RPC) |
 | `CLUBS` | notifier | Each club's RabbitMQ: `id=url` separated by `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Sites allowed to listen (CORS), auth to validate admins, port (3500) and max open connections (2000) |
-| `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://live.casemuro.stream`). Without it, no live updates |
+| `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://events.casemuro.stream`). Without it, no live updates |
 | `WORKER_INTERVAL` | worker | Seconds between EA syncs |
 | `FORCE_RECALCULATE` | worker | Recompute all stats and achievements from match history on startup (also happens on its own when an achievement's conditions change) |
 | `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | When the team of the week is computed |
