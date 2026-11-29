@@ -20,7 +20,7 @@ dotenv.config()
  */
 
 const PORT = Number(process.env.PORT) || 3500
-const CLUBS = parseClubs(process.env.CLUBS)
+const CLUBS = parseClubs(process.env.CLUBS, (part) => console.warn(`[Notifier] CLUBS: ignorado "${part}" (formato: id=amqp://usuario:contraseña@host:5672/vhost;id=...)`))
 const ALLOWED_ORIGINS = parseList(process.env.ALLOWED_ORIGINS)
 const AUTH_URL = (process.env.AUTH_URL || "https://auth.casemuro.stream").replace(/\/+$/, "")
 const MAX_CLIENTS = Number(process.env.MAX_CLIENTS) || 2000

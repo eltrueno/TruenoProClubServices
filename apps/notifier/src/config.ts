@@ -8,15 +8,25 @@
  */
 export interface ClubConfig { id: string; url: string }
 
-/** `id=url;id=url` → clubes (ids en minúscula, sin repetir; lo mal escrito se ignora) */
-export function parseClubs(raw: string | undefined): ClubConfig[] {
+/** Quita comillas de alrededor: en docker compose (`- CLUBS="..."`) llegan tal cual */
+const unquote = (v: string) => v.trim().replace(/^(["'])(.*)$/, "$2").replace(/^["']|["']$/g, "").trim()
+
+/**
+ * `id=url;id=url` → clubes (ids en minúscula, sin repetir). Lo mal escrito se
+ * ignora y, si se pasa `onIgnored`, se avisa (sin la URL, que lleva la contraseña).
+ */
+export function parseClubs(raw: string | undefined, onIgnored?: (part: string) => void): ClubConfig[] {
     const out: ClubConfig[] = []
-    for (const part of (raw ?? "").split(";")) {
+    for (const rawPart of unquote(raw ?? "").split(";")) {
+        const part = unquote(rawPart)
+        if (!part) continue
         const i = part.indexOf("=")
-        if (i <= 0) continue
-        const id = part.slice(0, i).trim().toLowerCase()
-        const url = part.slice(i + 1).trim()
-        if (!/^[a-z0-9-]+$/.test(id) || !/^amqps?:\/\//.test(url) || out.some((c) => c.id === id)) continue
+        const id = i > 0 ? unquote(part.slice(0, i)).toLowerCase() : ""
+        const url = i > 0 ? unquote(part.slice(i + 1)) : ""
+        if (!/^[a-z0-9-]+$/.test(id) || !/^amqps?:\/\//.test(url) || out.some((c) => c.id === id)) {
+            onIgnored?.(id || part.slice(0, 20))
+            continue
+        }
         out.push({ id, url })
     }
     return out
