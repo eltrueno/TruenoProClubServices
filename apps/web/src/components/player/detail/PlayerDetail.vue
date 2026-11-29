@@ -68,6 +68,8 @@
                             <span v-if="memberSince">Desde {{ memberSince }}</span>
                             <span v-if="memberSince && lastSeen"> · </span>
                             <span v-if="lastSeen" class="text-base-content/80" :title="lastSeen.exact">Jugó {{ lastSeen.relative }}</span>
+                            <!-- Cuántos están viendo esta ficha (solo si hay alguien más) -->
+                            <LiveViewers :sep="!!(memberSince || lastSeen)" :topic="playerId ? `player:${playerId}` : null" />
                         </p>
                         <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-base-content/50">
                             Antes: {{ playerProfile.member.nameHistory.filter(n => n !== playerProfile.member.playerName).join(", ") }}
@@ -253,6 +255,10 @@
     import { getQueryParam, setQueryParams } from "@/lib/query";
     import { playerImage as memberImage, onPlayerImageError } from "@/lib/playerImage";
     import { useMembers } from "@/composables/useMembers";
+    import { onLiveEvent } from "@/composables/useLiveEvents";
+    import { spreadLoad } from "@/composables/cachedResource";
+    import LiveViewers from "@/components/ui/LiveViewers.vue";
+    import { CLUB } from "@/config/club";
     import { authApi } from "@/lib/api";
     import type { IPublicUser } from "@trueno-proclub-services/shared";
 
@@ -401,6 +407,20 @@
     }
 
     onBeforeMount(fetchData)
+
+    // En directo: si juega un partido (o sale un TOTW) mientras se mira su ficha, se pone al día sola,
+    // sin esqueleto. Sus partidos y los miembros los recarga refreshLiveData (LiveToasts)
+    let offLive: (() => void) | null = null
+    onMounted(() => {
+        offLive = onLiveEvent((e) => {
+            if (!playerId || e.club !== CLUB.id || playerProfileService.status.value !== 200) return
+            const played = e.type === "match.new" && e.match.players.some((p) => p.playerId === playerId)
+            // Repartido en el tiempo: el evento llega a todos a la vez
+            if (played) spreadLoad(() => Promise.all([playerProfileService.fetch(true), averageStatsService.fetch(true)]))
+            else if (e.type === "totw.new") spreadLoad(() => playerProfileService.fetch(true))
+        })
+    })
+    onBeforeUnmount(() => offLive?.())
 
     const playerImage = computed(() => memberImage(playerProfile.value?.member))
     const handleImageError = onPlayerImageError

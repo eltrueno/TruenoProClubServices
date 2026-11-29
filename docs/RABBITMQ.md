@@ -79,7 +79,7 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 
 | Key | Quién lo publica → quién lo usa | Payload | Qué es |
 |---|---|---|---|
-| `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
+| `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores con `counts` si les cuenta, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
 | `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
 | `player.achievement.unlock.milestone` | worker → bot, notifier | `IMilestoneEventPayload` | Hito recién alcanzado (cada 25 goles…), con `reached` |
 | `totw.new` | worker → bot, notifier | `ITOTW` | TOTW de la semana calculado (al rehacer uno, solo si se pide anunciarlo) |
@@ -244,6 +244,7 @@ sequenceDiagram
 |---|---|---|
 | `GET /events?clubs=city,united` | Cualquiera, sin sesión | Lo público de esos clubes (sin `clubs`, de todos) |
 | `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
+| `POST /presence?client=<id>&topic=<tema>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totw`; sin `topic`, nada. Sin cuerpo: no hay preflight |
 | `GET /health` | — | Clientes conectados y si cada club tiene su RabbitMQ |
 
 ### Eventos que llegan al navegador
@@ -252,13 +253,14 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 
 | `event` | Canal | Qué es |
 |---|---|---|
-| `ready` | todos | Al conectar: `{ clubs, admin }` |
+| `ready` | todos | Al conectar: `{ clubs, admin, clientId }` (`clientId`, para `/presence`; nuevo en cada conexión) |
 | `match.new` | público | El partido con sus momentos |
 | `totw.new` | público | La semana y el mejor de ella |
-| `achievement` | público | Logro conseguido. **Los ocultos van sin nombre** (`name: null`): no se destripan |
+| `achievement` | público | Logro conseguido, con `category`, `icon` y `at` para pintarlo sin pedir nada. **Los ocultos van sin nombre** (`name: null`): no se destripan |
 | `notice` | público | El aviso de la web ha cambiado (`null`: ya no hay). De los ajustes solo sale esto: los canales del bot no |
 | `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | admin | Ha terminado una sincronización |
+| `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTW. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
 
 ### Que no se corte y no se pierda nada
 
@@ -269,16 +271,19 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 
 ### En las webs
 
-- **Web del club**: `useLiveEvents()` abre **una conexión por visita**, que sigue viva al cambiar de página. `LiveToasts` enseña abajo a la derecha:
-  - los partidos nuevos, y la lista de partidos se pone al día sola;
-  - tus logros («¡Has conseguido…!») y los legendarios de cualquiera;
-  - además, el aviso de la web cambia al momento.
+- **Web del club**: `useLiveEvents()` abre **una conexión por visita**, que sigue viva al cambiar de página.
+  - **La página se pone al día sola**: con un partido nuevo, todo lo ya cargado en la visita (portada, partidos, plantilla, stats, miembros) se vuelve a pedir en silencio, sin esqueleto (`refreshLiveData` en `cachedResource.ts`). La ficha de un jugador que ha jugado y la página del TOTW (con `totw.new`) recargan lo suyo. Si una recarga falla, se queda lo que había. **Repartido en el tiempo** (`spreadLoad`, hasta 15 s al azar): el evento llega a todos a la vez y así el api no se lleva el pico entero.
+  - **Avisos abajo a la derecha** (`LiveToasts`): partido nuevo, TOTW nuevo y tus logros.
+  - **La campana** (`useMyAchievements`), dentro de la pastilla de la cuenta: tus rachas (en marcha y las que cortó tu último partido) y tus logros, con un número con lo que no has visto. Se piden una vez por visita, cuando la página ya está quieta; luego se actualiza **con el propio evento, sin pedir nada** (`match.new` para las rachas, `achievement` para los logros; solo un logro oculto obliga a pedir la ficha).
+  - **«· N viendo ahora»** (`LiveViewers`) en la línea de datos de la ficha de un partido, de un jugador y del TOTW, solo si hay alguien más.
+  - **El aviso de la web** es una barra fija abajo que se ve siempre que haya aviso, y cambia al momento.
 - **Panel (accounts)**: la pestaña Sistema escucha `/events/admin` (insignia «En directo»). Sin notifier, sigue consultando cada 2 s.
 - Sin `PUBLIC_NOTIFIER_URL`, las webs van igual, solo que sin directo.
 
 ### Lo que no hace (todavía)
 
-Avisos que dependen del auth («solicitud de vínculo resuelta», «te han cambiado el rol»): el auth no está conectado a RabbitMQ.
+- Avisos que dependen del auth («solicitud de vínculo resuelta», «te han cambiado el rol»): el auth no está conectado a RabbitMQ.
+
 
 ---
 

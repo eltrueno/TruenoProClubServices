@@ -37,13 +37,19 @@ export default abstract class FetchService<T> {
     /** Llamada al api + transformación al modelo de la web */
     protected abstract load(): Promise<T>
 
-    async fetch(): Promise<void> {
-        this.isloading.value = true
+    /** `silent`: vuelve a pedir sin pasar por `isloading` (sin esqueleto), p. ej. con un partido nuevo */
+    async fetch(silent = false): Promise<void> {
+        if (!silent) this.isloading.value = true
         try {
             this.data.value = await this.load()
             this.status.value = 200
             this.error.value = ""
         } catch (e) {
+            // En silencio, si falla se queda lo que había (no se cambia la página por un error)
+            if (silent) {
+                console.warn(`[${this.constructor.name}] recarga en directo fallida`, e)
+                return
+            }
             if (e instanceof ApiError) {
                 this.status.value = e.httpStatus || 503
                 this.error.value = e.code
@@ -53,7 +59,7 @@ export default abstract class FetchService<T> {
             }
             console.error(`[${this.constructor.name}]`, e)
         } finally {
-            this.isloading.value = false
+            if (!silent) this.isloading.value = false
         }
     }
 }

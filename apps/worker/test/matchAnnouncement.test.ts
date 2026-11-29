@@ -53,6 +53,18 @@ describe("resumen del partido", () => {
         expect(summarizeMatch(match(false)).us.name).toBe("Casemuro United")
     })
 
+    it("cada jugador dice si le cuenta: minutos mínimos y partido no nulo", () => {
+        const withPlayers = (voided: boolean) => ({
+            ...(match(true) as object), voided,
+            localClub: club("Casemuro City", 2, [
+                { playerId: "a", playerName: "A", goals: 1, secondsPlayed: 5400 },
+                { playerId: "b", playerName: "B", goals: 0, secondsPlayed: 300 },
+            ]),
+        }) as never
+        expect(summarizeMatch(withPlayers(false)).players.map((p) => [p.playerId, p.counts])).toEqual([["a", true], ["b", false]])
+        expect(summarizeMatch(withPlayers(true)).players.every((p) => p.counts === false)).toBe(true)
+    })
+
     it("solo se anuncian los recientes (12 h)", () => {
         expect(isRecent({ timestamp: 1_000 }, (1_000 + 3600) * 1000)).toBe(true)
         expect(isRecent({ timestamp: 1_000 }, (1_000 + 13 * 3600) * 1000)).toBe(false)

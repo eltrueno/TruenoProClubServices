@@ -77,10 +77,12 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">) {
     })
     // Reconexión del navegador a los 5 s si se corta
     res.write("retry: 5000\n\n")
-    const send = (id: string, event: LiveEvent) => { res.write(`id: ${id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`) }
+    // Sin id: no se guarda ni mueve el Last-Event-ID del navegador (los de presencia)
+    const send = (id: string | null, event: LiveEvent) => { res.write(`${id ? `id: ${id}\n` : ""}event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`) }
     const lastEventId = (req.headers["last-event-id"] as string | undefined) ?? (typeof req.query.lastEventId === "string" ? req.query.lastEventId : null)
-    const remove = hub.add({ ...client, send }, lastEventId)
-    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin })}\n\n`)
+    const { id: clientId, remove } = hub.add({ ...client, send }, lastEventId)
+    // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión
+    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId })}\n\n`)
     const beat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_MS)
     req.on("close", () => {
         clearInterval(beat)
@@ -120,6 +122,17 @@ app.get("/events/admin", async (req, res) => {
         return
     }
     openStream(req, res, { clubs: new Set(), admin: true })
+})
+
+/**
+ * POST /presence?client=<id>&topic=match:123 (sin topic: ya no ve nada). Sin cuerpo ni cabeceras
+ * propias: es una petición «simple» y el navegador no manda preflight. Solo vale para conexiones de
+ * un club (las de la web); el id es el del `ready` de esa conexión.
+ */
+app.post("/presence", (req, res) => {
+    const client = typeof req.query.client === "string" ? req.query.client : ""
+    const topic = typeof req.query.topic === "string" && req.query.topic ? req.query.topic : null
+    res.sendStatus(hub.setTopic(client, topic) ? 204 : 400)
 })
 
 app.get("/health", (_req, res) => {

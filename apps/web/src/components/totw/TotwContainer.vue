@@ -3,6 +3,8 @@
         <header class="flex flex-col justify-center align-middle overflow-x-hidden">
             <TotwTitle v-if="selectedType=='best'" :title="'SALÓN DE LA FAMA'" :subtitle="weekRangeString" :variant="'best'" />
             <TotwTitle v-else :title="'SALÓN DE LA VERGÜENZA'" :subtitle="weekRangeString" :variant="'worst'" />
+            <!-- Cuántos están viendo el TOTW (solo si hay alguien más) -->
+            <p class="text-center text-sm mb-3 empty:hidden"><LiveViewers topic="totw" /></p>
             <div v-if="totwSchedule?.nextDate" class="w-fit mx-auto flex flex-col justify-center align-middle">
                 <span class="text-center text-2xl">Próximo equipo:</span>
                 <div class="grid auto-cols-max grid-flow-col gap-5 text-center">
@@ -82,6 +84,10 @@
     import TotwItem from './TotwItem.vue';
     import { getQueryParam } from "@/lib/query";
     import EmptyState from "@/components/ui/EmptyState.vue"
+    import { onLiveEvent } from "@/composables/useLiveEvents";
+    import { spreadLoad } from "@/composables/cachedResource";
+    import LiveViewers from "@/components/ui/LiveViewers.vue";
+    import { CLUB } from "@/config/club";
 
     // /totw?semana=<iso|número>&tipo=best|worst
     const props = {
@@ -196,7 +202,23 @@
         }, 1000)
     })
 
+    // En directo: sale el TOTW mientras se está en la página. Se vuelve a pedir en silencio y, si se
+    // estaba viendo la última semana, se pasa a la nueva (si se miraba otra, se deja donde estaba)
+    let offLive: (() => void) | null = null
+    onMounted(() => {
+        offLive = onLiveEvent((e) => {
+            if (e.type !== "totw.new" || e.club !== CLUB.id) return
+            // Repartido en el tiempo: el evento llega a todos a la vez
+            spreadLoad(async () => {
+                const wasLatest = selectedIndex.value >= totwSorted.value.length - 1
+                await Promise.all([totwAllService.fetch(true), totwScheduleService.fetch(true)])
+                if (wasLatest) selectedIndex.value = totwSorted.value.length - 1
+            })
+        })
+    })
+
     onUnmounted(() => {
+        offLive?.()
         clearInterval(timer)
     })
 
