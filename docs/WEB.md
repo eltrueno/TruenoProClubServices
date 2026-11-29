@@ -188,10 +188,13 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - TOTW mejor y TOTW peor;
   - logros (desde una rareza, de una vez y/o hitos);
 - pausar la sincronización con EA y el TOTW automático;
-- un aviso que sale arriba en la web del club.
+- un aviso que sale en una barra fija abajo en la web del club;
+- **directo en la web**: apagarlo entero (a quien esté se le corta al momento), y por separado «N viendo» y el aviso de partido nuevo.
 
 **Sistema**:
 - el worker en directo (vivo, versión y qué está haciendo), última sincronización, último partido, último recálculo y RabbitMQ;
+- **En directo ahora** (con notifier): cuánta gente hay en cada web y qué está mirando (fichas de partido y de jugador, el TOTW), con enlace;
+- **mandar un aviso ahora**: un mensaje (y un enlace, si se quiere) que sale una vez como aviso emergente a quien esté en la web en ese momento, en los clubes elegidos;
 - «Sincronizar ahora» y «Recalcular stats», que se siguen hasta que acaban (en cola, en marcha, hecho con su resumen o fallido); con notifier, al momento;
 - **Herramientas** (desplegable al final):
   - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;

@@ -1,7 +1,7 @@
 import type { AchievementCategory, AchievementRarity } from "../constants.js"
 import type { IWorkerJob } from "./admin.js"
 import type { IMatchAnnouncement } from "./events.js"
-import type { NoticeTone } from "../settings.js"
+import type { IWebLiveSettings, NoticeTone } from "../settings.js"
 
 /**
  * Lo que manda el notifier (apps/notifier) a los navegadores por SSE: lo que pasa en los clubes,
@@ -22,8 +22,13 @@ export type LiveEvent =
         name: string | null; rarity: AchievementRarity; points: number; reached: number | null; milestone: boolean
         category?: AchievementCategory; icon?: string | null; at?: string | null
     }
-    /** el aviso de la web ha cambiado (null: ya no hay) */
-    | { type: "notice"; club: string; notice: { text: string; tone: NoticeTone } | null }
+    /**
+     * los ajustes públicos de la web han cambiado: el aviso (null: ya no hay) y el directo (`live`;
+     * no viene de un notifier antiguo)
+     */
+    | { type: "notice"; club: string; notice: { text: string; tone: NoticeTone } | null; live?: IWebLiveSettings }
+    /** aviso puntual mandado desde el panel admin: sale una vez como aviso emergente */
+    | { type: "broadcast"; club: string; text: string; url: string | null }
     /** admin: un trabajo del panel ha cambiado de estado */
     | { type: "worker.job"; club: string; job: IWorkerJob }
     /** admin: ha terminado una sincronización (la del intervalo o la del panel) */
@@ -33,8 +38,21 @@ export type LiveEvent =
      * que están en ese `topic`; no se guarda ni se repite al reconectar.
      */
     | { type: "presence"; club: string; topic: string; count: number }
+    /** admin: quién hay ahora mismo en cada web y qué está mirando (`club: "*"`: de todos) */
+    | { type: "live.stats"; club: "*"; clubs: Record<string, ILiveClubStats>; admins: number; at: string }
 
 export type LiveEventType = LiveEvent["type"]
+
+/** Una web en «En directo ahora»: conectados y lo que se está mirando (de más a menos gente) */
+export interface ILiveClubStats {
+    clients: number
+    watching: { topic: string; label: string | null; count: number }[]
+}
+
+/** Aviso puntual del panel: texto como mucho */
+export const MAX_BROADCAST_LENGTH = 140
+/** Lo que dice la web de lo que se está viendo (POST /presence `label`): como mucho */
+export const MAX_PRESENCE_LABEL = 80
 
 /**
  * Lo que se puede «estar viendo» (POST /presence del notifier): `match:<id>`, `player:<id>` o `totw`.

@@ -5,6 +5,7 @@ import dotenv from "dotenv"
 import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
 import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
+import { parseBroadcast } from "./broadcast.js"
 dotenv.config()
 
 /**
@@ -13,7 +14,10 @@ dotenv.config()
  * - `GET /events?clubs=city,united`: lo público (partidos con sus momentos, TOTW, logros, el aviso
  *   de la web). Sin sesión.
  * - `GET /events/admin`: además lo del worker (trabajos del panel, sincronizaciones) de todos los
- *   clubes. Con sesión de admin (la cookie de .casemuro.stream, validada contra el auth).
+ *   clubes, y «En directo ahora» (`live.stats`). Con sesión de admin (la cookie de .casemuro.stream,
+ *   validada contra el auth).
+ * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
+ * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /health`: clubes conectados y clientes.
  * Un comentario cada 25 s mantiene viva la conexión (Cloudflare corta a los 100 s sin datos) y
  * `Last-Event-ID` recupera lo perdido al reconectar (ver hub.ts).
@@ -25,6 +29,10 @@ const ALLOWED_ORIGINS = parseList(process.env.ALLOWED_ORIGINS)
 const AUTH_URL = (process.env.AUTH_URL || "https://auth.casemuro.stream").replace(/\/+$/, "")
 const MAX_CLIENTS = Number(process.env.MAX_CLIENTS) || 2000
 const HEARTBEAT_MS = 25_000
+/** Cada cuánto se mira si ha cambiado «En directo ahora» (solo se manda si hay paneles y ha cambiado) */
+const STATS_MS = 5_000
+/** Entre un aviso puntual y el siguiente, como poco */
+const BROADCAST_GAP_MS = 5_000
 
 const hub = new Hub()
 const connections = new Map<string, MqConnection>()
@@ -55,7 +63,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         res.setHeader("Vary", "Origin")
     }
     if (req.method === "OPTIONS") {
-        res.setHeader("Access-Control-Allow-Headers", "Last-Event-ID, Cache-Control")
+        res.setHeader("Access-Control-Allow-Headers", "Last-Event-ID, Cache-Control, Content-Type")
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         res.sendStatus(204)
         return
     }
@@ -63,7 +72,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 })
 
 /** Abre el flujo SSE y lo engancha al reparto */
-function openStream(req: Request, res: Response, client: Omit<Client, "send">) {
+function openStream(req: Request, res: Response, client: Omit<Client, "send">, onOpen?: (send: Client["send"]) => void) {
     if (hub.size >= MAX_CLIENTS) {
         res.status(503).json({ status: { code: 503, message: "TOO_MANY_CLIENTS" } })
         return
@@ -83,6 +92,7 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">) {
     const { id: clientId, remove } = hub.add({ ...client, send }, lastEventId)
     // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión
     res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId })}\n\n`)
+    onOpen?.(send)
     const beat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_MS)
     req.on("close", () => {
         clearInterval(beat)
@@ -104,24 +114,67 @@ async function sessionUser(req: Request): Promise<IAuthUser | null> {
     return ((await r.json()) as { user?: IAuthUser } | null)?.user ?? null
 }
 
-/** GET /events/admin: todo, de todos los clubes (solo admins) */
-app.get("/events/admin", async (req, res) => {
+/** El admin de la sesión; si no lo es, contesta el error y devuelve null */
+async function requireAdmin(req: Request, res: Response): Promise<IAuthUser | null> {
     let user: IAuthUser | null
     try {
         user = await sessionUser(req)
     } catch {
         res.status(502).json({ status: { code: 502, message: "AUTH_UNAVAILABLE" } })
-        return
+        return null
     }
     if (!user) {
         res.status(401).json({ status: { code: 401, message: "UNAUTHORIZED" } })
-        return
+        return null
     }
     if (user.role !== UserRole.admin) {
         res.status(403).json({ status: { code: 403, message: "FORBIDDEN" } })
+        return null
+    }
+    return user
+}
+
+// ── En directo ahora (para los paneles) ──
+const liveStats = (): LiveEvent => ({ type: "live.stats", club: "*", ...hub.stats(), at: new Date().toISOString() })
+let lastStats = ""
+setInterval(() => {
+    if (!hub.hasAdmins) return
+    const ev = liveStats()
+    const key = JSON.stringify({ ...ev, at: "" })
+    if (key === lastStats) return
+    lastStats = key
+    hub.sendNow(ev, "admin")
+}, STATS_MS).unref()
+
+/** GET /events/admin: todo, de todos los clubes, y «En directo ahora» (solo admins) */
+app.get("/events/admin", async (req, res) => {
+    if (!(await requireAdmin(req, res))) return
+    // Al entrar, lo de ahora (sin esperar al siguiente cambio)
+    openStream(req, res, { clubs: new Set(), admin: true }, (send) => send(null, liveStats()))
+})
+
+/**
+ * POST /broadcast { clubs?, text, url? }: aviso puntual a quien esté ahora en la web de esos clubes
+ * (sin clubs, todos). Solo admins; uno cada BROADCAST_GAP_MS como mucho.
+ */
+let lastBroadcast = 0
+app.post("/broadcast", express.json({ limit: "4kb" }), async (req, res) => {
+    const user = await requireAdmin(req, res)
+    if (!user) return
+    const parsed = parseBroadcast(req.body, CLUBS.map((c) => c.id))
+    if ("error" in parsed) {
+        res.status(400).json({ status: { code: 400, message: parsed.error } })
         return
     }
-    openStream(req, res, { clubs: new Set(), admin: true })
+    if (Date.now() - lastBroadcast < BROADCAST_GAP_MS) {
+        res.status(429).json({ status: { code: 429, message: "TOO_SOON" } })
+        return
+    }
+    lastBroadcast = Date.now()
+    let reached = 0
+    for (const club of parsed.clubs) reached += hub.sendNow({ type: "broadcast", club, text: parsed.text, url: parsed.url }, "public", { webOnly: true })
+    console.info(`[Notifier] aviso de ${user.name ?? user.id} a ${parsed.clubs.join(", ")} → ${reached} cliente(s): ${parsed.text}`)
+    res.json({ status: { code: 200, message: "Ok" }, response: { clubs: parsed.clubs, reached } })
 })
 
 /**
@@ -132,7 +185,8 @@ app.get("/events/admin", async (req, res) => {
 app.post("/presence", (req, res) => {
     const client = typeof req.query.client === "string" ? req.query.client : ""
     const topic = typeof req.query.topic === "string" && req.query.topic ? req.query.topic : null
-    res.sendStatus(hub.setTopic(client, topic) ? 204 : 400)
+    // label: cómo se llama lo que mira («City 4-1 Rival»), solo para «En directo ahora» del panel
+    res.sendStatus(hub.setTopic(client, topic, req.query.label) ? 204 : 400)
 })
 
 app.get("/health", (_req, res) => {

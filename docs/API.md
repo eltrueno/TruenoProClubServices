@@ -50,7 +50,7 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 | `GET` | `/members` | — | Lista de miembros (`IClubMember[]`), ordenada por nombre. |
 | `GET` | `/members/stats` | — | `{ official: IPlayerStats[], friendly: IPlayerStats[] }` de todos los jugadores. Un doc por jugador **y posición**. |
 | `GET` | `/members/stats/:type` | — | `type` = `official` \| `friendly`. |
-| `GET` | `/settings/public` | — | Lo público de los ajustes del club: `{ notice: { text, tone } \| null }` (el aviso que la web enseña arriba; ver `/admin/settings`). Cacheado 1 min. |
+| `GET` | `/settings/public` | — | Lo público de los ajustes del club: `{ notice: { text, tone } \| null, live: { enabled, viewers, matchToasts } }` (el aviso de la web y el directo; ver `/admin/settings`). Cacheado 1 min. |
 | `GET` | `/members/me` | sesión | Miembro vinculado a la cuenta con sesión (`IClubMember` o `null`). `null` también si la cuenta tiene jugador pero no ha jugado en este club. |
 | `GET` | `/members/me/identity` | sesión | Jugador de la cuenta en una sola petición: `{ playerId: string \| null, member: IClubMember \| null }`. `playerId` es el EA ID vinculado (global, juegue o no en este club) y `member` su miembro aquí si juega en este club. Distingue "sin vincular" de "vinculado, pero sin partidos aquí". |
 | `DELETE` | `/members/me/identity` | sesión | La cuenta suelta su jugador y retira su solicitud pendiente: `{ unlinked: boolean }`. Lo llama accounts justo antes de borrar la cuenta. Volver a vincularlo exige una solicitud aprobada por un admin. |

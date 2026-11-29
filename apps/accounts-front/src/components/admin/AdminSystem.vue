@@ -7,6 +7,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
+import AdminLiveNow from "./AdminLiveNow.vue"
 import type { IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
 import { CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
@@ -334,6 +335,8 @@ function extra(e: IAdminAuditEntry): string {
 // (también los que lanza otro admin). Sin notifier, sigue la consulta cada 2 s de los trabajos
 const live = ref(false)
 let liveSource: EventSource | null = null
+/** «En directo ahora»: quién hay en cada web (llega al conectar y cada vez que cambia) */
+const liveStats = ref<Extract<LiveEvent, { type: "live.stats" }> | null>(null)
 let statusTimer: ReturnType<typeof setTimeout> | null = null
 const refreshStatusSoon = () => {
     if (statusTimer) clearTimeout(statusTimer)
@@ -363,6 +366,9 @@ function connectLive() {
     liveSource = new EventSource(`${NOTIFIER_URL}/events/admin`, { withCredentials: true })
     liveSource.addEventListener("ready", () => { live.value = true })
     liveSource.addEventListener("error", () => { live.value = false })
+    liveSource.addEventListener("live.stats", (m) => {
+        try { liveStats.value = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
+    })
     for (const type of ["worker.job", "worker.sync"]) {
         liveSource.addEventListener(type, (m) => {
             try { onLive(JSON.parse((m as MessageEvent<string>).data) as LiveEvent) } catch { /* nada */ }
@@ -470,6 +476,9 @@ onMounted(() => {
                 </article>
             </div>
         </section>
+
+        <!-- En directo ahora (quién hay en las webs) y aviso puntual -->
+        <AdminLiveNow :stats="liveStats" :connected="live" />
 
         <!-- Registro de acciones -->
         <section>

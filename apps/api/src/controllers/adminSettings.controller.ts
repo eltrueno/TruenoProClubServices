@@ -91,13 +91,13 @@ async function testBotChannel(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-/** GET /settings/public: lo de los ajustes que ve cualquiera (el aviso de la web). Cacheado 1 min */
+/** GET /settings/public: lo de los ajustes que ve cualquiera (el aviso y el directo de la web). Cacheado 1 min */
 async function getPublicSettings(_req: Request, res: Response, next: NextFunction) {
     try {
         const s = await loadClubSettings()
         const notice = s.web.notice.enabled && s.web.notice.text ? { text: s.web.notice.text, tone: s.web.notice.tone } : null
         res.set("Cache-Control", "public, max-age=60")
-        ok(res, { notice })
+        ok(res, { notice, live: s.web.live })
     } catch (err) {
         next(err)
     }

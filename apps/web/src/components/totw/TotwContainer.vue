@@ -4,7 +4,7 @@
             <TotwTitle v-if="selectedType=='best'" :title="'SALÓN DE LA FAMA'" :subtitle="weekRangeString" :variant="'best'" />
             <TotwTitle v-else :title="'SALÓN DE LA VERGÜENZA'" :subtitle="weekRangeString" :variant="'worst'" />
             <!-- Cuántos están viendo el TOTW (solo si hay alguien más) -->
-            <p class="text-center text-sm mb-3 empty:hidden"><LiveViewers topic="totw" /></p>
+            <p class="text-center text-sm mb-3 empty:hidden"><LiveViewers topic="totw" label="TOTW" /></p>
             <div v-if="totwSchedule?.nextDate" class="w-fit mx-auto flex flex-col justify-center align-middle">
                 <span class="text-center text-2xl">Próximo equipo:</span>
                 <div class="grid auto-cols-max grid-flow-col gap-5 text-center">

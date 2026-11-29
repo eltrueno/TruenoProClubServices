@@ -1,0 +1,143 @@
+<script setup lang="ts">
+/**
+ * Sistema › «En directo ahora» (notifier): cuánta gente hay ahora mismo en la web de cada club y
+ * qué está mirando (fichas de partido, de jugador y el TOTW, con su nombre), y un **aviso puntual**:
+ * un mensaje que sale una vez como aviso emergente a quien esté en la web en ese momento.
+ *
+ * Los datos llegan por la conexión de admin de AdminSystem (`live.stats`, cada vez que cambian; como
+ * mucho cada 5 s). El aviso va directo al notifier (`POST /broadcast`, con la sesión de admin): no se
+ * guarda en ningún sitio ni le llega a quien entre después.
+ */
+import { computed, ref } from "vue"
+import { MAX_BROADCAST_LENGTH, type ILiveClubStats } from "@trueno-proclub-services/shared"
+import { CLUBS, NOTIFIER_URL } from "@/config/site"
+import { relativeTime } from "@/lib/format"
+import { toast } from "@/lib/toast"
+import ClubCrest from "./ClubCrest.vue"
+
+const props = defineProps<{
+    /** lo último que ha llegado (null: aún nada) */
+    stats: { clubs: Record<string, ILiveClubStats>; admins: number; at: string } | null
+    /** conectado al notifier */
+    connected: boolean
+}>()
+
+const rows = computed(() => CLUBS.map((c) => {
+    const s = props.stats?.clubs[c.id]
+    return { club: c, clients: s?.clients ?? 0, watching: s?.watching ?? [] }
+}))
+const total = computed(() => rows.value.reduce((n, r) => n + r.clients, 0))
+
+/** Dónde lleva cada cosa que se está mirando, en la web de su club */
+function topicLink(webUrl: string, topic: string): string {
+    const [kind, id] = topic.split(":")
+    if (kind === "match") return `${webUrl}/partido?id=${encodeURIComponent(id)}`
+    if (kind === "player") return `${webUrl}/jugador?id=${encodeURIComponent(id)}`
+    return `${webUrl}/totw`
+}
+const TOPIC_KIND: Record<string, string> = { match: "Partido", player: "Jugador", totw: "TOTW" }
+const topicKind = (topic: string) => TOPIC_KIND[topic.split(":")[0]] ?? "Página"
+
+// ── Aviso puntual ──
+const text = ref("")
+const url = ref("")
+const targets = ref<string[]>(CLUBS.map((c) => c.id))
+const sending = ref(false)
+const urlOk = computed(() => !url.value.trim() || /^https:\/\/\S+$/.test(url.value.trim()))
+const canSend = computed(() => !!NOTIFIER_URL && props.connected && !!text.value.trim() && urlOk.value && targets.value.length > 0 && !sending.value)
+
+const ERRORS: Record<string, string> = {
+    TOO_SOON: "espera unos segundos entre aviso y aviso",
+    BAD_URL: "el enlace tiene que empezar por https://",
+    EMPTY_TEXT: "falta el texto",
+    UNAUTHORIZED: "la sesión ha caducado",
+    FORBIDDEN: "hace falta ser admin",
+}
+async function send() {
+    if (!canSend.value) return
+    sending.value = true
+    try {
+        const r = await fetch(`${NOTIFIER_URL}/broadcast`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clubs: targets.value, text: text.value.trim(), url: url.value.trim() || null }),
+        })
+        const body = (await r.json().catch(() => null)) as { status?: { message?: string }; response?: { reached: number } } | null
+        if (!r.ok) throw new Error(body?.status?.message ?? `HTTP ${r.status}`)
+        const n = body?.response?.reached ?? 0
+        toast(n ? `Aviso enviado: le ha llegado a ${n} ${n === 1 ? "persona" : "personas"}` : "Aviso enviado, pero ahora mismo no hay nadie en la web", n ? "success" : "info")
+        text.value = ""
+        url.value = ""
+    } catch (e) {
+        const code = e instanceof Error ? e.message : ""
+        toast(`No se ha podido mandar el aviso (${ERRORS[code] ?? code ?? "error"})`, "error")
+    } finally {
+        sending.value = false
+    }
+}
+</script>
+
+<template>
+    <section class="flex flex-col gap-3" aria-labelledby="livenow-title">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="livenow-title" class="text-lg font-black flex items-center gap-2">
+                En directo ahora
+                <span v-if="connected && stats" class="badge badge-ghost badge-sm font-bold tabular-nums">{{ total }} en las webs</span>
+            </h2>
+            <span v-if="stats" class="text-xs text-base-content/60">Actualizado {{ relativeTime(stats.at) }}</span>
+        </div>
+
+        <p v-if="!NOTIFIER_URL" class="rounded-box bg-base-200 p-5 text-sm text-base-content/70">Sin notifier (falta <code>PUBLIC_NOTIFIER_URL</code>): no se sabe quién hay en las webs.</p>
+        <p v-else-if="!connected || !stats" class="rounded-box bg-base-200 p-5 text-sm text-base-content/70">Conectando con el notifier…</p>
+
+        <div v-else class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article v-for="r in rows" :key="r.club.id" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+                <header class="flex items-center gap-3">
+                    <ClubCrest :club="r.club" class="size-8" />
+                    <div class="flex-1 min-w-0">
+                        <p class="font-black truncate">{{ r.club.name }}</p>
+                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW</p>
+                    </div>
+                    <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/40'">{{ r.clients }}</span>
+                </header>
+                <p v-if="!r.watching.length" class="text-sm text-base-content/60">{{ r.clients ? "Nadie en una ficha ahora mismo: andan por la portada o las listas." : "Nadie en la web ahora mismo." }}</p>
+                <ol v-else class="flex flex-col divide-y divide-base-content/10 text-sm">
+                    <li v-for="w in r.watching.slice(0, 8)" :key="w.topic">
+                        <a :href="topicLink(r.club.webUrl, w.topic)" target="_blank" rel="noopener" class="flex items-center gap-3 py-1.5 hover:text-primary">
+                            <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 w-14 shrink-0">{{ topicKind(w.topic) }}</span>
+                            <span class="flex-1 min-w-0 truncate font-semibold">{{ w.label ?? w.topic }}</span>
+                            <span class="tabular-nums font-black">{{ w.count }}</span>
+                        </a>
+                    </li>
+                </ol>
+            </article>
+        </div>
+
+        <!-- Aviso puntual -->
+        <form class="rounded-box bg-base-200 p-5 flex flex-col gap-3" @submit.prevent="send">
+            <div>
+                <p class="font-black">Mandar un aviso ahora</p>
+                <p class="text-sm text-base-content/70">Sale una vez, como aviso emergente, a quien esté en la web en este momento (no a quien entre después). Por ejemplo, «¡Empieza el directo en Twitch!».</p>
+            </div>
+            <textarea v-model="text" class="textarea w-full" rows="2" :maxlength="MAX_BROADCAST_LENGTH" placeholder="Texto del aviso" aria-label="Texto del aviso"></textarea>
+            <input v-model="url" type="url" inputmode="url" class="input w-full" :class="{ 'input-error': !urlOk }" placeholder="Enlace (opcional): https://…" aria-label="Enlace del aviso (opcional)" />
+            <p v-if="!urlOk" class="text-xs text-error -mt-2">El enlace tiene que empezar por https://</p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-3" role="group" aria-label="A qué webs">
+                    <label v-for="c in CLUBS" :key="c.id" class="label cursor-pointer gap-2">
+                        <input v-model="targets" type="checkbox" class="checkbox checkbox-sm" :value="c.id" />
+                        <ClubCrest :club="c" class="size-5" />{{ c.name }}
+                    </label>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-base-content/60 tabular-nums">{{ text.length }}/{{ MAX_BROADCAST_LENGTH }}</span>
+                    <button type="submit" class="btn btn-primary btn-sm" :disabled="!canSend">
+                        <span v-if="sending" class="loading loading-spinner loading-xs"></span>
+                        Mandar aviso
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+</template>

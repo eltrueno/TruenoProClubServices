@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { PRESENCE_TOPIC_RE, type LiveEvent } from "@trueno-proclub-services/shared"
+import { MAX_PRESENCE_LABEL, PRESENCE_TOPIC_RE, type ILiveClubStats, type LiveEvent } from "@trueno-proclub-services/shared"
 import type { Audience } from "./mapEvent.js"
 
 /**
@@ -12,7 +12,9 @@ import type { Audience } from "./mapEvent.js"
  *   perdió mientras estaba desconectado. Tras reiniciar el notifier no hay nada que recuperar.
  * - **Quién está viendo** (`setTopic`): cada cliente puede decir qué está mirando (`match:<id>`,
  *   `player:<id>`, `totw`). Los que miran lo mismo reciben un `presence` con cuántos son; se agrupa
- *   (`schedule`) para no mandar uno por cada cliente que entra o sale.
+ *   (`schedule`) para no mandar uno por cada cliente que entra o sale. La web manda también cómo
+ *   se llama lo que mira (`label`: «City 4-1 Rival», «AlbertoSG_97»), solo para el panel.
+ * - **En directo ahora** (`stats`): cuántos hay en cada web y qué miran, para los admins.
  */
 
 export interface Client {
@@ -24,7 +26,14 @@ export interface Client {
 }
 
 interface Stored { seq: number; at: number; event: LiveEvent; audience: Audience }
-interface Entry { client: Client; id: string; topic: string | null }
+interface Entry { client: Client; id: string; topic: string | null; label: string | null }
+
+/** Lo que manda la web como nombre de lo que mira: texto corto y sin caracteres de control */
+export const cleanLabel = (v: unknown): string | null => {
+    if (typeof v !== "string") return null
+    const s = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_PRESENCE_LABEL)
+    return s || null
+}
 
 export interface HubOptions {
     bufferSize?: number
@@ -62,7 +71,7 @@ export class Hub {
 
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */
     add(c: Client, lastEventId?: string | null): { id: string; remove: () => void } {
-        const entry: Entry = { client: c, id: randomBytes(12).toString("hex"), topic: null }
+        const entry: Entry = { client: c, id: randomBytes(12).toString("hex"), topic: null, label: null }
         this.clients.set(c, entry)
         this.byId.set(entry.id, entry)
         this.replay(c, lastEventId)
@@ -98,10 +107,11 @@ export class Hub {
      * Qué está viendo un cliente (`null`: nada). Solo para los de un único club, que es el de su web.
      * Devuelve false si el cliente no existe o el tema no vale.
      */
-    setTopic(clientId: string, topic: string | null): boolean {
+    setTopic(clientId: string, topic: string | null, label?: unknown): boolean {
         const entry = this.byId.get(clientId)
         if (!entry || entry.client.admin || entry.client.clubs.size !== 1) return false
         if (topic !== null && !PRESENCE_TOPIC_RE.test(topic)) return false
+        entry.label = topic ? cleanLabel(label) : null
         if (entry.topic === topic) return true
         this.leave(entry)
         entry.topic = topic
@@ -113,6 +123,49 @@ export class Hub {
             this.markDirty(key)
         }
         return true
+    }
+
+    /**
+     * Quién hay ahora mismo en cada web (los de un club: las webs de los clubes) y qué miran, de más
+     * a menos gente. `admins`: paneles conectados.
+     */
+    stats(): { clubs: Record<string, ILiveClubStats>; admins: number } {
+        const clubs: Record<string, ILiveClubStats> = {}
+        let admins = 0
+        for (const e of this.clients.values()) {
+            if (e.client.admin) { admins++; continue }
+            if (e.client.clubs.size !== 1) continue
+            const club = [...e.client.clubs][0]
+            ;(clubs[club] ??= { clients: 0, watching: [] }).clients++
+        }
+        for (const [key, set] of this.watching) {
+            const i = key.indexOf(":")
+            const club = key.slice(0, i)
+            // El nombre, el que mande alguno de los que miran (todos dicen lo mismo)
+            const label = [...set].find((e) => e.label)?.label ?? null
+            ;(clubs[club] ??= { clients: 0, watching: [] }).watching.push({ topic: key.slice(i + 1), label, count: set.size })
+        }
+        for (const c of Object.values(clubs)) c.watching.sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic))
+        return { clubs, admins }
+    }
+
+    /**
+     * A los que lo quieren ahora, sin guardarlo ni darle id: no se repite al reconectar (el estado
+     * de ahora para los paneles, o un aviso puntual que no tiene sentido recibir tarde). `webOnly`:
+     * sin los paneles (el aviso puntual es para las webs, y así cuenta solo a quien lo ve)
+     */
+    sendNow(event: LiveEvent, audience: Audience, opts: { webOnly?: boolean } = {}): number {
+        let n = 0
+        for (const c of this.clients.keys()) {
+            if (!Hub.wants(c, event, audience) || (opts.webOnly && c.admin)) continue
+            try { c.send(null, event); n++ } catch { /* la quita su cierre */ }
+        }
+        return n
+    }
+
+    get hasAdmins(): boolean {
+        for (const c of this.clients.keys()) if (c.admin) return true
+        return false
     }
 
     /** Cuántos están viendo algo ahora mismo (para /health y los tests) */

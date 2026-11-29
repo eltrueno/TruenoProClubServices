@@ -47,12 +47,28 @@ export interface IClubSettings {
         totwAuto: boolean
     }
     web: {
-        /** aviso arriba en la web del club */
+        /** aviso de la web (barra fija abajo) */
         notice: { enabled: boolean; text: string; tone: NoticeTone }
+        /** el directo en la web del club (notifier) */
+        live: IWebLiveSettings
     }
     updatedAt?: string | null
     /** id de la cuenta que lo cambió */
     updatedBy?: string | null
+}
+
+/**
+ * El directo en la web del club. Se aplica en el navegador: lo lee al entrar (`/settings/public`) y,
+ * si se cambia, le llega en directo. Apagar `enabled` corta la conexión con el notifier de quien esté
+ * en la web (para volver a encenderlo, cuenta desde que recarguen).
+ */
+export interface IWebLiveSettings {
+    /** interruptor general: sin él, nada en directo (ni avisos, ni recargas, ni «viendo») */
+    enabled: boolean
+    /** «· N viendo ahora» en fichas y TOTW */
+    viewers: boolean
+    /** el aviso emergente de partido nuevo (la página se pone al día igual) */
+    matchToasts: boolean
 }
 
 /** Lo que había antes de los ajustes: solo el TOTW se anunciaba (los canales, en el config del bot) */
@@ -67,7 +83,7 @@ export const DEFAULT_CLUB_SETTINGS: IClubSettings = {
         achievements: { enabled: false, channels: [], minRarity: "epic", unique: true, milestones: false },
     },
     worker: { syncPaused: false, totwAuto: true },
-    web: { notice: { enabled: false, text: "", tone: "info" } },
+    web: { notice: { enabled: false, text: "", tone: "info" }, live: { enabled: true, viewers: true, matchToasts: true } },
     updatedAt: null,
     updatedBy: null,
 }
@@ -100,6 +116,7 @@ export function normalizeSettings(input: unknown): IClubSettings {
     const ach = obj(bot.achievements)
     const worker = obj(root.worker)
     const notice = obj(obj(root.web).notice)
+    const live = obj(obj(root.web).live)
     return {
         bot: {
             enabled: bool(bot.enabled, D.bot.enabled),
@@ -124,6 +141,11 @@ export function normalizeSettings(input: unknown): IClubSettings {
                 enabled: bool(notice.enabled, D.web.notice.enabled),
                 text: typeof notice.text === "string" ? notice.text.trim().slice(0, MAX_NOTICE_LENGTH) : D.web.notice.text,
                 tone: oneOf(notice.tone, NOTICE_TONES, D.web.notice.tone),
+            },
+            live: {
+                enabled: bool(live.enabled, D.web.live.enabled),
+                viewers: bool(live.viewers, D.web.live.viewers),
+                matchToasts: bool(live.matchToasts, D.web.live.matchToasts),
             },
         },
         updatedAt: typeof root.updatedAt === "string" ? root.updatedAt : root.updatedAt instanceof Date ? root.updatedAt.toISOString() : null,

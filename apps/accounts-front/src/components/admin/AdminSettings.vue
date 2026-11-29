@@ -10,7 +10,7 @@
  * Se edita un borrador y se guarda todo junto (barra abajo cuando hay cambios).
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { ACHIEVEMENT_RARITIES, MAX_CHANNELS_PER_TARGET, MAX_NOTICE_LENGTH, type IAdminBotHealth, type IClubSettings } from "@trueno-proclub-services/shared"
+import { ACHIEVEMENT_RARITIES, MAX_CHANNELS_PER_TARGET, MAX_NOTICE_LENGTH, normalizeSettings, type IAdminBotHealth, type IClubSettings } from "@trueno-proclub-services/shared"
 import { ApiError, clubApi } from "@/lib/api"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { relativeTime } from "@/lib/format"
@@ -45,7 +45,8 @@ async function load() {
     loading.value = true
     loadError.value = null
     try {
-        const s = await clubApi(club.value).admin.settings()
+        // Normalizado: un api anterior no trae lo que se ha añadido después (p. ej. el directo de la web)
+        const s = normalizeSettings(await clubApi(club.value).admin.settings())
         saved.value = s
         draft.value = clone(s)
     } catch (e) {
@@ -83,8 +84,8 @@ async function save() {
     saving.value = true
     try {
         const r = await clubApi(club.value).admin.saveSettings(draft.value)
-        saved.value = r.settings
-        draft.value = clone(r.settings)
+        saved.value = normalizeSettings(r.settings)
+        draft.value = clone(saved.value)
         toast(r.notified ? `${club.value.name}: guardado` : `${club.value.name}: guardado, pero RabbitMQ no ha contestado (el bot lo cogerá al reiniciar)`, r.notified ? "success" : "error")
     } catch (e) {
         toast(`No se ha podido guardar (${e instanceof ApiError ? e.code : "ERROR"})`, "error")
@@ -242,7 +243,8 @@ const RARITIES = ACHIEVEMENT_RARITIES
                 <h2 id="web-title" class="text-lg font-black">Aviso en la web</h2>
                 <div class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
                     <label class="label cursor-pointer justify-between gap-3">
-                        <span><span class="font-black block text-base-content">Enseñar un aviso arriba en la web de {{ club.name }}</span>
+                        <span><span class="font-black block text-base-content">Enseñar un aviso en la web de {{ club.name }}</span>
+                            <span class="text-sm text-base-content/70 block">Sale en una barra fija abajo, en todas las páginas, mientras esté puesto.</span>
                             <span class="text-sm text-base-content/70">Por ejemplo, «EA no da datos desde el martes: los partidos llegarán con retraso».</span></span>
                         <input v-model="draft.web.notice.enabled" type="checkbox" class="toggle toggle-primary" />
                     </label>
@@ -259,6 +261,35 @@ const RARITIES = ACHIEVEMENT_RARITIES
                         <span>{{ draft.web.notice.text }}</span>
                     </div>
                     <p v-if="draft.web.notice.enabled && !draft.web.notice.text.trim()" class="text-xs text-warning">Sin texto no sale nada.</p>
+                </div>
+            </section>
+
+            <!-- ═══ Directo en la web (notifier) ═══ -->
+            <section class="flex flex-col gap-3" aria-labelledby="live-title">
+                <h2 id="live-title" class="text-lg font-black">Directo en la web</h2>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer">
+                        <div class="flex-1">
+                            <p class="font-black">Directo</p>
+                            <p class="text-sm text-base-content/70">Todo lo que va al momento en la web de {{ club.name }}: que la página se ponga al día con cada partido, los avisos, la campana y «N viendo».</p>
+                            <p v-if="!draft.web.live.enabled" class="text-sm text-warning mt-1">Apagado: a quien esté en la web se le corta al momento. Al encenderlo, cuenta desde que recarguen.</p>
+                        </div>
+                        <input v-model="draft.web.live.enabled" type="checkbox" class="toggle toggle-success mt-1" />
+                    </label>
+                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
+                        <div class="flex-1">
+                            <p class="font-black">«N viendo ahora»</p>
+                            <p class="text-sm text-base-content/70">En la ficha de un partido, de un jugador y en el TOTW, cuando hay alguien más mirando. Apagado, «En directo ahora» (Sistema) sigue sabiendo qué se mira.</p>
+                        </div>
+                        <input v-model="draft.web.live.viewers" type="checkbox" class="toggle toggle-primary mt-1" :disabled="!draft.web.live.enabled" />
+                    </label>
+                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
+                        <div class="flex-1">
+                            <p class="font-black">Aviso de partido nuevo</p>
+                            <p class="text-sm text-base-content/70">La tarjeta «¡Victoria! 3–1 contra…» abajo a la derecha. Apagado, la página se pone al día igual, sin avisar.</p>
+                        </div>
+                        <input v-model="draft.web.live.matchToasts" type="checkbox" class="toggle toggle-primary mt-1" :disabled="!draft.web.live.enabled" />
+                    </label>
                 </div>
             </section>
 
