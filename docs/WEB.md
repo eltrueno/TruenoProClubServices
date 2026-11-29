@@ -149,6 +149,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
     - **las que ha cortado tu último partido** («Fin de 7 victorias seguidas»), apagadas y con el icono tachado, hasta que juegas otro;
     - un número con lo que no has visto (logros nuevos, rachas que han crecido o se han cortado) y un balanceo; lo nuevo, marcado;
     - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
+    - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «nuevo» late;
   - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
 - **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
 
