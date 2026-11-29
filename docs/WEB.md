@@ -142,9 +142,10 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
   - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
-  - **la campana** (`NavbarAccount.vue` + `useMyAchievements`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. Solo si tu cuenta tiene jugador en este club:
+  - **la campana** (`NavbarAccount.vue` + `useMyAchievements`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. Qué sale lo eliges en tu cuenta (accounts › Notificaciones). **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta (rachas del equipo, las tuyas, tus logros) y lleva a entrar con Twitch, para animar a crearla. Con sesión:
     - **tus rachas en marcha** (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2);
     - **tus últimos logros** (6);
+    - **las rachas del equipo** (por defecto sí; se pueden apagar): victorias seguidas y sin perder, de los últimos 30 partidos del club (`/matches/ordered?limit=30`, solo entonces se piden);
     - **las que ha cortado tu último partido** («Fin de 7 victorias seguidas»), apagadas y con el icono tachado, hasta que juegas otro;
     - un número con lo que no has visto (logros nuevos, rachas que han crecido o se han cortado) y un balanceo; lo nuevo, marcado;
     - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
@@ -161,6 +162,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 - **Login** (`/login?redirect=<url>`): las webs de los clubes mandan aquí y, al terminar, se vuelve a la página de origen. La vuelta solo se acepta hacia rutas propias o `https://*.casemuro.stream` (el enlace de login no sirve para mandar a nadie fuera).
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
+- **Notificaciones** (Ajustes): qué te avisa en las webs de los clubes: tus logros, tus rachas y las del equipo en la campana, y los avisos emergentes. Se guarda en la cuenta (campos `notify*` del auth), así que vale en todas las webs y dispositivos.
 - **Páginas**: perfil y sincronización con Twitch, conexiones (conectar / desconectar Discord, para que el bot sepa a quién mencionar), **Mi jugador** (de todos los clubes a la vez: una cuenta = un EA ID), privacidad y borrar la cuenta.
 - **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
 - **Apoyo**: una tarjeta descartable en las dos primeras semanas de la cuenta, y el menú de cuenta sin sesión explica qué ganas al entrar.

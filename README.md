@@ -100,7 +100,7 @@ Sobre los logros:
 - **Común a todos los clubes**:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
-  - privacidad y borrar la cuenta;
+  - notificaciones (qué te avisa la campana), privacidad y borrar la cuenta;
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
 - **Panel admin** (`/admin`):
   - Solicitudes, Jugadores, Cuentas y Partidos;
@@ -502,7 +502,7 @@ About achievements:
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
-  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, privacy, account deletion, legal pages and licenses (`pnpm licenses` regenerates the list).
+  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, legal pages and licenses (`pnpm licenses` regenerates the list).
   - **Admin panel** (`/admin`):
     - requests, players, accounts and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;

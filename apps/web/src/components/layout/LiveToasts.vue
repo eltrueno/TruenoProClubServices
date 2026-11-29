@@ -8,12 +8,13 @@
  * - TOTW nuevo: con el mejor de la semana y enlace (la página del TOTW se actualiza sola).
  * - Aviso puntual del panel (`broadcast`): con su enlace, si lo tiene; aguanta más (15 s).
  * - El de partido nuevo se puede apagar desde el panel (Directo en la web): la página se pone al día igual.
+ * - Tu cuenta puede apagar todos estos (accounts › Notificaciones), menos los avisos del club.
  * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en el menú de la cuenta (useMyAchievements).
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
 import { onBeforeUnmount, onMounted, ref } from "vue"
-import type { LiveEvent } from "@trueno-proclub-services/shared"
+import { notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
@@ -46,7 +47,9 @@ function close(id: number) {
     toasts.value = toasts.value.filter((t) => t.id !== id)
 }
 
-const { myPlayerId } = useAuth()
+const { myPlayerId, user } = useAuth()
+/** Tu cuenta puede apagar los avisos emergentes (accounts › Notificaciones); los del club salen igual */
+const toastsOn = () => notifySettingsOf(user.value as Partial<INotifySettings> | null).notifyToasts
 
 const RESULT = { win: ["win", "¡Victoria!"], tie: ["tie", "Empate"], loose: ["loss", "Derrota"] } as const
 
@@ -58,15 +61,15 @@ function handle(e: LiveEvent) {
         // tiempo para no pedirlo todos a la vez (el aviso sale ya: lo trae el evento)
         spreadLoad(refreshLiveData)
         const [tone, title] = RESULT[m.result] ?? RESULT.tie
-        if (liveSettings.value.matchToasts) push({ tone, title: `${m.isDerby ? "Derbi · " : ""}${title}`, text: `${m.us.goals}–${m.them.goals} contra ${m.them.name}`, href: routes.match(m.matchId) })
+        if (liveSettings.value.matchToasts && toastsOn()) push({ tone, title: `${m.isDerby ? "Derbi · " : ""}${title}`, text: `${m.us.goals}–${m.them.goals} contra ${m.them.name}`, href: routes.match(m.matchId) })
     } else if (e.type === "broadcast") {
         const external = !!e.url && new URL(e.url).origin !== window.location.origin
         push({ tone: "info", kicker: "Aviso del club", title: e.text, text: e.url ? (external ? new URL(e.url).hostname.replace(/^www\./, "") : "Ver") : "", href: e.url ?? undefined, external, ms: 15_000 })
     } else if (e.type === "totw.new") {
-        push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${e.best.avgRating.toFixed(1)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
+        if (toastsOn()) push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${e.best.avgRating.toFixed(1)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
     } else if (e.type === "achievement") {
         // Solo los propios
-        if (!myPlayerId.value || e.playerId !== myPlayerId.value) return
+        if (!myPlayerId.value || e.playerId !== myPlayerId.value || !toastsOn()) return
         const name = e.name ? `«${e.name}»` : "un logro oculto"
         push({ tone: "gold", title: "¡Has conseguido un logro!", text: `${name}${e.milestone && e.reached ? ` (${e.reached})` : ""} · +${e.points} pts`, href: routes.player(e.playerId, "achievements") })
     } else if (e.type === "notice") {

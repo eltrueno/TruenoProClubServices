@@ -67,7 +67,7 @@ export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
         throw new APIError("FORBIDDEN", { message: "Not allowed" })
       }
       if (ctx.path === "/update-user") {
-        const allowed = new Set(["showPublicName", "showPublicImage"])
+        const allowed = new Set(["showPublicName", "showPublicImage", "notifyAchievements", "notifyStreaks", "notifyTeamStreaks", "notifyToasts"])
         const keys = Object.keys((ctx.body ?? {}) as Record<string, unknown>)
         if (keys.length === 0 || keys.some((k) => !allowed.has(k))) {
           throw new APIError("FORBIDDEN", {
@@ -190,7 +190,12 @@ export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
         type: "boolean",
         required: false,
         defaultValue: true
-      }
+      },
+      // Notificaciones en las webs de los clubes (lo cambia el propio usuario; ver NOTIFY_DEFAULTS en shared)
+      notifyAchievements: { type: "boolean", required: false, defaultValue: true },
+      notifyStreaks: { type: "boolean", required: false, defaultValue: true },
+      notifyTeamStreaks: { type: "boolean", required: false, defaultValue: true },
+      notifyToasts: { type: "boolean", required: false, defaultValue: true }
     },
     deleteUser: {
       enabled: true,

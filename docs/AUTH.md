@@ -95,6 +95,7 @@ Así validan la sesión las APIs de los clubes. No guardes la cookie ni el objet
 | `twitchSyncedAt` | fecha | Última vez que se comprobó follow / sub / rol. |
 | `twitchNeedsReauth` | `boolean` | El permiso de Twitch ya no sirve: follow / sub pueden estar desfasados hasta que vuelva a iniciar sesión. |
 | `showPublicName`, `showPublicImage` | `boolean` | Privacidad: si es `false`, no enseñes su nombre / avatar junto a su jugador. |
+| `notifyAchievements`, `notifyStreaks`, `notifyTeamStreaks`, `notifyToasts` | `boolean` | Lo que quiere que le avise la web de su club (campana y avisos emergentes). Valores por defecto en `NOTIFY_DEFAULTS` (shared). |
 | `discordId` | `string \| null` | Id de la cuenta de Discord que el usuario ha conectado en accounts (`null` si no tiene). |
 | `discordName` | `string \| null` | Su nombre de usuario de Discord. |
 
@@ -128,7 +129,7 @@ Cierra la sesión en **todas** las webs de `casemuro.stream`, no solo en la tuya
 
 ### Qué no puedes hacer
 
-- Cambiar el perfil: nombre, avatar y email vienen de Twitch. `update-user` solo admite `showPublicName` / `showPublicImage`.
+- Cambiar el perfil: nombre, avatar y email vienen de Twitch. `update-user` solo admite los de privacidad (`showPublicName` / `showPublicImage`) y los de notificaciones (`notify*`).
 - Conectar o desconectar Discord desde tu web: se hace en `accounts.casemuro.stream`.
 - Cambiar roles o vincular jugadores: es cosa de los admins (`accounts.casemuro.stream/admin`).
 - Usar el token de Twitch del usuario: no sale del auth service.
