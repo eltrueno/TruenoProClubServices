@@ -3,7 +3,8 @@
  * Aviso arriba en la web, puesto desde el panel admin (pestaña «Bot y avisos», ajustes del club):
  * p. ej. «EA no da datos desde el martes». La web es estática, así que se pide al api al cargar
  * (`GET /settings/public`, cacheado 1 min) y solo se pinta si hay aviso. Se puede cerrar: no vuelve a
- * salir ese mismo texto en ese navegador (si cambia el texto, sí).
+ * salir ese mismo texto en ese navegador (si cambia el texto, sí). Si se cambia desde el panel
+ * mientras alguien está en la web, se actualiza en directo (LiveToasts → evento `tpcs:notice`).
  */
 import { CLUB } from "@/config/club";
 ---
@@ -29,18 +30,22 @@ import { CLUB } from "@/config/club";
 		.then((b) => (b?.response?.notice ?? null) as Notice)
 		.catch(() => null))
 
-	async function showNotice() {
+	/** Pinta (o esconde) el aviso; sin `live`, el que diga el api */
+	async function showNotice(live?: Notice) {
 		const box = document.getElementById("site-notice")
 		if (!box) return
 		try {
-			const notice = await fetchNotice(box.dataset.api ?? "")
+			const notice = live !== undefined ? live : await fetchNotice(box.dataset.api ?? "")
+			const alert = box.querySelector(".alert")!
+			alert.classList.remove("alert-warning", "alert-info")
+			box.classList.add("hidden")
 			if (!notice?.text) return
 			const id = hash(notice.text)
 			let closed: string | null = null
 			try { closed = localStorage.getItem(KEY) } catch { /* sin almacenamiento: se enseña siempre */ }
 			if (closed === id) return
 			box.querySelector("[data-text]")!.textContent = notice.text
-			box.querySelector(".alert")!.classList.add(notice.tone === "warning" ? "alert-warning" : "alert-info")
+			alert.classList.add(notice.tone === "warning" ? "alert-warning" : "alert-info")
 			box.classList.remove("hidden")
 			box.querySelector("[data-close]")!.addEventListener("click", () => {
 				box.classList.add("hidden")
@@ -52,4 +57,10 @@ import { CLUB } from "@/config/club";
 	}
 	// En cada página (también la primera): con las transiciones de Astro el layout se vuelve a pintar
 	document.addEventListener("astro:page-load", () => void showNotice())
+	// En directo: lo cambian desde el panel (y lo que llegue vale también para las páginas siguientes)
+	window.addEventListener("tpcs:notice", (e) => {
+		const notice = (e as CustomEvent<Notice>).detail ?? null
+		pending = Promise.resolve(notice)
+		void showNotice(notice)
+	})
 </script>

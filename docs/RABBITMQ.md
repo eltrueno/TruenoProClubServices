@@ -1,0 +1,305 @@
+# RabbitMQ: eventos, RPC y notifier
+
+Cómo hablan entre sí los servicios de un club (api, worker, bot) y cómo llega lo que pasa a las webs en directo. Todo va por **RabbitMQ**, con la conexión común de [`packages/mq`](https://github.com/eltrueno/TruenoProClubServices/tree/main/packages/mq).
+
+- [El mapa](#el-mapa)
+- [La conexión común: `packages/mq`](#la-conexión-común-packagesmq)
+- [Eventos](#eventos)
+- [RPC](#rpc)
+- [Trabajos del panel](#trabajos-del-panel)
+- [Ajustes del club](#ajustes-del-club)
+- [Notifier: directo en las webs](#notifier-directo-en-las-webs)
+- [Despliegue y problemas típicos](#despliegue-y-problemas-típicos)
+
+---
+
+## El mapa
+
+Cada club tiene **su RabbitMQ** (su vhost): su api, su worker y su bot hablan ahí. El notifier es el único que se conecta a todos.
+
+```mermaid
+flowchart LR
+    subgraph club["Un club (su vhost de RabbitMQ)"]
+        api["api"]
+        worker["worker"]
+        bot["bot de Discord"]
+        ex(("exchange<br/>events"))
+    end
+    notifier["notifier"]
+    web["web del club"]
+    accounts["accounts<br/>(panel admin)"]
+
+    worker -- "match.new, logros, totw.new,<br/>worker.job, worker.sync" --> ex
+    api -- "settings.changed,<br/>stats.recalculate" --> ex
+    ex -- "cola discordbot" --> bot
+    ex -- "cola worker.stats-recalculate" --> worker
+    ex -- "cola temporal" --> notifier
+
+    api <-. "RPC worker.rpc" .-> worker
+    api <-. "RPC bot.rpc" .-> bot
+    bot <-. "RPC api.rpc" .-> api
+
+    notifier -- "SSE /events" --> web
+    notifier -- "SSE /events/admin" --> accounts
+    accounts -- "HTTP /admin/*" --> api
+```
+
+Hay dos formas de hablar:
+
+| | **Evento** | **RPC** |
+|---|---|---|
+| Qué es | «Ha pasado esto»: se publica y quien quiera lo escucha | Una pregunta con respuesta y tiempo máximo |
+| Si el otro está parado | Espera en su cola durable hasta que vuelve | Falla al momento (`unavailable`) |
+| Ejemplos | Partido nuevo, logro, ajustes cambiados, recalcular tras un nulo | Ping del worker, sincronizar ahora, canales del bot |
+| Cuándo usarlo | Lo que **no debe perderse** aunque el otro esté caído | Lo que alguien **está esperando** en el panel |
+
+---
+
+## La conexión común: `packages/mq`
+
+Antes el api y el worker tenían cada uno su conexión, casi iguales. Ahora todo pasa por `MqConnection`:
+
+| Método | Para qué |
+|---|---|
+| `start()` | Primer intento de conexión. No lanza: si falla, lo dice en el log y reintenta cada 5 s |
+| `publish(key, payload)` | Publica en el exchange `events` y **espera la confirmación** del broker. `true` = está en RabbitMQ |
+| `consume(cola, key, handler)` | Cola **durable** propia, de uno en uno. Si el handler falla, el mensaje se descarta (sin bucles) y queda en el log |
+| `subscribe(keys, handler)` | Cola **temporal** (nombre de RabbitMQ, exclusiva, se borra al desconectar): para quien solo reenvía lo que pasa en ese momento (el notifier) |
+| `onReady(fn)` / `onDown(fn)` | Lo que hay que volver a montar en cada reconexión / soltar al perderla |
+
+Al reconectar, todo lo registrado con `consume`, `subscribe` u `onReady` se vuelve a montar solo. Sin `RABBITMQ_URL`, `publish` devuelve `false` y el RPC contesta `unavailable`.
+
+El paquete es ESM. El bot es CommonJS y lo carga con `require(esm)`, que necesita Node 22+ (por eso `package.json` exporta también la condición `default`).
+
+---
+
+## Eventos
+
+Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
+
+| Key | Quién lo publica → quién lo usa | Payload | Qué es |
+|---|---|---|---|
+| `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
+| `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
+| `player.achievement.unlock.milestone` | worker → bot, notifier | `IMilestoneEventPayload` | Hito recién alcanzado (cada 25 goles…), con `reached` |
+| `totw.new` | worker → bot, notifier | `ITOTW` | TOTW de la semana calculado (al rehacer uno, solo si se pide anunciarlo) |
+| `settings.changed` | api → bot, notifier | `IClubSettings` | Han cambiado los ajustes del club desde el panel ([ver abajo](#ajustes-del-club)) |
+| `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
+| `worker.job` | worker → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
+| `worker.sync` | worker → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
+
+### Los momentos del partido
+
+Los calcula el worker al guardar el partido (`services/matchAnnouncement.ts`, con tests). Solo cuentan los jugadores con 15' o más.
+
+| Momento | Cuándo |
+|---|---|
+| `debut` | Primer partido del jugador con el club |
+| `games` | Partido 10, 25, 50, 75, 100, 150, 200… |
+| `firstGoal` | Primer gol con el club (si no es su debut) |
+| `hatTrick` | 3 goles o más (el bot lo escribe como hat-trick, póker o manita) |
+| `winStreak` / `loseStreak` | Victorias / derrotas seguidas: a la 3ª, a la 5ª y luego cada 5 (no en cada partido) |
+| `unbeaten` | Partidos sin perder, desde 10 y cada 5 (si no es ya racha de victorias) |
+
+### Las colas
+
+| Cola | De quién | Tipo |
+|---|---|---|
+| `discordbot` | bot | Durable: si el bot está parado, los avisos esperan |
+| `worker.stats-recalculate` | worker | Durable |
+| *(sin nombre)* | notifier, una por club | Temporal: solo lo que pasa mientras está conectado |
+| `worker.rpc` / `bot.rpc` | worker / bot | RPC, exclusiva y no durable: desaparece con él |
+| `api.rpc` | api | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
+
+> La cola vieja `worker.sync-now` ya no la usa nadie («Sincronizar ahora» va por RPC). Se puede borrar desde la consola de RabbitMQ.
+
+---
+
+## RPC
+
+### Cómo va una llamada
+
+```mermaid
+sequenceDiagram
+    participant P as panel (accounts)
+    participant A as api
+    participant R as RabbitMQ
+    participant W as worker
+    P->>A: POST /admin/sync
+    A->>R: worker.rpc · type=worker.sync · correlationId · replyTo · expira en 10 s
+    R->>W: la petición
+    W->>R: { ok: true, data: trabajo en cola } (al replyTo)
+    R->>A: la respuesta (por correlationId)
+    A->>P: 200 · IWorkerJob
+    Note over A,W: Si nadie escucha en worker.rpc, RabbitMQ la devuelve (mandatory)<br/>y el api contesta 503 al momento
+```
+
+- **Direct reply-to** (`amq.rabbitmq.reply-to`): no hay cola de respuestas que mantener. Quien pregunta guarda las llamadas en vuelo por `correlationId` (`PendingCalls`).
+- **La petición caduca** a la vez que el timeout de quien pregunta. Si el api ya se ha rendido, el worker no la ejecuta más tarde: nada de sincronizaciones «fantasma» diez minutos después.
+- **`mandatory`**: si no hay cola (el worker está parado), RabbitMQ devuelve el mensaje y se sabe al momento, sin esperar al timeout.
+- **`prefetch` 4** en el que contesta: un ping no espera a que acabe otra cosa.
+- Si se cae la conexión, las llamadas en vuelo fallan con `unavailable`.
+
+Respuesta: `{ ok: true, data }` o `{ ok: false, error: { code, message } }`.
+
+| `code` | Qué ha pasado | En el api |
+|---|---|---|
+| `unavailable` | Nadie escucha o no hay conexión | 503 `WORKER_UNAVAILABLE` / `BOT_UNAVAILABLE` |
+| `timeout` | No ha contestado a tiempo | 503 `WORKER_TIMEOUT` / `BOT_TIMEOUT` |
+| `bad_request` | La petición ya no vale (p. ej. la vista previa ha cambiado) | 409 `WORKER_CONFLICT` / `BOT_CANNOT_SEND` |
+| `unknown_method` | El otro es de una versión sin ese método | 501 `WORKER_OUTDATED` |
+| `handler_error` | Su código ha fallado | 500 `WORKER_ERROR` |
+
+El api siempre añade `message` legible para el panel.
+
+### Métodos
+
+Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params, result } }`, así `rpc.call("worker.ping")` sabe qué devuelve.
+
+**api → worker** (`WorkerRpc`, cola `worker.rpc`):
+
+| Método | Params | Respuesta |
+|---|---|---|
+| `worker.ping` | — | `IWorkerPing`: versión, Node, desde cuándo, qué corre en la cola y cuántas esperan, y los 5 últimos trabajos |
+| `worker.sync` | `{ requestedBy }` | Trabajo. Resultado `{ summary, inserted }` |
+| `worker.recalculate` | `{ requestedBy }` | Trabajo. Resultado `{ summary }` |
+| `worker.job` | `{ id }` | El trabajo, o `null` si no lo conoce (se ha reiniciado) |
+| `maintenance.list` | — | Mantenimientos disponibles |
+| `maintenance.preview` | `{ name }` | Cuántos partidos cambiarían y una muestra con el marcador antes y después |
+| `maintenance.apply` | `{ name, expected, requestedBy }` | Trabajo; `bad_request` si ya no son `expected` partidos |
+| `totw.weeks` | — | Las 8 últimas semanas acabadas, con su número de TOTW |
+| `totw.regenerate` | `{ week, announce, requestedBy }` | Trabajo; rehace el TOTW con el mismo número |
+
+**api → bot** (`BotRpc`, cola `bot.rpc`):
+
+| Método | Params | Respuesta |
+|---|---|---|
+| `bot.info` | — | Su usuario, servidores y canales de texto (con categoría y si puede escribir) |
+| `bot.test` | `{ channelId, requestedBy }` | Manda un mensaje de prueba; `bad_request` si no encuentra el canal o le faltan permisos |
+
+**bot → api** (`ApiRpc`, cola `api.rpc`):
+
+| Método | Params | Respuesta |
+|---|---|---|
+| `settings.get` | — | Los ajustes del club. El bot los pide al arrancar (reintenta cada 30 s) |
+
+### Añadir un método
+
+1. Declararlo en el mapa de shared (`WorkerRpc`, `BotRpc` o `ApiRpc` en `types/admin.ts`) con sus `params` y su `result`.
+2. Contestarlo: `rpc.handle("método", (params) => …)` en quien escucha (`apps/worker/src/events/rpc.ts`, `apps/discordbot/src/handlers/rpc.js`, `apps/api/src/services/events.service.ts`). Si es largo, que devuelva un [trabajo](#trabajos-del-panel).
+3. Llamarlo: `rpc.call("método", params, { timeoutMs })` en el api, y convertir `RpcError` en HTTP como hacen los controladores de admin.
+
+---
+
+## Trabajos del panel
+
+Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker contesta al momento con el trabajo **en cola** (`utils/jobs.ts`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued: el panel lo pide
+    queued --> running: le toca en la cola
+    running --> done: con su resumen
+    running --> failed: con el error
+```
+
+- Todo lo que toca stats va por la **cola de una en una** (`runExclusive`), con nombre (`sync`, `recalculate`, `totw`, `maintenance`, `startup`): por eso un trabajo puede esperar «en cola» detrás de otro.
+- **Pulsar dos veces no encola dos**: si ya hay uno igual esperando, se devuelve ese.
+- Se guardan en memoria los 30 últimos. Si el worker se reinicia a mitad, se pierden y el panel lo dice («no se sabe cómo acabó»).
+- Cada cambio de estado se publica (`worker.job`). Con notifier, el panel lo ve al momento, también los de otro admin; sin él, lo consulta cada 2 s.
+
+---
+
+## Ajustes del club
+
+La pestaña «Bot y avisos» del panel guarda un documento por club (`club_settings`): qué anuncia el bot y dónde, si el worker sincroniza solo, el TOTW automático y el aviso de la web. Endpoints en [API](API#admin).
+
+```mermaid
+sequenceDiagram
+    participant P as panel
+    participant A as api
+    participant B as bot
+    participant N as notifier
+    participant W as web
+    P->>A: PUT /admin/settings
+    A->>A: normalizeSettings + guardar
+    A-)B: settings.changed
+    A-)N: settings.changed
+    N-)W: notice (solo el aviso de la web)
+    Note over B: Al arrancar los pide por RPC (settings.get)
+    Note over A: El worker los lee de la base cuando los necesita
+```
+
+- Se validan siempre con `normalizeSettings` (shared, con tests): lo que falta o no vale se queda por defecto. Un campo nuevo sale con su valor por defecto sin migraciones.
+- **Por defecto, todo como antes**: solo el TOTW, en los canales de `config.js` del bot. Partidos, momentos y logros salen apagados.
+- Mientras el bot no tiene los ajustes (api caído), usa los de por defecto.
+
+---
+
+## Notifier: directo en las webs
+
+[`apps/notifier`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/notifier) escucha el RabbitMQ de **cada club** en una cola temporal (no le quita nada al bot ni al worker) y lo reenvía a los navegadores por **SSE** (`EventSource`).
+
+| Ruta | Quién | Qué manda |
+|---|---|---|
+| `GET /events?clubs=city,united` | Cualquiera, sin sesión | Lo público de esos clubes (sin `clubs`, de todos) |
+| `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
+| `GET /health` | — | Clientes conectados y si cada club tiene su RabbitMQ |
+
+### Eventos que llegan al navegador
+
+Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEvent` de shared, con `club`). Los traduce `src/mapEvent.ts`, con tests.
+
+| `event` | Canal | Qué es |
+|---|---|---|
+| `ready` | todos | Al conectar: `{ clubs, admin }` |
+| `match.new` | público | El partido con sus momentos |
+| `totw.new` | público | La semana y el mejor de ella |
+| `achievement` | público | Logro conseguido. **Los ocultos van sin nombre** (`name: null`): no se destripan |
+| `notice` | público | El aviso de la web ha cambiado (`null`: ya no hay). De los ajustes solo sale esto: los canales del bot no |
+| `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
+| `worker.sync` | admin | Ha terminado una sincronización |
+
+### Que no se corte y no se pierda nada
+
+- **Un comentario cada 25 s** (`: ping`): Cloudflare corta las conexiones a los 100 s sin datos.
+- **Reconexión**: el navegador se reconecta solo a los 5 s (`retry`) y manda `Last-Event-ID`. El notifier le reenvía lo que se perdió, de la última hora y del mismo arranque (`src/hub.ts`, con tests). Tras reiniciar el notifier no hay nada que recuperar.
+- Cabeceras sin buffer (`Cache-Control: no-transform`, `X-Accel-Buffering: no`): cada evento sale al momento.
+- CORS solo para `ALLOWED_ORIGINS`, con credenciales. Por encima de `MAX_CLIENTS`, 503 `TOO_MANY_CLIENTS`.
+
+### En las webs
+
+- **Web del club**: `useLiveEvents()` abre **una conexión por visita**, que sigue viva al cambiar de página. `LiveToasts` enseña abajo a la derecha:
+  - los partidos nuevos, y la lista de partidos se pone al día sola;
+  - tus logros («¡Has conseguido…!») y los legendarios de cualquiera;
+  - además, el aviso de la web cambia al momento.
+- **Panel (accounts)**: la pestaña Sistema escucha `/events/admin` (insignia «En directo»). Sin notifier, sigue consultando cada 2 s.
+- Sin `PUBLIC_NOTIFIER_URL`, las webs van igual, solo que sin directo.
+
+### Lo que no hace (todavía)
+
+Avisos que dependen del auth («solicitud de vínculo resuelta», «te han cambiado el rol»): el auth no está conectado a RabbitMQ.
+
+---
+
+## Despliegue y problemas típicos
+
+**Variables**
+
+| Servicio | Variables |
+|---|---|
+| api, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los tres |
+| notifier | `CLUBS=city=amqp://…/city;united=amqp://…/united`, `ALLOWED_ORIGINS` (las webs de los clubes y accounts), `AUTH_URL`, `PORT` (3500), `MAX_CLIENTS` (2000) |
+| web (variables del repo, también en los repos satélite) | `PUBLIC_NOTIFIER_URL` |
+| accounts (variables del build en Cloudflare) | `PUBLIC_NOTIFIER_URL` |
+
+**Orden al desplegar**: primero el api (los ajustes salen de él), luego el worker y el bot, y el notifier cuando sea. Un api antiguo sigue funcionando con un worker nuevo: los eventos se mantienen.
+
+| Síntoma | Causa probable |
+|---|---|
+| El panel dice «el worker no está escuchando» | Worker parado, sin conexión con RabbitMQ, o el api en otro vhost que el worker |
+| «El worker es de una versión anterior» | El api es más nuevo que el worker: falta reconstruir el worker |
+| El bot no da canales en el panel | Bot parado, sin `RABBITMQ_URL`, o en otro vhost |
+| Los ajustes no llegan al bot | `notified: false` al guardar (RabbitMQ no contestó): los cogerá al reiniciar |
+| La web no recibe nada en directo | Falta `PUBLIC_NOTIFIER_URL` en el build, o su origen no está en `ALLOWED_ORIGINS` del notifier |
+| `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |

@@ -1,0 +1,28 @@
+{
+  "name": "@trueno-proclub-services/notifier",
+  "version": "1.0.0",
+  "description": "TPCS notifier: forwards what happens in every club (RabbitMQ) to the browsers, live, over SSE",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc",
+    "serve": "node dist/index.js"
+  },
+  "author": "el_trueno",
+  "license": "ISC",
+  "dependencies": {
+    "@trueno-proclub-services/mq": "workspace:*",
+    "@trueno-proclub-services/shared": "workspace:*",
+    "dotenv": "^16.6.1",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.11",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.3"
+  }
+}

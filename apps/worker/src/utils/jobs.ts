@@ -13,6 +13,17 @@ import type { IWorkerJob, WorkerJobKind } from "@trueno-proclub-services/shared"
 const MAX_KEPT = 30
 const jobs = new Map<string, IWorkerJob>()
 
+/** Quien quiera enterarse de cada cambio de estado (el worker lo publica para el notifier) */
+let onChange: ((job: IWorkerJob) => void) | null = null
+export const onJobChange = (fn: (job: IWorkerJob) => void) => { onChange = fn }
+const changed = (job: IWorkerJob) => {
+    try {
+        onChange?.(copy(job))
+    } catch (err) {
+        console.warn("[Jobs] Aviso de cambio fallido:", err)
+    }
+}
+
 export type JobResult = { summary: string; [key: string]: unknown }
 
 const copy = (j: IWorkerJob): IWorkerJob => ({ ...j, result: j.result ? { ...j.result } : j.result })
@@ -36,9 +47,11 @@ export function startJob(kind: WorkerJobKind, label: string, requestedBy: string
         queuedAt: new Date().toISOString(), startedAt: null, finishedAt: null, result: null, error: null,
     }
     keep(job)
+    changed(job)
     const started = () => {
         job.state = "running"
         job.startedAt = new Date().toISOString()
+        changed(job)
     }
     run(started).then(
         (result) => { job.state = "done"; job.result = result },
@@ -47,7 +60,10 @@ export function startJob(kind: WorkerJobKind, label: string, requestedBy: string
             job.error = err instanceof Error ? err.message : String(err)
             console.error(`[Jobs] ${label} falló:`, err)
         },
-    ).finally(() => { job.finishedAt = new Date().toISOString() })
+    ).finally(() => {
+        job.finishedAt = new Date().toISOString()
+        changed(job)
+    })
     return copy(job)
 }
 

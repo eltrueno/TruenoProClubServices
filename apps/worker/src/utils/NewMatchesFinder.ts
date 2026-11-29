@@ -8,6 +8,7 @@ import { migrateVoidMatches } from "../services/voidMatches.service.js";
 import { syncAccountAchievements } from "../services/accountAchievement.service.js";
 import { runExclusive } from "./exclusive.js";
 import { setWorkerStatus } from "../services/workerStatus.service.js";
+import { publishSyncDone } from "../events/index.js";
 import dotenv from "dotenv"
 
 dotenv.config()
@@ -37,6 +38,7 @@ export async function runSync(trigger: string, onStart?: () => void): Promise<{ 
         console.error("[Match Finder Worker] Error during sync:", e);
     }
     await setWorkerStatus({ lastSyncAt: new Date(), lastSyncOk: !result.error, lastSyncError: result.error ?? null, lastSyncInserted: result.inserted })
+    publishSyncDone({ trigger, inserted: result.inserted, error: result.error ?? null, at: new Date().toISOString() })
     return result
 }
 

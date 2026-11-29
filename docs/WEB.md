@@ -1,0 +1,208 @@
+# Las webs: la del club y accounts
+
+Qué hay en cada página y dónde está el código. La web del club es [`apps/web`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web) y la de la cuenta y el panel admin, [`apps/accounts-front`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/accounts-front). Las dos son Astro 7 + Vue 3 + Tailwind CSS 4 + DaisyUI 5, 100 % estáticas.
+
+- [Web del club](#web-del-club)
+  - [Cómo se construye y despliega](#cómo-se-construye-y-despliega)
+  - [Buscadores y vistas previas](#buscadores-y-vistas-previas)
+  - [Rutas](#rutas)
+  - [Portada](#portada)
+  - [Plantilla](#plantilla)
+  - [Partidos](#partidos)
+  - [Ficha de jugador](#ficha-de-jugador)
+  - [Ficha de partido](#ficha-de-partido)
+  - [TOTW](#totw)
+  - [Navbar, piezas comunes y directo](#navbar-piezas-comunes-y-directo)
+- [Accounts](#accounts)
+  - [La cuenta](#la-cuenta)
+  - [Panel admin](#panel-admin)
+  - [Despliegue en Cloudflare](#despliegue-en-cloudflare)
+
+---
+
+## Web del club
+
+### Cómo se construye y despliega
+
+- **Un club por build**: `PUBLIC_CLUB` (`city` | `united`) elige el club de [`src/config/club.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/config/club.ts): nombre, logo, colores, redes, textos y, opcionalmente, el estilo de la cabecera (`headerStyle`) y fondos propios por tema (`surfaces`).
+- **GitHub Pages**, un club por repositorio (`.github/workflows/deploy-web.yml`). El dominio sale de `PUBLIC_SITE_URL` y el workflow genera el `CNAME`.
+- **Los demás clubes** tienen un repo propio con solo un workflow que clona este y compila con su `PUBLIC_CLUB`. Cuando este despliegue sale bien, los avisa (`repository_dispatch`, variable `CLUB_PAGES_REPOS`, secret `CLUB_PAGES_DISPATCH_TOKEN`) para que publiquen el mismo commit.
+- **En el navegador**, las islas Vue llaman al api (`PUBLIC_API_URL`), al auth (`PUBLIC_AUTH_URL`) y al notifier (`PUBLIC_NOTIFIER_URL`, opcional). Todas las variables, en `apps/web/.env.example`.
+- **La cuenta no vive aquí**: iniciar sesión y los ajustes están en accounts. En la web del club quedan el tema (en el menú de la cuenta) y el botón **Mi jugador**: lleva a la ficha del jugador vinculado, sale desactivado si ese jugador no ha jugado en este club y, si no hay jugador, lleva a accounts a pedir la vinculación. `/micuenta`, `/login` y `/admin` solo redirigen a accounts.
+
+### Buscadores y vistas previas
+
+- **Resumen sin JS**: el build lee el api del club ([`src/lib/buildData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/buildData.ts)) y mete en el HTML, dentro de `<noscript>`, un resumen con datos reales (balance y últimos partidos en la portada, partidos y plantilla). Solo lo ve quien no ejecuta JS. Si el api no responde, el build sigue sin resumen.
+- **JSON-LD** en cada página: `SportsTeam` y `WebSite` en la portada, `BreadcrumbList` en las interiores ([`src/lib/structuredData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/structuredData.ts)).
+- **`<head>`**: todo en `SeoHead.astro` (props `breadcrumb`, `jsonLd`, `ogImage` y `ogImageAlt` del `Layout`), con título y descripción propios por página.
+- **Imágenes para compartir**, generadas en el build: `/og.png` (escudo sobre el `themeColor`) y una por página para plantilla, partidos y TOTW (`/og/<página>.png`, [`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)).
+- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`, y las fichas de jugador y de partido en `noindex`.
+
+### Rutas
+
+Las páginas «dinámicas» van por query string y se leen en el cliente:
+
+| Ruta | Parámetros |
+|---|---|
+| `/jugador` | `id=<playerId>`, `tab=…`, `vs=<playerId>` (comparador) |
+| `/partido` | `id=<matchId>`, `player=<playerId>`, `tab=…` |
+| `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
+| `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |
+| `/totw` | `semana=<iso>`, `tipo=best\|worst` |
+
+### Portada
+
+- El escudo grande de la cabecera vuela hasta el disco de la navbar al bajar (animación ligada al scroll; el script de `Mainheader` mide el origen y el destino).
+- **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale).
+- La parte baja (`components/home/`: `ClubNumbers`, `ClubStory`, `JoinClubCta`) va sobre un fondo animado propio (`HomeBackdrop`) y se anima con el scroll (`animation-timeline`, sin JS; quieta con `prefers-reduced-motion`).
+- Imágenes en `src/assets`, servidas en AVIF/WebP con `<Picture>`.
+- Al final, un bloque «Hecho por» con los botones de estrella y fork del repositorio.
+
+### Plantilla
+
+`/plantilla`, en [`components/squad/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/squad), con la lógica en `src/lib/squad.ts` (tests en `test/squad.test.ts`).
+
+- **Cartas** con la foto de fondo y, detrás y en grande, el dato por el que se ordena: partidos, goles, asistencias, G+A, valoración, % de victorias, MVP, porterías a cero o rojas. Parallax sutil con Atropos.
+- **Los tres primeros** van solos en la primera fila (en escritorio), con halo y puesto en oro, plata y bronce.
+- **Filtros**: posición (una o varias, contando cualquiera en la que haya jugado), oficiales / amistosos / todos, y habituales (10 partidos o más; el resto va plegado en «Han pasado por el club»). Todo queda en la URL.
+- **20 por página**, con el paginador común (`components/Paginator.vue`, lógica en `src/lib/pagination.ts`, también lo usan los partidos).
+- **Con sesión** se marca tu jugador y, si no está a la vista, una burbuja lleva hasta él.
+
+### Partidos
+
+`/partidos`, en [`components/match/MatchesContainer.vue`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/components/match/MatchesContainer.vue), con la lógica en `src/lib/matchList.ts` (tests en `test/matchList.test.ts`).
+
+- **Barra de filtros** pegada al bajar:
+  - rival o id del partido, tipo (chips) y «Derbi» (solo contra el otro club de la comunidad);
+  - jugadores que estuvieron todos, fechas y orden (por fecha, más goles, mayores goleadas o peores derrotas);
+  - en «+»: resultado, solo con prórroga, solo a penaltis y el mínimo de jugadores nuestros;
+  - en móvil, todo eso va en un panel;
+  - pegada, lleva debajo el mes por el que vas y su balance.
+- **Resumen de lo filtrado**: balance, goles, % de victorias y racha.
+- **Lista**: agrupada por mes (cada uno con su balance) cuando se ordena por fecha. Cada fila (`MatchRow.vue`) lleva:
+  - la letra del resultado, el rival, el tipo con su icono y «Derbi»;
+  - goleadores, asistentes y MVP;
+  - «Jugaste» si estuviste, y avisos de nulo, penaltis, desconexión o prórroga.
+- **Calendario** (`?vista=calendario`, [`MatchCalendar.vue`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/components/match/MatchCalendar.vue), lógica en `src/lib/matchCalendar.ts`):
+  - una rejilla de días como la de contribuciones de GitHub, con semanas de lunes a domingo;
+  - cada día va del color de su balance (más victorias, igualado o más derrotas), más intenso cuantos más partidos;
+  - al pasar el ratón, el resumen del día; al pulsarlo (o con las flechas), sus partidos debajo.
+
+### Ficha de jugador
+
+`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera con la foto, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar.
+
+- **Estadísticas** (`PlayerDetailStats.vue`):
+  - periodo (histórico, últimos 5 o 10) y referencia (la media de su posición, la del club o su otro periodo);
+  - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
+  - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
+- **Forma**: su evolución partido a partido.
+- **Logros**: los suyos por apartado. Los ocultos solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); los admins pueden verlos todos con «Ver ocultos».
+- **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
+  - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
+  - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
+  - lo que han jugado juntos (récord, goles y nota de cada uno) y partido a partido (quién tuvo mejor nota);
+  - sus logros (por rareza, puntos y los que tiene uno y el otro no);
+  - una barra compacta pegada con las caras y el tanto a tanto al bajar;
+  - avisos si alguno tiene pocos partidos o juegan en posiciones distintas.
+- **Radares**: escala completa o ajustada (cada eje hasta el mayor valor que se pinta en él; `src/lib/radarScale.ts`). Por defecto, ajustada.
+- **Comparaciones de stats** (Estadísticas, Comparador, la ficha del jugador en el partido y el cara a cara): quién gana, el empate y la diferencia salen de los valores tal y como se escriben, y las tasas pequeñas llevan más decimales (`src/lib/statCompare.ts`). Así nunca gana uno con los dos mostrando «0,15», ni sale un «−0,0» en rojo.
+- Un jugador sin cuenta vinculada invita a vincularla («¿Eres tú?»), solo a quien aún no tiene jugador.
+
+### Ficha de partido
+
+`/partido`, en [`components/match/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/match/detail). Lo que sale del historial se calcula en `src/lib/matchInsights.ts` (tests en `test/matchInsights.test.ts`).
+
+- **Cabecera**: el marcador (escudos solo en el derbi), KPIs y anterior / siguiente.
+- **Resumen**: momentos del partido (rachas, récords e hitos como debuts, partido N o primer gol), cara a cara de equipo, historial contra ese rival y destacados.
+- **Equipo**: ranking de notas de los dos equipos y quién llevó el peso.
+- **Jugadores**: campo y lista de los dos equipos; por jugador, su forma en los últimos 5 partidos y sus números comparados con su media, la de su posición o el equipo ese día.
+
+### TOTW
+
+El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamente» del **TOTW del derbi** (el once de la semana contando solo los partidos City vs United). El componente anterior (`components/totw/TotwContainer.vue`) sigue en el código para recuperarlo.
+
+### Navbar, piezas comunes y directo
+
+- **Navbar**:
+  - el escudo se inclina con un brillo al pasar el ratón;
+  - la sección actual se marca con una pastilla que se desliza entre enlaces al cambiar de página;
+  - al bajar se compacta (casi opaca, con desenfoque) sin cambiar de alto.
+- **Navbar en móvil y tablet** (por debajo de `lg`): se esconde al bajar y vuelve al subir.
+  - `Navbar.astro` pone `data-nav-hidden` en `<html>` y mide su alto en `--nav-h`.
+  - Las barras pegadas debajo (pestañas, filtros) usan `--nav-top` en CSS, o [`src/lib/navOffset.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/navOffset.ts) en JS.
+- **Piezas comunes** (`components/ui/`):
+  - `OptionToggle`: el selector de opciones de toda la web, con icono o SVG y teclado;
+  - `SectionCard`: tarjeta con título, pista, icono y acciones;
+  - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
+  - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
+- **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
+- **Accesibilidad**: cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
+- **Aviso arriba** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»). Se puede cerrar; si cambia el texto, vuelve a salir.
+- **Directo** (`LiveToasts.vue` + `useLiveEvents()`): partidos nuevos, tus logros y los legendarios de otros, y el aviso al momento. Ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs).
+- **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
+
+---
+
+## Accounts
+
+`accounts.casemuro.stream`, común a todos los clubes.
+
+### La cuenta
+
+- **Login** (`/login?redirect=<url>`): las webs de los clubes mandan aquí y, al terminar, se vuelve a la página de origen. La vuelta solo se acepta hacia rutas propias o `https://*.casemuro.stream` (el enlace de login no sirve para mandar a nadie fuera).
+- **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
+- **Páginas**: perfil y sincronización con Twitch, conexiones (conectar / desconectar Discord, para que el bot sepa a quién mencionar), **Mi jugador** (de todos los clubes a la vez: una cuenta = un EA ID), privacidad y borrar la cuenta.
+- **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
+- **Apoyo**: una tarjeta descartable en las dos primeras semanas de la cuenta, y el menú de cuenta sin sesión explica qué ganas al entrar.
+- **Colores**: el rojo del City (`#c80d0d`) funde con el granate del United (`#b90a34`) de izquierda a derecha.
+
+### Panel admin
+
+`/admin`, solo rol `admin`, por pestañas (`?tab=`). Las pestañas de club solo filtran (`?club=city|united`). La foto y la cuenta vinculada son globales: el vínculo se guarda con el api de un club donde está el jugador y la foto se manda a todos los suyos; las cuentas salen del auth.
+
+| Pestaña | Qué hay |
+|---|---|
+| **Solicitudes** | Las de vinculación pendientes |
+| **Jugadores** | Una sola lista con los de todos los clubes, con los escudos de dónde ha jugado. Su ventana: foto (editor de encuadre a 400×450, subida a R2), cuenta vinculada y sus datos, solicitudes (quién la aprobó o rechazó y cuándo) e historial de logros |
+| **Cuentas** | Todas, también sin jugador, con rol, Twitch, Discord y jugador. Desde su ficha se cambia el rol |
+| **Partidos** | Los últimos de cada club, para marcarlos como nulos o devolverlos al automático, con un filtro «Para revisar» (nulos, desconexiones, penaltis, partidos cortos) |
+| **Bot y avisos** | Por club, se aplica sin reiniciar (ver [RabbitMQ: ajustes](RABBITMQ#ajustes-del-club)) |
+| **Sistema** | El estado de cada club y lo que se lanza a mano (abajo) |
+| **Tokens de API** | Para servicios de fuera (ver [AUTH](AUTH)) |
+
+**Bot y avisos**, por club:
+- silenciar el bot, y mencionar o no a los jugadores;
+- cada aviso con su interruptor y sus canales, elegidos de los del bot en directo, con «Probar» para mandar un mensaje de prueba:
+  - partidos (todos, solo oficiales o solo derbis);
+  - momentos del partido;
+  - TOTW mejor y TOTW peor;
+  - logros (desde una rareza, de una vez y/o hitos);
+- pausar la sincronización con EA y el TOTW automático;
+- un aviso que sale arriba en la web del club.
+
+**Sistema**:
+- el worker en directo (vivo, versión y qué está haciendo), última sincronización, último partido, último recálculo y RabbitMQ;
+- «Sincronizar ahora» y «Recalcular stats», que se siguen hasta que acaban (en cola, en marcha, hecho con su resumen o fallido); con notifier, al momento;
+- **Herramientas** (desplegable al final):
+  - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;
+  - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
+- el registro de acciones de admin de los clubes y del auth.
+
+### Despliegue en Cloudflare
+
+Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de Cloudflare: compila y publica solo con cada push a `main` (no hay Action ni secrets en GitHub). Config en [`wrangler.jsonc`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/accounts-front/wrangler.jsonc). Puesta en marcha, una vez:
+
+1. Añadir `https://accounts.casemuro.stream` a `ALLOWED_ORIGINS` del auth, de los dos api y del notifier (y desplegarlos).
+2. Cloudflare → *Workers & Pages → Create → Workers → Import a repository* → este repo. El Worker se llama como el `name` de `wrangler.jsonc` (`casemuro-accounts`).
+
+   | Ajuste | Valor |
+   |---|---|
+   | Build command | `pnpm --filter @trueno-proclub-services/shared build && pnpm --filter @trueno-proclub-services/auth build && pnpm --filter @trueno-proclub-services/accounts-front build` |
+   | Deploy command | `npx wrangler deploy --config apps/accounts-front/wrangler.jsonc` |
+   | Root directory | vacío (la raíz del repo) |
+   | Production branch | `main`, sin builds de otras ramas |
+   | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` (opcional) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
+   | Build watch paths | `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*` |
+
+3. *Settings → Domains & Routes → Add → Custom domain* → `accounts.casemuro.stream` (el DNS y el certificado se crean solos).

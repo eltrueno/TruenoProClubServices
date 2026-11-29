@@ -231,35 +231,10 @@ Ver [`apps/auth/.env.example`](../apps/auth/.env.example).
 
 ---
 
-## Eventos (RabbitMQ)
+## Eventos, RPC y notifier
 
-Exchange `events` (topic). Routing keys en `EVENT_KEYS` de shared:
+Cómo hablan entre sí los servicios por RabbitMQ y cómo llega lo que pasa a las webs en directo: **[RabbitMQ: eventos, RPC y notifier](RABBITMQ)**.
 
-| Key | Payload | Estado |
-|---|---|---|
-| `totw.new` | `ITOTW` | activo |
-| `match.new` | `IMatchAnnouncement` | activo · partido nuevo ya resumido (marcador, tanda, nuestros jugadores, `isDerby`) con sus **momentos** (`IMatchMoment[]`: debut, partido 10/25/50/100…, primer gol con el club, hat-trick, rachas de victorias o derrotas —a la 3ª, a la 5ª y cada 5— e invicto desde 10). Solo los no nulos y de las últimas 12 h (tras días sin sincronizar no sale el atasco). Amistosos incluidos: el bot decide con los ajustes. |
-| `player.achievement.unlock.onetime` | `IAchievementEventPayload` | activo · logro de una vez recién conseguido (desbloqueo + definición). Solo si es nuevo de verdad (no al rehacer un TOTW ni en recálculos). |
-| `player.achievement.unlock.milestone` | `IMilestoneEventPayload` | activo · hito recién alcanzado (cada 25 goles, cada 50 partidos…), con `reached`. |
-| `settings.changed` | `IClubSettings` | activo · **api → bot y worker**: han cambiado los ajustes del club desde el panel. El bot los aplica al momento (su cola `discordbot`); el worker los lee de la base cuando los necesita. |
-| `stats.recalculate` | `IStatsRecalculatePayload` | activo · **api → worker**: un admin ha marcado o desmarcado un partido como nulo o ha pulsado «Recalcular stats» en el panel. El worker lo consume en su cola durable `worker.stats-recalculate` y recalcula stats, logros y medias (si llegan varios seguidos, uno solo). Necesita `RABBITMQ_URL` también en el api, con el mismo vhost que el worker del club. |
-
-### RPC con el bot y del bot
-
-Mismo mecanismo (`packages/mq`), otras colas: el api pregunta al bot en `bot.rpc` (`BotRpc`: `bot.info` —usuario, servidores y canales de texto— y `bot.test` —mensaje de prueba a un canal—) y el bot pregunta al api en `api.rpc` (`ApiRpc`: `settings.get`, al arrancar; luego le llegan con `settings.changed`). La del api no es exclusiva: la comparten sus réplicas y se borra cuando no queda ninguna.
-
-### RPC api → worker
-
-Preguntas con respuesta (no avisos). Lo largo (sincronizar, recalcular, aplicar un mantenimiento) se acepta al momento como **trabajo** y se sigue con `worker.job` (el panel lo consulta cada 2 s). Las hace el api con `rpc.call(método, params, { timeoutMs })` y las contesta el worker (`packages/mq`, métodos y tipos en `WorkerRpc` de shared). Van a la cola `worker.rpc` (exclusiva y no durable: desaparece si el worker se para) con el método en `type`, un `correlationId` y `replyTo: amq.rabbitmq.reply-to`; caducan a la vez que el timeout de quien pregunta, así que el worker nunca ejecuta una petición que el api ya dio por perdida. Si nadie escucha, RabbitMQ la devuelve (`mandatory`) y el api lo sabe al momento (`unavailable`). Respuesta: `{ ok: true, data }` o `{ ok: false, error: { code, message } }` (`code`: `unavailable`, `timeout`, `unknown_method`, `bad_request`, `handler_error`).
-
-| Método | Params | Respuesta |
-|---|---|---|
-| `worker.ping` | — | `IWorkerPing`: `clubId`, `version` (package.json del worker), `node`, `startedAt`, `uptimeSec`, `queue` (`running`, `runningSince`, `waiting`) y `jobs` (los 5 últimos trabajos). Lo usa `GET /admin/worker`. |
-| `worker.sync` | `{ requestedBy }` | `IWorkerJob` (en cola). Sincroniza con EA en la cola de una en una; resultado `{ summary, inserted }`. |
-| `worker.recalculate` | `{ requestedBy }` | `IWorkerJob`. Rehace stats, logros y medias; resultado `{ summary }`. |
-| `worker.job` | `{ id }` | `IWorkerJob` o `null`. |
-| `maintenance.list` | — | `IMaintenanceTask[]`. |
-| `maintenance.preview` | `{ name }` | `IMaintenancePreview`. |
-| `maintenance.apply` | `{ name, expected, requestedBy }` | `IWorkerJob`; `bad_request` si ya no son `expected` partidos. Resultado `{ summary, changed }`. |
-| `totw.weeks` | — | `ITotwWeek[]` (las 8 últimas semanas acabadas). |
-| `totw.regenerate` | `{ week, announce, requestedBy }` | `IWorkerJob`; `bad_request` si `week` no es aaaa-ss. Resultado `{ summary, saved, weekNumber }`. |
+- **Eventos** (exchange `events`): `match.new`, `player.achievement.unlock.onetime` / `.milestone`, `totw.new`, `settings.changed`, `stats.recalculate`, `worker.job` y `worker.sync`.
+- **RPC**: api → worker (`worker.rpc`), api → bot (`bot.rpc`) y bot → api (`api.rpc`), con sus métodos y errores.
+- **Notifier** (`apps/notifier`, SSE): `GET /events?clubs=…` (público), `GET /events/admin` (admins) y `GET /health`.
