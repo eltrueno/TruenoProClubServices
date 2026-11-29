@@ -159,7 +159,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ### Panel admin
 
-`/admin`, solo rol `admin`, por pestañas (`?tab=`). Las pestañas de club solo filtran (`?club=city|united`). La foto y la cuenta vinculada son globales: el vínculo se guarda con el api de un club donde está el jugador y la foto se manda a todos los suyos; las cuentas salen del auth.
+`/admin`, solo rol `admin`, por pestañas (`?tab=`; en móvil, si no caben, la barra se desliza y la elegida se centra). Las pestañas de club solo filtran (`?club=city|united`). La foto y la cuenta vinculada son globales: el vínculo se guarda con el api de un club donde está el jugador y la foto se manda a todos los suyos; las cuentas salen del auth.
 
 | Pestaña | Qué hay |
 |---|---|
@@ -187,7 +187,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Herramientas** (desplegable al final):
   - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;
   - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
-- el registro de acciones de admin de los clubes y del auth.
+- el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s).
 
 ### Despliegue en Cloudflare
 
