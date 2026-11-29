@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Un bloque de rachas en la campana (NavbarAccount): las que siguen en marcha y las que se acaban de
- * cortar, apagadas y con el icono tachado. Se usa para las tuyas y para las del equipo.
+ * cortar, apagadas y con el icono tachado. Se usa para las tuyas y para las del equipo. Las
+ * animaciones (`bell-item`, `bell-row`, `bell-ico`…) están en NavbarAccount.
  */
 import { endedText, streakText, type EndedStreak, type Streak, type StreakKind } from "@/lib/myStreaks"
 
@@ -13,6 +14,8 @@ defineProps<{
     href: string
     isNew: (s: Streak) => boolean
     isNewEnd: (s: EndedStreak) => boolean
+    /** filas que van antes en el menú (para que la cascada al abrir siga de un bloque al siguiente) */
+    start?: number
 }>()
 const emit = defineEmits<{ navigate: [] }>()
 
@@ -34,21 +37,21 @@ const day = (ts: number) => new Date(ts * 1000).toLocaleDateString("es-ES", { da
             <span v-if="streaks.some(isNew) || ended.some(isNewEnd)" class="badge badge-warning badge-sm font-bold">Novedades</span>
         </div>
         <ul class="menu w-full p-0 gap-1">
-            <li v-for="r in streaks" :key="r.kind">
-                <a :href="href" class="flex items-center gap-3 px-2 py-1.5" :class="isNew(r) ? 'bg-warning/10' : ''" @click="emit('navigate')">
-                    <span class="grid place-items-center size-8 shrink-0 rounded-lg" :class="LOOK[r.kind].cls">
+            <li v-for="(r, i) in streaks" :key="r.kind" class="bell-item" :style="{ '--i': (start ?? 0) + i + 1 }">
+                <a :href="href" class="bell-row flex items-center gap-3 px-2 py-1.5" :class="isNew(r) ? 'bg-warning/10' : ''" @click="emit('navigate')">
+                    <span class="bell-ico grid place-items-center size-8 shrink-0 rounded-lg" :class="[LOOK[r.kind].cls, r.kind === 'wins' ? 'bell-flame' : '']">
                         <svg class="size-4.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" :d="LOOK[r.kind].path" /></svg>
                     </span>
                     <span class="flex-1 min-w-0 leading-tight">
                         <span class="block text-sm font-semibold">{{ streakText(r) }}</span>
                         <span class="block text-[11px] text-base-content/60">Desde el {{ day(r.since) }}</span>
                     </span>
-                    <span v-if="isNew(r)" class="size-2 shrink-0 rounded-full bg-warning" aria-label="Ha crecido"></span>
+                    <span v-if="isNew(r)" class="bell-dot size-2 shrink-0 rounded-full bg-warning" aria-label="Ha crecido"></span>
                 </a>
             </li>
-            <li v-for="r in ended" :key="'ended-' + r.kind">
-                <a :href="href" class="flex items-center gap-3 px-2 py-1.5" :class="isNewEnd(r) ? 'bg-warning/10' : ''" @click="emit('navigate')">
-                    <span class="relative grid place-items-center size-8 shrink-0 rounded-lg bg-base-300 text-base-content/50">
+            <li v-for="(r, i) in ended" :key="'ended-' + r.kind" class="bell-item" :style="{ '--i': (start ?? 0) + streaks.length + i + 1 }">
+                <a :href="href" class="bell-row flex items-center gap-3 px-2 py-1.5" :class="isNewEnd(r) ? 'bg-warning/10' : ''" @click="emit('navigate')">
+                    <span class="bell-ico relative grid place-items-center size-8 shrink-0 rounded-lg bg-base-300 text-base-content/50">
                         <svg class="size-4.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" :d="LOOK[r.kind].path" /></svg>
                         <span class="absolute inset-x-1.5 top-1/2 h-0.5 -rotate-45 rounded-full bg-error/80" aria-hidden="true"></span>
                     </span>
@@ -56,7 +59,7 @@ const day = (ts: number) => new Date(ts * 1000).toLocaleDateString("es-ES", { da
                         <span class="block text-sm font-semibold text-base-content/80">{{ endedText(r) }}</span>
                         <span class="block text-[11px] text-base-content/60">Se cortó el {{ day(r.endedAt) }}</span>
                     </span>
-                    <span v-if="isNewEnd(r)" class="size-2 shrink-0 rounded-full bg-warning" aria-label="Nueva"></span>
+                    <span v-if="isNewEnd(r)" class="bell-dot size-2 shrink-0 rounded-full bg-warning" aria-label="Nueva"></span>
                 </a>
             </li>
         </ul>
