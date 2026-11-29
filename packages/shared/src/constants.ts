@@ -138,6 +138,10 @@ export const EVENT_KEYS = {
     totwNew: "totw.new",
     /** api → bot y worker: han cambiado los ajustes del club (IClubSettings) */
     settingsChanged: "settings.changed",
+    /** worker → notifier: un trabajo del panel ha cambiado de estado (IWorkerJob) */
+    workerJob: "worker.job",
+    /** worker → notifier: ha terminado una sincronización (IWorkerSyncEvent) */
+    workerSync: "worker.sync",
     /** api → worker: recalcular stats, logros y medias (IStatsRecalculatePayload) */
     statsRecalculate: "stats.recalculate",
 } as const

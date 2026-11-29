@@ -6,9 +6,10 @@
  * de acciones de admin (lo de los clubes y lo del servicio de cuentas, juntos y por fecha).
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
+import type { LiveEvent } from "@trueno-proclub-services/shared"
 import type { IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
-import { CLUBS, type ClubLink } from "@/config/site"
+import { CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 import { relativeTime, roleLabel } from "@/lib/format"
 import { toast } from "@/lib/toast"
 import ClubCrest from "./ClubCrest.vue"
@@ -312,7 +313,50 @@ function extra(e: IAdminAuditEntry): string {
     return ""
 }
 
-onMounted(() => { loadStatus(); loadAudit() })
+// ── En directo (notifier, canal de admin): los trabajos y las sincronizaciones, al momento ──
+// (también los que lanza otro admin). Sin notifier, sigue la consulta cada 2 s de los trabajos
+const live = ref(false)
+let liveSource: EventSource | null = null
+let statusTimer: ReturnType<typeof setTimeout> | null = null
+const refreshStatusSoon = () => {
+    if (statusTimer) clearTimeout(statusTimer)
+    statusTimer = setTimeout(() => { void loadStatus(); void loadWorkers() }, 500)
+}
+function onLive(e: LiveEvent) {
+    const c = CLUBS.find((x) => x.id === e.club)
+    if (!c) return
+    if (e.type === "worker.job") {
+        const key = jobKey(c, e.job)
+        const prev = tracked.value[key]
+        // Uno nuevo (de otro admin) o el siguiente del mismo tipo: se sigue igual
+        if (!prev || prev.job.id !== e.job.id) {
+            if (isLiveJob(e.job)) track(c, e.job)
+            return
+        }
+        const wasLive = isLive(prev)
+        tracked.value[key] = { ...prev, job: e.job, lost: false }
+        if (wasLive && !isLiveJob(e.job)) finished(c, e.job)
+    } else if (e.type === "worker.sync") {
+        refreshStatusSoon()
+    }
+}
+function connectLive() {
+    if (!NOTIFIER_URL || typeof EventSource === "undefined") return
+    liveSource = new EventSource(`${NOTIFIER_URL}/events/admin`, { withCredentials: true })
+    liveSource.addEventListener("ready", () => { live.value = true })
+    liveSource.addEventListener("error", () => { live.value = false })
+    for (const type of ["worker.job", "worker.sync"]) {
+        liveSource.addEventListener(type, (m) => {
+            try { onLive(JSON.parse((m as MessageEvent<string>).data) as LiveEvent) } catch { /* nada */ }
+        })
+    }
+}
+onBeforeUnmount(() => {
+    liveSource?.close()
+    if (statusTimer) clearTimeout(statusTimer)
+})
+
+onMounted(() => { loadStatus(); loadAudit(); connectLive() })
 </script>
 
 <template>
@@ -320,7 +364,9 @@ onMounted(() => { loadStatus(); loadAudit() })
         <!-- Estado por club -->
         <section>
             <div class="flex items-center justify-between gap-3 mb-3">
-                <h2 class="text-lg font-black">Estado de los clubes</h2>
+                <h2 class="text-lg font-black flex items-center gap-2">Estado de los clubes
+                    <span v-if="live" class="badge badge-success badge-sm gap-1 font-bold" title="Conectado al notifier: los trabajos y sincronizaciones se ven al momento"><span class="size-1.5 rounded-full bg-current motion-safe:animate-pulse"></span>En directo</span>
+                </h2>
                 <button type="button" class="btn btn-sm btn-ghost" :disabled="loadingStatus" @click="loadStatus">Actualizar</button>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">

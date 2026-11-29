@@ -54,6 +54,8 @@ jobs:
           # api y auth salen de config/club.ts salvo que se definan aquí
           PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
           PUBLIC_AUTH_URL: ${{ vars.PUBLIC_AUTH_URL }}
+          # Avisos en directo (apps/notifier); sin ella la web va igual, sin directo
+          PUBLIC_NOTIFIER_URL: ${{ vars.PUBLIC_NOTIFIER_URL }}
 
       - name: Dominio personalizado (CNAME)
         # Pages lee el dominio del artefacto; el host sale de PUBLIC_SITE_URL para que cada club publique en el suyo

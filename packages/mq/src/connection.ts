@@ -146,6 +146,29 @@ export class MqConnection {
         })
     }
 
+    /**
+     * Escucha varias routing keys en una cola propia y temporal (nombre de RabbitMQ, exclusiva, se
+     * borra al desconectar): para quien solo reenvía lo que pasa en ese momento (el notifier), sin
+     * quitarle mensajes a las colas durables del bot o del worker ni acumular nada si se para.
+     */
+    async subscribe(routingKeys: string[], handler: (routingKey: string, content: unknown) => void): Promise<void> {
+        await this.onReady(async (conn) => {
+            const ch: Channel = await conn.createChannel()
+            ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error (subscribe)`, err))
+            const { queue } = await ch.assertQueue("", { exclusive: true, autoDelete: true, durable: false })
+            for (const key of routingKeys) await ch.bindQueue(queue, EXCHANGE_NAME, key)
+            await ch.consume(queue, (msg) => {
+                if (!msg) return
+                try {
+                    handler(msg.fields.routingKey, JSON.parse(msg.content.toString()))
+                } catch (err) {
+                    console.error(`[RabbitMQ:${this.opts.name}] Error handling ${msg.fields.routingKey}:`, err)
+                }
+            }, { noAck: true })
+            console.info(`[RabbitMQ:${this.opts.name}] Subscribed to ${routingKeys.join(", ")}`)
+        })
+    }
+
     async close(): Promise<void> {
         this.closed = true
         if (this.retryTimer) clearTimeout(this.retryTimer)

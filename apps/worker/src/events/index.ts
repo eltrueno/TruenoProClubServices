@@ -5,7 +5,8 @@ import { NewMatchEvent } from "./newMatchEvent.producer.js";
 import { MilestoneEvent } from "./milestoneEvent.producer.js";
 import { UniqueAchievementEvent } from "./achievementEvent.producer.js";
 import { TOTWEvent } from "./totwEvent.producer.js";
-import { STATS_RECALCULATE_ROUTING_KEY, type IStatsRecalculatePayload } from "@trueno-proclub-services/shared";
+import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type IStatsRecalculatePayload, type IWorkerSyncEvent } from "@trueno-proclub-services/shared";
+import { onJobChange } from "../utils/jobs.js";
 import { handleStatsRecalculate } from "../services/voidMatches.service.js";
 import { runExclusive } from "../utils/exclusive.js";
 
@@ -23,6 +24,13 @@ export async function setupRabbitmqProducers() {
     milestoneProducer = new MilestoneEvent(mqManager)
     uniqueAchievementProducer = new UniqueAchievementEvent(mqManager)
     totwProducer = new TOTWEvent(mqManager)
+    // Para el notifier (panel admin en directo): cada cambio de estado de un trabajo del panel
+    onJobChange((job) => { void mqManager.publish(EVENT_KEYS.workerJob, job) })
+}
+
+/** Para el notifier: ha terminado una sincronización (la del intervalo o la del panel) */
+export function publishSyncDone(event: IWorkerSyncEvent) {
+    if (mqManager) void mqManager.publish(EVENT_KEYS.workerSync, event)
 }
 
 /**

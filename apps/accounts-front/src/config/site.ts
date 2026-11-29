@@ -7,6 +7,8 @@ const stripSlash = (url: string) => url.replace(/\/+$/, "")
 
 export const SITE_URL = stripSlash(import.meta.env.PUBLIC_SITE_URL || "https://accounts.casemuro.stream")
 export const AUTH_URL = stripSlash(import.meta.env.PUBLIC_AUTH_URL || "https://auth.casemuro.stream")
+/** Notifier (eventos en directo): el panel admin escucha lo del worker. Vacío = sin directo (se consulta cada pocos segundos) */
+export const NOTIFIER_URL = stripSlash(import.meta.env.PUBLIC_NOTIFIER_URL || "")
 
 export interface ClubLink {
     id: "city" | "united"

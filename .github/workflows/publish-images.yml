@@ -14,6 +14,7 @@ on:
       - "apps/auth/**"
       - "apps/discordbot/**"
       - "apps/imagerenderer/**"
+      - "apps/notifier/**"
       - "packages/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, worker, auth, discordbot, imagerenderer]
+        app: [api, worker, auth, discordbot, imagerenderer, notifier]
     steps:
       - uses: actions/checkout@v4
 
