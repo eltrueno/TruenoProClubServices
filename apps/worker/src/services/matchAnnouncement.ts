@@ -79,6 +79,7 @@ export function summarizeMatch(m: IMatch): Omit<IMatchAnnouncement, "moments"> {
         players: us.players.map((p) => ({
             playerId: p.playerId, playerName: p.playerName, goals: p.goals || 0, assists: p.assists || 0,
             rating: p.rating || 0, manOfTheMatch: !!p.manOfTheMatch,
+            counts: !m.voided && (p.secondsPlayed ?? 0) >= MIN_SECONDS_PLAYED,
         })),
     }
 }

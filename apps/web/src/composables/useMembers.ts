@@ -1,12 +1,15 @@
 import { computed, ref } from "vue"
 import type { IClubMember } from "@trueno-proclub-services/shared"
 import { tpcsApi } from "@/lib/api"
+import { registerLiveRefresh } from "./cachedResource"
 import { playerImage } from "@/lib/playerImage"
 
 // Caché de módulo: la lista de miembros se pide una vez por página y la comparten todas las islas
 const members = ref<IClubMember[]>([])
 const loaded = ref(false)
 let pending: Promise<void> | null = null
+// Con un partido nuevo puede haber debutantes: se vuelve a pedir si ya estaba cargada
+registerLiveRefresh(async () => { if (loaded.value) await useMembers().load(true) })
 
 /**
  * Miembros del club indexados por playerId, para resolver foto / nombre actual

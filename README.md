@@ -91,7 +91,7 @@ Sobre los logros:
 - **Un club por build** (`PUBLIC_CLUB`): los demás clubes tienen un repo satélite que la compila con su club.
 - Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, y TOTW.
 - **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
-- **En directo** (con notifier): partidos nuevos, logros y el aviso de la web.
+- **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus rachas y logros en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
 - La cuenta no vive aquí: login y ajustes están en accounts.
 - 📖 [Qué hay en cada página](docs/WEB.md#web-del-club)
 
@@ -122,6 +122,7 @@ Sobre los logros:
 - Escucha el RabbitMQ de **cada club** y lo reenvía a los navegadores por **SSE**.
 - `/events`: público (partidos, TOTW, logros, aviso de la web).
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
+- `/presence`: quién está viendo cada ficha.
 - 📖 [Cómo funciona](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Identidad de los jugadores
@@ -497,7 +498,7 @@ About achievements:
   - **One club per build** (`PUBLIC_CLUB`); other clubs have a satellite repo that builds it with their club.
   - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages and TOTW.
   - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
-  - **Live** (with the notifier): new matches, achievements and the site notice.
+  - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your streaks and achievements in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
@@ -517,6 +518,7 @@ About achievements:
 - **notifier** — Live updates on the sites.
   - Listens to **every club's** RabbitMQ and forwards it to browsers over **SSE**.
   - `/events` is public; `/events/admin` is for admins only.
+  - `/presence`: who is watching each page.
   - 📖 [How it works](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Player identity

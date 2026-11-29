@@ -14,6 +14,9 @@ describe("mapEvent", () => {
         const base = { playerId: "p1", playerName: "Fulano", achievementId: "a1", name: "Secreto", rarity: "epic", points: 40 }
         expect(mapEvent("city", "player.achievement.unlock.onetime", { ...base, hidden: true })!.event).toMatchObject({ type: "achievement", name: null, milestone: false, reached: null })
         expect(mapEvent("city", "player.achievement.unlock.milestone", { ...base, hidden: false, reached: 50 })!.event).toMatchObject({ name: "Secreto", milestone: true, reached: 50 })
+        // Lo justo para pintarlo sin pedir nada: icono, apartado y cuándo
+        expect(mapEvent("city", "player.achievement.unlock.onetime", { ...base, hidden: false, category: "goals", icon: "boot", unlockedAt: "2026-11-28T20:00:00.000Z" })!.event)
+            .toMatchObject({ category: "goals", icon: "boot", at: "2026-11-28T20:00:00.000Z" })
     })
 
     it("TOTW: con el mejor de la semana", () => {
@@ -57,7 +60,7 @@ describe("Hub", () => {
     it("al reconectar con Last-Event-ID recibe lo que se perdió (del mismo arranque)", () => {
         const hub = new Hub()
         const first = client(["city"])
-        const remove = hub.add(first.c)
+        const { remove } = hub.add(first.c)
         hub.publish(ev("city"), "public")
         const lastId = first.got[0].split(":")[0]
         remove()
@@ -73,11 +76,43 @@ describe("Hub", () => {
     })
 
     it("buffer limitado: solo los últimos", () => {
-        const hub = new Hub(2)
+        const hub = new Hub({ bufferSize: 2 })
         for (let i = 0; i < 5; i++) hub.publish(ev("city"), "public")
         const c = client([])
         hub.add(c.c, `${hub.boot}-0`)
         expect(c.got).toEqual([`${hub.boot}-4:city`, `${hub.boot}-5:city`])
+    })
+
+    it("presencia: los que miran lo mismo saben cuántos son, y baja al irse", () => {
+        let pending: (() => void) | null = null
+        const hub = new Hub({ schedule: (fn) => { pending = fn } })
+        const flush = () => { const fn = pending; pending = null; fn?.() }
+        const seen = (clubs: string[], admin = false) => {
+            const counts: string[] = []
+            const c: Client = { clubs: new Set(clubs), admin, send: (id, e) => { if (e.type === "presence") counts.push(`${id}:${e.topic}=${e.count}`) } }
+            return { c, counts, ...hub.add(c) }
+        }
+        const a = seen(["city"]), b = seen(["city"]), u = seen(["united"]), all = seen([]), admin = seen([], true)
+        expect(hub.setTopic(a.id, "match:7")).toBe(true)
+        expect(hub.setTopic(b.id, "match:7")).toBe(true)
+        expect(hub.setTopic(u.id, "match:7")).toBe(true) // mismo tema, otro club: otro grupo
+        flush()
+        expect(a.counts).toEqual(["null:match:7=2"])
+        expect(u.counts).toEqual(["null:match:7=1"])
+        expect(hub.watchers("city", "match:7")).toBe(2)
+        // Sin un único club, temas raros o ids que no existen: no
+        expect(hub.setTopic(all.id, "totw")).toBe(false)
+        expect(hub.setTopic(admin.id, "totw")).toBe(false)
+        expect(hub.setTopic(a.id, "admin:1")).toBe(false)
+        expect(hub.setTopic("nope", "totw")).toBe(false)
+        // Se va uno (cierra) y el otro cambia de página
+        b.remove()
+        flush()
+        expect(a.counts.at(-1)).toBe("null:match:7=1")
+        hub.setTopic(a.id, "player:42")
+        flush()
+        expect(hub.watchers("city", "match:7")).toBe(0)
+        expect(a.counts.at(-1)).toBe("null:player:42=1")
     })
 })
 

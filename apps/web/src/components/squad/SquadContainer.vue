@@ -312,7 +312,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
 
         <!-- Ir a mi jugador: burbuja con tu foto cuando tu carta no se ve; la flecha indica hacia dónde está -->
         <button v-if="mineAnywhere && !loading" type="button" aria-label="Ir a mi jugador"
-            class="go-to-me fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 flex items-center rounded-full bg-base-200/90 backdrop-blur-md shadow-lg ring-1 ring-base-content/10 p-1 cursor-pointer"
+            class="go-to-me fixed bottom-[calc(5rem+var(--notice-h,0px))] right-4 lg:bottom-[calc(1.5rem+var(--notice-h,0px))] lg:right-6 z-40 flex items-center rounded-full bg-base-200/90 backdrop-blur-md shadow-lg ring-1 ring-base-content/10 p-1 cursor-pointer"
             :data-visible="String(!mineVisible)" :data-dir="mineInGrid && mineAbove ? 'up' : 'down'" @click="goToMine">
             <span class="relative shrink-0">
                 <!-- Recortada a la cabeza: la foto es de cuerpo entero, así que se amplía desde arriba -->

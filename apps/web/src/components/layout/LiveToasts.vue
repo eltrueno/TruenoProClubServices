@@ -2,8 +2,11 @@
 /**
  * Avisos en directo (useLiveEvents): pequeñas tarjetas abajo a la derecha cuando pasa algo en el
  * club mientras se está en la web.
- * - Partido nuevo: el resultado, con enlace al partido; y la lista de partidos se actualiza sola.
- * - Logro: si es tuyo, «¡Has conseguido…!»; de otro, solo si es legendario.
+ * - Partido nuevo: el resultado, con enlace al partido; y lo ya cargado en la visita (portada, lista
+ *   de partidos, plantilla, stats…) se vuelve a pedir en silencio (refreshLiveData), así que la página
+ *   en la que se está se pone al día sola.
+ * - TOTW nuevo: con el mejor de la semana y enlace (la página del TOTW se actualiza sola).
+ * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en el menú de la cuenta (useMyAchievements).
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
@@ -11,7 +14,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent } from "@/composables/useLiveEvents"
-import { useMatches } from "@/composables/useMatches"
+import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
 import { useAuth } from "@/composables/useAuth"
 import { routes } from "@/lib/query"
 
@@ -32,7 +35,6 @@ function close(id: number) {
     toasts.value = toasts.value.filter((t) => t.id !== id)
 }
 
-const { loaded: matchesLoaded, load: loadMatches } = useMatches()
 const { myPlayerId } = useAuth()
 
 const RESULT = { win: ["win", "¡Victoria!"], tie: ["tie", "Empate"], loose: ["loss", "Derrota"] } as const
@@ -41,17 +43,18 @@ function handle(e: LiveEvent) {
     if (e.club !== CLUB.id) return
     if (e.type === "match.new") {
         const m = e.match
-        // La lista de partidos (si ya estaba cargada) se pone al día sola
-        if (matchesLoaded.value) void loadMatches(true)
+        // Lo ya cargado (portada, partidos, plantilla, stats…) se pone al día solo, repartido en el
+        // tiempo para no pedirlo todos a la vez (el aviso sale ya: lo trae el evento)
+        spreadLoad(refreshLiveData)
         const [tone, title] = RESULT[m.result] ?? RESULT.tie
         push({ tone, title: `${m.isDerby ? "Derbi · " : ""}${title}`, text: `${m.us.goals}–${m.them.goals} contra ${m.them.name}`, href: routes.match(m.matchId) })
+    } else if (e.type === "totw.new") {
+        push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${e.best.avgRating.toFixed(1)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
     } else if (e.type === "achievement") {
+        // Solo los propios
+        if (!myPlayerId.value || e.playerId !== myPlayerId.value) return
         const name = e.name ? `«${e.name}»` : "un logro oculto"
-        if (myPlayerId.value && e.playerId === myPlayerId.value) {
-            push({ tone: "gold", title: "¡Has conseguido un logro!", text: `${name}${e.milestone && e.reached ? ` (${e.reached})` : ""} · +${e.points} pts`, href: routes.player(e.playerId, "achievements") })
-        } else if (e.rarity === "legendary") {
-            push({ tone: "gold", title: "Logro legendario", text: `${e.playerName} ha conseguido ${name}`, href: routes.player(e.playerId, "achievements") })
-        }
+        push({ tone: "gold", title: "¡Has conseguido un logro!", text: `${name}${e.milestone && e.reached ? ` (${e.reached})` : ""} · +${e.points} pts`, href: routes.player(e.playerId, "achievements") })
     } else if (e.type === "notice") {
         window.dispatchEvent(new CustomEvent("tpcs:notice", { detail: e.notice }))
     }
@@ -74,7 +77,8 @@ const TONE: Record<Toast["tone"], string> = {
 </script>
 
 <template>
-    <div class="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] flex flex-col items-end gap-2 pointer-events-none" aria-live="polite">
+    <!-- --notice-h: alto de la barra del aviso de la web (SiteNotice), para no taparla -->
+    <div class="fixed bottom-[calc(1rem+var(--notice-h,0px))] right-4 left-4 sm:left-auto z-[60] flex flex-col items-end gap-2 pointer-events-none" aria-live="polite">
         <TransitionGroup name="live-toast">
             <component :is="t.href ? 'a' : 'div'" v-for="t in toasts" :key="t.id" :href="t.href"
                 class="pointer-events-auto w-full sm:w-80 flex items-start gap-3 rounded-box bg-base-100 dark:bg-base-200 shadow-xl ring-1 ring-base-content/10 border-l-4 px-4 py-3"

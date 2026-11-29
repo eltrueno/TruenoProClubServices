@@ -1,28 +1,37 @@
 ---
 /**
- * Aviso arriba en la web, puesto desde el panel admin (pestaña «Bot y avisos», ajustes del club):
- * p. ej. «EA no da datos desde el martes». La web es estática, así que se pide al api al cargar
- * (`GET /settings/public`, cacheado 1 min) y solo se pinta si hay aviso. Se puede cerrar: no vuelve a
- * salir ese mismo texto en ese navegador (si cambia el texto, sí). Si se cambia desde el panel
- * mientras alguien está en la web, se actualiza en directo (LiveToasts → evento `tpcs:notice`).
+ * Aviso de la web, puesto desde el panel admin (pestaña «Bot y avisos», ajustes del club): p. ej.
+ * «EA no da datos desde el martes». Es una barra fija abajo que se ve siempre que haya aviso (no se
+ * puede cerrar: si está, es porque importa). La web es estática, así que se pide al api al cargar
+ * (`GET /settings/public`, cacheado 1 min). Si se cambia desde el panel mientras alguien está en la
+ * web, se actualiza en directo (LiveToasts → evento `tpcs:notice`).
+ *
+ * Deja su alto en `--notice-h` (en <html>) para que no tape nada: el final de la página tiene ese
+ * hueco de más y los avisos en directo (LiveToasts) salen por encima.
  */
 import { CLUB } from "@/config/club";
 ---
 
-<div id="site-notice" class="hidden w-full max-w-[100rem] mx-auto px-4 lg:px-8 pt-3" data-api={CLUB.apiUrl}>
-	<div role="status" class="alert text-sm shadow-sm">
-		<svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
-		<span data-text></span>
-		<button type="button" class="btn btn-ghost btn-xs btn-circle" aria-label="Cerrar el aviso" data-close>✕</button>
+<div id="site-notice" class="hidden fixed inset-x-0 bottom-0 z-50 pointer-events-none" data-api={CLUB.apiUrl}>
+	<div role="status" data-bar class="pointer-events-auto border-t shadow-[0_-4px_16px_rgb(0_0_0/0.12)] pb-[env(safe-area-inset-bottom)]">
+		<div class="max-w-[100rem] mx-auto px-4 lg:px-8 py-2.5 flex items-center justify-center gap-2.5 text-sm font-semibold">
+			<svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46" /></svg>
+			<span data-text class="min-w-0 text-balance"></span>
+		</div>
 	</div>
 </div>
 
-<script>
-	const KEY = "siteNotice:closed"
-	/** Un hash corto del texto: cerrar un aviso no esconde el siguiente */
-	const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7).toString(36)
+<style is:global>
+	/* El hueco de la barra al final de la página (sin aviso, 0) */
+	body { padding-bottom: var(--notice-h, 0px); }
+</style>
 
+<script>
 	type Notice = { text: string; tone: "info" | "warning" } | null
+	const TONES = {
+		info: ["bg-info", "text-info-content", "border-info-content/15"],
+		warning: ["bg-warning", "text-warning-content", "border-warning-content/15"],
+	}
 	/** Una petición por visita: con las transiciones de página el aviso se vuelve a pintar sin pedirlo otra vez */
 	let pending: Promise<Notice> | null = null
 	const fetchNotice = (api: string) => (pending ??= fetch(`${api}/settings/public`)
@@ -30,29 +39,41 @@ import { CLUB } from "@/config/club";
 		.then((b) => (b?.response?.notice ?? null) as Notice)
 		.catch(() => null))
 
+	/** El alto de la barra, para que la página y los avisos en directo le dejen sitio */
+	let ro: ResizeObserver | null = null
+	function trackHeight(box: HTMLElement | null) {
+		ro?.disconnect()
+		const root = document.documentElement
+		if (!box || box.classList.contains("hidden")) {
+			root.style.removeProperty("--notice-h")
+			return
+		}
+		const apply = () => root.style.setProperty("--notice-h", `${box.offsetHeight}px`)
+		apply()
+		ro = new ResizeObserver(apply)
+		ro.observe(box)
+	}
+
 	/** Pinta (o esconde) el aviso; sin `live`, el que diga el api */
 	async function showNotice(live?: Notice) {
 		const box = document.getElementById("site-notice")
 		if (!box) return
 		try {
 			const notice = live !== undefined ? live : await fetchNotice(box.dataset.api ?? "")
-			const alert = box.querySelector(".alert")!
-			alert.classList.remove("alert-warning", "alert-info")
-			box.classList.add("hidden")
-			if (!notice?.text) return
-			const id = hash(notice.text)
-			let closed: string | null = null
-			try { closed = localStorage.getItem(KEY) } catch { /* sin almacenamiento: se enseña siempre */ }
-			if (closed === id) return
-			box.querySelector("[data-text]")!.textContent = notice.text
-			alert.classList.add(notice.tone === "warning" ? "alert-warning" : "alert-info")
-			box.classList.remove("hidden")
-			box.querySelector("[data-close]")!.addEventListener("click", () => {
+			const bar = box.querySelector<HTMLElement>("[data-bar]")!
+			bar.classList.remove(...TONES.info, ...TONES.warning)
+			if (!notice?.text) {
 				box.classList.add("hidden")
-				try { localStorage.setItem(KEY, id) } catch { /* nada */ }
-			}, { once: true })
+				return
+			}
+			box.querySelector("[data-text]")!.textContent = notice.text
+			bar.classList.add(...TONES[notice.tone === "warning" ? "warning" : "info"])
+			box.classList.remove("hidden")
 		} catch {
 			// Sin api no hay aviso: la web sigue igual
+			box.classList.add("hidden")
+		} finally {
+			trackHeight(box)
 		}
 	}
 	// En cada página (también la primera): con las transiciones de Astro el layout se vuelve a pintar

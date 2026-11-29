@@ -32,8 +32,11 @@ export interface IMatchAnnouncement {
     winnerByDnf: boolean
     us: { name: string; goals: number; penalties?: number }
     them: { name: string; goals: number; penalties?: number }
-    /** los nuestros que jugaron */
-    players: { playerId: string; playerName: string; goals: number; assists: number; rating: number; manOfTheMatch: boolean }[]
+    /**
+     * los nuestros que jugaron. `counts`: jugó lo mínimo y le cuenta (para sus stats, rachas…). Los
+     * avisos de un worker antiguo no lo traen: entonces se da por bueno
+     */
+    players: { playerId: string; playerName: string; goals: number; assists: number; rating: number; manOfTheMatch: boolean; counts?: boolean }[]
     moments: IMatchMoment[]
 }
 export type ITotwEventPayload = ITOTW

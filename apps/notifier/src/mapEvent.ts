@@ -46,6 +46,7 @@ export function mapEvent(club: string, routingKey: string, content: unknown): Ma
                     type: "achievement", club, playerId: a.playerId, playerName: a.playerName, achievementId: a.achievementId,
                     name: a.hidden ? null : a.name, rarity: a.rarity, points: a.points,
                     reached: a.reached ?? null, milestone: routingKey === EVENT_KEYS.achievementMilestone,
+                    category: a.category, icon: a.icon ?? null, at: a.unlockedAt ? new Date(a.unlockedAt).toISOString() : null,
                 },
             }
         }

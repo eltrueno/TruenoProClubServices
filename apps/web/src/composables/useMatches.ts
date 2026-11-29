@@ -8,7 +8,8 @@ const toEntities = (list: Awaited<ReturnType<typeof tpcsApi.matches.getAll>>) =>
 // Todos los partidos del club (lista de /partidos, últimos partidos del index…)
 const all = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(await tpcsApi.matches.getAll()))
 
-const byId = createCachedResourceMap<ClubMatchEntity | undefined>(undefined, async (id) => new ClubMatchEntity(await tpcsApi.matches.getById(id)))
+// Un partido ya jugado no cambia con uno nuevo: no se recarga en directo
+const byId = createCachedResourceMap<ClubMatchEntity | undefined>(undefined, async (id) => new ClubMatchEntity(await tpcsApi.matches.getById(id)), { live: false })
 
 // Partidos de un jugador (incluye los de 0 segundos; filtrarlos es cosa de la vista)
 const byPlayer = createCachedResourceMap<ClubMatchEntity[]>([], async (key) => {

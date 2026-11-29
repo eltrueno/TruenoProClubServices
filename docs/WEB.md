@@ -138,8 +138,17 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
 - **Accesibilidad**: cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
-- **Aviso arriba** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»). Se puede cerrar; si cambia el texto, vuelve a salir.
-- **Directo** (`LiveToasts.vue` + `useLiveEvents()`): partidos nuevos, tus logros y los legendarios de otros, y el aviso al momento. Ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs).
+- **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
+- **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
+  - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
+  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
+  - **la campana** (`NavbarAccount.vue` + `useMyAchievements`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. Solo si tu cuenta tiene jugador en este club:
+    - **tus rachas en marcha** (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2);
+    - **tus últimos logros** (6);
+    - **las que ha cortado tu último partido** («Fin de 7 victorias seguidas»), apagadas y con el icono tachado, hasta que juegas otro;
+    - un número con lo que no has visto (logros nuevos, rachas que han crecido o se han cortado) y un balanceo; lo nuevo, marcado;
+    - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
+  - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
 - **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
 
 ---
