@@ -89,4 +89,15 @@ describe("parseClubs", () => {
         ])
         expect(parseClubs(undefined)).toEqual([])
     })
+
+    it("quita las comillas que deja docker compose (- CLUBS=\"...\") y avisa de lo ignorado", () => {
+        const ignored: string[] = []
+        expect(parseClubs(`"city=amqp://u:p@h:5672/city.tpcs;united=amqp://u:p@h:5672/united.tpcs"`)).toEqual([
+            { id: "city", url: "amqp://u:p@h:5672/city.tpcs" },
+            { id: "united", url: "amqp://u:p@h:5672/united.tpcs" },
+        ])
+        expect(parseClubs(`'city=amqp://h/c'`)).toEqual([{ id: "city", url: "amqp://h/c" }])
+        expect(parseClubs("city=amqp://h/c;mal;x=http://no", (p) => ignored.push(p))).toHaveLength(1)
+        expect(ignored).toEqual(["mal", "x"])
+    })
 })

@@ -19,6 +19,28 @@ Este proyecto es una **evolución** de [Caracantosmeaos](https://github.com/Cara
 Puedes ver el sistema en funcionamiento en el despliegue oficial de **Casemuro City**:
 👉 **[https://city.casemuro.stream](https://city.casemuro.stream)**
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/squad.webp" alt="podio, filtros por posición y habituales"><br><sub><b>Plantilla</b> · podio, filtros por posición y habituales</sub></td>
+    <td width="50%"><img src="docs/assets/screenshots/player.webp" alt="posiciones, nota, victorias y números clave"><br><sub><b>Ficha de jugador</b> · posiciones, nota, victorias y números clave</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/player-stats.webp" alt="radar contra la media de su posición"><br><sub><b>Estadísticas</b> · radar contra la media de su posición</sub></td>
+    <td><img src="docs/assets/screenshots/calendar.webp" alt="cada día coloreado por resultado"><br><sub><b>Calendario</b> · cada día coloreado por resultado</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/match.webp" alt="marcador real, MVP y momentos"><br><sub><b>Partido</b> · marcador real, MVP y momentos</sub></td>
+    <td><img src="docs/assets/screenshots/home.webp" alt="el club en cifras"><br><sub><b>Portada</b> · el club en cifras</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/screenshots/mobile-player.webp" width="240" alt="Ficha de jugador en móvil">
+  &nbsp;&nbsp;
+  <img src="docs/assets/screenshots/mobile-matches.webp" width="240" alt="Lista de partidos en móvil">
+  <br><sub>En el móvil también: barra de iconos, filtros plegados y todo a una mano.</sub>
+</p>
+
 ### 🏗️ Arquitectura del Proyecto
 
 **Monorepo** con [pnpm workspaces](https://pnpm.io/workspaces). Todos los servicios Node son **ESM** y se ejecutan con `tsx` en desarrollo y con `node dist/` en producción.
@@ -120,7 +142,33 @@ Reglas relacionadas:
 
 ## 📊 Diagrama de la aplicación
 
-[![Diagrama de la arquitectura](https://gitdiagram.com/eltrueno/truenoproclubservices/diagram.png)](https://gitdiagram.com/eltrueno/truenoproclubservices?utm_source=readme&utm_medium=picture)
+<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → worker → MongoDB ← api ← webs; el worker publica en RabbitMQ y de ahí beben el bot y el notifier; el api habla con el worker y el bot por RPC"></p>
+
+**Qué pasa cuando se juega un partido:**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant EA as EA Pro Clubs
+    participant W as worker
+    participant DB as MongoDB
+    participant MQ as RabbitMQ
+    participant B as bot de Discord
+    participant N as notifier
+    participant Web as web del club
+    W->>EA: ¿partidos nuevos?
+    EA-->>W: partido 4-1
+    W->>DB: guarda partido, stats y logros
+    W->>MQ: match.new + logros
+    par Discord
+        MQ->>B: anuncio con imagen y momentos
+    and Navegadores
+        MQ->>N: evento
+        N-->>Web: SSE: aviso «nuevo partido»
+    end
+```
+
+Más detalle en la wiki: [RabbitMQ](docs/RABBITMQ.md) y [Home](docs/Home.md).
 
 ### 🚀 Primeros Pasos
 
@@ -380,6 +428,28 @@ This project is an **evolution** of [Caracantosmeaos](https://github.com/Caracan
 
 👉 **[https://city.casemuro.stream](https://city.casemuro.stream)** (Casemuro City deployment)
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/squad.webp" alt="podium, position filters and regulars"><br><sub><b>Squad</b> · podium, position filters and regulars</sub></td>
+    <td width="50%"><img src="docs/assets/screenshots/player.webp" alt="positions, rating, win rate and key numbers"><br><sub><b>Player page</b> · positions, rating, win rate and key numbers</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/player-stats.webp" alt="radar against the average for their position"><br><sub><b>Stats</b> · radar against the average for their position</sub></td>
+    <td><img src="docs/assets/screenshots/calendar.webp" alt="every day coloured by result"><br><sub><b>Calendar</b> · every day coloured by result</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/match.webp" alt="real score, MVP and match moments"><br><sub><b>Match</b> · real score, MVP and match moments</sub></td>
+    <td><img src="docs/assets/screenshots/home.webp" alt="the club in numbers"><br><sub><b>Home</b> · the club in numbers</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/screenshots/mobile-player.webp" width="240" alt="Player page on mobile">
+  &nbsp;&nbsp;
+  <img src="docs/assets/screenshots/mobile-matches.webp" width="240" alt="Match list on mobile">
+  <br><sub>Mobile too: icon navbar, collapsible filters, everything one-handed.</sub>
+</p>
+
 ### 🏗️ Project Architecture
 
 **Monorepo** with [pnpm workspaces](https://pnpm.io/workspaces). Every Node service is **ESM**, run with `tsx` in development and `node dist/` in production.
@@ -467,7 +537,33 @@ Related rules:
 
 ## 📊 Application Diagram
 
-[![Application Diagram](https://gitdiagram.com/eltrueno/truenoproclubservices/diagram.png)](https://gitdiagram.com/eltrueno/truenoproclubservices?utm_source=readme&utm_medium=picture)
+<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → worker → MongoDB ← api ← sites; the worker publishes to RabbitMQ, read by the bot and the notifier; the api talks to the worker and the bot over RPC"></p>
+
+**What happens when a match is played:**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant EA as EA Pro Clubs
+    participant W as worker
+    participant DB as MongoDB
+    participant MQ as RabbitMQ
+    participant B as Discord bot
+    participant N as notifier
+    participant Web as club site
+    W->>EA: any new matches?
+    EA-->>W: a 4-1 match
+    W->>DB: store match, stats and achievements
+    W->>MQ: match.new + achievements
+    par Discord
+        MQ->>B: post with image and moments
+    and Browsers
+        MQ->>N: evento
+        N-->>Web: SSE: "new match" toast
+    end
+```
+
+More in the wiki (Spanish): [RabbitMQ](docs/RABBITMQ.md) and [Home](docs/Home.md).
 
 ### 🚀 Getting Started
 

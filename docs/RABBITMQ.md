@@ -302,4 +302,6 @@ Avisos que dependen del auth («solicitud de vínculo resuelta», «te han cambi
 | El bot no da canales en el panel | Bot parado, sin `RABBITMQ_URL`, o en otro vhost |
 | Los ajustes no llegan al bot | `notified: false` al guardar (RabbitMQ no contestó): los cogerá al reiniciar |
 | La web no recibe nada en directo | Falta `PUBLIC_NOTIFIER_URL` en el build, o su origen no está en `ALLOWED_ORIGINS` del notifier |
+| Notifier: `Expected ConnectionOpenOk; got <ConnectionClose>` | RabbitMQ rechaza la conexión: usuario o contraseña mal, o el usuario sin permisos en ese vhost (`rabbitmqctl list_permissions -p <vhost>`) |
+| Notifier: falta un club en «clubes: …» al arrancar | Esa entrada de `CLUBS` está mal escrita: sale un aviso «CLUBS: ignorado …». En compose, `- CLUBS=a=…;b=…` sin comillas (ahora se quitan solas) |
 | `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |
