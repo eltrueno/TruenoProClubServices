@@ -93,6 +93,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 function track(c: ClubLink, job: IWorkerJob) {
     tracked.value[jobKey(c, job)] = { club: c, job }
     if (isLiveJob(job) && !pollTimer) pollTimer = setInterval(pollJobs, 2000)
+    refreshAuditSoon()
 }
 async function pollJobs() {
     now.value = Date.now()
@@ -122,6 +123,7 @@ function finished(c: ClubLink, job: IWorkerJob) {
     void loadStatus()
     void loadWorkers()
     if (job.kind === "totw") void loadTotwWeeks(c)
+    refreshAuditSoon()
 }
 const secs = (from?: string | null, to?: string | null) => {
     if (!from) return ""
@@ -264,8 +266,9 @@ const fmtDate = (v?: string | Date | null) => (v ? new Date(v).toLocaleString("e
 // ── Registro de acciones ──
 const audit = ref<IAdminAuditEntry[]>([])
 const auditLoading = ref(true)
-async function loadAudit() {
-    auditLoading.value = true
+/** `silent`: al refrescar no se vuelve al esqueleto (la lista se queda y se cambia al llegar) */
+async function loadAudit(silent = false) {
+    if (!silent) auditLoading.value = true
     const lists = await Promise.all([
         authApi.adminAudit(200).catch(() => []),
         ...CLUBS.map((c) => clubApi(c).admin.audit(200).catch(() => [])),
@@ -275,6 +278,20 @@ async function loadAudit() {
     for (const list of lists) for (const e of list) byId.set(e.id, e)
     audit.value = [...byId.values()].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
     auditLoading.value = false
+}
+/*
+ * El registro se refresca solo: al lanzar o acabar algo desde aquí, con cada evento del notifier
+ * (también lo que hace otro admin), al volver a la pestaña del navegador y cada 30 s mientras se ve.
+ */
+let auditTimer: ReturnType<typeof setTimeout> | null = null
+function refreshAuditSoon(delay = 800) {
+    if (auditTimer) clearTimeout(auditTimer)
+    auditTimer = setTimeout(() => { auditTimer = null; void loadAudit(true) }, delay)
+}
+const AUDIT_EVERY_MS = 30_000
+let auditPoll: ReturnType<typeof setInterval> | null = null
+function onVisibility() {
+    if (document.visibilityState === "visible") refreshAuditSoon(0)
 }
 
 const clubByEaId = computed(() => new Map(CLUBS.map((c) => [statuses.value[c.id]?.clubId, c] as const).filter(([id]) => !!id)))
@@ -339,6 +356,7 @@ function onLive(e: LiveEvent) {
     } else if (e.type === "worker.sync") {
         refreshStatusSoon()
     }
+    refreshAuditSoon()
 }
 function connectLive() {
     if (!NOTIFIER_URL || typeof EventSource === "undefined") return
@@ -354,9 +372,16 @@ function connectLive() {
 onBeforeUnmount(() => {
     liveSource?.close()
     if (statusTimer) clearTimeout(statusTimer)
+    if (auditTimer) clearTimeout(auditTimer)
+    if (auditPoll) clearInterval(auditPoll)
+    document.removeEventListener("visibilitychange", onVisibility)
 })
 
-onMounted(() => { loadStatus(); loadAudit(); connectLive() })
+onMounted(() => {
+    loadStatus(); loadAudit(); connectLive()
+    auditPoll = setInterval(() => { if (document.visibilityState === "visible") void loadAudit(true) }, AUDIT_EVERY_MS)
+    document.addEventListener("visibilitychange", onVisibility)
+})
 </script>
 
 <template>
