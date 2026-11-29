@@ -6,6 +6,8 @@
  *   de partidos, plantilla, stats…) se vuelve a pedir en silencio (refreshLiveData), así que la página
  *   en la que se está se pone al día sola.
  * - TOTW nuevo: con el mejor de la semana y enlace (la página del TOTW se actualiza sola).
+ * - Aviso puntual del panel (`broadcast`): con su enlace, si lo tiene; aguanta más (15 s).
+ * - El de partido nuevo se puede apagar desde el panel (Directo en la web): la página se pone al día igual.
  * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en el menú de la cuenta (useMyAchievements).
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
@@ -15,10 +17,19 @@ import type { LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
+import { liveSettings } from "@/lib/publicSettings"
 import { useAuth } from "@/composables/useAuth"
 import { routes } from "@/lib/query"
 
-interface Toast { id: number; tone: "win" | "tie" | "loss" | "info" | "gold"; title: string; text: string; href?: string }
+interface Toast {
+    id: number; tone: "win" | "tie" | "loss" | "info" | "gold"; title: string; text: string; href?: string
+    /** enlace a otra web: se abre aparte */
+    external?: boolean
+    /** cuánto aguanta (por defecto 8 s) */
+    ms?: number
+    /** la etiqueta de arriba (por defecto «En directo») */
+    kicker?: string
+}
 const toasts = ref<Toast[]>([])
 let nextId = 1
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
@@ -28,7 +39,7 @@ function push(t: Omit<Toast, "id">) {
     toasts.value = [...toasts.value, { ...t, id }].slice(-3)
     arm(id)
 }
-const arm = (id: number) => timers.set(id, setTimeout(() => close(id), 8000))
+const arm = (id: number) => timers.set(id, setTimeout(() => close(id), toasts.value.find((t) => t.id === id)?.ms ?? 8000))
 const hold = (id: number) => { clearTimeout(timers.get(id)); timers.delete(id) }
 function close(id: number) {
     hold(id)
@@ -47,7 +58,10 @@ function handle(e: LiveEvent) {
         // tiempo para no pedirlo todos a la vez (el aviso sale ya: lo trae el evento)
         spreadLoad(refreshLiveData)
         const [tone, title] = RESULT[m.result] ?? RESULT.tie
-        push({ tone, title: `${m.isDerby ? "Derbi · " : ""}${title}`, text: `${m.us.goals}–${m.them.goals} contra ${m.them.name}`, href: routes.match(m.matchId) })
+        if (liveSettings.value.matchToasts) push({ tone, title: `${m.isDerby ? "Derbi · " : ""}${title}`, text: `${m.us.goals}–${m.them.goals} contra ${m.them.name}`, href: routes.match(m.matchId) })
+    } else if (e.type === "broadcast") {
+        const external = !!e.url && new URL(e.url).origin !== window.location.origin
+        push({ tone: "info", kicker: "Aviso del club", title: e.text, text: e.url ? (external ? new URL(e.url).hostname.replace(/^www\./, "") : "Ver") : "", href: e.url ?? undefined, external, ms: 15_000 })
     } else if (e.type === "totw.new") {
         push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${e.best.avgRating.toFixed(1)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
     } else if (e.type === "achievement") {
@@ -81,13 +95,14 @@ const TONE: Record<Toast["tone"], string> = {
     <div class="fixed bottom-[calc(1rem+var(--notice-h,0px))] right-4 left-4 sm:left-auto z-[60] flex flex-col items-end gap-2 pointer-events-none" aria-live="polite">
         <TransitionGroup name="live-toast">
             <component :is="t.href ? 'a' : 'div'" v-for="t in toasts" :key="t.id" :href="t.href"
+                :target="t.external ? '_blank' : undefined" :rel="t.external ? 'noopener' : undefined"
                 class="pointer-events-auto w-full sm:w-80 flex items-start gap-3 rounded-box bg-base-100 dark:bg-base-200 shadow-xl ring-1 ring-base-content/10 border-l-4 px-4 py-3"
                 :class="[TONE[t.tone], t.href && 'hover:bg-base-200 dark:hover:bg-base-300']"
                 @mouseenter="hold(t.id)" @mouseleave="arm(t.id)" @focusin="hold(t.id)" @focusout="arm(t.id)">
                 <span class="flex-1 min-w-0">
-                    <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/60">En directo</span>
+                    <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/60">{{ t.kicker ?? "En directo" }}</span>
                     <span class="block font-black leading-tight">{{ t.title }}</span>
-                    <span class="block text-sm text-base-content/75 truncate">{{ t.text }}</span>
+                    <span v-if="t.text" class="block text-sm text-base-content/75 truncate">{{ t.text }}<span v-if="t.external" aria-hidden="true"> ↗</span></span>
                 </span>
                 <button type="button" class="btn btn-ghost btn-xs btn-circle -mr-1" aria-label="Cerrar el aviso" @click.prevent.stop="close(t.id)">✕</button>
             </component>

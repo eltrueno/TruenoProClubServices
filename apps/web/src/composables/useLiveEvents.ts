@@ -1,6 +1,7 @@
 import { ref, type Ref } from "vue"
 import type { LiveEvent, LiveEventType } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
+import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
 
 /**
  * Eventos en directo del club (apps/notifier, SSE): partidos nuevos, logros, el aviso de la web…
@@ -8,24 +9,30 @@ import { CLUB } from "@/config/club"
  * página (ClientRouter). El navegador se reconecta solo y, con `Last-Event-ID`, el notifier le manda
  * lo que se perdió. Sin `PUBLIC_NOTIFIER_URL` no hace nada (la web va igual, sin directo).
  *
- * También dice qué se está viendo (`watch`), para enseñar cuántos más lo están viendo.
+ * El directo se puede apagar desde el panel («Bot y avisos» › Directo en la web): antes de conectar se
+ * miran los ajustes públicos y, si lo apagan con la web abierta, se corta la conexión.
+ *
+ * También dice qué se está viendo (`watchTopic`), para enseñar cuántos más lo están viendo y, en el
+ * panel, qué se mira ahora mismo (con su nombre: `label`).
  */
 
 const NOTIFIER_URL = (import.meta.env.PUBLIC_NOTIFIER_URL || "").replace(/\/+$/, "")
-const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence"]
+const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast"]
 
-/** `id`: el del evento (`<arranque>-<n>`), vacío en los que no se guardan (presencia) */
+/** `id`: el del evento (`<arranque>-<n>`), vacío en los que no se guardan (presencia, avisos puntuales) */
 type Handler = (event: LiveEvent, id: string) => void
 const handlers = new Set<Handler>()
 let source: EventSource | null = null
+let connecting = false
 
 export const liveEnabled = !!NOTIFIER_URL
 
 // ── Presencia ──
 /** Lo que se está viendo ahora (`match:<id>`, `player:<id>`, `totw`) y cuántos lo ven (con uno mismo) */
 let topic: string | null = null
+let topicLabel: string | null = null
 let clientId: string | null = null
-let sentTopic: string | null | undefined
+let sentKey: string | undefined
 let sendTimer: ReturnType<typeof setTimeout> | null = null
 const watchers = ref(0)
 
@@ -34,17 +41,28 @@ function sendTopic() {
     if (sendTimer) clearTimeout(sendTimer)
     sendTimer = setTimeout(() => {
         sendTimer = null
-        if (!clientId || sentTopic === topic) return
-        sentTopic = topic
+        const key = `${topic}|${topicLabel}`
+        if (!clientId || sentKey === key) return
+        sentKey = key
         const q = new URLSearchParams({ client: clientId })
         if (topic) q.set("topic", topic)
+        if (topic && topicLabel) q.set("label", topicLabel)
         // Petición simple (sin cuerpo ni cabeceras): sin preflight. Si falla, no se ve el contador y ya
         fetch(`${NOTIFIER_URL}/presence?${q}`, { method: "POST", keepalive: true }).catch(() => {})
     }, 150)
 }
 
-function connect() {
-    if (!NOTIFIER_URL || source || typeof window === "undefined" || typeof EventSource === "undefined") return
+function dispatch(event: LiveEvent, id: string) {
+    for (const h of handlers) {
+        try {
+            h(event, id)
+        } catch (err) {
+            console.error("[live]", err)
+        }
+    }
+}
+
+function open() {
     source = new EventSource(`${NOTIFIER_URL}/events?clubs=${encodeURIComponent(CLUB.id)}`)
     // Cada conexión (también al reconectar) trae un id nuevo: se vuelve a decir qué se está viendo
     source.addEventListener("ready", (m) => {
@@ -53,7 +71,7 @@ function connect() {
         } catch {
             clientId = null
         }
-        sentTopic = undefined
+        sentKey = undefined
         if (topic) sendTopic()
     })
     for (const type of TYPES) {
@@ -69,15 +87,34 @@ function connect() {
                 if (event.club === CLUB.id && event.topic === topic) watchers.value = event.count
                 return
             }
-            for (const h of handlers) {
-                try {
-                    h(event, msg.lastEventId)
-                } catch (err) {
-                    console.error("[live]", err)
-                }
+            // Los ajustes públicos de la web (aviso y directo): se guardan para el resto de la visita y,
+            // si han apagado el directo, se corta aquí (después de avisar del cambio de aviso)
+            if (event.type === "notice" && event.club === CLUB.id) {
+                setPublicSettings({ notice: event.notice, live: event.live })
+                dispatch(event, msg.lastEventId)
+                if (event.live && !event.live.enabled) close()
+                return
             }
+            dispatch(event, msg.lastEventId)
         })
     }
+}
+
+function close() {
+    source?.close()
+    source = null
+    clientId = null
+    watchers.value = 0
+}
+
+/** Conecta si hay notifier y el directo está encendido para este club (una vez) */
+function connect() {
+    if (!NOTIFIER_URL || source || connecting || typeof window === "undefined" || typeof EventSource === "undefined") return
+    connecting = true
+    void loadPublicSettings().then((s) => {
+        connecting = false
+        if (s.live.enabled && !source) open()
+    })
 }
 
 /** Escucha los eventos en directo; devuelve la función para dejar de escuchar */
@@ -88,11 +125,12 @@ export function onLiveEvent(handler: Handler): () => void {
 }
 
 /**
- * Dice qué se está viendo y devuelve cuántos lo ven (con uno mismo) y cómo dejar de verlo. Uno a la
- * vez: lo último que se pide manda.
+ * Dice qué se está viendo (y cómo se llama, para el panel) y devuelve cuántos lo ven (con uno
+ * mismo) y cómo dejar de verlo. Uno a la vez: lo último que se pide manda.
  */
-export function watchTopic(next: string): { count: Ref<number>; stop: () => void } {
+export function watchTopic(next: string, label?: string | null): { count: Ref<number>; stop: () => void } {
     topic = next
+    topicLabel = label ?? null
     watchers.value = 0
     connect()
     sendTopic()
@@ -101,9 +139,16 @@ export function watchTopic(next: string): { count: Ref<number>; stop: () => void
         stop: () => {
             if (topic !== next) return
             topic = null
+            topicLabel = null
             watchers.value = 0
             sendTopic()
         },
     }
 }
 
+/** Cambia el nombre de lo que se está viendo (llega después: cuando ha cargado el partido o la ficha) */
+export function setWatchLabel(current: string, label: string | null) {
+    if (topic !== current || topicLabel === label) return
+    topicLabel = label
+    sendTopic()
+}

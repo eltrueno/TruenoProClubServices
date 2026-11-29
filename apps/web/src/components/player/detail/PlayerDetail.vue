@@ -69,7 +69,7 @@
                             <span v-if="memberSince && lastSeen"> · </span>
                             <span v-if="lastSeen" class="text-base-content/80" :title="lastSeen.exact">Jugó {{ lastSeen.relative }}</span>
                             <!-- Cuántos están viendo esta ficha (solo si hay alguien más) -->
-                            <LiveViewers :sep="!!(memberSince || lastSeen)" :topic="playerId ? `player:${playerId}` : null" />
+                            <LiveViewers :sep="!!(memberSince || lastSeen)" :topic="playerId ? `player:${playerId}` : null" :label="playerProfile?.member.playerName" />
                         </p>
                         <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-base-content/50">
                             Antes: {{ playerProfile.member.nameHistory.filter(n => n !== playerProfile.member.playerName).join(", ") }}

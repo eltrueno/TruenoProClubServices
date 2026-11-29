@@ -3,6 +3,7 @@ import type { LiveEvent } from "@trueno-proclub-services/shared"
 import { mapEvent } from "../src/mapEvent.js"
 import { Hub, type Client } from "../src/hub.js"
 import { parseClubs } from "../src/config.js"
+import { parseBroadcast } from "../src/broadcast.js"
 
 describe("mapEvent", () => {
     it("partido nuevo: público, tal cual", () => {
@@ -26,7 +27,7 @@ describe("mapEvent", () => {
 
     it("ajustes: solo el aviso de la web (los canales del bot no salen)", () => {
         const e = mapEvent("city", "settings.changed", { bot: { matches: { channels: ["123456789012345678"] } }, web: { notice: { enabled: true, text: "EA caído", tone: "warning" } } })
-        expect(e).toEqual({ audience: "public", event: { type: "notice", club: "city", notice: { text: "EA caído", tone: "warning" } } })
+        expect(e).toEqual({ audience: "public", event: { type: "notice", club: "city", notice: { text: "EA caído", tone: "warning" }, live: { enabled: true, viewers: true, matchToasts: true } } })
         expect(mapEvent("city", "settings.changed", { web: { notice: { enabled: false, text: "x" } } })!.event).toMatchObject({ notice: null })
     })
 
@@ -134,5 +135,58 @@ describe("parseClubs", () => {
         expect(parseClubs(`'city=amqp://h/c'`)).toEqual([{ id: "city", url: "amqp://h/c" }])
         expect(parseClubs("city=amqp://h/c;mal;x=http://no", (p) => ignored.push(p))).toHaveLength(1)
         expect(ignored).toEqual(["mal", "x"])
+    })
+})
+
+describe("En directo ahora y avisos puntuales", () => {
+    const client = (clubs: string[], admin = false) => {
+        const got: LiveEvent[] = []
+        const ids: (string | null)[] = []
+        const c: Client = { clubs: new Set(clubs), admin, send: (id, e) => { ids.push(id); got.push(e) } }
+        return { c, got, ids }
+    }
+
+    it("stats: conectados por web y qué miran, con su nombre, de más a menos gente", () => {
+        const hub = new Hub({ schedule: () => {} })
+        const a = hub.add(client(["city"]).c), b = hub.add(client(["city"]).c), c = hub.add(client(["city"]).c)
+        hub.add(client(["united"]).c)
+        hub.add(client([], true).c)
+        hub.setTopic(a.id, "match:7", "City 4-1 Rival")
+        hub.setTopic(b.id, "match:7", "City 4-1 Rival")
+        hub.setTopic(c.id, "player:42", "Fulano\n\u0007<b>")
+        const s = hub.stats()
+        expect(s.admins).toBe(1)
+        expect(s.clubs.united).toEqual({ clients: 1, watching: [] })
+        expect(s.clubs.city.clients).toBe(3)
+        expect(s.clubs.city.watching).toEqual([
+            { topic: "match:7", label: "City 4-1 Rival", count: 2 },
+            { topic: "player:42", label: "Fulano <b>", count: 1 },
+        ])
+    })
+
+    it("sendNow: a quien toca, sin id y sin guardarse (no se repite al reconectar)", () => {
+        const hub = new Hub()
+        const city = client(["city"]), admin = client([], true)
+        hub.add(city.c); hub.add(admin.c)
+        expect(hub.sendNow({ type: "broadcast", club: "city", text: "¡Directo!", url: null }, "public")).toBe(2)
+        expect(hub.sendNow({ type: "broadcast", club: "city", text: "¡Directo!", url: null }, "public", { webOnly: true })).toBe(1)
+        expect(hub.sendNow({ type: "live.stats", club: "*", clubs: {}, admins: 1, at: "" }, "admin")).toBe(1)
+        expect(city.ids).toEqual([null, null])
+        const again = client(["city"])
+        hub.add(again.c, `${hub.boot}-0`)
+        expect(again.got).toEqual([])
+    })
+
+    it("parseBroadcast: texto obligatorio y recortado, enlace solo https, clubes conocidos", () => {
+        const known = ["city", "united"]
+        expect(parseBroadcast({ text: "  " }, known)).toEqual({ error: "EMPTY_TEXT" })
+        expect(parseBroadcast({ text: "Hola", url: "http://x.com" }, known)).toEqual({ error: "BAD_URL" })
+        expect(parseBroadcast({ text: "Hola", url: "javascript:alert(1)" }, known)).toEqual({ error: "BAD_URL" })
+        expect(parseBroadcast({ text: "Hola", clubs: ["nadie"] }, known)).toEqual({ error: "UNKNOWN_CLUB" })
+        expect(parseBroadcast({ text: "¡Empieza\nel directo!", url: "https://twitch.tv/x", clubs: ["CITY"] }, known))
+            .toEqual({ clubs: ["city"], text: "¡Empieza el directo!", url: "https://twitch.tv/x" })
+        const long = parseBroadcast({ text: "x".repeat(500) }, known)
+        expect("text" in long && long.text.length).toBe(140)
+        expect("clubs" in long && long.clubs).toEqual(known)
     })
 })

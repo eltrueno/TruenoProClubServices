@@ -104,8 +104,8 @@ Sobre los logros:
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
 - **Panel admin** (`/admin`):
   - Solicitudes, Jugadores, Cuentas y Partidos;
-  - **Bot y avisos**: qué anuncia el bot y dónde, pausar la sincronización y el aviso de la web;
-  - **Sistema**: worker en directo, sincronizar o recalcular, y herramientas;
+  - **Bot y avisos**: qué anuncia el bot y dónde, pausar la sincronización, el aviso de la web y los interruptores del directo;
+  - **Sistema**: worker en directo, quién hay ahora en las webs, mandar un aviso al momento, sincronizar o recalcular, y herramientas;
   - Tokens de API.
 - 📖 [El panel y el despliegue en Cloudflare](docs/WEB.md#accounts)
 
@@ -505,8 +505,8 @@ About achievements:
   - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, privacy, account deletion, legal pages and licenses (`pnpm licenses` regenerates the list).
   - **Admin panel** (`/admin`):
     - requests, players, accounts and matches;
-    - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice;
-    - **System**: live worker, sync or recalculate, and tools;
+    - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;
+    - **System**: live worker, who is on the sites right now, sending a one-off notice, sync or recalculate, and tools;
     - API tokens.
   - 📖 [The panel and the Cloudflare setup](docs/WEB.md#accounts)
 - **discordbot** — Discord bot.

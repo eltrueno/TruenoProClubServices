@@ -299,7 +299,7 @@ async function setVoided(voided: boolean | null) {
                         <span class="badge badge-sm badge-primary font-bold uppercase mr-1.5">{{ translateMatchType(match.matchType) }}</span>
                         <span class="capitalize">{{ dateText }}</span>
                         <!-- Cuántos están viendo este partido (solo si hay alguien más) -->
-                        <LiveViewers sep :topic="`match:${match.matchId}`" />
+                        <LiveViewers sep :topic="`match:${match.matchId}`" :label="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
                     </p>
                     <a v-if="nav.next" :href="routes.match(nav.next.matchId)" class="btn btn-sm btn-ghost rounded-xl gap-1 px-2" title="Partido siguiente">
                         <span class="hidden sm:inline">Siguiente</span>

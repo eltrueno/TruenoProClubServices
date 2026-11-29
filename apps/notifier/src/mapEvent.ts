@@ -51,9 +51,10 @@ export function mapEvent(club: string, routingKey: string, content: unknown): Ma
             }
         }
         case EVENT_KEYS.settingsChanged: {
-            // De los ajustes, solo lo público: el aviso de la web
-            const n = normalizeSettings(content).web.notice
-            return { audience: "public", event: { type: "notice", club, notice: n.enabled && n.text ? { text: n.text, tone: n.tone } : null } }
+            // De los ajustes, solo lo público: el aviso y el directo de la web
+            const web = normalizeSettings(content).web
+            const n = web.notice
+            return { audience: "public", event: { type: "notice", club, notice: n.enabled && n.text ? { text: n.text, tone: n.tone } : null, live: web.live } }
         }
         case EVENT_KEYS.workerJob: {
             const job = content as IWorkerJob

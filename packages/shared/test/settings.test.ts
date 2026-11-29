@@ -39,6 +39,12 @@ describe("normalizeSettings", () => {
         expect(s.web.notice.tone).toBe("info")
     })
 
+    it("el directo de la web: encendido por defecto (también en ajustes guardados antes de existir)", () => {
+        expect(normalizeSettings({}).web.live).toEqual({ enabled: true, viewers: true, matchToasts: true })
+        expect(normalizeSettings({ web: { notice: { enabled: true, text: "x" } } }).web.live.enabled).toBe(true)
+        expect(normalizeSettings({ web: { live: { enabled: false, viewers: "no" } } }).web.live).toEqual({ enabled: false, viewers: true, matchToasts: true })
+    })
+
     it("derbi: otro club de la comunidad, sin importar mayúsculas", () => {
         expect(isCommunityClub("casemuro united ")).toBe(true)
         expect(isCommunityClub("Rival FC")).toBe(false)
