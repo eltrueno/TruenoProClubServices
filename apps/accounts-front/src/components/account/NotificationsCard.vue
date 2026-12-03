@@ -50,7 +50,7 @@ async function save() {
 
 <template>
     <section class="rounded-box bg-base-200 shadow-md p-6" aria-labelledby="notificaciones">
-        <h2 id="notificaciones" class="text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Notificaciones</h2>
+        <h2 id="notificaciones" class="scroll-mt-24 text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Notificaciones</h2>
         <p class="text-xs text-base-content/75 mb-4 leading-relaxed">
             Qué te avisa en la web de tu club: la campana que hay junto a tu cuenta y los avisos que salen abajo. Vale para todos los clubes y en cualquier dispositivo.
         </p>
