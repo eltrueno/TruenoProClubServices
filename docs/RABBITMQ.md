@@ -267,7 +267,12 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 
 ### Que no se corte y no se pierda nada
 
-- **Un comentario cada 25 s** (`: ping`): Cloudflare corta las conexiones a los 100 s sin datos.
+- **Un `ping` cada 25 s** (un evento sin `id`, no un comentario): Cloudflare corta las conexiones a los 100 s sin datos, y así la web sabe que la conexión sigue viva.
+- **La web vigila la conexión** (`useLiveEvents`): con la pestaña en segundo plano, el móvil bloqueado o el ordenador suspendido, el navegador puede cortarla o congelarla sin avisar.
+  - Si pasan 70 s sin nada, la da por muerta y reconecta. También lo mira al volver a la pestaña y al recuperar la red.
+  - Si el navegador se rinde, reintenta cada vez más espaciado (hasta 1 min).
+  - Al reconectar pide lo perdido (`?lastEventId=`) y, si ha estado fuera más de 2 min, lo cargado se vuelve a pedir (`onLiveResync`).
+  - Los avisos emergentes no empiezan a contar para irse hasta que vuelves a la pestaña.
 - **Reconexión**: el navegador se reconecta solo a los 5 s (`retry`) y manda `Last-Event-ID`. El notifier le reenvía lo que se perdió, de la última hora y del mismo arranque (`src/hub.ts`, con tests). Tras reiniciar el notifier no hay nada que recuperar.
 - Cabeceras sin buffer (`Cache-Control: no-transform`, `X-Accel-Buffering: no`): cada evento sale al momento.
 - CORS solo para `ALLOWED_ORIGINS`, con credenciales. Por encima de `MAX_CLIENTS`, 503 `TOO_MANY_CLIENTS`.

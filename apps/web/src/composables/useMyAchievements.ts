@@ -5,29 +5,31 @@ import { tpcsApi } from "@/lib/api"
 import ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { activeStreaks, endedStreaks, type EndedStreak, type Streak, type StreakMatch } from "@/lib/myStreaks"
 import { useAuth } from "./useAuth"
-import { onLiveEvent } from "./useLiveEvents"
+import { onLiveEvent, onLiveResync } from "./useLiveEvents"
 
 /**
- * Tus logros y tus rachas en este club, para la campana de la cuenta:
- * - los últimos logros, de tu ficha (`GET /members/:playerId`, con fecha y definición): también los
- *   que llegaron mientras no estabas;
- * - las rachas que llevas en marcha y las que ha cortado tu último partido (lib/myStreaks), de tus
- *   últimos partidos.
+ * La campana de la cuenta: tus **notificaciones sin leer** en este club.
  *
- * Se pide una vez por visita y cuando la página ya está quieta (no compite con lo que se ve al entrar).
- * Después, **en directo se actualiza con el propio evento, sin pedir nada**: un partido nuevo en el
- * que jugaste entra en tus rachas tal cual llega (`match.new` trae resultado, goles, asistencias, MVP
- * y si te cuenta) y un logro tuyo entra en la lista (`achievement` trae nombre, icono y fecha). Solo
- * un logro oculto obliga a pedir la ficha (el evento público no trae su nombre).
+ * Qué puede salir (según tu cuenta, accounts › Notificaciones):
+ * - un logro tuyo nuevo;
+ * - una racha tuya que ha crecido o que tu último partido ha cortado;
+ * - lo mismo con las rachas del equipo.
  *
- * - las rachas del equipo (en marcha y cortadas), de los últimos partidos del club, si las has
- *   activado en tu cuenta (accounts › Notificaciones; por defecto sí): solo entonces se piden.
+ * Cómo funciona la lista:
+ * - cada novedad tiene una clave (`a:…` logro, `s:…` racha, `e:…` racha cortada; `t` delante si es del
+ *   equipo) y se queda hasta que la **marcas como leída** (o todas a la vez);
+ * - abrir la campana no la marca: solo marcarla, o pulsarla (te lleva a su sitio);
+ * - si otra cosa la **pisa**, desaparece sola: la racha de 7 pasa a 8 (sale la de 8, nueva), una racha
+ *   cortada deja de estarlo al jugar otro partido;
+ * - solo cuenta lo que ha pasado desde tu primera visita (para no recibir a nadie con todo lo de antes)
+ *   y, como mucho, las MAX_ITEMS más recientes.
+ * Lo leído se guarda en este navegador, por cuenta y club.
  *
- * Qué sale lo decide tu cuenta (`notifyAchievements`, `notifyStreaks`, `notifyTeamStreaks`).
- *
- * «Sin ver»: logros conseguidos, rachas que han crecido y rachas cortadas después de la última vez
- * que abriste la campana. La primera vez empieza con todo visto. Estado de módulo: lo comparten las
- * islas y sigue al cambiar de página.
+ * Los datos: tu ficha (logros con fecha) y tus últimos partidos, una vez por visita y con la página
+ * quieta; los partidos del club solo si quieres las rachas del equipo. **En directo se actualiza con el
+ * propio evento, sin pedir nada** (`match.new` trae resultado, goles, asistencias, MVP y si te cuenta;
+ * `achievement`, nombre, icono y fecha). Solo un logro oculto obliga a pedir la ficha. Si la conexión
+ * ha estado caída un buen rato, al volver se pide todo otra vez (onLiveResync).
  */
 
 type Unlocked = IPlayerProfile["achievements"][number]
@@ -42,31 +44,59 @@ export interface MyAchievement {
     def: Pick<IAchievementDefinition, "category" | "icon"> | null
 }
 
+/** Una notificación de la campana */
+export type BellItem =
+    | { key: string; at: number; kind: "achievement"; team: false; achievement: MyAchievement }
+    | { key: string; at: number; kind: "streak"; team: boolean; streak: Streak }
+    | { key: string; at: number; kind: "ended"; team: boolean; streak: EndedStreak }
+
 /** Partidos tuyos que se miran para las rachas (de sobra para cualquier racha razonable) */
 const STREAK_WINDOW = 40
 /** Partidos del club para las rachas del equipo (solo resultados: victorias y sin perder) */
 const TEAM_WINDOW = 30
+/** Como mucho, las más recientes (las más viejas caen solas) */
+const MAX_ITEMS = 15
+/** Claves leídas que se recuerdan (las más recientes) */
+const MAX_READ = 300
 
 const list = ref<MyAchievement[]>([])
 const matches = ref<StreakMatch[]>([])
 const teamMatches = ref<StreakMatch[]>([])
 let teamLoaded = false
-const seenAt = ref(0)
 let loadedFor: string | null = null
 let liveOn = false
 
-/** «Visto hasta» de la campana, por cuenta y club (en este navegador) */
-const seenKey = (userId: string) => `bell:${CLUB.id}:${userId}:seen`
-let seenFor: string | null = null
+// ── Leído, por cuenta y club (en este navegador) ──
+/** Desde cuándo cuentan las novedades (la primera visita) */
+const since = ref(0)
+const read = ref<Set<string>>(new Set())
+let bellFor: string | null = null
+const key = (userId: string, what: string) => `bell:${CLUB.id}:${userId}:${what}`
 
-/** Al entrar con una cuenta: hasta cuándo ha visto; la primera vez, todo visto */
-function initSeen(userId: string) {
-    if (seenFor === userId) return
-    seenFor = userId
-    let seen: number | null = null
-    try { seen = Number(localStorage.getItem(seenKey(userId))) || null } catch { /* sin almacenamiento */ }
-    seenAt.value = seen ?? Date.now()
-    if (seen === null) markSeen()
+function store(what: string, value: unknown) {
+    if (!bellFor) return
+    try { localStorage.setItem(key(bellFor, what), JSON.stringify(value)) } catch { /* sin almacenamiento: solo esta visita */ }
+}
+function initBell(userId: string) {
+    if (bellFor === userId) return
+    bellFor = userId
+    let start: number | null = null
+    let done: string[] = []
+    try {
+        // (`seen` era el «visto hasta» de antes: sirve de punto de partida)
+        start = Number(localStorage.getItem(key(userId, "since")) ?? localStorage.getItem(key(userId, "seen"))) || null
+        done = JSON.parse(localStorage.getItem(key(userId, "read")) ?? "[]") as string[]
+    } catch { /* sin almacenamiento */ }
+    since.value = start ?? Date.now()
+    read.value = new Set(Array.isArray(done) ? done : [])
+    if (start === null) store("since", since.value)
+}
+function markRead(keys: string[]) {
+    if (!keys.length) return
+    const next = new Set(read.value)
+    for (const k of keys) next.add(k)
+    read.value = new Set([...next].slice(-MAX_READ))
+    store("read", [...read.value])
 }
 
 /** Cuando el navegador esté libre (o al poco, si no sabe decirlo) */
@@ -115,8 +145,8 @@ async function loadMatches(playerId: string) {
 /** Del equipo solo cuentan victorias y sin perder (goles, asistencias y MVP a cero) */
 const teamRow = (timestamp: number, result: StreakMatch["result"]): StreakMatch => ({ timestamp, result, goals: 0, assists: 0, mvp: false })
 
-async function loadTeam() {
-    if (teamLoaded) return
+async function loadTeam(force = false) {
+    if (teamLoaded && !force) return
     teamLoaded = true
     try {
         const raw = await tpcsApi.matches.getLatest(TEAM_WINDOW)
@@ -161,10 +191,19 @@ function onLive(e: LiveEvent) {
     }
 }
 
-function markSeen() {
-    if (!seenFor) return
-    seenAt.value = Math.max(Date.now(), list.value[0]?.at ?? 0)
-    try { localStorage.setItem(seenKey(seenFor), String(seenAt.value)) } catch { /* nada */ }
+/** Tras un buen rato sin conexión: se pide todo otra vez (lo perdido puede no haber llegado) */
+function resync() {
+    if (loadedFor) { void loadProfile(loadedFor); void loadMatches(loadedFor) }
+    if (teamLoaded) void loadTeam(true)
+}
+
+/** Las notificaciones de unas rachas (en marcha y cortadas), con su clave */
+function streakItems(active: Streak[], ended: EndedStreak[], team: boolean): BellItem[] {
+    const p = team ? "t" : ""
+    return [
+        ...active.map((s): BellItem => ({ key: `${p}s:${s.kind}:${s.value}:${s.since}`, at: s.last * 1000, kind: "streak", team, streak: s })),
+        ...ended.map((s): BellItem => ({ key: `${p}e:${s.kind}:${s.value}:${s.endedAt}`, at: s.endedAt * 1000, kind: "ended", team, streak: s })),
+    ]
 }
 
 export function useMyAchievements() {
@@ -173,7 +212,7 @@ export function useMyAchievements() {
     /** Lo que has elegido en tu cuenta (accounts › Notificaciones) */
     const prefs = computed<INotifySettings>(() => notifySettingsOf(user.value as Partial<INotifySettings> | null))
 
-    watch(() => user.value?.id ?? null, (id) => { if (id && typeof window !== "undefined") initSeen(id) }, { immediate: true })
+    watch(() => user.value?.id ?? null, (id) => { if (id && typeof window !== "undefined") initBell(id) }, { immediate: true })
 
     // Las del equipo, solo si las quieres (y en cuanto las actives)
     watch(() => isLoggedIn.value && prefs.value.notifyTeamStreaks, (on) => {
@@ -189,23 +228,32 @@ export function useMyAchievements() {
     if (!liveOn && typeof window !== "undefined") {
         liveOn = true
         onLiveEvent(onLive)
+        onLiveResync(resync)
     }
 
-    const mine = (on: boolean, list: StreakMatch[]) => (on ? list : [])
-    const streaks = computed<Streak[]>(() => activeStreaks(mine(prefs.value.notifyStreaks, matches.value)))
-    /** Las que cortó tu último partido (se ven hasta que juegas otro) */
-    const ended = computed<EndedStreak[]>(() => endedStreaks(mine(prefs.value.notifyStreaks, matches.value)))
-    const teamStreaks = computed<Streak[]>(() => activeStreaks(mine(prefs.value.notifyTeamStreaks, teamMatches.value)))
-    const teamEnded = computed<EndedStreak[]>(() => endedStreaks(mine(prefs.value.notifyTeamStreaks, teamMatches.value)))
-    const achievements = computed(() => (prefs.value.notifyAchievements ? list.value : []))
+    /** Las sin leer, de la más nueva a la más vieja */
+    const items = computed<BellItem[]>(() => {
+        const p = prefs.value
+        const all: BellItem[] = [
+            ...(p.notifyAchievements ? list.value.map((a): BellItem => ({ key: `a:${a.id}`, at: a.at, kind: "achievement", team: false, achievement: a })) : []),
+            ...(p.notifyStreaks ? streakItems(activeStreaks(matches.value), endedStreaks(matches.value), false) : []),
+            ...(p.notifyTeamStreaks ? streakItems(activeStreaks(teamMatches.value), endedStreaks(teamMatches.value), true) : []),
+        ]
+        return all
+            .filter((i) => i.at > since.value && !read.value.has(i.key))
+            .sort((a, b) => b.at - a.at)
+            .slice(0, MAX_ITEMS)
+    })
+    const unread = computed(() => items.value.length)
 
-    /** Una racha cuenta como nueva si ha crecido (su último partido) después de la última vez que miraste */
-    const isNewStreak = (s: Streak, after = seenAt.value) => s.last * 1000 > after
-    /** Una cortada es nueva si el partido que la cortó es posterior a la última vez que miraste */
-    const isNewEnded = (s: EndedStreak, after = seenAt.value) => s.endedAt * 1000 > after
-    const unread = computed(() =>
-        achievements.value.filter((a) => a.at > seenAt.value).length
-        + [...streaks.value, ...teamStreaks.value].filter((s) => isNewStreak(s)).length
-        + [...ended.value, ...teamEnded.value].filter((s) => isNewEnded(s)).length)
-    return { list: achievements, streaks, ended, teamStreaks, teamEnded, prefs, unread, seenAt, markSeen, playerId, isNewStreak, isNewEnded }
+    return {
+        items,
+        unread,
+        prefs,
+        playerId,
+        /** Marca una como leída (desaparece) */
+        markRead: (k: string) => markRead([k]),
+        /** Todas leídas */
+        markAllRead: () => markRead(items.value.map((i) => i.key)),
+    }
 }

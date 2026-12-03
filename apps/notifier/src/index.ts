@@ -19,7 +19,7 @@ dotenv.config()
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /health`: clubes conectados y clientes.
- * Un comentario cada 25 s mantiene viva la conexión (Cloudflare corta a los 100 s sin datos) y
+ * Un `ping` cada 25 s mantiene viva la conexión (Cloudflare corta a los 100 s sin datos) y
  * `Last-Event-ID` recupera lo perdido al reconectar (ver hub.ts).
  */
 
@@ -93,7 +93,9 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión
     res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId })}\n\n`)
     onOpen?.(send)
-    const beat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_MS)
+    // Latido: un evento `ping` sin id (no un comentario, que el navegador no enseña): así la web sabe que
+    // la conexión sigue viva y, si deja de llegar, reconecta. Las webs antiguas lo ignoran
+    const beat = setInterval(() => res.write("event: ping\ndata: {}\n\n"), HEARTBEAT_MS)
     req.on("close", () => {
         clearInterval(beat)
         remove()

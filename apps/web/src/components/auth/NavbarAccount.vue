@@ -6,10 +6,8 @@ import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
 import { accountsAdminUrl, accountsLoginUrl, accountsUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
-import { ACHIEVEMENT_RARITY_LABELS, achievementIcon } from '@trueno-proclub-services/shared';
-import { useMyAchievements, type MyAchievement } from '@/composables/useMyAchievements';
-import type { EndedStreak, Streak } from '@/lib/myStreaks';
-import BellStreaks from './BellStreaks.vue';
+import { useMyAchievements } from '@/composables/useMyAchievements';
+import BellItem from './BellItem.vue';
 
 import ChevronDown from '@/icons/chevron-down.svg?component';
 import UserRound from '@/icons/user-circle.svg?component';
@@ -30,50 +28,15 @@ const { isLoggedIn, isPending, user, logout, isAdmin, myMember, myPlayerId, myMe
 watch(isLoggedIn, (logged) => { if (logged) loadMyMember(); }, { immediate: true });
 const linkedElsewhere = computed(() => !myMember.value && !!myPlayerId.value);
 
-// Campana (a la izquierda de la pastilla, con su propio menú): tus rachas, las del equipo y tus logros
-// en este club, según lo que hayas elegido en tu cuenta (accounts › Notificaciones). Un número con lo
-// que no has visto; al abrirla cuenta como visto, pero lo nuevo sigue marcado mientras está abierta
-const {
-  list: myAchievements, streaks: myStreaks, ended: endedStreaks, teamStreaks, teamEnded, prefs,
-  unread: newAchievements, seenAt: achievementsSeenAt, markSeen, isNewStreak, isNewEnded,
-} = useMyAchievements();
+// Campana (a la izquierda de la pastilla, con su propio menú): tus notificaciones sin leer en este
+// club (logros, rachas tuyas y del equipo, según tu cuenta › Notificaciones). Se quedan hasta que las
+// marcas como leídas (o las pisa algo nuevo); abrir la campana no las marca. Ver useMyAchievements
+const { items: bellItems, unread: newAchievements, prefs, markRead, markAllRead } = useMyAchievements();
 const notifyHref = accountsUrl('notificaciones');
-const isNewRun = (s: Streak) => isNewStreak(s, newAfter.value);
-const isNewEnd = (s: EndedStreak) => isNewEnded(s, newAfter.value);
-const newAfter = ref(0);
-const recentAchievements = computed(() => myAchievements.value.slice(0, 6));
-// Sale si hay algo que enseñar según tus ajustes: lo tuyo (con jugador en este club) o lo del equipo
+// Sale si hay algo que enseñar según tus ajustes: lo tuyo (con jugador en este club) o lo del equipo.
 // Sin sesión también sale, pero al abrirla cuenta lo que te avisaría con cuenta y lleva a crearla
 const showBell = computed(() => !isLoggedIn.value || (
   (!!myMember.value && (prefs.value.notifyAchievements || prefs.value.notifyStreaks)) || prefs.value.notifyTeamStreaks));
-/** Filas de rachas antes de los logros (para la cascada al abrir) */
-const streakRows = computed(() => myStreaks.value.length + endedStreaks.value.length + teamStreaks.value.length + teamEnded.value.length);
-const nothing = computed(() => !recentAchievements.value.length && !myStreaks.value.length && !endedStreaks.value.length && !teamStreaks.value.length && !teamEnded.value.length);
-const isNew = (a: MyAchievement) => a.at > newAfter.value;
-function onOpen() {
-  newAfter.value = achievementsSeenAt.value;
-  if (newAchievements.value) markSeen();
-}
-watch(achievementsSeenAt, (v, old) => { if (!old) newAfter.value = v; }, { immediate: true });
-const RARITY_ICON = {
-  common: 'bg-base-300 text-base-content',
-  rare: 'bg-sky-500/20 text-sky-700 dark:text-sky-300',
-  epic: 'bg-violet-500/25 text-violet-700 dark:text-violet-200',
-  legendary: 'bg-amber-400/30 text-amber-700 dark:text-amber-200',
-} as const;
-const RARITY_TEXT = {
-  common: 'text-base-content/60',
-  rare: 'text-sky-700 dark:text-sky-300',
-  epic: 'text-violet-700 dark:text-violet-300',
-  legendary: 'text-amber-700 dark:text-amber-300',
-} as const;
-const ago = (at: number) => {
-  const d = Math.floor((Date.now() - at) / 86_400_000);
-  if (d < 1) return 'hoy';
-  if (d === 1) return 'ayer';
-  if (d < 30) return `hace ${d} días`;
-  return new Date(at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-};
 
 // Login y ajustes en accounts.casemuro.stream (comunes a todos los clubes). Al loguearse se vuelve aquí.
 const loginHref = ref(accountsLoginUrl(CLUB.siteUrl));
@@ -133,7 +96,7 @@ onUnmounted(() => {
   <div v-if="showBell && !isPending" class="dropdown dropdown-end">
     <div tabindex="0" role="button" class="bell-btn btn btn-sm h-9 border-none shadow-none rounded-l-full rounded-r-none pl-3 pr-3" :class="halfClass"
       :aria-label="newAchievements ? `Notificaciones: ${newAchievements} ${newAchievements === 1 ? 'novedad' : 'novedades'}` : 'Notificaciones'"
-      :title="newAchievements ? `${newAchievements} ${newAchievements === 1 ? 'novedad' : 'novedades'}` : 'Notificaciones'" @focus="onOpen">
+      :title="newAchievements ? `${newAchievements} ${newAchievements === 1 ? 'novedad' : 'novedades'}` : 'Notificaciones'">
       <span class="relative">
         <BellIcon class="bell-icon size-5" :class="newAchievements ? 'bell-ring' : 'opacity-80'" />
         <!-- El número: entra con un salto (y otra vez cada vez que cambia) y con un halo que late -->
@@ -162,46 +125,27 @@ onUnmounted(() => {
         <p class="px-2 pt-2 text-center text-[11px] text-base-content/60">Gratis, con tu cuenta de Twitch y en un momento.</p>
       </template>
       <template v-else>
-      <BellStreaks v-if="myMember" title="Tus rachas" :streaks="myStreaks" :ended="endedStreaks"
-        :href="routes.player(myMember.playerId, 'form')" :is-new="isNewRun" :is-new-end="isNewEnd" @navigate="closeDropdown" />
-      <BellStreaks :title="`Rachas de ${CLUB.name}`" :streaks="teamStreaks" :ended="teamEnded" :start="myStreaks.length + endedStreaks.length"
-        href="/partidos" :is-new="isNewRun" :is-new-end="isNewEnd" @navigate="closeDropdown" />
-      <!-- Tus logros -->
-      <template v-if="myMember && prefs.notifyAchievements">
-        <div class="flex items-center justify-between px-2 pt-1 pb-2"
-          :class="myStreaks.length || endedStreaks.length || teamStreaks.length || teamEnded.length ? 'border-t border-base-content/10 pt-3' : ''">
-          <span class="font-bold">Tus logros</span>
-          <span v-if="recentAchievements.some(isNew)" class="badge badge-warning badge-sm font-bold">Nuevos</span>
+        <div class="bell-item flex items-center justify-between gap-2 px-2 pt-1 pb-2" style="--i: 0">
+          <span class="font-bold">Notificaciones</span>
+          <button v-if="bellItems.length" type="button" class="btn btn-ghost btn-xs text-xs font-semibold" @click="markAllRead">
+            Marcar todo como leído
+          </button>
         </div>
-        <p v-if="!recentAchievements.length" class="px-2 py-4 text-center text-sm text-base-content/70">
-          Aún no tienes logros en {{ CLUB.name }}. Aquí saldrán según los consigas.
-        </p>
-        <ul v-else class="menu w-full p-0 gap-1">
-          <li v-for="(a, i) in recentAchievements" :key="a.id" class="bell-item" :style="{ '--i': streakRows + i + 1 }">
-            <a :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown"
-              class="bell-row flex items-center gap-3 px-2 py-1.5" :class="isNew(a) ? 'bg-warning/10' : ''">
-              <span class="bell-ico grid place-items-center size-8 shrink-0 rounded-lg" :class="[RARITY_ICON[a.rarity], a.rarity === 'legendary' ? 'bell-legend' : '']">
-                <svg v-if="a.def" class="size-4.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="achievementIcon(a.def).solid"></svg>
-              </span>
-              <span class="flex-1 min-w-0 leading-tight">
-                <span class="block text-sm font-semibold truncate">{{ a.name }}<span v-if="a.reached"> · {{ a.reached }}</span></span>
-                <span class="block text-[11px] text-base-content/60">
-                  <span :class="RARITY_TEXT[a.rarity]">{{ ACHIEVEMENT_RARITY_LABELS[a.rarity] }}</span> · +{{ a.points }} pts · {{ ago(a.at) }}
-                </span>
-              </span>
-              <span v-if="isNew(a)" class="bell-dot size-2 shrink-0 rounded-full bg-warning" aria-label="Nuevo"></span>
-            </a>
+        <!-- Sin leer; al marcarlas se van deslizando -->
+        <TransitionGroup v-if="bellItems.length" tag="ul" name="bell-list" class="relative flex flex-col gap-1 max-h-[min(26rem,65vh)] overflow-y-auto overscroll-contain">
+          <li v-for="(it, i) in bellItems" :key="it.key" class="bell-item" :style="{ '--i': i + 1 }">
+            <BellItem :item="it" :player-id="myMember?.playerId ?? null" @read="markRead(it.key)" @navigate="closeDropdown" />
           </li>
-        </ul>
-        <a :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown" class="btn btn-ghost btn-sm w-full mt-1 text-xs">
-          Ver todos mis logros
+        </TransitionGroup>
+        <div v-else class="bell-item flex flex-col items-center gap-1 px-2 py-6 text-center" style="--i: 1">
+          <span class="text-sm font-semibold">Estás al día</span>
+          <span class="text-xs text-base-content/60">Aquí saldrán tus logros y las rachas en cuanto pasen.</span>
+          <a v-if="myMember" :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown" class="link link-hover text-xs mt-2">Ver todos mis logros</a>
+        </div>
+        <!-- Qué sale aquí: en tu cuenta -->
+        <a :href="notifyHref" @click="closeDropdown" class="flex items-center justify-center gap-1.5 mt-1 pt-2 border-t border-base-content/10 text-xs text-base-content/60 hover:text-base-content">
+          <SettingsIcon class="size-3.5" /> Elegir qué me avisa
         </a>
-      </template>
-      <p v-else-if="nothing" class="px-2 py-6 text-center text-sm text-base-content/70">Nada en marcha ahora mismo.</p>
-      <!-- Qué sale aquí: en tu cuenta -->
-      <a :href="notifyHref" @click="closeDropdown" class="flex items-center justify-center gap-1.5 mt-1 pt-2 border-t border-base-content/10 text-xs text-base-content/60 hover:text-base-content">
-        <SettingsIcon class="size-3.5" /> Elegir qué me avisa
-      </a>
       </template>
     </div>
   </div>
@@ -322,12 +266,13 @@ onUnmounted(() => {
 
 <style>
 /*
- * Animaciones de la campana (globales: también las usa BellStreaks). Todas con movimiento reducido
+ * Animaciones de la campana (globales: también las usa BellItem). Todas con movimiento reducido
  * desactivado, quietas.
  * - Al pasar por la campana se balancea; con novedades, además, un toque cada pocos segundos.
  * - El número entra con un salto y tiene un halo que late.
  * - Al abrir, las filas suben una detrás de otra; al pasar por una, su icono se mueve (la llama de
- *   las rachas parpadea, los legendarios brillan) y el punto de «nuevo» late.
+ *   las rachas parpadea, los legendarios brillan) y el punto de «sin leer» late.
+ * - Al marcarlas como leídas se van deslizando a la derecha y las demás suben a su sitio.
  */
 @media (prefers-reduced-motion: no-preference) {
   .bell-icon { transform-origin: 50% 8%; }
@@ -368,6 +313,12 @@ onUnmounted(() => {
     translate: -110% 0;
   }
   .bell-cta:hover::after { transition: translate 0.6s ease; translate: 110% 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-list-leave-active { transition: opacity 0.25s ease, translate 0.3s ease; }
+  .bell-list-leave-to { opacity: 0; translate: 2rem 0; }
+  .bell-list-leave-active { position: absolute; inset-inline: 0; }
+  .bell-list-move { transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 }
 @keyframes bell-ring {
   0%, 82%, 100% { rotate: 0deg; }

@@ -16,7 +16,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
-import { onLiveEvent } from "@/composables/useLiveEvents"
+import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
 import { liveSettings } from "@/lib/publicSettings"
 import { useAuth } from "@/composables/useAuth"
@@ -40,7 +40,16 @@ function push(t: Omit<Toast, "id">) {
     toasts.value = [...toasts.value, { ...t, id }].slice(-3)
     arm(id)
 }
-const arm = (id: number) => timers.set(id, setTimeout(() => close(id), toasts.value.find((t) => t.id === id)?.ms ?? 8000))
+/**
+ * Cuenta atrás para que se vaya. Con la pestaña oculta no empieza: el aviso espera a que vuelvas
+ * (si no, se iría sin que nadie lo viera)
+ */
+function arm(id: number) {
+    if (timers.has(id) || document.visibilityState === "hidden") return
+    timers.set(id, setTimeout(() => close(id), toasts.value.find((t) => t.id === id)?.ms ?? 8000))
+}
+/** Al volver a la pestaña: empiezan a contar los que llegaron mientras no estabas */
+const onVisible = () => { if (document.visibilityState === "visible") for (const t of toasts.value) arm(t.id) }
 const hold = (id: number) => { clearTimeout(timers.get(id)); timers.delete(id) }
 function close(id: number) {
     hold(id)
@@ -78,9 +87,17 @@ function handle(e: LiveEvent) {
 }
 
 let off: (() => void) | null = null
-onMounted(() => { off = onLiveEvent(handle) })
+let offResync: (() => void) | null = null
+onMounted(() => {
+    off = onLiveEvent(handle)
+    // Tras un buen rato sin conexión (pestaña dormida, ordenador suspendido…): lo cargado, al día
+    offResync = onLiveResync(() => spreadLoad(refreshLiveData, 5_000))
+    document.addEventListener("visibilitychange", onVisible)
+})
 onBeforeUnmount(() => {
     off?.()
+    offResync?.()
+    document.removeEventListener("visibilitychange", onVisible)
     for (const t of timers.values()) clearTimeout(t)
 })
 

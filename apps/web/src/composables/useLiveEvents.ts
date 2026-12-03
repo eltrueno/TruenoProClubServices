@@ -12,6 +12,14 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  * El directo se puede apagar desde el panel («Bot y avisos» › Directo en la web): antes de conectar se
  * miran los ajustes públicos y, si lo apagan con la web abierta, se corta la conexión.
  *
+ * **Que no se quede muerta**: con la pestaña en segundo plano, el móvil bloqueado o el ordenador
+ * suspendido, el navegador puede cortar o congelar la conexión sin avisar. Por eso:
+ * - el notifier manda un `ping` cada 25 s; si pasan 70 s sin nada, se da por muerta y se reconecta;
+ * - al volver a la pestaña (o recuperar la red) se comprueba y, si hace falta, se reconecta ya;
+ * - si el navegador se rinde (conexión cerrada), se reintenta cada vez más espaciado (hasta 1 min);
+ * - al reconectar se pide lo perdido (`lastEventId`, del mismo arranque y de la última hora) y, si se
+ *   ha estado fuera más de 2 min, se avisa (`onLiveResync`) para que lo cargado se ponga al día.
+ *
  * También dice qué se está viendo (`watchTopic`), para enseñar cuántos más lo están viendo y, en el
  * panel, qué se mira ahora mismo (con su nombre: `label`).
  */
@@ -24,6 +32,19 @@ type Handler = (event: LiveEvent, id: string) => void
 const handlers = new Set<Handler>()
 let source: EventSource | null = null
 let connecting = false
+/** Último evento con id (para pedir lo perdido al reconectar) y última señal de vida de la conexión */
+let lastId = ""
+let lastSeen = 0
+/** Desde cuándo está caída (0: no lo está) y cuánto se espera para el siguiente intento */
+let downSince = 0
+let retryMs = 5_000
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+/** El directo se ha apagado desde el panel: no se reconecta en esta visita */
+let disabled = false
+let watching = false
+const STALE_MS = 70_000
+const RESYNC_AFTER_MS = 120_000
+const resyncHandlers = new Set<() => void>()
 
 export const liveEnabled = !!NOTIFIER_URL
 
@@ -63,9 +84,24 @@ function dispatch(event: LiveEvent, id: string) {
 }
 
 function open() {
-    source = new EventSource(`${NOTIFIER_URL}/events?clubs=${encodeURIComponent(CLUB.id)}`)
+    const q = new URLSearchParams({ clubs: CLUB.id })
+    // Al reconectar a mano (EventSource nuevo) el navegador no manda Last-Event-ID: va en la URL
+    if (lastId) q.set("lastEventId", lastId)
+    source = new EventSource(`${NOTIFIER_URL}/events?${q}`)
+    lastSeen = Date.now()
+    source.addEventListener("ping", () => { lastSeen = Date.now() })
+    source.addEventListener("error", () => {
+        if (!downSince) downSince = Date.now()
+        // El navegador se ha rendido (no reintenta solo): se reintenta aquí, cada vez más espaciado
+        if (source?.readyState === EventSource.CLOSED) scheduleRetry()
+    })
     // Cada conexión (también al reconectar) trae un id nuevo: se vuelve a decir qué se está viendo
     source.addEventListener("ready", (m) => {
+        lastSeen = Date.now()
+        retryMs = 5_000
+        // Si se ha estado fuera un buen rato, lo cargado puede estar viejo (lo perdido puede no estar)
+        if (downSince && Date.now() - downSince > RESYNC_AFTER_MS) for (const fn of resyncHandlers) { try { fn() } catch { /* nada */ } }
+        downSince = 0
         try {
             clientId = (JSON.parse((m as MessageEvent<string>).data) as { clientId?: string }).clientId ?? null
         } catch {
@@ -77,6 +113,8 @@ function open() {
     for (const type of TYPES) {
         source.addEventListener(type, (m) => {
             const msg = m as MessageEvent<string>
+            lastSeen = Date.now()
+            if (msg.lastEventId) lastId = msg.lastEventId
             let event: LiveEvent
             try {
                 event = JSON.parse(msg.data) as LiveEvent
@@ -92,7 +130,7 @@ function open() {
             if (event.type === "notice" && event.club === CLUB.id) {
                 setPublicSettings({ notice: event.notice, live: event.live })
                 dispatch(event, msg.lastEventId)
-                if (event.live && !event.live.enabled) close()
+                if (event.live && !event.live.enabled) { disabled = true; close() }
                 return
             }
             dispatch(event, msg.lastEventId)
@@ -107,14 +145,51 @@ function close() {
     watchers.value = 0
 }
 
+/** Cierra y vuelve a abrir (pidiendo lo perdido) */
+function reconnect() {
+    if (disabled || !NOTIFIER_URL) return
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
+    if (!downSince) downSince = lastSeen || Date.now()
+    close()
+    open()
+}
+
+function scheduleRetry() {
+    if (retryTimer || disabled) return
+    retryTimer = setTimeout(() => { retryTimer = null; reconnect() }, retryMs)
+    retryMs = Math.min(retryMs * 2, 60_000)
+}
+
+const isStale = () => !source || source.readyState === EventSource.CLOSED || Date.now() - lastSeen > STALE_MS
+
+/** Vigila la conexión: cada 15 s, al volver a la pestaña y al recuperar la red */
+function watchConnection() {
+    if (watching) return
+    watching = true
+    const check = () => { if (source || downSince) { if (isStale()) reconnect() } }
+    setInterval(check, 15_000)
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check() })
+    window.addEventListener("online", () => reconnect())
+    window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) reconnect() })
+}
+
 /** Conecta si hay notifier y el directo está encendido para este club (una vez) */
 function connect() {
     if (!NOTIFIER_URL || source || connecting || typeof window === "undefined" || typeof EventSource === "undefined") return
     connecting = true
     void loadPublicSettings().then((s) => {
         connecting = false
-        if (s.live.enabled && !source) open()
+        if (s.live.enabled && !source) { open(); watchConnection() }
     })
+}
+
+/**
+ * Se ha recuperado la conexión tras un buen rato fuera (más de 2 min): lo cargado puede estar viejo.
+ * Devuelve cómo dejar de escuchar.
+ */
+export function onLiveResync(fn: () => void): () => void {
+    resyncHandlers.add(fn)
+    return () => { resyncHandlers.delete(fn) }
 }
 
 /** Escucha los eventos en directo; devuelve la función para dejar de escuchar */

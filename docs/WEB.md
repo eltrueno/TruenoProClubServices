@@ -144,13 +144,14 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
   - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
   - **la campana** (`NavbarAccount.vue` + `useMyAchievements`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. Qué sale lo eliges en tu cuenta (accounts › Notificaciones). **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta (rachas del equipo, las tuyas, tus logros) y lleva a entrar con Twitch, para animar a crearla. Con sesión:
-    - **tus rachas en marcha** (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2);
-    - **tus últimos logros** (6);
-    - **las rachas del equipo** (por defecto sí; se pueden apagar): victorias seguidas y sin perder, de los últimos 30 partidos del club (`/matches/ordered?limit=30`, solo entonces se piden);
-    - **las que ha cortado tu último partido** («Fin de 7 victorias seguidas»), apagadas y con el icono tachado, hasta que juegas otro;
-    - un número con lo que no has visto (logros nuevos, rachas que han crecido o se han cortado) y un balanceo; lo nuevo, marcado;
+    - es una **lista de notificaciones sin leer** (`BellItem.vue`): un logro tuyo nuevo, una racha tuya que ha crecido o que tu último partido ha cortado («Fin de 7 victorias seguidas»), y lo mismo con las del equipo;
+    - **cada una se queda hasta que la marcas como leída** (la ✓ al pasar por encima, «Marcar todo como leído» o pulsarla, que te lleva a su sitio); abrir la campana no marca nada;
+    - **si otra cosa la pisa, se va sola**: la racha de 7 pasa a 8 (sale la de 8, nueva) o una cortada deja de estarlo al jugar otro partido; como mucho las 15 más recientes;
+    - solo cuenta lo que ha pasado desde tu primera visita; lo leído se guarda en el navegador, por cuenta y club;
+    - rachas (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2). Las del equipo (por defecto sí; se pueden apagar): victorias seguidas y sin perder, de los últimos 30 partidos del club (`/matches/ordered?limit=30`, solo entonces se piden);
+    - un número con las sin leer y un balanceo mientras haya;
     - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
-    - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «nuevo» late;
+    - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «sin leer» late; al marcarlas, se van deslizando;
   - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
 - **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
 
