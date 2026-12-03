@@ -16,6 +16,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
 - [Accounts](#accounts)
   - [La cuenta](#la-cuenta)
   - [Panel admin](#panel-admin)
+  - [Mercado de fichajes](#mercado-de-fichajes)
   - [Despliegue en Cloudflare](#despliegue-en-cloudflare)
 
 ---
@@ -204,6 +205,20 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
 - el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s).
 
+### Mercado de fichajes
+
+`/mercado` (enlace en la cabecera): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Aquí solo se **lee**; publicar y hablar se hace en Discord.
+
+- **De dónde sale**: la api pública de solo lectura del bot, `GET {PUBLIC_MARKET_API_URL}/listings` (cacheada 30 s allí). Sin `PUBLIC_MARKET_API_URL`, la página dice que no está disponible.
+- **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
+- **Qué hay**:
+  - pestañas «Jugadores buscan equipo» y «Equipos buscan jugadores», con cuántos hay;
+  - filtros por texto, liga (competi / no competi), posición, día y «solo verificados», que quedan en la URL;
+  - cada anuncio: quién, posiciones, días, lo que cuenta (plegado si es largo), reputación 👍/👎, cuántos interesados y «Hablar en Discord» (el mensaje del anuncio);
+  - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
+  - «Publicar mi anuncio», a la invitación del Discord (la da el bot).
+- **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier) y «Mis anuncios» en la cuenta.
+
 ### Despliegue en Cloudflare
 
 Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de Cloudflare: compila y publica solo con cada push a `main` (no hay Action ni secrets en GitHub). Config en [`wrangler.jsonc`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/accounts-front/wrangler.jsonc). Puesta en marcha, una vez:
@@ -217,7 +232,7 @@ Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de C
    | Deploy command | `npx wrangler deploy --config apps/accounts-front/wrangler.jsonc` |
    | Root directory | vacío (la raíz del repo) |
    | Production branch | `main`, sin builds de otras ramas |
-   | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` (opcional) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
+   | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` y `PUBLIC_MARKET_API_URL` (opcionales) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
    | Build watch paths | `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*` |
 
 3. *Settings → Domains & Routes → Add → Custom domain* → `accounts.casemuro.stream` (el DNS y el certificado se crean solos).

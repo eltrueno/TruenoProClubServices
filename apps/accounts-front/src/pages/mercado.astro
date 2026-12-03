@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MarketPage from "../components/market/MarketPage.vue";
+---
+
+<!-- Mercado de fichajes de la comunidad: lo que hay en el Discord (bot ProclubsMarketBot, su api pública de solo lectura) -->
+<Layout title="Mercado de fichajes · Casemuro" description="Jugadores que buscan equipo y equipos que buscan jugadores en la comunidad Casemuro." wide>
+	<MarketPage client:only="vue" />
+</Layout>

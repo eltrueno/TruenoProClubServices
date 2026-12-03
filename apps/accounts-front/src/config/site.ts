@@ -9,6 +9,11 @@ export const SITE_URL = stripSlash(import.meta.env.PUBLIC_SITE_URL || "https://a
 export const AUTH_URL = stripSlash(import.meta.env.PUBLIC_AUTH_URL || "https://auth.casemuro.stream")
 /** Notifier (eventos en directo): el panel admin escucha lo del worker. Vacío = sin directo (se consulta cada pocos segundos) */
 export const NOTIFIER_URL = stripSlash(import.meta.env.PUBLIC_NOTIFIER_URL || "")
+/**
+ * Api pública del bot del mercado de fichajes (repo ProclubsMarketBot, `GET /listings`), para /mercado.
+ * Vacío = la página dice que el mercado no está disponible
+ */
+export const MARKET_API_URL = stripSlash(import.meta.env.PUBLIC_MARKET_API_URL || "")
 
 export interface ClubLink {
     id: "city" | "united"

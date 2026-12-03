@@ -161,7 +161,7 @@ Caso típico: una web de drafts que lee el chat de Twitch. Cuando alguien se apu
 
 ### 1. Pide un token
 
-Los crea un admin en `https://accounts.casemuro.stream/admin` (sección "Tokens de API"), uno por aplicación. Tiene esta pinta: `tpcs_…` (48 caracteres).
+Los crea un admin en `https://accounts.casemuro.stream/admin` (sección "Tokens de API"), uno por aplicación. Por ejemplo, el bot del mercado (`ProclubsMarketBot`) usa uno para el «jugador verificado» de sus anuncios (`?discordIds=`). Tiene esta pinta: `tpcs_…` (48 caracteres).
 
 - Se muestra **una sola vez**, al crearlo. Si se pierde, se revoca y se crea otro.
 - Es un secreto: guárdalo en una variable de entorno de tu servidor. **No lo pongas en JavaScript de navegador, en una app ni en un repositorio**; quien lo vea puede usarlo. Si se filtra, avisa para revocarlo.

@@ -61,7 +61,14 @@ const pathname = Astro.url.pathname.replace(/\/+$/, "") || "";
 					<span class="block text-xs font-bold uppercase tracking-[0.2em] text-base-content/75">Mi cuenta</span>
 				</span>
 			</a>
-			<ThemeToggle client:only="vue" />
+			<div class="flex items-center gap-2">
+				<!-- Mercado de fichajes de la comunidad (lo del Discord) -->
+				<a href="/mercado" class="btn btn-sm btn-ghost gap-1.5" class:list={[{ "btn-active": pathname === "/mercado" }]}>
+					<svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
+					Mercado
+				</a>
+				<ThemeToggle client:only="vue" />
+			</div>
 		</header>
 
 		<main class:list={["flex-1 w-full mx-auto px-4 sm:px-6 py-4 sm:py-6", wide ? "max-w-6xl" : "max-w-3xl"]}>
