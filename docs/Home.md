@@ -10,7 +10,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 |---|---|
 | **[API](API)** | Endpoints de la REST API y del servicio de auth, formato de respuesta y códigos de error |
 | **[RabbitMQ](RABBITMQ)** | Cómo hablan los servicios: eventos, RPC (api ↔ worker y bot), trabajos del panel, ajustes del club y el notifier (directo en las webs) |
-| **[Webs](WEB)** | Qué hay en cada página de la web del club y de accounts (panel admin incluido) y cómo se despliegan |
+| **[Webs](WEB)** | Qué hay en cada página de la web del club y de accounts (panel admin y mercado de fichajes incluidos) y cómo se despliegan |
 | **[AUTH](AUTH)** | Guía para usar las cuentas desde otra web: login compartido y sesión dentro de `casemuro.stream`, y tokens de API para servicios de fuera |
 | **[README](https://github.com/eltrueno/TruenoProClubServices#readme)** | Arquitectura, instalación, scripts, variables de entorno, estructura de carpetas y base de datos |
 
