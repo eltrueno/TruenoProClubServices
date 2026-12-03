@@ -1,6 +1,6 @@
 /** Mercado de fichajes (lib/market): filtros y textos de /mercado */
 import { describe, expect, it } from "vitest"
-import { ago, filterListings, listingTitle, verifiedSummary, type MarketFilter, type MarketListing } from "../src/lib/market"
+import { ago, filterListings, listingTitle, positionLine, verifiedSummary, type MarketFilter, type MarketListing } from "../src/lib/market"
 
 const listing = (p: Partial<MarketListing>): MarketListing => ({
     id: "x", kind: "player", section: "casual", displayName: "Fulano", avatarUrl: "", positions: ["DC"], days: ["Lunes"],
@@ -50,5 +50,11 @@ describe("textos", () => {
         expect(verifiedSummary({ playerId: "1", clubs: [{ name: "Casemuro City", webUrl: "https://city.x", games: 85, rating: 7.24 }] }))
             .toEqual({ text: "Casemuro City · 85 PJ · 7,2", href: "https://city.x/jugador?id=1" })
         expect(verifiedSummary({ playerId: "1", clubs: [] })).toEqual({ text: "Jugador de la comunidad", href: null })
+    })
+})
+
+describe("positionLine", () => {
+    it("cada posición en su línea; lo que no conoce, ninguna", () => {
+        expect(["POR", "DFC", "MCO/CAM", "MD/ED", "DC", "Cualquiera"].map(positionLine)).toEqual(["gk", "def", "mid", "mid", "att", null])
     })
 })

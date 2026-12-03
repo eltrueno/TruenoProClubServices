@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Página de la cuenta: sin sesión manda a /login (y vuelve aquí después). */
-import { watch } from "vue"
+import { nextTick, watch } from "vue"
 import { useAccount } from "@/composables/useAccount"
 import ProfileCard from "./account/ProfileCard.vue"
 import SupportProjectCard from "./account/SupportProjectCard.vue"
@@ -29,6 +29,26 @@ watch([isPending, isLoggedIn], ([pending, logged]) => {
     const here = window.location.pathname + window.location.search + window.location.hash
     window.location.replace(`/login?redirect=${encodeURIComponent(here)}`)
 }, { immediate: true })
+
+/*
+ * Enlaces a un apartado (`/#notificaciones`, `/#mi-jugador`…): la página se pinta cuando llega la
+ * sesión, así que al entrar el navegador busca el apartado antes de que exista y no baja (al recargar
+ * sí, por la caché). Se baja aquí cuando ya está pintado, y otra vez un poco después por si las
+ * tarjetas de arriba crecen al cargar sus datos (salvo que la persona ya se haya movido).
+ */
+function scrollToHash() {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (!id) return
+    let moved = false
+    const stop = () => { moved = true }
+    window.addEventListener("wheel", stop, { once: true, passive: true })
+    window.addEventListener("touchmove", stop, { once: true, passive: true })
+    window.addEventListener("keydown", stop, { once: true })
+    const go = () => { if (!moved) document.getElementById(id)?.scrollIntoView({ block: "start" }) }
+    void nextTick(go)
+    for (const ms of [400, 1200]) setTimeout(go, ms)
+}
+watch(isLoggedIn, (logged) => { if (logged) scrollToHash() }, { immediate: true })
 </script>
 
 <template>

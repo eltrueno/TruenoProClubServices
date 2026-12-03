@@ -99,3 +99,13 @@ export function verifiedSummary(v: MarketVerification): { text: string; href: st
     const rating = top.rating !== null ? ` · ${top.rating.toFixed(1).replace(".", ",")}` : ""
     return { text: `${top.name} · ${top.games} PJ${rating}`, href: `${top.webUrl}/jugador?id=${encodeURIComponent(v.playerId)}` }
 }
+
+/** La línea de una posición, para darle color: portero, defensa, medio o delantero */
+export type PositionLine = "gk" | "def" | "mid" | "att"
+const LINES: Record<string, PositionLine> = {
+    POR: "gk",
+    "LI/CAI": "def", DFC: "def", "LD/CAD": "def",
+    MCD: "mid", "MC/MV": "mid", "MCO/CAM": "mid", "MI/EI": "mid", "MD/ED": "mid",
+    DC: "att",
+}
+export const positionLine = (p: string): PositionLine | null => LINES[p] ?? null
