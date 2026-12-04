@@ -5,7 +5,7 @@
  * cuenta (plegado si es largo) y, abajo, reputación, interesados y el botón para hablarle en Discord
  * (allí está el chat privado del bot).
  */
-import { computed, ref } from "vue"
+import { computed, onBeforeUnmount, ref, useId } from "vue"
 import { ANY, DAY_SHORT, DAYS, SECTION_LABEL, ago, listingTitle, positionLine, verifiedSummary, type MarketListing } from "@/lib/market"
 
 const props = defineProps<{
@@ -18,7 +18,33 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ edit: []; remove: []; move: [to: MarketListing["section"]] }>()
 const other = computed(() => (l.value.section === "competitive" ? "casual" : "competitive") as MarketListing["section"])
-const closeMenu = () => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() }
+
+// Menú Gestionar / Moderar: popover (capa superior, así no lo recorta la tarjeta, que lleva overflow-hidden),
+// colocado junto al botón al abrirse. Se cierra al pulsar fuera, con Esc, al hacer scroll o al elegir algo.
+const menuId = `market-menu-${useId()}`
+const menuBtn = ref<HTMLButtonElement | null>(null)
+const menu = ref<HTMLElement | null>(null)
+const closeMenu = () => menu.value?.hidePopover()
+function onMenuToggle(e: Event) {
+    const open = (e as ToggleEvent).newState === "open"
+    if (open) placeMenu()
+    for (const ev of ["scroll", "resize"] as const) (open ? addEventListener : removeEventListener)(ev, closeMenu, { capture: true, passive: true } as AddEventListenerOptions)
+}
+function placeMenu() {
+    const btn = menuBtn.value?.getBoundingClientRect(), m = menu.value
+    if (!btn || !m) return
+    const gap = 6, { offsetWidth: w, offsetHeight: h } = m
+    // Encima del botón si cabe; si no, debajo. Alineado a su derecha, sin salirse de la pantalla
+    const top = btn.top - h - gap >= 8 ? btn.top - h - gap : Math.min(btn.bottom + gap, innerHeight - h - 8)
+    const left = Math.max(8, Math.min(btn.right - w, innerWidth - w - 8))
+    m.style.top = `${top}px`
+    m.style.left = `${left}px`
+}
+function pick(run: () => void) {
+    closeMenu()
+    run()
+}
+onBeforeUnmount(() => { for (const ev of ["scroll", "resize"] as const) removeEventListener(ev, closeMenu, { capture: true } as EventListenerOptions) })
 const l = computed(() => props.listing)
 
 const title = computed(() => listingTitle(l.value))
@@ -151,18 +177,18 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
                 </span>
             </span>
             <span class="flex items-center gap-2">
-            <div v-if="mine || admin" class="dropdown dropdown-top dropdown-end">
-                <div tabindex="0" role="button" class="btn btn-sm btn-ghost gap-1" :class="{ 'btn-disabled': busy }" :aria-label="mine ? 'Gestionar tu anuncio' : 'Moderar el anuncio'">
+            <template v-if="mine || admin">
+                <button ref="menuBtn" type="button" :popovertarget="menuId" class="btn btn-sm btn-ghost gap-1" :disabled="busy" :aria-label="mine ? 'Gestionar tu anuncio' : 'Moderar el anuncio'">
                     <span v-if="busy" class="loading loading-spinner loading-xs"></span>
                     <svg v-else class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
                     <span class="hidden sm:inline">{{ mine ? "Gestionar" : "Moderar" }}</span>
-                </div>
-                <ul tabindex="0" class="dropdown-content menu z-30 mb-2 w-56 rounded-box bg-base-100 dark:bg-base-300 p-1.5 shadow-xl ring-1 ring-base-content/10">
-                    <li v-if="mine"><button type="button" @click="closeMenu(); emit('edit')">Editar</button></li>
-                    <li v-if="admin"><button type="button" @click="closeMenu(); emit('move', other)">Mover a {{ SECTION_LABEL[other] }}</button></li>
-                    <li><button type="button" class="text-error" @click="closeMenu(); emit('remove')">{{ mine ? "Borrar" : "Borrar (admin)" }}</button></li>
+                </button>
+                <ul :id="menuId" ref="menu" popover class="market-menu menu w-56 rounded-box bg-base-100 dark:bg-base-300 p-1.5 shadow-xl ring-1 ring-base-content/10" @toggle="onMenuToggle">
+                    <li v-if="mine"><button type="button" @click="pick(() => emit('edit'))">Editar</button></li>
+                    <li v-if="admin"><button type="button" @click="pick(() => emit('move', other))">Mover a {{ SECTION_LABEL[other] }}</button></li>
+                    <li><button type="button" class="text-error" @click="pick(() => emit('remove'))">{{ mine ? "Borrar" : "Borrar (admin)" }}</button></li>
                 </ul>
-            </div>
+            </template>
             <a v-if="l.discordUrl" :href="l.discordUrl" target="_blank" rel="noopener" class="discord-btn btn btn-sm gap-2 bg-[#5865F2] hover:bg-[#4752c4] text-white border-0">
                 <svg class="size-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.211.375-.445.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418Z" /></svg>
                 Ver en Discord
@@ -179,7 +205,20 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
     overflow: hidden;
     mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
+/* El popover viene centrado por defecto: se coloca a mano junto al botón (placeMenu) */
+.market-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
+    .market-menu {
+        transition: opacity 0.15s ease, translate 0.15s ease, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+    }
+    .market-menu:not(:popover-open) { opacity: 0; translate: 0 4px; }
+    @starting-style {
+        .market-menu:popover-open { opacity: 0; translate: 0 4px; }
+    }
     .market-card { transition: translate 0.2s ease, box-shadow 0.2s ease; }
     .market-card:hover { translate: 0 -3px; box-shadow: 0 16px 32px -14px rgb(0 0 0 / 0.4); }
     .discord-btn svg { transition: rotate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }

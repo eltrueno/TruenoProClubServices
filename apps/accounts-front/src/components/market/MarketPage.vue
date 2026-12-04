@@ -78,14 +78,21 @@ const myDiscordId = computed(() => (user.value as { discordId?: string | null } 
 // ── Con tu cuenta: tus anuncios y lo que puedes hacer (la api del bot con tu sesión) ──
 const me = ref<MarketMe | null>(null)
 const meLoading = ref(false)
+/** /me ha fallado: se dice (no «conecta Discord», que despista) */
+const meError = ref<string | null>(null)
 async function loadMe() {
-    if (!isLoggedIn.value || !MARKET_API_URL) { me.value = null; return }
+    if (!isLoggedIn.value || !MARKET_API_URL) { me.value = null; meError.value = null; return }
     meLoading.value = !me.value
     try {
         me.value = await marketApi.me()
+        meError.value = null
     } catch (e) {
         console.warn("[mercado] /me", e)
         me.value = null
+        meError.value = !(e instanceof MarketApiError) ? "No se ha podido conectar con el mercado."
+            : e.status === 401 ? "El mercado no ve tu sesión. Prueba a cerrar sesión y volver a entrar."
+            : e.status === 404 ? "El mercado todavía no permite gestionar anuncios desde aquí."
+            : e.message
     } finally {
         meLoading.value = false
     }
@@ -106,6 +113,10 @@ function startCreate(kind?: MarketKind) {
     const k = kind ?? (!has(filter.value.kind) ? filter.value.kind : !has("player") ? "player" : "team")
     if (has(k)) return toast(k === "player" ? "Ya tienes un anuncio de jugador: edítalo desde «Tus anuncios»." : "Ya tienes una oferta de equipo: edítala desde «Tus anuncios».", "info")
     form.value?.open(k)
+}
+/** Editar: siempre con tu copia de /me (la pública lleva los teléfonos tapados y se guardarían así) */
+function startEdit(l: MarketListing) {
+    form.value?.open(me.value?.listings.find((x) => x.id === l.id) ?? l)
 }
 function onSaved(l: MarketListing, created: boolean) {
     toast(created ? "¡Publicado! Ya está en el Discord." : "Anuncio actualizado.")
@@ -199,8 +210,8 @@ onMounted(load)
         </header>
 
         <!-- Tus anuncios (o qué te falta para tenerlos aquí) -->
-        <MyListings v-if="MARKET_API_URL" :me="me" :logged-in="isLoggedIn" :pending="isPending" :me-loading="meLoading" :busy-id="busyId"
-            @create="startCreate" @edit="(l) => form?.open(l)" @renew="renew" @remove="askRemove" />
+        <MyListings v-if="MARKET_API_URL" :me="me" :logged-in="isLoggedIn" :pending="isPending" :me-loading="meLoading" :me-error="meError" :busy-id="busyId"
+            @retry="loadMe" @create="startCreate" @edit="startEdit" @renew="renew" @remove="askRemove" />
 
         <!-- Jugadores / equipos -->
         <div role="tablist" aria-label="Qué buscas" class="grid grid-cols-2 gap-1 rounded-box bg-base-200 p-1 sm:inline-grid sm:self-start">
@@ -271,7 +282,7 @@ onMounted(load)
         </div>
         <TransitionGroup v-else tag="div" name="market" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr gap-4">
             <MarketCard v-for="l in shown" :key="l.id" :listing="l" :mine="!!myDiscordId && l.userId === myDiscordId && canPost" :admin="isAdmin" :busy="busyId === l.id"
-                @edit="form?.open(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
+                @edit="startEdit(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
         </TransitionGroup>
         <p v-if="data && !loading && !failed" class="text-xs text-base-content/60 text-center">
             {{ shown.length }} de {{ filter.kind === "player" ? counts.player : counts.team }} anuncios · se actualiza cada medio minuto

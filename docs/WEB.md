@@ -225,9 +225,10 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
     - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);
     - botones para publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
   - **Publicar / editar** (`MarketForm.vue`): los mismos campos y límites que los formularios de Discord. El bot publica o actualiza la tarjeta en el canal que toca y editar cuenta como «sigo buscando». Los errores salen junto al campo.
-  - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar). Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
+  - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar), que se abre en una capa por encima (popover) para que la tarjeta no lo recorte. Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
   - «Publicar mi anuncio» abre el formulario si puedes publicar desde aquí; si no, «Publicar en Discord» (la invitación la da el bot).
 - **Reglas**: las pone el bot, no esta página (una de cada tipo, quién puede tocar qué, límite de cambios por persona).
+- **Privacidad**: la api pública no da la foto de Discord (la tarjeta pinta la inicial) y tapa los teléfonos de los textos («[teléfono oculto]»). Lo tuyo te llega tal cual, en `/me`: el formulario de editar lo carga de ahí, para no guardar el texto tapado.
 - **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier).
 
 ### Despliegue en Cloudflare
