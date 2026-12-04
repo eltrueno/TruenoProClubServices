@@ -208,17 +208,27 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ### Mercado de fichajes
 
-`/mercado` (enlace en la cabecera): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Aquí solo se **lee**; publicar y hablar se hace en Discord.
+`/mercado` (enlace en la cabecera): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Se ve todo sin cuenta; **con cuenta** también se publica y se gestiona lo tuyo. Hablar, en Discord.
 
-- **De dónde sale**: la api pública de solo lectura del bot, `GET {PUBLIC_MARKET_API_URL}/listings` (cacheada 30 s allí). Sin `PUBLIC_MARKET_API_URL`, la página dice que no está disponible.
+- **De dónde sale**: la api del bot en `PUBLIC_MARKET_API_URL`. Sin ella, la página dice que no está disponible.
+  - leer: `GET /listings` (cacheada 30 s allí);
+  - escribir: `/me` y `/listings…` con la cookie de sesión de la cuenta (`credentials: "include"`); el bot la valida contra el auth (`/api/auth/get-session`). Cliente en `src/lib/marketApi.ts`.
 - **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
 - **Qué hay**:
   - pestañas «Jugadores buscan equipo» y «Equipos buscan jugadores», con cuántos hay;
-  - filtros por texto, liga (competi / no competi), posición, día y «solo verificados», que quedan en la URL;
-  - cada anuncio: quién, posiciones, días, lo que cuenta (plegado si es largo), reputación 👍/👎, cuántos interesados y «Hablar en Discord» (el mensaje del anuncio);
+  - filtros por texto, liga (Competitivo / No competitivo), posición, día y «solo verificados», y **orden** (por defecto **verificados primero**; también más recientes, mejor valorados o más interesados); todo queda en la URL;
+  - **mis anuncios**: con tu Discord conectado a la cuenta, un interruptor deja solo los tuyos (el bot manda el id de Discord de cada anuncio). Sin Discord, un enlace para conectarlo;
+  - cada anuncio, en tarjetas todas igual de altas: quién, posiciones (de color por línea), días, un trozo de lo que cuenta (entero en «Ver más», en una ventana), reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
   - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
-  - «Publicar mi anuncio», a la invitación del Discord (la da el bot).
-- **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier) y «Mis anuncios» en la cuenta.
+  - **Tus anuncios** (`MyListings.vue`), según cómo tengas la cuenta:
+    - sin sesión → entrar; sin Discord conectado → conectarlo; fuera del servidor de Discord → unirte;
+    - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);
+    - botones para publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
+  - **Publicar / editar** (`MarketForm.vue`): los mismos campos y límites que los formularios de Discord. El bot publica o actualiza la tarjeta en el canal que toca y editar cuenta como «sigo buscando». Los errores salen junto al campo.
+  - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar). Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
+  - «Publicar mi anuncio» abre el formulario si puedes publicar desde aquí; si no, «Publicar en Discord» (la invitación la da el bot).
+- **Reglas**: las pone el bot, no esta página (una de cada tipo, quién puede tocar qué, límite de cambios por persona).
+- **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier).
 
 ### Despliegue en Cloudflare
 

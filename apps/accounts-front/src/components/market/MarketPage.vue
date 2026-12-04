@@ -1,25 +1,34 @@
 <script setup lang="ts">
 /**
- * /mercado: el mercado de fichajes de la comunidad, el del Discord (bot ProclubsMarketBot). Solo se
- * lee su api pública (`GET {PUBLIC_MARKET_API_URL}/listings`, cacheada 30 s allí); publicar y hablar
- * se hace en Discord. Pestañas jugadores / equipos y filtros (posición, día, competi, verificados,
- * texto) que quedan en la URL para poder compartirla.
+ * /mercado: el mercado de fichajes de la comunidad, el del Discord (bot ProclubsMarketBot), por su api
+ * (`PUBLIC_MARKET_API_URL`). Pestañas jugadores / equipos, filtros y orden (en la URL).
+ * Con tu cuenta (sesión + Discord conectado + estar en el servidor): tus anuncios, publicar, editar,
+ * renovar y borrar, con las mismas reglas que en Discord (MyListings, MarketForm). Los admins, además,
+ * mueven cualquier anuncio de canal (competitivo / no competitivo) y lo borran.
  */
 import { computed, onMounted, ref, watch } from "vue"
 import { MARKET_API_URL } from "@/config/site"
-import { DAYS, POSITIONS, filterListings, type MarketData, type MarketFilter, type MarketKind } from "@/lib/market"
+import { DAYS, MARKET_SORTS, POSITIONS, SECTION_LABEL, filterListings, type MarketData, type MarketFilter, type MarketKind, type MarketSort } from "@/lib/market"
+import { useAccount } from "@/composables/useAccount"
+import { MarketApiError, marketApi, type MarketMe } from "@/lib/marketApi"
+import type { MarketListing, MarketSection } from "@/lib/market"
+import { toast } from "@/lib/toast"
+import Toaster from "@/components/ui/Toaster.vue"
 import MarketCard from "./MarketCard.vue"
+import MarketForm from "./MarketForm.vue"
+import MyListings from "./MyListings.vue"
 
 const data = ref<MarketData | null>(null)
 const loading = ref(true)
 const failed = ref(false)
 
-async function load() {
+/** `fresh`: tras un cambio, sin la caché del navegador (la del bot ya se ha vaciado) */
+async function load(fresh = false) {
     if (!MARKET_API_URL) { loading.value = false; failed.value = true; return }
-    loading.value = true
+    if (!fresh) loading.value = true
     failed.value = false
     try {
-        const r = await fetch(`${MARKET_API_URL}/listings`)
+        const r = await fetch(`${MARKET_API_URL}/listings`, fresh ? { cache: "no-store" } : undefined)
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         data.value = ((await r.json()) as { response: MarketData }).response
     } catch (e) {
@@ -39,7 +48,9 @@ const filter = ref<MarketFilter>({
     days: list("dias").filter((d) => (DAYS as readonly string[]).includes(d)),
     section: params.get("liga") === "competi" ? "competitive" : params.get("liga") === "nocompeti" ? "casual" : "all",
     verifiedOnly: params.get("verificados") === "1",
+    mine: params.get("mios") === "1",
     q: params.get("q") ?? "",
+    sort: (MARKET_SORTS.some((o) => o.value === params.get("orden")) ? params.get("orden") : "verified") as MarketSort,
 })
 watch(filter, (f) => {
     const q = new URLSearchParams()
@@ -48,6 +59,8 @@ watch(filter, (f) => {
     if (f.days.length) q.set("dias", f.days.join(","))
     if (f.section !== "all") q.set("liga", f.section === "competitive" ? "competi" : "nocompeti")
     if (f.verifiedOnly) q.set("verificados", "1")
+    if (f.mine) q.set("mios", "1")
+    if (f.sort !== "verified") q.set("orden", f.sort)
     if (f.q.trim()) q.set("q", f.q.trim())
     const s = q.toString()
     history.replaceState(history.state, "", `${location.pathname}${s ? `?${s}` : ""}`)
@@ -55,12 +68,82 @@ watch(filter, (f) => {
 
 const toggle = (arr: string[], v: string) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v) }
 const setKind = (k: MarketKind) => { filter.value.kind = k }
-const clearFilters = () => { filter.value = { ...filter.value, positions: [], days: [], section: "all", verifiedOnly: false, q: "" } }
-const hasFilters = computed(() => { const f = filter.value; return !!(f.positions.length || f.days.length || f.section !== "all" || f.verifiedOnly || f.q.trim()) })
+const clearFilters = () => { filter.value = { ...filter.value, positions: [], days: [], section: "all", verifiedOnly: false, mine: false, q: "" } }
+const hasFilters = computed(() => { const f = filter.value; return !!(f.positions.length || f.days.length || f.section !== "all" || f.verifiedOnly || f.mine || f.q.trim()) })
+
+// ── Tus anuncios: los de tu Discord (si tu cuenta lo tiene conectado) ──
+const { user, isLoggedIn, isPending } = useAccount()
+const myDiscordId = computed(() => (user.value as { discordId?: string | null } | null)?.discordId ?? null)
+
+// ── Con tu cuenta: tus anuncios y lo que puedes hacer (la api del bot con tu sesión) ──
+const me = ref<MarketMe | null>(null)
+const meLoading = ref(false)
+async function loadMe() {
+    if (!isLoggedIn.value || !MARKET_API_URL) { me.value = null; return }
+    meLoading.value = !me.value
+    try {
+        me.value = await marketApi.me()
+    } catch (e) {
+        console.warn("[mercado] /me", e)
+        me.value = null
+    } finally {
+        meLoading.value = false
+    }
+}
+watch(isLoggedIn, (logged) => { if (logged) void loadMe(); else me.value = null }, { immediate: true })
+/** Puede publicar desde aquí */
+const canPost = computed(() => !!me.value?.discordId && !!me.value.inGuild)
+const isAdmin = computed(() => !!me.value?.isAdmin)
+
+const form = ref<InstanceType<typeof MarketForm> | null>(null)
+const busyId = ref<string | null>(null)
+const refresh = () => Promise.all([load(true), loadMe()])
+const errText = (e: unknown) => (e instanceof MarketApiError ? e.message : "Algo ha fallado, prueba otra vez.")
+
+/** Publicar: el que te falte (el de la pestaña en la que estás, si no lo tienes) */
+function startCreate(kind?: MarketKind) {
+    const has = (k: MarketKind) => !!me.value?.listings.some((l) => l.kind === k)
+    const k = kind ?? (!has(filter.value.kind) ? filter.value.kind : !has("player") ? "player" : "team")
+    if (has(k)) return toast(k === "player" ? "Ya tienes un anuncio de jugador: edítalo desde «Tus anuncios»." : "Ya tienes una oferta de equipo: edítala desde «Tus anuncios».", "info")
+    form.value?.open(k)
+}
+function onSaved(l: MarketListing, created: boolean) {
+    toast(created ? "¡Publicado! Ya está en el Discord." : "Anuncio actualizado.")
+    filter.value.kind = l.kind
+    void refresh()
+}
+async function act(l: MarketListing, run: () => Promise<unknown>, done: string) {
+    busyId.value = l.id
+    try {
+        await run()
+        toast(done)
+        await refresh()
+    } catch (e) {
+        toast(errText(e), "error")
+    } finally {
+        busyId.value = null
+    }
+}
+const renew = (l: MarketListing) => act(l, () => marketApi.renew(l.id), "Renovado: sigues buscando.")
+const move = (l: MarketListing, to: MarketSection) => act(l, () => marketApi.move(l.id, to), `Movido a ${SECTION_LABEL[to]}.`)
+
+// Borrar, con confirmación
+const confirmDialog = ref<HTMLDialogElement | null>(null)
+const toRemove = ref<MarketListing | null>(null)
+function askRemove(l: MarketListing) {
+    toRemove.value = l
+    confirmDialog.value?.showModal()
+}
+function confirmRemove() {
+    const l = toRemove.value
+    confirmDialog.value?.close()
+    if (l) void act(l, () => marketApi.remove(l.id), "Anuncio borrado.")
+}
 
 const all = computed(() => data.value?.listings ?? [])
 const counts = computed(() => ({ player: all.value.filter((l) => l.kind === "player").length, team: all.value.filter((l) => l.kind === "team").length }))
-const shown = computed(() => filterListings(all.value, filter.value))
+const shown = computed(() => filterListings(all.value, filter.value, myDiscordId.value))
+const myCount = computed(() => (myDiscordId.value ? all.value.filter((l) => l.userId === myDiscordId.value).length : 0))
 const verifiedCount = computed(() => all.value.filter((l) => l.kind === filter.value.kind && l.verified).length)
 const invite = computed(() => data.value?.discordInvite ?? null)
 const totalVerified = computed(() => all.value.filter((l) => l.verified).length)
@@ -89,9 +172,13 @@ onMounted(load)
                         Los <span class="text-success font-semibold">verificados</span> tienen cuenta con su jugador de EA: sus números son de verdad.
                     </p>
                 </div>
-                <a v-if="invite" :href="invite" target="_blank" rel="noopener" class="publish-btn btn btn-primary btn-lg gap-2 w-full sm:w-auto sm:self-start lg:self-auto shadow-lg">
+                <button v-if="canPost" type="button" class="publish-btn btn btn-primary btn-lg gap-2 w-full sm:w-auto sm:self-start lg:self-auto shadow-lg" @click="startCreate()">
                     <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     Publicar mi anuncio
+                </button>
+                <a v-else-if="invite" :href="invite" target="_blank" rel="noopener" class="publish-btn btn btn-primary btn-lg gap-2 w-full sm:w-auto sm:self-start lg:self-auto shadow-lg">
+                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    Publicar en Discord
                 </a>
             </div>
             <!-- Cifras -->
@@ -110,6 +197,10 @@ onMounted(load)
                 </div>
             </dl>
         </header>
+
+        <!-- Tus anuncios (o qué te falta para tenerlos aquí) -->
+        <MyListings v-if="MARKET_API_URL" :me="me" :logged-in="isLoggedIn" :pending="isPending" :me-loading="meLoading" :busy-id="busyId"
+            @create="startCreate" @edit="(l) => form?.open(l)" @renew="renew" @remove="askRemove" />
 
         <!-- Jugadores / equipos -->
         <div role="tablist" aria-label="Qué buscas" class="grid grid-cols-2 gap-1 rounded-box bg-base-200 p-1 sm:inline-grid sm:self-start">
@@ -130,12 +221,25 @@ onMounted(load)
                     <input v-model="filter.q" type="search" :placeholder="filter.kind === 'player' ? 'Buscar EA ID, nombre o lo que busca' : 'Buscar club, nombre o requisitos'" aria-label="Buscar" />
                 </label>
                 <div class="join" role="group" aria-label="Liga">
-                    <button v-for="s in ([['all', 'Todas'], ['competitive', 'Competi'], ['casual', 'No competi']] as const)" :key="s[0]" type="button" class="btn btn-sm join-item"
+                    <button v-for="s in ([['all', 'Todas'], ['competitive', SECTION_LABEL.competitive], ['casual', SECTION_LABEL.casual]] as const)" :key="s[0]" type="button" class="btn btn-sm join-item"
                         :aria-pressed="filter.section === s[0]" :class="filter.section === s[0] ? 'btn-neutral' : 'btn-ghost bg-base-100'" @click="filter.section = s[0]">{{ s[1] }}</button>
                 </div>
                 <label class="label cursor-pointer gap-2 text-sm">
                     <input v-model="filter.verifiedOnly" type="checkbox" class="toggle toggle-success toggle-sm" />
                     Solo verificados <span class="text-base-content/60 tabular-nums">({{ verifiedCount }})</span>
+                </label>
+                <!-- Tus anuncios: con Discord conectado; si no, cómo conseguirlo -->
+                <label v-if="myDiscordId" class="label cursor-pointer gap-2 text-sm">
+                    <input v-model="filter.mine" type="checkbox" class="toggle toggle-primary toggle-sm" />
+                    Mis anuncios <span class="text-base-content/60 tabular-nums">({{ myCount }})</span>
+                </label>
+                <a v-else-if="isLoggedIn" href="/#conexiones-card" class="link link-hover text-xs text-base-content/70">Conecta Discord para ver los tuyos</a>
+                <a v-else-if="!isPending" href="/login?redirect=%2Fmercado" class="link link-hover text-xs text-base-content/70">Entra para ver los tuyos</a>
+                <label class="select select-sm w-auto ml-auto">
+                    <span class="label text-xs">Orden</span>
+                    <select v-model="filter.sort" aria-label="Ordenar">
+                        <option v-for="o in MARKET_SORTS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                    </select>
                 </label>
             </div>
             <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Posiciones">
@@ -158,19 +262,35 @@ onMounted(load)
         <div v-else-if="failed" role="alert" class="rounded-box bg-base-200 p-8 text-center flex flex-col items-center gap-3">
             <p class="font-black">El mercado no está disponible ahora mismo</p>
             <p class="text-sm text-base-content/70">Los anuncios siguen en el Discord de la comunidad.</p>
-            <button v-if="MARKET_API_URL" type="button" class="btn btn-sm" @click="load">Reintentar</button>
+            <button v-if="MARKET_API_URL" type="button" class="btn btn-sm" @click="load()">Reintentar</button>
         </div>
         <div v-else-if="!shown.length" class="rounded-box bg-base-200 p-8 text-center flex flex-col items-center gap-3">
-            <p class="font-black">{{ hasFilters ? "Nada con esos filtros" : filter.kind === "player" ? "Ahora mismo nadie busca equipo" : "Ahora mismo ningún equipo busca jugadores" }}</p>
+            <p class="font-black">{{ filter.mine ? (filter.kind === "player" ? "No tienes anuncios de jugador" : "No tienes anuncios de equipo") : hasFilters ? "Nada con esos filtros" : filter.kind === "player" ? "Ahora mismo nadie busca equipo" : "Ahora mismo ningún equipo busca jugadores" }}</p>
             <button v-if="hasFilters" type="button" class="btn btn-sm" @click="clearFilters">Quitar filtros</button>
             <a v-else-if="invite" :href="invite" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Publica el primero en Discord</a>
         </div>
-        <TransitionGroup v-else tag="div" name="market" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-            <MarketCard v-for="l in shown" :key="l.id" :listing="l" />
+        <TransitionGroup v-else tag="div" name="market" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr gap-4">
+            <MarketCard v-for="l in shown" :key="l.id" :listing="l" :mine="!!myDiscordId && l.userId === myDiscordId && canPost" :admin="isAdmin" :busy="busyId === l.id"
+                @edit="form?.open(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
         </TransitionGroup>
         <p v-if="data && !loading && !failed" class="text-xs text-base-content/60 text-center">
             {{ shown.length }} de {{ filter.kind === "player" ? counts.player : counts.team }} anuncios · se actualiza cada medio minuto
         </p>
+
+        <MarketForm ref="form" @saved="onSaved" />
+        <!-- Borrar: confirmación -->
+        <dialog ref="confirmDialog" class="modal" closedby="any" aria-labelledby="remove-title">
+            <div class="modal-box max-w-sm">
+                <h3 id="remove-title" class="text-lg font-black">¿Borrar el anuncio?</h3>
+                <p class="text-sm text-base-content/75 mt-2">Se quita también la tarjeta del Discord. No se puede deshacer.</p>
+                <div class="modal-action">
+                    <form method="dialog"><button class="btn btn-ghost">Cancelar</button></form>
+                    <button type="button" class="btn btn-error" @click="confirmRemove">Borrar</button>
+                </div>
+            </div>
+            <form method="dialog" class="modal-backdrop"><button tabindex="-1">Cerrar</button></form>
+        </dialog>
+        <Toaster />
     </div>
 </template>
 

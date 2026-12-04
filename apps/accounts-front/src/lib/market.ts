@@ -19,6 +19,8 @@ export interface MarketVerification {
 export interface MarketListing {
     id: string
     kind: MarketKind
+    /** id de Discord de quien lo publica (para «mis anuncios»; un bot antiguo no lo manda) */
+    userId?: string
     section: MarketSection
     displayName: string
     avatarUrl: string
@@ -58,26 +60,52 @@ export interface MarketFilter {
     days: string[]
     section: "all" | MarketSection
     verifiedOnly: boolean
+    /** solo los tuyos (los de tu Discord) */
+    mine: boolean
     /** texto libre: nombre, EA ID, club o lo que pone el anuncio */
     q: string
+    sort: MarketSort
 }
+
+/** Cómo se ordenan: lo último renovado, mejor valorados (👍 − 👎), más interesados o verificados primero */
+export type MarketSort = "recent" | "rating" | "interest" | "verified"
+/** El primero es el de por defecto: verificados primero (y, entre ellos, lo más reciente) */
+export const MARKET_SORTS: { value: MarketSort; label: string }[] = [
+    { value: "verified", label: "Verificados primero" },
+    { value: "recent", label: "Más recientes" },
+    { value: "rating", label: "Mejor valorados" },
+    { value: "interest", label: "Más interesados" },
+]
+export const SECTION_LABEL: Record<MarketSection, string> = { competitive: "Competitivo", casual: "No competitivo" }
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 /** ¿Comparten alguno? («Cualquiera» en el anuncio encaja con todo) */
 const overlaps = (wanted: string[], have: string[]) => !wanted.length || have.includes(ANY) || have.some((v) => wanted.includes(v))
 
-/** Los anuncios que pasan el filtro, del renovado más reciente al más viejo */
-export function filterListings(all: MarketListing[], f: MarketFilter): MarketListing[] {
+const recent = (a: MarketListing, b: MarketListing) => +new Date(b.renewedAt) - +new Date(a.renewedAt)
+const SORTERS: Record<MarketSort, (a: MarketListing, b: MarketListing) => number> = {
+    recent,
+    rating: (a, b) => (b.reputation.up - b.reputation.down) - (a.reputation.up - a.reputation.down) || b.reputation.up - a.reputation.up || recent(a, b),
+    interest: (a, b) => b.interested - a.interested || recent(a, b),
+    verified: (a, b) => Number(!!b.verified) - Number(!!a.verified) || recent(a, b),
+}
+
+/**
+ * Los anuncios que pasan el filtro, en el orden elegido. `myDiscordId`: el Discord de tu cuenta (para
+ * «mis anuncios»; sin él, ese filtro no deja ninguno)
+ */
+export function filterListings(all: MarketListing[], f: MarketFilter, myDiscordId: string | null = null): MarketListing[] {
     const q = fold(f.q.trim())
     return all
+        .filter((l) => !f.mine || (!!myDiscordId && l.userId === myDiscordId))
         .filter((l) => l.kind === f.kind)
         .filter((l) => f.section === "all" || l.section === f.section)
         .filter((l) => !f.verifiedOnly || !!l.verified)
         .filter((l) => overlaps(f.positions, l.positions))
         .filter((l) => overlaps(f.days, l.days))
         .filter((l) => !q || fold([l.displayName, l.eaId, l.clubName, l.experience, l.lookingFor, l.requirements].filter(Boolean).join(" ")).includes(q))
-        .sort((a, b) => +new Date(b.renewedAt) - +new Date(a.renewedAt))
+        .sort(SORTERS[f.sort] ?? recent)
 }
 
 /** El título de la tarjeta: el EA ID del jugador o el nombre del club */

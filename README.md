@@ -101,7 +101,7 @@ Sobre los logros:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
   - notificaciones (qué te avisa la campana), privacidad y borrar la cuenta;
-  - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados (lo lee de la api pública del bot del mercado, repo aparte);
+  - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
 - **Panel admin** (`/admin`):
   - Solicitudes, Jugadores, Cuentas y Partidos;
@@ -272,7 +272,7 @@ Las más importantes:
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
-| `PUBLIC_MARKET_API_URL` | accounts-front | Api pública del bot del mercado (p. ej. `https://market.casemuro.stream`). Sin ella, `/mercado` dice que no está disponible |
+| `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
 | `WORKER_INTERVAL` | worker | Segundos entre sincronizaciones con EA |
 | `FORCE_RECALCULATE` | worker | Recalcula todas las stats y logros desde el histórico al arrancar (también lo hace solo si cambian las condiciones de algún logro) |
 | `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | Cuándo se calcula el equipo de la semana |
@@ -504,7 +504,7 @@ About achievements:
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
-  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, read from the market bot's public API), legal pages and licenses (`pnpm licenses` regenerates the list).
+  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
   - **Admin panel** (`/admin`):
     - requests, players, accounts and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;

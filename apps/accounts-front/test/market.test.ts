@@ -7,7 +7,7 @@ const listing = (p: Partial<MarketListing>): MarketListing => ({
     createdAt: "2026-12-01T00:00:00Z", renewedAt: "2026-12-01T00:00:00Z", reputation: { up: 0, down: 0 }, interested: 0,
     verified: null, discordUrl: null, ...p,
 })
-const F: MarketFilter = { kind: "player", positions: [], days: [], section: "all", verifiedOnly: false, q: "" }
+const F: MarketFilter = { kind: "player", positions: [], days: [], section: "all", verifiedOnly: false, mine: false, q: "", sort: "recent" }
 
 describe("filterListings", () => {
     const all = [
@@ -35,6 +35,26 @@ describe("filterListings", () => {
     it("texto: nombre, EA ID o lo que pone, sin tildes ni mayúsculas", () => {
         expect(ids({ q: "comodin" })).toEqual(["b"])
         expect(ids({ q: "SERIO" })).toEqual(["c"])
+    })
+})
+
+describe("orden y mis anuncios", () => {
+    const all = [
+        listing({ id: "a", userId: "u1", renewedAt: "2026-12-03T00:00:00Z", reputation: { up: 1, down: 0 }, interested: 0 }),
+        listing({ id: "b", userId: "u2", renewedAt: "2026-12-01T00:00:00Z", reputation: { up: 5, down: 1 }, interested: 2, verified: { playerId: "1", clubs: [] } }),
+        listing({ id: "c", userId: "u1", renewedAt: "2026-12-02T00:00:00Z", reputation: { up: 3, down: 3 }, interested: 7 }),
+    ]
+    const ids = (f: Partial<MarketFilter>, me: string | null = null) => filterListings(all, { ...F, ...f }, me).map((l) => l.id)
+
+    it("ordena por reciente, valoración (👍 − 👎), interesados o verificados primero", () => {
+        expect(ids({ sort: "recent" })).toEqual(["a", "c", "b"])
+        expect(ids({ sort: "rating" })).toEqual(["b", "a", "c"])
+        expect(ids({ sort: "interest" })).toEqual(["c", "b", "a"])
+        expect(ids({ sort: "verified" })).toEqual(["b", "a", "c"])
+    })
+    it("mis anuncios: los de tu Discord; sin Discord, ninguno", () => {
+        expect(ids({ mine: true }, "u1")).toEqual(["a", "c"])
+        expect(ids({ mine: true }, null)).toEqual([])
     })
 })
 
