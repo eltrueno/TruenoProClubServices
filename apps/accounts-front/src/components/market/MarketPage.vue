@@ -22,13 +22,16 @@ const data = ref<MarketData | null>(null)
 const loading = ref(true)
 const failed = ref(false)
 
-/** `fresh`: tras un cambio, sin la caché del navegador (la del bot ya se ha vaciado) */
+/**
+ * `fresh`: tras un cambio, sin cachés por el camino (navegador o Cloudflare): una URL que no se ha
+ * pedido nunca. La caché del bot ya se ha vaciado al escribir.
+ */
 async function load(fresh = false) {
     if (!MARKET_API_URL) { loading.value = false; failed.value = true; return }
     if (!fresh) loading.value = true
     failed.value = false
     try {
-        const r = await fetch(`${MARKET_API_URL}/listings`, fresh ? { cache: "no-store" } : undefined)
+        const r = await fetch(`${MARKET_API_URL}/listings${fresh ? `?t=${Date.now()}` : ""}`, fresh ? { cache: "no-store" } : undefined)
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         data.value = ((await r.json()) as { response: MarketData }).response
     } catch (e) {

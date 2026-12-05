@@ -292,7 +292,7 @@ function refreshAuditSoon(delay = 800) {
 const AUDIT_EVERY_MS = 30_000
 let auditPoll: ReturnType<typeof setInterval> | null = null
 function onVisibility() {
-    if (document.visibilityState === "visible") refreshAuditSoon(0)
+    if (document.visibilityState === "visible") { refreshAuditSoon(0); checkLive() }
 }
 
 const clubByEaId = computed(() => new Map(CLUBS.map((c) => [statuses.value[c.id]?.clubId, c] as const).filter(([id]) => !!id)))
@@ -361,22 +361,45 @@ function onLive(e: LiveEvent) {
     }
     refreshAuditSoon()
 }
+/**
+ * Vigilante (como useLiveEvents en las webs): el notifier manda un `ping` cada 25 s. Si pasan 70 s sin
+ * nada (pestaña en segundo plano, Cloudflare que corta sin avisar…), la conexión se da por muerta: se
+ * reconecta y se vuelve a pedir el estado, por lo que se haya perdido mientras tanto.
+ */
+const STALE_MS = 70_000
+let lastSeen = 0
+let watchdog: ReturnType<typeof setInterval> | null = null
+const seen = () => { lastSeen = Date.now() }
 function connectLive() {
     if (!NOTIFIER_URL || typeof EventSource === "undefined") return
+    liveSource?.close()
+    seen()
     liveSource = new EventSource(`${NOTIFIER_URL}/events/admin`, { withCredentials: true })
-    liveSource.addEventListener("ready", () => { live.value = true })
+    liveSource.addEventListener("ready", () => { live.value = true; seen() })
+    liveSource.addEventListener("ping", seen)
     liveSource.addEventListener("error", () => { live.value = false })
     liveSource.addEventListener("live.stats", (m) => {
+        seen()
         try { liveStats.value = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
     })
     for (const type of ["worker.job", "worker.sync"]) {
         liveSource.addEventListener(type, (m) => {
+            seen()
             try { onLive(JSON.parse((m as MessageEvent<string>).data) as LiveEvent) } catch { /* nada */ }
         })
     }
 }
+function checkLive() {
+    if (!liveSource) return
+    if (liveSource.readyState !== EventSource.CLOSED && Date.now() - lastSeen <= STALE_MS) return
+    live.value = false
+    connectLive()
+    void loadStatus(); void loadWorkers(); refreshAuditSoon(0)
+}
 onBeforeUnmount(() => {
     liveSource?.close()
+    if (watchdog) clearInterval(watchdog)
+    window.removeEventListener("online", checkLive)
     if (statusTimer) clearTimeout(statusTimer)
     if (auditTimer) clearTimeout(auditTimer)
     if (auditPoll) clearInterval(auditPoll)
@@ -385,6 +408,8 @@ onBeforeUnmount(() => {
 
 onMounted(() => {
     loadStatus(); loadAudit(); connectLive()
+    watchdog = setInterval(checkLive, 15_000)
+    window.addEventListener("online", checkLive)
     auditPoll = setInterval(() => { if (document.visibilityState === "visible") void loadAudit(true) }, AUDIT_EVERY_MS)
     document.addEventListener("visibilitychange", onVisibility)
 })
