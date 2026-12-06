@@ -126,14 +126,15 @@ export class MqConnection {
      * al terminar el handler; si falla, se descarta (sin reintentos en bucle) y queda en el log.
      */
     async consume(queue: string, routingKey: string, handler: (content: unknown) => Promise<void>): Promise<void> {
-        await this.onReady(async (conn) => {
+        await this.onReady(this.keepAlive(`'${routingKey}' on '${queue}'`, async (conn) => {
             const ch: Channel = await conn.createChannel()
             ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error (${queue})`, err))
             await ch.assertQueue(queue, { durable: true })
             await ch.bindQueue(queue, EXCHANGE_NAME, routingKey)
             await ch.prefetch(1)
             await ch.consume(queue, async (msg: ConsumeMessage | null) => {
-                if (!msg) return
+                // null: RabbitMQ ha cancelado el consumidor. Se cierra el canal y keepAlive lo monta otra vez
+                if (!msg) return void ch.close().catch(() => undefined)
                 try {
                     await handler(JSON.parse(msg.content.toString()))
                     ch.ack(msg)
@@ -143,7 +144,32 @@ export class MqConnection {
                 }
             })
             console.info(`[RabbitMQ:${this.opts.name}] Consuming '${routingKey}' on queue '${queue}'`)
-        })
+            return ch
+        }))
+    }
+
+    /**
+     * Un consumidor que no se queda muerto: si se cierra su canal (error de canal, consumidor cancelado
+     * por RabbitMQ…) con la conexión todavía viva, se vuelve a montar (cada 5 s hasta que salga). Si cae
+     * la conexión entera, ya lo monta otra vez la reconexión (onReady).
+     */
+    private keepAlive(what: string, setup: (conn: ChannelModel) => Promise<Channel>): ReadyHook {
+        const run = async (conn: ChannelModel): Promise<void> => {
+            if (this.closed || this.conn !== conn) return
+            try {
+                const ch = await setup(conn)
+                ch.on("close", () => {
+                    if (this.closed || this.conn !== conn) return
+                    console.warn(`[RabbitMQ:${this.opts.name}] Channel closed (${what}): setting it up again`)
+                    setTimeout(() => void run(conn), 1000)
+                })
+            } catch (err) {
+                if (this.closed || this.conn !== conn) return
+                console.error(`[RabbitMQ:${this.opts.name}] Setup error (${what}), retrying:`, err instanceof Error ? err.message : err)
+                setTimeout(() => void run(conn), this.opts.retryMs ?? 5000)
+            }
+        }
+        return run
     }
 
     /**
@@ -152,13 +178,14 @@ export class MqConnection {
      * quitarle mensajes a las colas durables del bot o del worker ni acumular nada si se para.
      */
     async subscribe(routingKeys: string[], handler: (routingKey: string, content: unknown) => void): Promise<void> {
-        await this.onReady(async (conn) => {
+        await this.onReady(this.keepAlive(`subscribe ${routingKeys.join(", ")}`, async (conn) => {
             const ch: Channel = await conn.createChannel()
             ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error (subscribe)`, err))
             const { queue } = await ch.assertQueue("", { exclusive: true, autoDelete: true, durable: false })
             for (const key of routingKeys) await ch.bindQueue(queue, EXCHANGE_NAME, key)
             await ch.consume(queue, (msg) => {
-                if (!msg) return
+                // null: RabbitMQ ha cancelado el consumidor. Se cierra el canal y keepAlive lo monta otra vez
+                if (!msg) return void ch.close().catch(() => undefined)
                 try {
                     handler(msg.fields.routingKey, JSON.parse(msg.content.toString()))
                 } catch (err) {
@@ -166,7 +193,8 @@ export class MqConnection {
                 }
             }, { noAck: true })
             console.info(`[RabbitMQ:${this.opts.name}] Subscribed to ${routingKeys.join(", ")}`)
-        })
+            return ch
+        }))
     }
 
     async close(): Promise<void> {

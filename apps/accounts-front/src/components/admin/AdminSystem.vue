@@ -375,7 +375,12 @@ function connectLive() {
     liveSource?.close()
     seen()
     liveSource = new EventSource(`${NOTIFIER_URL}/events/admin`, { withCredentials: true })
-    liveSource.addEventListener("ready", () => { live.value = true; seen() })
+    liveSource.addEventListener("ready", (m) => {
+        live.value = true
+        seen()
+        // El notifier no ha podido reponer lo perdido (se ha reiniciado…): se pide el estado otra vez
+        try { if ((JSON.parse((m as MessageEvent<string>).data) as { missed?: boolean }).missed) { void loadStatus(); void loadWorkers(); refreshAuditSoon(0) } } catch { /* nada */ }
+    })
     liveSource.addEventListener("ping", seen)
     liveSource.addEventListener("error", () => { live.value = false })
     liveSource.addEventListener("live.stats", (m) => {
