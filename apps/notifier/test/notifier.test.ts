@@ -84,6 +84,23 @@ describe("Hub", () => {
         expect(c.got).toEqual([`${hub.boot}-4:city`, `${hub.boot}-5:city`])
     })
 
+    it("dice si ha podido reponer todo (si no, la web vuelve a cargar lo que enseña)", () => {
+        const hub = new Hub({ bufferSize: 2, maxAgeMs: 1000 })
+        const t = Date.now()
+        for (let i = 0; i < 3; i++) hub.publish(ev("city"), "public", t)
+        const c = () => client([]).c
+        // Conexión nueva (sin id): no le falta nada
+        expect(hub.add(c()).complete).toBe(true)
+        // Desde el último: completo. Desde antes de lo que guarda el buffer: hueco
+        expect(hub.add(c(), `${hub.boot}-3`).complete).toBe(true)
+        expect(hub.add(c(), `${hub.boot}-2`).complete).toBe(true)
+        expect(hub.add(c(), `${hub.boot}-0`).complete).toBe(false)
+        // De otro arranque (el notifier se ha reiniciado): hueco
+        expect(hub.add(c(), "deadbeef-1").complete).toBe(false)
+        // Lo que había es ya demasiado viejo (no se manda): hueco
+        expect(hub.replay(c(), `${hub.boot}-2`, t + 5000)).toBe(false)
+    })
+
     it("presencia: los que miran lo mismo saben cuántos son, y baja al irse", () => {
         let pending: (() => void) | null = null
         const hub = new Hub({ schedule: (fn) => { pending = fn } })

@@ -89,9 +89,10 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     // Sin id: no se guarda ni mueve el Last-Event-ID del navegador (los de presencia)
     const send = (id: string | null, event: LiveEvent) => { res.write(`${id ? `id: ${id}\n` : ""}event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`) }
     const lastEventId = (req.headers["last-event-id"] as string | undefined) ?? (typeof req.query.lastEventId === "string" ? req.query.lastEventId : null)
-    const { id: clientId, remove } = hub.add({ ...client, send }, lastEventId)
-    // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión
-    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId })}\n\n`)
+    const { id: clientId, complete, remove } = hub.add({ ...client, send }, lastEventId)
+    // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión.
+    // missed: no se ha podido reponer todo lo perdido desde lastEventId: la web debe volver a cargar lo que enseña
+    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete })}\n\n`)
     onOpen?.(send)
     // Latido: un evento `ping` sin id (no un comentario, que el navegador no enseña): así la web sabe que
     // la conexión sigue viva y, si deja de llegar, reconecta. Las webs antiguas lo ignoran

@@ -70,13 +70,15 @@ export class Hub {
     }
 
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */
-    add(c: Client, lastEventId?: string | null): { id: string; remove: () => void } {
+    add(c: Client, lastEventId?: string | null): { id: string; complete: boolean; remove: () => void } {
         const entry: Entry = { client: c, id: randomBytes(12).toString("hex"), topic: null, label: null }
         this.clients.set(c, entry)
         this.byId.set(entry.id, entry)
-        this.replay(c, lastEventId)
+        const complete = this.replay(c, lastEventId)
         return {
             id: entry.id,
+            /** se ha repuesto todo lo perdido (ver replay) */
+            complete,
             remove: () => {
                 this.leave(entry)
                 this.clients.delete(c)
@@ -214,14 +216,24 @@ export class Hub {
         }
     }
 
-    /** Lo que se perdió desde `lastEventId` (solo si es de este arranque y no tiene más de una hora) */
-    private replay(c: Client, lastEventId?: string | null, now = Date.now()) {
-        const m = /^([0-9a-f]+)-(\d+)$/.exec(lastEventId ?? "")
-        if (!m || m[1] !== this.boot) return
+    /**
+     * Lo que se perdió desde `lastEventId` (solo si es de este arranque y no tiene más de una hora).
+     * Devuelve si se ha podido mandar todo: false si el id es de otro arranque (el notifier se ha
+     * reiniciado), si el buffer ya no llega tan atrás o si hay algo demasiado viejo. Así el navegador sabe
+     * que tiene un hueco y vuelve a pedir lo que enseña. Sin `lastEventId` (conexión nueva): true.
+     */
+    replay(c: Client, lastEventId?: string | null, now = Date.now()): boolean {
+        if (!lastEventId) return true
+        const m = /^([0-9a-f]+)-(\d+)$/.exec(lastEventId)
+        if (!m || m[1] !== this.boot) return false
         const after = Number(m[2])
+        let complete = !this.buffer.length || this.buffer[0]!.seq <= after + 1
         for (const s of this.buffer) {
-            if (s.seq <= after || now - s.at > this.maxAgeMs || !Hub.wants(c, s.event, s.audience)) continue
+            if (s.seq <= after) continue
+            if (now - s.at > this.maxAgeMs) { complete = false; continue }
+            if (!Hub.wants(c, s.event, s.audience)) continue
             c.send(`${this.boot}-${s.seq}`, s.event)
         }
+        return complete
     }
 }

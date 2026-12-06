@@ -18,7 +18,8 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  * - al volver a la pestaña (o recuperar la red) se comprueba y, si hace falta, se reconecta ya;
  * - si el navegador se rinde (conexión cerrada), se reintenta cada vez más espaciado (hasta 1 min);
  * - al reconectar se pide lo perdido (`lastEventId`, del mismo arranque y de la última hora) y, si se
- *   ha estado fuera más de 2 min, se avisa (`onLiveResync`) para que lo cargado se ponga al día.
+ *   ha estado fuera más de 2 min o el notifier dice que no ha podido reponerlo todo (`missed`: se ha
+ *   reiniciado, o era demasiado), se avisa (`onLiveResync`) para que lo cargado se ponga al día.
  *
  * También dice qué se está viendo (`watchTopic`), para enseñar cuántos más lo están viendo y, en el
  * panel, qué se mira ahora mismo (con su nombre: `label`).
@@ -99,14 +100,13 @@ function open() {
     source.addEventListener("ready", (m) => {
         lastSeen = Date.now()
         retryMs = 5_000
-        // Si se ha estado fuera un buen rato, lo cargado puede estar viejo (lo perdido puede no estar)
-        if (downSince && Date.now() - downSince > RESYNC_AFTER_MS) for (const fn of resyncHandlers) { try { fn() } catch { /* nada */ } }
+        let data: { clientId?: string; missed?: boolean } = {}
+        try { data = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
+        // Lo cargado puede estar viejo si se ha estado fuera un buen rato o si el notifier dice que no ha
+        // podido reponer todo lo perdido (se ha reiniciado, o era demasiado): se vuelve a pedir
+        if ((downSince && Date.now() - downSince > RESYNC_AFTER_MS) || data.missed) for (const fn of resyncHandlers) { try { fn() } catch { /* nada */ } }
         downSince = 0
-        try {
-            clientId = (JSON.parse((m as MessageEvent<string>).data) as { clientId?: string }).clientId ?? null
-        } catch {
-            clientId = null
-        }
+        clientId = data.clientId ?? null
         sentKey = undefined
         if (topic) sendTopic()
     })

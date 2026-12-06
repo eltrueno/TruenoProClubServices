@@ -271,9 +271,10 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 - **La web vigila la conexión** (`useLiveEvents`): con la pestaña en segundo plano, el móvil bloqueado o el ordenador suspendido, el navegador puede cortarla o congelarla sin avisar.
   - Si pasan 70 s sin nada, la da por muerta y reconecta. También lo mira al volver a la pestaña y al recuperar la red.
   - Si el navegador se rinde, reintenta cada vez más espaciado (hasta 1 min).
-  - Al reconectar pide lo perdido (`?lastEventId=`) y, si ha estado fuera más de 2 min, lo cargado se vuelve a pedir (`onLiveResync`).
+  - Al reconectar pide lo perdido (`?lastEventId=`) y, si ha estado fuera más de 2 min o el notifier avisa de que no ha podido reponerlo todo (`missed` en `ready`), lo cargado se vuelve a pedir (`onLiveResync`). El panel de admin de accounts hace lo mismo.
   - Los avisos emergentes no empiezan a contar para irse hasta que vuelves a la pestaña.
-- **Reconexión**: el navegador se reconecta solo a los 5 s (`retry`) y manda `Last-Event-ID`. El notifier le reenvía lo que se perdió, de la última hora y del mismo arranque (`src/hub.ts`, con tests). Tras reiniciar el notifier no hay nada que recuperar.
+- **Reconexión**: el navegador se reconecta solo a los 5 s (`retry`) y manda `Last-Event-ID`. El notifier le reenvía lo que se perdió, de la última hora y del mismo arranque (`src/hub.ts`, con tests). Tras reiniciar el notifier no hay nada que recuperar: el `ready` lleva `missed: true` (también si el buffer ya no llega tan atrás) y la web recarga lo que enseña.
+- **Suscripción a RabbitMQ que no se queda sorda** (`packages/mq`): si se cierra el canal de un consumidor o RabbitMQ lo cancela con la conexión todavía viva, se vuelve a montar solo (antes solo se recuperaba si caía la conexión entera). Vale también para los consumidores del api y del worker.
 - Cabeceras sin buffer (`Cache-Control: no-transform`, `X-Accel-Buffering: no`): cada evento sale al momento.
 - CORS solo para `ALLOWED_ORIGINS`, con credenciales. Por encima de `MAX_CLIENTS`, 503 `TOO_MANY_CLIENTS`.
 
