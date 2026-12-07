@@ -2,7 +2,10 @@
  * Lo que usa el panel admin (accounts): estado del sistema y registro de acciones.
  */
 
-/** Último paso del worker de un club por la sincronización con EA (doc `worker_status` de la base del club) */
+/**
+ * Estado del club para el panel (doc `worker_status` de la base del club): la sincronización con EA
+ * la escribe el ingest (`lastSync*`, `intervalSec`) y el resto, el worker.
+ */
 export interface IWorkerStatus {
     /** EA id del club */
     clubId: number
@@ -14,7 +17,7 @@ export interface IWorkerStatus {
     lastSyncInserted?: number
     /** cuándo terminó el último recálculo completo de stats */
     lastRecalcAt?: Date | string | null
-    /** cada cuánto sincroniza (segundos) */
+    /** cada cuánto sincroniza el ingest (segundos) */
     intervalSec?: number
     /** cuándo arrancó el worker */
     startedAt?: Date | string | null
@@ -139,8 +142,7 @@ export type ApiRpc = {
  */
 export type WorkerRpc = {
     "worker.ping": { params: void; result: IWorkerPing }
-    /** Sincronizar ya / recalcular: se acepta al momento y se sigue con worker.job */
-    "worker.sync": { params: { requestedBy: string | null }; result: IWorkerJob }
+    /** Recalcular: se acepta al momento y se sigue con worker.job (sincronizar con EA es del ingest) */
     "worker.recalculate": { params: { requestedBy: string | null }; result: IWorkerJob }
     /** Cómo va un trabajo (null: no lo conoce, p. ej. el worker se ha reiniciado) */
     "worker.job": { params: { id: string }; result: IWorkerJob | null }
@@ -154,6 +156,37 @@ export type WorkerRpc = {
     "totw.regenerate": { params: { week: string; announce: boolean; requestedBy: string | null }; result: IWorkerJob }
 }
 
+/** Respuesta del ingest a `ingest.ping` (RPC api → ingest): está vivo y qué está haciendo */
+export interface IIngestPing {
+    clubId: number
+    /** versión del ingest (su package.json) */
+    version: string
+    node: string
+    /** qué réplica ha contestado (hostname del contenedor) */
+    instance: string
+    startedAt: string
+    uptimeSec: number
+    /** cada cuánto pregunta a EA (s) */
+    intervalSec: number
+    /** está preguntando a EA ahora mismo */
+    syncing: boolean
+    /** los últimos trabajos pedidos desde el panel (el más reciente primero) */
+    jobs: IWorkerJob[]
+}
+
+export type IAdminIngestHealth =
+    | ({ alive: true; latencyMs: number } & IIngestPing)
+    | { alive: false; reason: "disabled" | "unavailable" | "timeout" | "error"; message: string }
+
+/** Métodos del RPC api → ingest (cola `ingest.rpc`, compartida por todas sus réplicas) */
+export type IngestRpc = {
+    "ingest.ping": { params: void; result: IIngestPing }
+    /** Sincronizar ya: se acepta al momento y se sigue con ingest.job */
+    "ingest.sync": { params: { requestedBy: string | null }; result: IWorkerJob }
+    /** Cómo va un trabajo (null: no lo conoce esta réplica, o se ha reiniciado) */
+    "ingest.job": { params: { id: string }; result: IWorkerJob | null }
+}
+
 /** Qué hizo un admin */
 export type AdminAction =
     | "member.link" | "member.unlink" | "member.photo" | "member.photo.upload"
@@ -162,6 +195,7 @@ export type AdminAction =
     | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
     | "settings.update" | "bot.test"
     | "user.role" | "token.create" | "token.revoke"
+    | "market.move" | "market.delete" | "notice.broadcast"
 
 /** Una entrada del registro de acciones de admin */
 export interface IAdminAuditEntry {

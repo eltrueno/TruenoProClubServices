@@ -1,5 +1,5 @@
 import type { IPushDevice, IPushPrefs, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
-import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
+import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
@@ -190,6 +190,7 @@ export const clubApi = (club: ClubLink) => {
             status: () => api<IAdminStatus>("/admin/status"),
             /** Ping al worker por RPC: vivo, versión y qué tiene en la cola (alive: false si no contesta) */
             worker: () => api<IAdminWorkerHealth>("/admin/worker"),
+            ingest: () => api<IAdminIngestHealth>("/admin/ingest"),
             /** El worker sincroniza ya con EA / recalcula stats: devuelve el trabajo (503 si el worker no está) */
             syncNow: () => api<IWorkerJob>("/admin/sync", { method: "POST" }),
             recalculate: () => api<IWorkerJob>("/admin/recalculate", { method: "POST" }),

@@ -220,14 +220,15 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **directo en la web**: apagarlo entero (a quien esté se le corta al momento), y por separado «N viendo» y el aviso de partido nuevo.
 
 **Sistema**:
-- el worker en directo (vivo, versión y qué está haciendo), última sincronización, último partido, último recálculo y RabbitMQ;
+- el **ingest** y el **worker** en directo (vivos, versión, qué réplica del ingest contesta, si está preguntando a EA y qué hace el worker), última sincronización, último partido, último recálculo y RabbitMQ;
 - **En directo ahora** (con notifier): cuánta gente hay en cada web y qué está mirando (fichas de partido y de jugador, el TOTW), con enlace;
 - **mandar un aviso ahora**: un mensaje (y un enlace, si se quiere) que sale una vez como aviso emergente a quien esté en la web en ese momento, en los clubes elegidos;
 - «Sincronizar ahora» y «Recalcular stats», que se siguen hasta que acaban (en cola, en marcha, hecho con su resumen o fallido); con notifier, al momento;
 - **Herramientas** (desplegable al final):
   - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;
   - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
-- el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s).
+- el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s):
+  - filtros: Jugadores, Partidos, Cuentas, **Mercado** (anuncios movidos o borrados por un admin, desde la web o desde Discord) y Sistema (sincronizar, recalcular, ajustes, prueba del bot, avisos a las webs);
 - la conexión con el notifier se vigila como en las webs: si pasan 70 s sin su `ping` (pestaña en segundo plano, corte de Cloudflare), reconecta sola y vuelve a pedir el estado.
 
 ### Mercado de fichajes

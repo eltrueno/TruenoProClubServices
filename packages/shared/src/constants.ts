@@ -132,15 +132,18 @@ export type LinkRequestStatus = typeof LINK_REQUEST_STATUS[number]
 
 /** Routing keys del exchange `events` de RabbitMQ */
 export const EVENT_KEYS = {
+    /** ingest → worker: hay partidos nuevos guardados sin procesar (IMatchIngestedEvent). Solo despierta al worker */
+    matchIngested: "match.ingested",
+    /** worker → bot y notifier: el aviso de un partido ya procesado (IMatchAnnouncement) */
     matchNew: "match.new",
     achievementMilestone: "player.achievement.unlock.milestone",
     achievementOneTime: "player.achievement.unlock.onetime",
     totwNew: "totw.new",
     /** api → bot y worker: han cambiado los ajustes del club (IClubSettings) */
     settingsChanged: "settings.changed",
-    /** worker → notifier: un trabajo del panel ha cambiado de estado (IWorkerJob) */
+    /** worker o ingest → notifier: un trabajo del panel ha cambiado de estado (IWorkerJob) */
     workerJob: "worker.job",
-    /** worker → notifier: ha terminado una sincronización (IWorkerSyncEvent) */
+    /** ingest → notifier: ha terminado una sincronización con EA (IWorkerSyncEvent) */
     workerSync: "worker.sync",
     /** api → worker: recalcular stats, logros y medias (IStatsRecalculatePayload) */
     statsRecalculate: "stats.recalculate",

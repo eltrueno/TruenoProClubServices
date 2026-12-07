@@ -1,7 +1,5 @@
 import { ClubMemberModel } from "@trueno-proclub-services/shared/models"
-import { compactObject, type IMatch } from "@trueno-proclub-services/shared"
-import MemberInfoDTO from "../dtos/member.dto.js"
-import { getClubMembers, type TPlatformType } from "@trueno-proclub-services/eafcapi"
+import type { IMatch } from "@trueno-proclub-services/shared"
 
 /**
  * Da de alta / actualiza a los miembros de nuestro club a partir de un partido.
@@ -28,41 +26,6 @@ const upsertMembersFromMatch = async (match: IMatch, clubId: number) => {
     }
 }
 
-/**
- * Enriquecimiento desde `members/stats` de EA (proName, proOverall, ...).
- * Este endpoint no trae id: se casa por `playerName`. Solo se escriben los
- * campos con valor; uno vacío nunca pisa un dato bueno.
- */
-const upsertMemberInfo = async (info: MemberInfoDTO) => {
-    const { playerName, ...fields } = info
-    const toSet = compactObject({ ...fields })
-    if (Object.keys(toSet).length === 0) return null
+// Los datos de EA de cada socio (proName, media…) los pone el ingest (apps/ingest/src/members.ts)
 
-    return ClubMemberModel.updateOne(
-        { playerName },
-        { $set: toSet }
-    )
-}
-
-const syncMembersFromEA = async (clubId: number, platform: string) => {
-    try {
-        const eaMembers = await getClubMembers(<TPlatformType>platform, clubId)
-        if (!eaMembers || !Array.isArray(eaMembers) || eaMembers.length === 0) {
-            console.warn("[Member Service] EA returned no members, skipping enrichment")
-            return
-        }
-        console.info("[Member Service] Enriching member info from EA...")
-        let matched = 0
-        for (const raw of eaMembers) {
-            const dto = new MemberInfoDTO(raw)
-            if (!dto.playerName) continue
-            const res = await upsertMemberInfo(dto)
-            if (res?.matchedCount) matched++
-        }
-        console.info(`[Member Service] Member info sync complete (${matched}/${eaMembers.length} matched by name)`)
-    } catch (error) {
-        console.error("[Member Service] Error syncing members from EA:", error)
-    }
-}
-
-export { upsertMembersFromMatch, upsertMemberInfo, syncMembersFromEA }
+export { upsertMembersFromMatch }

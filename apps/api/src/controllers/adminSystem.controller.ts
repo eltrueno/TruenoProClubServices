@@ -1,8 +1,9 @@
 import type { NextFunction, Request, Response } from "express"
-import type { IAdminStatus, IAdminWorkerHealth, IWorkerStatus } from "@trueno-proclub-services/shared"
+import type { IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IWorkerJob, IWorkerStatus } from "@trueno-proclub-services/shared"
 import { RpcError } from "@trueno-proclub-services/mq"
 import { ClubMemberModel, LinkRequestModel, MatchModel, WorkerStatusModel, WORKER_STATUS_ID } from "@trueno-proclub-services/shared/models"
-import { eventsEnabled, rpc } from "../services/events.service.js"
+import { ingestReplicaQueue, jobReplica } from "@trueno-proclub-services/shared/jobs"
+import { eventsEnabled, ingestRpc, rpc } from "../services/events.service.js"
 import { listAdminActions, logAdminAction } from "../services/adminAudit.service.js"
 
 const ok = (res: Response, response: unknown) => res.json({ status: { code: 200, message: "Ok" }, response })
@@ -33,52 +34,66 @@ async function getStatus(_req: Request, res: Response, next: NextFunction) {
     }
 }
 
+/** Un ping por RPC (5 s como mucho) → `alive: true` con lo que diga, o `alive: false` con el motivo */
+async function health<T extends object>(ping: () => Promise<T>): Promise<({ alive: true; latencyMs: number } & T) | { alive: false; reason: "disabled" | "unavailable" | "timeout" | "error"; message: string }> {
+    const started = Date.now()
+    try {
+        const data = await ping()
+        return { alive: true, latencyMs: Date.now() - started, ...data }
+    } catch (err) {
+        const code = err instanceof RpcError ? err.code : "error"
+        const reason = !eventsEnabled() ? "disabled" : code === "timeout" ? "timeout" : code === "unavailable" ? "unavailable" : "error"
+        return { alive: false, reason, message: err instanceof Error ? err.message : String(err) }
+    }
+}
+
 /**
- * GET /admin/worker: ping al worker por RPC (5 s como mucho). Siempre 200: `alive: false` con el
- * motivo si no contesta (sin RabbitMQ, worker parado, no responde a tiempo).
+ * GET /admin/worker: ping al worker por RPC. Siempre 200: `alive: false` con el motivo si no contesta
+ * (sin RabbitMQ, worker parado, no responde a tiempo).
  */
 async function getWorkerHealth(_req: Request, res: Response, next: NextFunction) {
     try {
-        const started = Date.now()
-        let health: IAdminWorkerHealth
-        try {
-            const ping = await rpc.call("worker.ping", undefined, { timeoutMs: 5000 })
-            health = { alive: true, latencyMs: Date.now() - started, ...ping }
-        } catch (err) {
-            const code = err instanceof RpcError ? err.code : "error"
-            const reason = !eventsEnabled() ? "disabled" : code === "timeout" ? "timeout" : code === "unavailable" ? "unavailable" : "error"
-            health = { alive: false, reason, message: err instanceof Error ? err.message : String(err) }
-        }
-        ok(res, health)
+        const h: IAdminWorkerHealth = await health(() => rpc.call("worker.ping", undefined, { timeoutMs: 5000 }))
+        ok(res, h)
+    } catch (err) {
+        next(err)
+    }
+}
+
+/** GET /admin/ingest: lo mismo con el ingest (contesta una de sus réplicas) */
+async function getIngestHealth(_req: Request, res: Response, next: NextFunction) {
+    try {
+        const h: IAdminIngestHealth = await health(() => ingestRpc.call("ingest.ping", undefined, { timeoutMs: 5000 }))
+        ok(res, h)
     } catch (err) {
         next(err)
     }
 }
 
 /**
- * Error del RPC con el worker → respuesta HTTP: 503 si no está o no contesta, 409 si la petición ya
- * no vale (p. ej. la vista previa de un mantenimiento ha cambiado), 500 si su handler ha fallado.
- * Va con `message` legible para el panel.
+ * Error del RPC con el worker (o el ingest) → respuesta HTTP: 503 si no está o no contesta, 409 si la
+ * petición ya no vale (p. ej. la vista previa de un mantenimiento ha cambiado), 500 si su handler ha
+ * fallado. Va con `message` legible para el panel.
  */
-function sendRpcError(res: Response, err: unknown): boolean {
+function sendRpcError(res: Response, err: unknown, who: "WORKER" | "INGEST" = "WORKER"): boolean {
     if (!(err instanceof RpcError)) return false
-    const [http, code] = err.code === "unavailable" ? [503, "WORKER_UNAVAILABLE"]
-        : err.code === "timeout" ? [503, "WORKER_TIMEOUT"]
-            : err.code === "bad_request" ? [409, "WORKER_CONFLICT"]
-                : err.code === "unknown_method" ? [501, "WORKER_OUTDATED"]
-                    : [500, "WORKER_ERROR"]
+    const [http, code] = err.code === "unavailable" ? [503, `${who}_UNAVAILABLE`]
+        : err.code === "timeout" ? [503, `${who}_TIMEOUT`]
+            : err.code === "bad_request" ? [409, `${who}_CONFLICT`]
+                : err.code === "unknown_method" ? [501, `${who}_OUTDATED`]
+                    : [500, `${who}_ERROR`]
     res.status(http).json({ status: { code: http, message: code }, message: err.message })
     return true
 }
 
-/** POST /admin/sync: el worker sincroniza ya con EA. Devuelve el trabajo (`IWorkerJob`), que se sigue con /admin/jobs/:id */
+/** POST /admin/sync: el ingest pregunta ya a EA. Devuelve el trabajo (`IWorkerJob`), que se sigue con /admin/jobs/:id */
 async function syncNow(req: Request, res: Response, next: NextFunction) {
     try {
-        const job = await rpc.call("worker.sync", { requestedBy: req.user?.id ?? null })
+        const job = await ingestRpc.call("ingest.sync", { requestedBy: req.user?.id ?? null })
         await logAdminAction(req, "worker.sync")
         ok(res, job)
     } catch (err) {
-        if (!sendRpcError(res, err)) next(err)
+        if (!sendRpcError(res, err, "INGEST")) next(err)
     }
 }
 
@@ -93,15 +108,41 @@ async function recalculate(req: Request, res: Response, next: NextFunction) {
     }
 }
 
-/** GET /admin/jobs/:id: cómo va un trabajo. 404 si el worker no lo conoce (p. ej. se ha reiniciado) */
+const jobNotFound = (res: Response) =>
+    res.status(404).json({ status: { code: 404, message: "JOB_NOT_FOUND" }, message: "Nadie conoce ese trabajo (puede que se haya reiniciado)" })
+
+/**
+ * GET /admin/jobs/:id: cómo va un trabajo. Los del ingest (`réplica~uuid`) se preguntan a esa réplica,
+ * en su cola; si ya no está, 404 (se ha reiniciado o la han quitado). Los demás, al worker (y, por si
+ * es de un ingest de antes de las réplicas, a la cola común). 404 si nadie lo conoce; si nadie
+ * contesta, el error del worker.
+ */
 async function getJob(req: Request, res: Response, next: NextFunction) {
     try {
-        const job = await rpc.call("worker.job", { id: String(req.params.id) }, { timeoutMs: 5000 })
-        if (!job) {
-            res.status(404).json({ status: { code: 404, message: "JOB_NOT_FOUND" }, message: "El worker no conoce ese trabajo (puede que se haya reiniciado)" })
+        const id = String(req.params.id)
+        const replica = jobReplica(id)
+        if (replica) {
+            try {
+                const job = await ingestRpc.call("ingest.job", { id }, { timeoutMs: 5000, queue: ingestReplicaQueue(replica) })
+                return void (job ? ok(res, job) : jobNotFound(res))
+            } catch (err) {
+                // Su cola ya no existe: esa réplica se ha ido, y el trabajo con ella
+                if (err instanceof RpcError && err.code === "unavailable" && eventsEnabled()) return void jobNotFound(res)
+                if (!sendRpcError(res, err, "INGEST")) next(err)
+                return
+            }
+        }
+        const [worker, ingest] = await Promise.allSettled([
+            rpc.call("worker.job", { id }, { timeoutMs: 5000 }),
+            ingestRpc.call("ingest.job", { id }, { timeoutMs: 5000 }),
+        ])
+        const job: IWorkerJob | null = (worker.status === "fulfilled" && worker.value) || (ingest.status === "fulfilled" && ingest.value) || null
+        if (job) return void ok(res, job)
+        if (worker.status === "rejected" && ingest.status === "rejected") {
+            if (!sendRpcError(res, worker.reason)) next(worker.reason)
             return
         }
-        ok(res, job)
+        jobNotFound(res)
     } catch (err) {
         if (!sendRpcError(res, err)) next(err)
     }
@@ -190,4 +231,4 @@ async function getLinkRequestHistory(req: Request, res: Response, next: NextFunc
     }
 }
 
-export { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }
+export { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }

@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
 import AdminLiveNow from "./AdminLiveNow.vue"
-import type { IAdminAuditEntry, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
+import type { IAdminAuditEntry, IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
 import { CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 import { relativeTime, roleLabel } from "@/lib/format"
@@ -37,19 +37,31 @@ async function loadStatus() {
     loadingStatus.value = false
 }
 
-// ── Worker en directo: ping por RPC cada 10 s mientras la pestaña se ve ──
+// ── Worker e ingest en directo: ping por RPC cada 10 s mientras la pestaña se ve ──
 const workers = ref<Record<string, IAdminWorkerHealth | null>>({})
+const ingests = ref<Record<string, IAdminIngestHealth | null>>({})
 async function loadWorkers() {
-    await Promise.all(CLUBS.map(async (c) => {
-        try {
-            const h = await clubApi(c).admin.worker()
-            workers.value[c.id] = h
-            if (h.alive) for (const j of h.jobs ?? []) if (isLiveJob(j) && !tracked.value[jobKey(c, j)]) track(c, j)
-        } catch {
-            // El api no responde: eso ya lo dice el estado del club
-            workers.value[c.id] = null
-        }
-    }))
+    await Promise.all(CLUBS.flatMap((c) => [
+        (async () => {
+            try {
+                const h = await clubApi(c).admin.worker()
+                workers.value[c.id] = h
+                if (h.alive) for (const j of h.jobs ?? []) if (isLiveJob(j) && !tracked.value[jobKey(c, j)]) track(c, j)
+            } catch {
+                // El api no responde: eso ya lo dice el estado del club
+                workers.value[c.id] = null
+            }
+        })(),
+        (async () => {
+            try {
+                const h = await clubApi(c).admin.ingest()
+                ingests.value[c.id] = h
+                if (h.alive) for (const j of h.jobs ?? []) if (isLiveJob(j) && !tracked.value[jobKey(c, j)]) track(c, j)
+            } catch {
+                ingests.value[c.id] = null
+            }
+        })(),
+    ]))
 }
 let workerTimer: ReturnType<typeof setInterval> | null = null
 const tick = () => { if (document.visibilityState === "visible") void loadWorkers() }
@@ -59,7 +71,7 @@ onBeforeUnmount(() => {
     if (pollTimer) clearInterval(pollTimer)
 })
 
-const TASK_LABEL: Record<string, string> = { sync: "sincronizando con EA", recalculate: "recalculando stats", totw: "calculando el TOTW", startup: "arrancando", maintenance: "aplicando un mantenimiento" }
+const TASK_LABEL: Record<string, string> = { process: "procesando partidos nuevos", periodic: "revisando pendientes y logros de cuenta", recalculate: "recalculando stats", totw: "calculando el TOTW", startup: "arrancando", maintenance: "aplicando un mantenimiento" }
 /** "sincronizando con EA (12 s) · 1 esperando" o "Libre" */
 function queueText(h: WorkerUp): string {
     const q = h.queue
@@ -69,8 +81,20 @@ function queueText(h: WorkerUp): string {
 }
 type WorkerUp = Extract<IAdminWorkerHealth, { alive: true }>
 type WorkerDown = Extract<IAdminWorkerHealth, { alive: false }>
-const workerUp = (id: string): WorkerUp | null => { const h = workers.value[id]; return h?.alive ? h : null }
-const workerDown = (id: string): WorkerDown | null => { const h = workers.value[id]; return h && !h.alive ? h : null }
+/** Las dos filas «en directo» de cada club: el ingest (EA) y el worker (lo demás) */
+interface ServiceRow { key: string; alive: boolean; title: string; detail: string; message?: string }
+function serviceRows(id: string): ServiceRow[] {
+    const rows: ServiceRow[] = []
+    const ing = ingests.value[id]
+    if (ing) rows.push(ing.alive
+        ? { key: "ingest", alive: true, title: "Ingest activo", detail: `v${ing.version} · ${ing.instance} · ${ing.latencyMs} ms · ${ing.syncing ? "preguntando a EA ahora" : `pregunta a EA cada ${Math.round(ing.intervalSec / 60)} min`}` }
+        : { key: "ingest", alive: false, title: "El ingest no responde", detail: `${WORKER_DOWN[ing.reason]}: no llegan partidos nuevos`, message: ing.message })
+    const w = workers.value[id]
+    if (w) rows.push(w.alive
+        ? { key: "worker", alive: true, title: "Worker activo", detail: `v${w.version} · arrancó ${relativeTime(w.startedAt)} · ${w.latencyMs} ms · Ahora: ${queueText(w)}` }
+        : { key: "worker", alive: false, title: "El worker no responde", detail: `${WORKER_DOWN[w.reason]}: los partidos se quedan sin procesar`, message: w.message })
+    return rows
+}
 const WORKER_DOWN: Record<WorkerDown["reason"], string> = {
     disabled: "Sin RabbitMQ en el api: no se le puede preguntar",
     unavailable: "No está escuchando (parado o sin conexión con RabbitMQ)",
@@ -83,8 +107,8 @@ const busy = ref<Record<string, boolean>>({})
 const confirmRecalc = ref<ClubLink | null>(null)
 const recalcDialog = ref<HTMLDialogElement | null>(null)
 
-// ── Trabajos (sincronizar, recalcular, mantenimientos): el worker los acepta al momento y se
-//    consultan cada 2 s hasta que acaban ──
+// ── Trabajos (sincronizar: el ingest; recalcular, mantenimientos, TOTW: el worker): se aceptan al
+//    momento, llegan en directo por el notifier y, por si acaso, se consultan cada 2 s hasta que acaban ──
 type Tracked = { club: ClubLink; job: IWorkerJob; lost?: boolean }
 const tracked = ref<Record<string, Tracked>>({})
 const jobKey = (c: ClubLink, j: Pick<IWorkerJob, "kind" | "label">) => `${c.id}:${j.kind}:${j.label}`
@@ -95,6 +119,8 @@ const isLive = (t?: Tracked) => !!t && !t.lost && isLiveJob(t.job)
 const now = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
+/** Quién lleva el trabajo: la sincronización, el ingest; lo demás, el worker */
+const whoRuns = (j: IWorkerJob) => (j.kind === "sync" ? "el ingest" : "el worker")
 function track(c: ClubLink, job: IWorkerJob) {
     tracked.value[jobKey(c, job)] = { club: c, job }
     if (isLiveJob(job) && !pollTimer) pollTimer = setInterval(pollJobs, 2000)
@@ -116,7 +142,7 @@ async function pollJobs() {
         } catch (e) {
             if (e instanceof ApiError && e.httpStatus === 404) {
                 tracked.value[key] = { ...t, lost: true }
-                toast(`${t.club.name}: el worker se ha reiniciado y no se sabe cómo acabó «${t.job.label}»`, "error")
+                toast(`${t.club.name}: ${whoRuns(t.job)} se ha reiniciado y no se sabe cómo acabó «${t.job.label}»`, "error")
             }
             // Otros errores (red, api): se vuelve a probar en la siguiente vuelta
         }
@@ -138,7 +164,7 @@ const secs = (from?: string | null, to?: string | null) => {
 /** Una línea con cómo va: en cola, en marcha (y cuánto lleva), hecho (resumen y duración) o fallido */
 function jobLine(t: Tracked): { tone: string; text: string; live: boolean } {
     const j = t.job
-    if (t.lost) return { tone: "text-warning", text: "El worker se reinició: no se sabe cómo acabó", live: false }
+    if (t.lost) return { tone: "text-warning", text: `${whoRuns(j) === "el ingest" ? "El ingest" : "El worker"} se reinició: no se sabe cómo acabó`, live: false }
     if (j.state === "queued") return { tone: "text-base-content/70", text: "En cola, detrás de otra tarea…", live: true }
     if (j.state === "running") return { tone: "text-base-content/70", text: `En marcha · ${secs(j.startedAt)}`, live: true }
     if (j.state === "done") return { tone: "text-success", text: `${j.result?.summary ?? "Hecho"} · ${secs(j.startedAt ?? j.queuedAt, j.finishedAt)} · ${relativeTime(j.finishedAt) ?? ""}`, live: false }
@@ -150,6 +176,9 @@ function errText(e: unknown): string {
     if (e.code === "WORKER_UNAVAILABLE") return "el worker no está escuchando (parado o sin RabbitMQ)"
     if (e.code === "WORKER_TIMEOUT") return "el worker no contesta"
     if (e.code === "WORKER_OUTDATED") return "el worker es de una versión anterior (sin esta función)"
+    if (e.code === "INGEST_UNAVAILABLE") return "el ingest no está escuchando (parado o sin RabbitMQ)"
+    if (e.code === "INGEST_TIMEOUT") return "el ingest no contesta"
+    if (e.code === "INGEST_OUTDATED") return "el api espera un ingest más nuevo"
     return e.message && e.message !== e.code ? e.message : e.code
 }
 
@@ -318,13 +347,30 @@ const ACTION_TEXT: Record<string, string> = {
     "user.role": "cambió el rol de",
     "token.create": "creó el token",
     "token.revoke": "revocó un token",
+    "settings.update": "cambió los ajustes",
+    "bot.test": "probó el bot en",
+    "market.move": "movió el anuncio",
+    "market.delete": "borró el anuncio",
+    "notice.broadcast": "mandó el aviso",
 }
-type Kind = "all" | "players" | "matches" | "accounts" | "system"
-const KIND_OF = (a: string): Kind => (a.startsWith("member") || a.startsWith("linkRequest") ? "players" : a.startsWith("match") ? "matches" : a.startsWith("user") || a.startsWith("token") ? "accounts" : "system")
+type Kind = "all" | "players" | "matches" | "accounts" | "market" | "system"
+const KIND_OF = (a: string): Kind =>
+    a.startsWith("member") || a.startsWith("linkRequest") ? "players"
+        : a.startsWith("match") ? "matches"
+            : a.startsWith("user") || a.startsWith("token") ? "accounts"
+                : a.startsWith("market") ? "market" : "system"
 const KINDS: { id: Kind; label: string }[] = [
     { id: "all", label: "Todo" }, { id: "players", label: "Jugadores" }, { id: "matches", label: "Partidos" },
-    { id: "accounts", label: "Cuentas" }, { id: "system", label: "Sistema" },
+    { id: "accounts", label: "Cuentas" }, { id: "market", label: "Mercado" }, { id: "system", label: "Sistema" },
 ]
+/** Rutas cambiadas (bot.matches.channels…) → lo que se ve en la pestaña de ajustes, sin repetir */
+const SETTING_GROUPS: [string, string][] = [
+    ["bot.matches", "partidos"], ["bot.moments", "momentos"], ["bot.totwBest", "TOTW"], ["bot.totwWorst", "TOTW"],
+    ["bot.achievements", "logros"], ["bot", "bot"], ["worker.syncPaused", "sincronización"], ["worker.totwAuto", "TOTW automático"],
+    ["web.notice", "aviso de la web"], ["web.live", "directo"],
+]
+const settingGroups = (paths: unknown[]) =>
+    [...new Set(paths.map((p) => SETTING_GROUPS.find(([pre]) => String(p) === pre || String(p).startsWith(`${pre}.`))?.[1] ?? String(p)))].join(", ")
 const kind = ref<Kind>("all")
 const inShownClub = (e: IAdminAuditEntry) => props.clubFilter === "all" || !e.clubId || clubByEaId.value.get(e.clubId)?.id === props.clubFilter
 const visibleAudit = computed(() => audit.value.filter((e) => inShownClub(e) && (kind.value === "all" || KIND_OF(e.action) === kind.value)).slice(0, 150))
@@ -333,6 +379,11 @@ function extra(e: IAdminAuditEntry): string {
     if (e.action === "user.role") return `${roleLabel(String(d.from))} → ${roleLabel(String(d.to))}`
     if (e.action === "linkRequest.approve" || e.action === "linkRequest.reject") return d.userName ? `(cuenta ${d.userName})` : ""
     if (e.action === "member.photo" || e.action === "member.photo.upload") return d.scope === "club" ? "(solo en este club)" : ""
+    if (e.action === "settings.update" && Array.isArray(d.changed)) return `(${settingGroups(d.changed)})`
+    const via = d.via === "discord" ? "desde Discord" : d.via === "web" ? "desde la web" : ""
+    if (e.action === "market.move") return [d.author ? `de ${d.author}` : "", `a ${d.to === "competitive" ? "Competitivo" : "No competitivo"}`, via].filter(Boolean).join(" · ")
+    if (e.action === "market.delete") return [d.author ? `de ${d.author}` : "", via].filter(Boolean).join(" · ")
+    if (e.action === "notice.broadcast") return `(a ${d.clubs || "todos"}${typeof d.reached === "number" ? ` · lo recibieron ${d.reached}` : ""})`
     return ""
 }
 
@@ -445,20 +496,16 @@ onMounted(() => {
                         <span v-else class="badge" :class="syncHealth(statuses[c.id] ?? null).tone">{{ syncHealth(statuses[c.id] ?? null).text }}</span>
                     </header>
 
-                    <!-- Worker en directo (ping por RPC) -->
-                    <div v-if="!statusError[c.id] && workers[c.id]" class="flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm"
-                        :class="workers[c.id]!.alive ? 'bg-success/10' : 'bg-error/10'" aria-live="polite">
+                    <!-- Ingest y worker en directo (ping por RPC) -->
+                    <div v-for="r in statusError[c.id] ? [] : serviceRows(c.id)" :key="r.key" class="flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm -mb-2"
+                        :class="r.alive ? 'bg-success/10' : 'bg-error/10'" aria-live="polite">
                         <span class="relative mt-1.5 flex size-2.5 shrink-0" aria-hidden="true">
-                            <span v-if="workers[c.id]!.alive" class="absolute inline-flex size-full rounded-full bg-success opacity-60 motion-safe:animate-ping"></span>
-                            <span class="relative inline-flex size-2.5 rounded-full" :class="workers[c.id]!.alive ? 'bg-success' : 'bg-error'"></span>
+                            <span v-if="r.alive" class="absolute inline-flex size-full rounded-full bg-success opacity-60 motion-safe:animate-ping"></span>
+                            <span class="relative inline-flex size-2.5 rounded-full" :class="r.alive ? 'bg-success' : 'bg-error'"></span>
                         </span>
-                        <div v-if="workerUp(c.id)" class="min-w-0">
-                            <p class="font-bold">Worker activo <span class="font-normal text-base-content/70">· v{{ workerUp(c.id)!.version }} · arrancó {{ relativeTime(workerUp(c.id)!.startedAt) }} · {{ workerUp(c.id)!.latencyMs }} ms</span></p>
-                            <p class="text-xs text-base-content/70">Ahora: {{ queueText(workerUp(c.id)!) }}</p>
-                        </div>
-                        <div v-else-if="workerDown(c.id)" class="min-w-0">
-                            <p class="font-bold text-error">El worker no responde</p>
-                            <p class="text-xs text-base-content/70" :title="workerDown(c.id)!.message">{{ WORKER_DOWN[workerDown(c.id)!.reason] }}</p>
+                        <div class="min-w-0">
+                            <p class="font-bold" :class="{ 'text-error': !r.alive }">{{ r.title }}</p>
+                            <p class="text-xs text-base-content/70" :title="r.message">{{ r.detail }}</p>
                         </div>
                     </div>
 
@@ -485,7 +532,7 @@ onMounted(() => {
                         <div>
                             <dt class="text-xs uppercase font-black tracking-wider text-base-content/60">En la base</dt>
                             <dd class="font-bold tabular-nums">{{ statuses[c.id]!.matches }} partidos · {{ statuses[c.id]!.members }} jugadores</dd>
-                            <dd class="text-xs" :class="statuses[c.id]!.events ? 'text-base-content/70' : 'text-warning'">{{ statuses[c.id]!.events ? "RabbitMQ conectado" : "Sin RabbitMQ: los botones no llegan al worker" }}</dd>
+                            <dd class="text-xs" :class="statuses[c.id]!.events ? 'text-base-content/70' : 'text-warning'">{{ statuses[c.id]!.events ? "RabbitMQ conectado" : "Sin RabbitMQ: los botones no llegan al ingest ni al worker" }}</dd>
                         </div>
                     </dl>
 
@@ -513,7 +560,7 @@ onMounted(() => {
         </section>
 
         <!-- En directo ahora (quién hay en las webs) y aviso puntual -->
-        <AdminLiveNow :stats="liveStats" :connected="live" />
+        <AdminLiveNow :stats="liveStats" :connected="live" @sent="refreshAuditSoon(1500)" />
 
         <!-- Registro de acciones -->
         <section>

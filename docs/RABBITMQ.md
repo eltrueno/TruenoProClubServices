@@ -15,12 +15,13 @@ Cómo hablan entre sí los servicios de un club (api, worker, bot) y cómo llega
 
 ## El mapa
 
-Cada club tiene **su RabbitMQ** (su vhost): su api, su worker y su bot hablan ahí. El notifier es el único que se conecta a todos.
+Cada club tiene **su RabbitMQ** (su vhost): su api, su ingest, su worker y su bot hablan ahí. El notifier es el único que se conecta a todos.
 
 ```mermaid
 flowchart LR
     subgraph club["Un club (su vhost de RabbitMQ)"]
         api["api"]
+        ingest["ingest<br/>(EA, replicable)"]
         worker["worker"]
         bot["bot de Discord"]
         ex(("exchange<br/>events"))
@@ -29,13 +30,15 @@ flowchart LR
     web["web del club"]
     accounts["accounts<br/>(panel admin)"]
 
-    worker -- "match.new, logros, totw.new,<br/>worker.job, worker.sync" --> ex
+    ingest -- "match.ingested,<br/>worker.job, worker.sync" --> ex
+    worker -- "match.new, logros, totw.new,<br/>worker.job" --> ex
     api -- "settings.changed,<br/>stats.recalculate" --> ex
     ex -- "cola discordbot" --> bot
-    ex -- "cola worker.stats-recalculate" --> worker
+    ex -- "colas worker.match-ingested<br/>y worker.stats-recalculate" --> worker
     ex -- "cola temporal" --> notifier
 
     api <-. "RPC worker.rpc" .-> worker
+    api <-. "RPC ingest.rpc<br/>(+ una cola por réplica)" .-> ingest
     api <-. "RPC bot.rpc" .-> bot
     bot <-. "RPC api.rpc" .-> api
 
@@ -50,7 +53,7 @@ Hay dos formas de hablar:
 |---|---|---|
 | Qué es | «Ha pasado esto»: se publica y quien quiera lo escucha | Una pregunta con respuesta y tiempo máximo |
 | Si el otro está parado | Espera en su cola durable hasta que vuelve | Falla al momento (`unavailable`) |
-| Ejemplos | Partido nuevo, logro, ajustes cambiados, recalcular tras un nulo | Ping del worker, sincronizar ahora, canales del bot |
+| Ejemplos | Partido guardado, partido nuevo, logro, ajustes cambiados, recalcular tras un nulo | Ping del worker o del ingest, sincronizar ahora, canales del bot |
 | Cuándo usarlo | Lo que **no debe perderse** aunque el otro esté caído | Lo que alguien **está esperando** en el panel |
 
 ---
@@ -79,19 +82,30 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 
 | Key | Quién lo publica → quién lo usa | Payload | Qué es |
 |---|---|---|---|
+| `match.ingested` | ingest → worker | `IMatchIngestedEvent` | Hay partidos guardados sin procesar (`matchIds`). **Solo despierta** al worker: procesa todos los pendientes por fecha ([ver abajo](#de-ea-al-aviso-ingest--worker)) |
 | `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores con `counts` si les cuenta, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
 | `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición + `userId` de la cuenta vinculada, para el push). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
 | `player.achievement.unlock.milestone` | worker → bot, notifier | `IMilestoneEventPayload` | Hito recién alcanzado (cada 25 goles…), con `reached` |
 | `totw.new` | worker → bot, notifier | `ITOTW` | TOTW de la semana calculado (al rehacer uno, solo si se pide anunciarlo) |
 | `settings.changed` | api → bot, notifier | `IClubSettings` | Han cambiado los ajustes del club desde el panel ([ver abajo](#ajustes-del-club)) |
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
-| `worker.job` | worker → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
-| `worker.sync` | worker → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
+| `worker.job` | worker, ingest → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
+| `worker.sync` | ingest → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
 | `account.update` | api → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`), solo para el push al dueño. Nunca sale a las webs |
+
+### De EA al aviso: ingest → worker
+
+- **El ingest** (`apps/ingest`) pregunta a EA cada `INGEST_INTERVAL` y **solo guarda**: el partido con `processedAt: null` y los datos de los socios. Luego publica `match.ingested`.
+  - Guardar es idempotente (`_id` = `matchId`: un repetido da clave duplicada y se salta), así que **puede haber varias réplicas**. Hoy preguntan todas a EA; si hiciera falta, se añade un turno en Mongo para que pregunte una sola.
+- **El worker** procesa **todos los pendientes por orden de fecha** (`services/processor.service.ts`): socios, stats, logros, `match.new`, medias y logros de cuenta. Los marca con `processedAt`.
+  - El aviso solo despierta: el orden lo da la base. Da igual que se pierda, se repita o llegue desordenado. Además mira los pendientes al arrancar y cada `WORKER_INTERVAL`.
+  - Las rachas dependen del orden, así que **el worker es uno por club** (un solo consumidor).
+  - Un recálculo da por procesado lo pendiente (lo cuenta él). Si el worker se cae justo entre sumar y marcar, ese partido se sumaría otra vez: para eso está «Recalcular».
+  - Al arrancar, los partidos de antes del ingest (sin el campo) se marcan como procesados, una vez.
 
 ### Los momentos del partido
 
-Los calcula el worker al guardar el partido (`services/matchAnnouncement.ts`, con tests). Solo cuentan los jugadores con 15' o más.
+Los calcula el worker al procesar el partido (`services/matchAnnouncement.ts`, con tests). Solo cuentan los jugadores con 15' o más.
 
 | Momento | Cuándo |
 |---|---|
@@ -107,10 +121,12 @@ Los calcula el worker al guardar el partido (`services/matchAnnouncement.ts`, co
 | Cola | De quién | Tipo |
 |---|---|---|
 | `discordbot` | bot | Durable: si el bot está parado, los avisos esperan |
+| `worker.match-ingested` | worker | Durable: lo que guarde el ingest con el worker parado espera |
 | `worker.stats-recalculate` | worker | Durable |
 | *(sin nombre)* | notifier, una por club | Temporal: solo lo que pasa mientras está conectado |
 | `worker.rpc` / `bot.rpc` | worker / bot | RPC, exclusiva y no durable: desaparece con él |
-| `api.rpc` | api | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
+| `api.rpc` / `ingest.rpc` | api / ingest | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
+| `ingest.rpc.<réplica>` | cada réplica del ingest | RPC, exclusiva: solo `ingest.job` de sus trabajos (desaparece con ella) |
 
 > La cola vieja `worker.sync-now` ya no la usa nadie («Sincronizar ahora» va por RPC). Se puede borrar desde la consola de RabbitMQ.
 
@@ -126,8 +142,8 @@ sequenceDiagram
     participant A as api
     participant R as RabbitMQ
     participant W as worker
-    P->>A: POST /admin/sync
-    A->>R: worker.rpc · type=worker.sync · correlationId · replyTo · expira en 10 s
+    P->>A: POST /admin/recalculate
+    A->>R: worker.rpc · type=worker.recalculate · correlationId · replyTo · expira en 10 s
     R->>W: la petición
     W->>R: { ok: true, data: trabajo en cola } (al replyTo)
     R->>A: la respuesta (por correlationId)
@@ -145,11 +161,11 @@ Respuesta: `{ ok: true, data }` o `{ ok: false, error: { code, message } }`.
 
 | `code` | Qué ha pasado | En el api |
 |---|---|---|
-| `unavailable` | Nadie escucha o no hay conexión | 503 `WORKER_UNAVAILABLE` / `BOT_UNAVAILABLE` |
-| `timeout` | No ha contestado a tiempo | 503 `WORKER_TIMEOUT` / `BOT_TIMEOUT` |
+| `unavailable` | Nadie escucha o no hay conexión | 503 `WORKER_UNAVAILABLE` / `INGEST_UNAVAILABLE` / `BOT_UNAVAILABLE` |
+| `timeout` | No ha contestado a tiempo | 503 `WORKER_TIMEOUT` / `INGEST_TIMEOUT` / `BOT_TIMEOUT` |
 | `bad_request` | La petición ya no vale (p. ej. la vista previa ha cambiado) | 409 `WORKER_CONFLICT` / `BOT_CANNOT_SEND` |
-| `unknown_method` | El otro es de una versión sin ese método | 501 `WORKER_OUTDATED` |
-| `handler_error` | Su código ha fallado | 500 `WORKER_ERROR` |
+| `unknown_method` | El otro es de una versión sin ese método | 501 `WORKER_OUTDATED` / `INGEST_OUTDATED` |
+| `handler_error` | Su código ha fallado | 500 `WORKER_ERROR` / `INGEST_ERROR` |
 
 El api siempre añade `message` legible para el panel.
 
@@ -162,7 +178,6 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 | Método | Params | Respuesta |
 |---|---|---|
 | `worker.ping` | — | `IWorkerPing`: versión, Node, desde cuándo, qué corre en la cola y cuántas esperan, y los 5 últimos trabajos |
-| `worker.sync` | `{ requestedBy }` | Trabajo. Resultado `{ summary, inserted }` |
 | `worker.recalculate` | `{ requestedBy }` | Trabajo. Resultado `{ summary }` |
 | `worker.job` | `{ id }` | El trabajo, o `null` si no lo conoce (se ha reiniciado) |
 | `maintenance.list` | — | Mantenimientos disponibles |
@@ -170,6 +185,17 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 | `maintenance.apply` | `{ name, expected, requestedBy }` | Trabajo; `bad_request` si ya no son `expected` partidos |
 | `totw.weeks` | — | Las 8 últimas semanas acabadas, con su número de TOTW |
 | `totw.regenerate` | `{ week, announce, requestedBy }` | Trabajo; rehace el TOTW con el mismo número |
+
+**api → ingest** (`IngestRpc`, cola `ingest.rpc`; contesta una de sus réplicas):
+
+| Método | Params | Respuesta |
+|---|---|---|
+| `ingest.ping` | — | `IIngestPing`: versión, réplica (`instance`), desde cuándo, cada cuánto pregunta a EA, si está preguntando ahora y sus últimos trabajos |
+| `ingest.sync` | `{ requestedBy }` | Trabajo («Sincronizar ahora»). Resultado `{ summary, inserted }` |
+| `ingest.job` | `{ id }` | El trabajo, o `null` si esa réplica no lo conoce |
+
+- Los trabajos del ingest viven en la memoria de su réplica: su id es `réplica~uuid`.
+- Por eso el api pregunta por ellos en la cola propia de esa réplica (`ingest.rpc.<réplica>`), no en la común. Si esa cola ya no existe, 404 (la réplica se ha ido).
 
 **api → bot** (`BotRpc`, cola `bot.rpc`):
 
@@ -186,15 +212,34 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 
 ### Añadir un método
 
-1. Declararlo en el mapa de shared (`WorkerRpc`, `BotRpc` o `ApiRpc` en `types/admin.ts`) con sus `params` y su `result`.
-2. Contestarlo: `rpc.handle("método", (params) => …)` en quien escucha (`apps/worker/src/events/rpc.ts`, `apps/discordbot/src/handlers/rpc.js`, `apps/api/src/services/events.service.ts`). Si es largo, que devuelva un [trabajo](#trabajos-del-panel).
+1. Declararlo en el mapa de shared (`WorkerRpc`, `IngestRpc`, `BotRpc` o `ApiRpc` en `types/admin.ts`) con sus `params` y su `result`.
+2. Contestarlo: `rpc.handle("método", (params) => …)` en quien escucha (`apps/worker/src/events/rpc.ts`, `apps/ingest/src/rpc.ts`, `apps/discordbot/src/handlers/rpc.js`, `apps/api/src/services/events.service.ts`). Si es largo, que devuelva un [trabajo](#trabajos-del-panel).
 3. Llamarlo: `rpc.call("método", params, { timeoutMs })` en el api, y convertir `RpcError` en HTTP como hacen los controladores de admin.
 
 ---
 
 ## Trabajos del panel
 
-Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker contesta al momento con el trabajo **en cola** (`utils/jobs.ts`).
+Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker (o el ingest, al sincronizar) contesta al momento con el trabajo **en cola** (`@trueno-proclub-services/shared/jobs`). El panel lo sigue con `GET /admin/jobs/:id`:
+
+- los del ingest (`réplica~uuid`): el api pregunta en la cola de esa réplica (`ingest.rpc.<réplica>`), porque el trabajo solo lo conoce ella;
+- los demás: al worker.
+
+```mermaid
+sequenceDiagram
+    participant P as panel
+    participant A as api
+    participant I1 as ingest (réplica a)
+    participant I2 as ingest (réplica b)
+    P->>A: POST /admin/sync
+    A->>I2: ingest.sync (cola común: contesta una)
+    I2-->>A: trabajo «b~3f…» en cola
+    A-->>P: 200 · IWorkerJob
+    P->>A: GET /admin/jobs/b~3f…
+    A->>I2: ingest.job en ingest.rpc.b (no en la común)
+    I2-->>A: en marcha / hecho
+    Note over A,I1: Si la réplica b ya no está, su cola no existe:<br/>RabbitMQ lo devuelve y el api contesta 404
+```
 
 ```mermaid
 stateDiagram-v2
@@ -204,16 +249,16 @@ stateDiagram-v2
     running --> failed: con el error
 ```
 
-- Todo lo que toca stats va por la **cola de una en una** (`runExclusive`), con nombre (`sync`, `recalculate`, `totw`, `maintenance`, `startup`): por eso un trabajo puede esperar «en cola» detrás de otro.
+- En el worker, todo lo que toca stats va por la **cola de una en una** (`runExclusive`), con nombre (`process`, `periodic`, `recalculate`, `totw`, `maintenance`, `startup`): por eso un trabajo puede esperar «en cola» detrás de otro.
 - **Pulsar dos veces no encola dos**: si ya hay uno igual esperando, se devuelve ese.
-- Se guardan en memoria los 30 últimos. Si el worker se reinicia a mitad, se pierden y el panel lo dice («no se sabe cómo acabó»).
+- Se guardan en memoria los 30 últimos. Si el worker o el ingest se reinicia a mitad, se pierden y el panel lo dice («no se sabe cómo acabó»).
 - Cada cambio de estado se publica (`worker.job`). Con notifier, el panel lo ve al momento, también los de otro admin; sin él, lo consulta cada 2 s.
 
 ---
 
 ## Ajustes del club
 
-La pestaña «Bot y avisos» del panel guarda un documento por club (`club_settings`): qué anuncia el bot y dónde, si el worker sincroniza solo, el TOTW automático y el aviso de la web. Endpoints en [API](API#admin).
+La pestaña «Bot y avisos» del panel guarda un documento por club (`club_settings`): qué anuncia el bot y dónde, si el ingest sincroniza solo, el TOTW automático y el aviso de la web. Endpoints en [API](API#admin).
 
 ```mermaid
 sequenceDiagram
@@ -228,7 +273,7 @@ sequenceDiagram
     A-)N: settings.changed
     N-)W: notice (solo el aviso de la web)
     Note over B: Al arrancar los pide por RPC (settings.get)
-    Note over A: El worker los lee de la base cuando los necesita
+    Note over A: El ingest (pausa) y el worker (TOTW) los leen de la base cuando les toca
 ```
 
 - Se validan siempre con `normalizeSettings` (shared, con tests): lo que falta o no vale se queda por defecto. Un campo nuevo sale con su valor por defecto sin migraciones.
@@ -299,6 +344,7 @@ Notificaciones como las de una app, en el móvil o el ordenador. Se activan en a
 
 ```
 worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──▶ auth ──Web Push──▶ navegador (sw.js)
+panel › aviso ──▶ notifier ──POST /api/v1/audit──▶ auth (registro de acciones)
 ```
 
 | Qué | A quién | De dónde |
@@ -318,7 +364,7 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 
 - **Push de partidos, TOTW, rachas y avisos del panel** (fase 2). Las rachas se calculan hoy en el navegador: hará falta calcularlas en el servidor.
 - Avisos que dependen solo del auth («te han cambiado el rol»): el auth no está conectado a RabbitMQ.
-- El aviso puntual no queda en el registro de acciones (el notifier no tiene base de datos): sale en su log.
+- El aviso puntual queda en el registro de acciones (`notice.broadcast`) por el auth, con el mismo `AUTH_API_TOKEN`; si el auth no contesta, solo sale en el log del notifier.
 
 
 ---
@@ -329,7 +375,8 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 
 | Servicio | Variables |
 |---|---|
-| api, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los tres |
+| api, ingest, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los cuatro |
+| ingest | `MONGO_URL` (la base del club, la del worker), `CLUBID`, `PLATFORM`, `INGEST_INTERVAL` |
 | notifier | `CLUBS=city=amqp://…/city;united=amqp://…/united`, `ALLOWED_ORIGINS` (las webs de los clubes y accounts), `AUTH_URL`, `PORT` (3500), `MAX_CLIENTS` (2000) |
 | notifier (push) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier`. Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
 | auth (push) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`, una vez), `VAPID_SUBJECT` (opcional). `PUSH_TOKEN_NAMES` (por defecto `notifier`): tokens que pueden mandar push |
@@ -338,10 +385,14 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 
 **Orden al desplegar**: primero el api (los ajustes salen de él), luego el worker y el bot, y el notifier cuando sea. Un api antiguo sigue funcionando con un worker nuevo: los eventos se mantienen.
 
+**Al pasar al ingest** (una vez): primero el **api** (su «Sincronizar ahora» ya va al ingest), luego el **worker** nuevo (deja de preguntar a EA y marca lo de antes como procesado) y por último el **ingest**, con las mismas `MONGO_URL`, `RABBITMQ_URL`, `CLUBID` y `PLATFORM` que tenía el worker. Mientras el ingest no está, no entran partidos; al arrancar, pregunta a EA enseguida.
+
 | Síntoma | Causa probable |
 |---|---|
 | El panel dice «el worker no está escuchando» | Worker parado, sin conexión con RabbitMQ, o el api en otro vhost que el worker |
 | «El worker es de una versión anterior» | El api es más nuevo que el worker: falta reconstruir el worker |
+| El panel dice «el ingest no está escuchando» / no entran partidos | Ingest parado, sin RabbitMQ o en otro vhost. Los partidos de EA no se pierden: los coge en cuanto vuelva (EA da los últimos) |
+| Entran partidos pero no salen stats ni avisos | El worker está parado o sin RabbitMQ: los partidos esperan en `worker.match-ingested` y en la base (`processedAt: null`); los procesa al volver |
 | El bot no da canales en el panel | Bot parado, sin `RABBITMQ_URL`, o en otro vhost |
 | Los ajustes no llegan al bot | `notified: false` al guardar (RabbitMQ no contestó): los cogerá al reiniciar |
 | La web no recibe nada en directo | Falta `PUBLIC_NOTIFIER_URL` en el build, o su origen no está en `ALLOWED_ORIGINS` del notifier |
@@ -350,5 +401,6 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 | `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |
 | Notifier: «Sin AUTH_API_TOKEN» al arrancar | Falta el token: no se manda ningún push |
 | Notifier: `push … no enviado: auth respondió 403` | El token no se llama como dice `PUSH_TOKEN_NAMES` del auth (por defecto, `notifier`) |
+| Notifier: `registro del aviso: el auth respondió 403` | El token no está en `AUDIT_TOKEN_NAMES` del auth (por defecto, `market,notifier`) |
 | Notifier: `push … no enviado: auth respondió 503` | El auth no tiene claves VAPID (dice «Push notifications: disabled» al arrancar) |
 | Llega la prueba pero no los logros | El jugador no está vinculado a esa cuenta, ese tipo está apagado en la cuenta, o el worker es anterior (no manda `userId`) |

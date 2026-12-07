@@ -1,0 +1,28 @@
+{
+  "name": "@trueno-proclub-services/ingest",
+  "version": "1.0.0",
+  "description": "TPCS ingest: pregunta a EA por los partidos y los socios del club y los guarda (el worker los procesa)",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc",
+    "serve": "node dist/index.js"
+  },
+  "author": "el_trueno",
+  "license": "ISC",
+  "dependencies": {
+    "@trueno-proclub-services/eafcapi": "workspace:*",
+    "@trueno-proclub-services/mq": "workspace:*",
+    "@trueno-proclub-services/shared": "workspace:*",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.11",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.3"
+  }
+}

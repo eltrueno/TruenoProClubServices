@@ -113,6 +113,9 @@ export class PendingCalls {
 // ── Con RabbitMQ ──
 
 /** Cliente (api): `call(método, params, { timeoutMs })` */
+/** `queue`: para esta llamada, otra cola (p. ej. la de una réplica concreta del ingest) */
+export interface CallOptions { timeoutMs?: number; queue?: string }
+
 export class RpcClient<M extends RpcMap> {
     private channel: Channel | null = null
     private readonly pending = new PendingCalls()
@@ -139,7 +142,7 @@ export class RpcClient<M extends RpcMap> {
             // Devuelta por RabbitMQ: no hay cola worker.rpc (el worker no está)
             ch.on("return", (msg: ConsumeMessage) => {
                 const id = msg.properties.correlationId as string | undefined
-                if (id) this.pending.fail(id, new RpcError("unavailable", `Nadie escucha en ${this.queue}`))
+                if (id) this.pending.fail(id, new RpcError("unavailable", `Nadie escucha en ${msg.fields.routingKey || this.queue}`))
             })
             // direct reply-to: hay que consumir (sin ack) en el mismo canal antes de publicar
             await ch.consume(REPLY_TO, (msg) => {
@@ -157,15 +160,15 @@ export class RpcClient<M extends RpcMap> {
     }
 
     async call<K extends keyof M & string>(method: K, ...[params, opts]: M[K]["params"] extends undefined | void
-        ? [params?: M[K]["params"], opts?: { timeoutMs?: number }]
-        : [params: M[K]["params"], opts?: { timeoutMs?: number }]): Promise<M[K]["result"]> {
+        ? [params?: M[K]["params"], opts?: CallOptions]
+        : [params: M[K]["params"], opts?: CallOptions]): Promise<M[K]["result"]> {
         if (!this.mq.enabled) throw new RpcError("unavailable", "RabbitMQ no está configurado")
         const ch = this.channel
         if (!ch) throw new RpcError("unavailable", "Sin conexión con RabbitMQ")
         const timeoutMs = opts?.timeoutMs ?? this.defaultTimeoutMs
         const id = randomUUID()
         const result = this.pending.add<M[K]["result"]>(id, method, timeoutMs)
-        ch.sendToQueue(this.queue, Buffer.from(JSON.stringify({ params })), {
+        ch.sendToQueue(opts?.queue ?? this.queue, Buffer.from(JSON.stringify({ params })), {
             type: method,
             correlationId: id,
             replyTo: REPLY_TO,

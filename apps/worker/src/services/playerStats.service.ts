@@ -136,6 +136,9 @@ const recalculateAllPlayerStats = async (clubId: number) => {
     await AchievementUnlockedModel.deleteMany({})
     await AchievementProgressModel.deleteMany({})
 
+    // Lo que quedara pendiente (ver processor.service) entra aquí: deja de estarlo, o se sumaría dos veces
+    await MatchModel.updateMany({ processedAt: null }, { $set: { processedAt: new Date() } })
+
     // Process matches chronologically (los nulos los descarta accumulateStatsFromMatch)
     const allMatches = await MatchModel.find({}).sort({ timestamp: 1 }).lean()
     for (const match of allMatches) {

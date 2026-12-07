@@ -70,15 +70,20 @@ Sobre los logros:
 ##### **api** — REST API
 - Express + Mongoose: club, miembros, partidos, stats, logros, TOTW, medias por posición, vinculación cuenta ↔ jugador y el backend del panel admin.
 - Las rutas protegidas validan la sesión contra el auth.
-- También hace de puente con el worker y el bot por RPC (ping, sincronizar, canales del bot…) y guarda los **ajustes del club**.
+- También hace de puente con el ingest, el worker y el bot por RPC (ping, sincronizar, canales del bot…) y guarda los **ajustes del club**.
 - 📖 [Endpoints](docs/API.md)
 
-##### **worker** — Sincronización y cálculo
-- Cada `WORKER_INTERVAL` segundos trae los partidos nuevos de EA, da de alta a los miembros, acumula stats y evalúa logros.
+##### **ingest** — Partidos de EA
+- Cada `INGEST_INTERVAL` segundos pregunta a EA y **solo guarda**: los partidos nuevos (sin procesar) y los datos de los socios.
+- Avisa al worker con `match.ingested`. Se puede tener más de una réplica: guardar no duplica nada.
+- Contesta al panel por RPC: estado y «Sincronizar ahora».
+
+##### **worker** — Cálculo
+- Procesa lo que guarda el ingest **por orden de fecha**: da de alta a los miembros, acumula stats y evalúa logros.
 - Avisa por RabbitMQ: partidos nuevos (con sus momentos), logros y TOTW.
-- **Logros de cuenta**: tras cada sincronización, con los datos de cada cuenta que da el auth (`AUTH_API_TOKEN`).
+- **Logros de cuenta**: tras procesar y cada `WORKER_INTERVAL`, con los datos de cada cuenta que da el auth (`AUTH_API_TOKEN`).
 - **TOTW** el domingo (se puede apagar desde el panel).
-- Contesta al panel por RPC: sincronizar, recalcular, rehacer un TOTW y mantenimientos, como trabajos que se siguen hasta que acaban.
+- Contesta al panel por RPC: recalcular, rehacer un TOTW y mantenimientos, como trabajos que se siguen hasta que acaban.
 - Lo que toca stats va en una cola de una en una, para no pisarse.
 
 ##### **auth** — Servicio de autenticación
@@ -146,7 +151,7 @@ Reglas relacionadas:
 
 ## 📊 Diagrama de la aplicación
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → worker → MongoDB ← api ← webs; el worker publica en RabbitMQ y de ahí beben el bot y el notifier; el api habla con el worker y el bot por RPC"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → ingest → MongoDB ← api ← webs; el ingest avisa por RabbitMQ y el worker procesa en orden y publica los eventos, que escuchan el bot y el notifier; el api habla con el ingest, el worker y el bot por RPC; el notifier pide al auth el push y el registro de avisos"></p>
 
 **Qué pasa cuando se juega un partido:**
 
@@ -154,15 +159,19 @@ Reglas relacionadas:
 sequenceDiagram
     autonumber
     participant EA as EA Pro Clubs
+    participant I as ingest
     participant W as worker
     participant DB as MongoDB
     participant MQ as RabbitMQ
     participant B as bot de Discord
     participant N as notifier
     participant Web as web del club
-    W->>EA: ¿partidos nuevos?
-    EA-->>W: partido 4-1
-    W->>DB: guarda partido, stats y logros
+    I->>EA: ¿partidos nuevos?
+    EA-->>I: partido 4-1
+    I->>DB: guarda el partido (sin procesar)
+    I->>MQ: match.ingested
+    MQ->>W: despierta
+    W->>DB: procesa los pendientes por fecha: stats y logros
     W->>MQ: match.new + logros
     par Discord
         MQ->>B: anuncio con imagen y momentos
@@ -251,6 +260,7 @@ Con los servicios de producción no se puede probar el login desde localhost (CO
 Cada app tiene un `.env.example` con todas sus variables comentadas:
 
 - [`apps/api/.env.example`](apps/api/.env.example)
+- [`apps/ingest/.env.example`](apps/ingest/.env.example)
 - [`apps/worker/.env.example`](apps/worker/.env.example)
 - [`apps/auth/.env.example`](apps/auth/.env.example)
 - [`apps/notifier/.env.example`](apps/notifier/.env.example)
@@ -262,23 +272,25 @@ Las más importantes:
 
 | Variable | Apps | Descripción |
 |---|---|---|
-| `MONGO_URL` / `MONGODB_URI` | api, worker / auth | Conexión a MongoDB (en api y worker, la base del club) |
+| `MONGO_URL` / `MONGODB_URI` | api, ingest, worker / auth | Conexión a MongoDB (en api, ingest y worker, la base del club) |
 | `SHARED_DB_NAME` | api, worker | Base común a todos los clubes (vínculos, fotos globales, solicitudes). Por defecto `tpcs27_shared`. El usuario de `MONGO_URL` necesita `readWrite` también sobre ella |
-| `CLUBID` | api, worker | Id del club en EA. **Cambia con cada entrega** (FC27 = club nuevo) |
-| `PLATFORM` | api, worker | `common-gen5`, `common-gen4` o `nx` |
+| `CLUBID` | api, ingest, worker | Id del club en EA. **Cambia con cada entrega** (FC27 = club nuevo) |
+| `PLATFORM` | api, ingest | `common-gen5`, `common-gen4` o `nx` |
 | `ALLOWED_ORIGINS` | api, auth | Orígenes permitidos (CORS / trustedOrigins), separados por coma. Tienen que incluir `https://accounts.casemuro.stream`: en el auth para que el login de Twitch pueda volver allí, y en el api de cada club para que accounts pueda consultar el jugador y pedir la vinculación |
 | `AUTH_URL` | api | URL del auth service para validar sesiones en rutas protegidas |
 | `IDENTITY_CLEANUP_HOURS` | api | Cada cuántas horas se liberan los jugadores vinculados a cuentas borradas (24) |
 | `DEVMODE` | api, auth | CORS abierto y cookies sin dominio, solo para desarrollo |
-| `RABBITMQ_URL` | worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
+| `RABBITMQ_URL` | ingest, worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
-| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push. Sin él, no hay push |
+| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push y apuntar los avisos en el registro. Sin él, ni push ni registro |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auth | Claves del push (`npx web-push generate-vapid-keys`, una vez: si cambian, hay que volver a activarlo en cada dispositivo). Sin ellas, no hay push |
 | `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push (por defecto `notifier`) |
+| `AUDIT_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden apuntar en el registro de acciones (por defecto `market,notifier`) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
 | `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
-| `WORKER_INTERVAL` | worker | Segundos entre sincronizaciones con EA |
+| `INGEST_INTERVAL` | ingest | Segundos entre preguntas a EA (sin él, usa `WORKER_INTERVAL`; por defecto 300) |
+| `WORKER_INTERVAL` | worker | Segundos entre vueltas del worker: lo que quede por procesar y los logros de cuenta |
 | `FORCE_RECALCULATE` | worker | Recalcula todas las stats y logros desde el histórico al arrancar (también lo hace solo si cambian las condiciones de algún logro) |
 | `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | Cuándo se calcula el equipo de la semana |
 | `CLUB_CACHE_MS`, `CLUB_RETRY_MS` | api | TTL de la caché de `/club` y espera tras un fallo de EA |
@@ -289,7 +301,7 @@ Las más importantes:
 | `AUTH_URL`, `AUTH_API_TOKEN` | discordbot, worker | Auth service y token de API (se crea en `/admin` de accounts). Bot: para saber el Discord de cada jugador (sin token pone nombres en vez de menciones). Worker: datos de cada cuenta para los logros de cuenta (sin token solo evalúa los que dependen del juego) |
 | `TWITCH_SYNC_INTERVAL_MINUTES`, `TWITCH_SYNC_STALE_MINUTES`, `TWITCH_SYNC_RETRY_MINUTES` | auth | Cada cuánto pasa el repaso de follow/sub (60), a partir de cuándo se consideran viejos los datos (360) y espera tras un intento fallido (10) |
 | `BETTER_AUTH_SECRET` | auth | Firma las sesiones y cifra los tokens de Twitch guardados. Si cambia, los usuarios tendrán que volver a conectar Twitch |
-| `PUPPETEER_EXECUTABLE_PATH` | api, worker, imagerenderer | Ruta a Chrome si no está en la ubicación por defecto |
+| `PUPPETEER_EXECUTABLE_PATH` | api, ingest, imagerenderer | Ruta a Chrome si no está en la ubicación por defecto |
 
 #### Servicios Externos
 
@@ -319,9 +331,12 @@ apps/
 ├── api/src/
 │   ├── controllers/  routes/  services/  middleware/  database/
 │   └── app.ts
-├── worker/src/
+├── ingest/src/
 │   ├── dtos/                     # MatchDTO, MatchPlayerDTO, MemberInfoDTO
-│   ├── services/                 # sync, member, playerStats, achievement, totw, averageStats
+│   ├── matches.ts  members.ts    # lo que se guarda de EA
+│   ├── sync.ts  rpc.ts  index.ts # intervalo, «Sincronizar ahora» y arranque
+├── worker/src/
+│   ├── services/                 # processor, member, playerStats, achievement, totw, averageStats
 │   ├── jobs/  events/  config/  utils/
 │   └── index.ts
 ├── auth/src/
@@ -382,12 +397,12 @@ La base de datos de auth (Better Auth) es independiente: `user`, `session`, `acc
 
 ### 🐳 Docker
 
-Cada push a `main` o `dev` publica las imágenes de `api`, `worker`, `auth`, `discordbot`, `imagerenderer` y `notifier` en GHCR (`.github/workflows/publish-images.yml`): `ghcr.io/eltrueno/tpcs-<app>:main` | `:dev` | `:<sha>` (y `:latest` en main), multi-arquitectura (`linux/amd64` + `linux/arm64`). Si los paquetes salen privados, en el servidor hay que hacer `docker login ghcr.io` con un PAT `read:packages`.
+Cada push a `main` o `dev` publica las imágenes de `api`, `worker`, `ingest`, `auth`, `discordbot`, `imagerenderer` y `notifier` en GHCR (`.github/workflows/publish-images.yml`): `ghcr.io/eltrueno/tpcs-<app>:main` | `:dev` | `:<sha>` (y `:latest` en main), multi-arquitectura (`linux/amd64` + `linux/arm64`). Si los paquetes salen privados, en el servidor hay que hacer `docker login ghcr.io` con un PAT `read:packages`.
 
 Cada servicio tiene su `Dockerfile` (build multi-stage desde la raíz del repo):
 
 ```bash
-docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, auth, discordbot, imagerenderer, notifier
+docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, ingest, auth, discordbot, imagerenderer, notifier
 ```
 
 ### 🔐 Seguridad
@@ -400,7 +415,7 @@ docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, auth, dis
 
 | Componente | Tecnologías |
 |-----------|------------|
-| **API / Worker / Auth / Notifier** | Node ESM, TypeScript, tsx, Express, Mongoose / MongoDB, Better Auth, RabbitMQ (eventos + RPC), SSE |
+| **API / Ingest / Worker / Auth / Notifier** | Node ESM, TypeScript, tsx, Express, Mongoose / MongoDB, Better Auth, RabbitMQ (eventos + RPC), SSE |
 | **EA** | puppeteer |
 | **Frontend Web** | Astro 7, Vue 3, Tailwind CSS 4, DaisyUI 5, Chart.js, three.js · GitHub Pages y Cloudflare Workers |
 | **Tooling** | pnpm workspaces, Docker, GitHub Actions (Pages + wiki) |
@@ -487,14 +502,18 @@ About achievements:
 - **api** — REST API.
   - Express + Mongoose: club, members, matches, stats, achievements, TOTW, position averages, account ↔ player linking and the admin panel backend.
   - Protected routes validate the session against auth.
-  - Bridges to the worker and the bot over RPC, and stores the **club settings**.
+  - Bridges to the ingest, the worker and the bot over RPC, and stores the **club settings**.
   - 📖 [Endpoints](docs/API.md)
-- **worker** — Sync and computation.
-  - Every `WORKER_INTERVAL` seconds it fetches new EA matches, registers members, accumulates stats and evaluates achievements.
+- **ingest** — EA matches.
+  - Every `INGEST_INTERVAL` seconds it asks EA and **only stores**: new matches (unprocessed) and member data.
+  - Wakes the worker with `match.ingested`. It can run as several replicas: storing never duplicates.
+  - Answers the panel over RPC: status and "Sync now".
+- **worker** — Computation.
+  - Processes what the ingest stored **in date order**: registers members, accumulates stats and evaluates achievements.
   - Announces over RabbitMQ: new matches (with their moments), achievements and the TOTW.
-  - Account achievements are evaluated after each sync.
+  - Account achievements are evaluated after processing and every `WORKER_INTERVAL`.
   - Sunday TOTW (can be switched off from the panel).
-  - Answers the panel over RPC: sync, recalculate, redo a TOTW and maintenance, as jobs followed until they finish.
+  - Answers the panel over RPC: recalculate, redo a TOTW and maintenance, as jobs followed until they finish.
   - Anything touching stats runs one at a time.
 - **auth** — Express + Better Auth + MongoDB.
   - Twitch login and follow/sub/role sync.
@@ -548,7 +567,7 @@ Related rules:
 
 ## 📊 Application Diagram
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → worker → MongoDB ← api ← sites; the worker publishes to RabbitMQ, read by the bot and the notifier; the api talks to the worker and the bot over RPC"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → ingest → MongoDB ← api ← sites; the ingest notifies over RabbitMQ and the worker processes in order and publishes the events, read by the bot and the notifier; the api talks to the ingest, the worker and the bot over RPC; the notifier asks auth for push and the audit log"></p>
 
 **What happens when a match is played:**
 
@@ -556,20 +575,24 @@ Related rules:
 sequenceDiagram
     autonumber
     participant EA as EA Pro Clubs
+    participant I as ingest
     participant W as worker
     participant DB as MongoDB
     participant MQ as RabbitMQ
     participant B as Discord bot
     participant N as notifier
     participant Web as club site
-    W->>EA: any new matches?
-    EA-->>W: a 4-1 match
-    W->>DB: store match, stats and achievements
+    I->>EA: any new matches?
+    EA-->>I: a 4-1 match
+    I->>DB: store the match (unprocessed)
+    I->>MQ: match.ingested
+    MQ->>W: wake up
+    W->>DB: process pending by date: stats and achievements
     W->>MQ: match.new + achievements
     par Discord
         MQ->>B: post with image and moments
     and Browsers
-        MQ->>N: evento
+        MQ->>N: event
         N-->>Web: SSE: "new match" toast
     end
 ```
@@ -622,23 +645,24 @@ The production services can't be used for sign-in from localhost (CORS, `.casemu
 
 ### 🔧 Configuration
 
-Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), [`apps/worker`](apps/worker/.env.example), [`apps/auth`](apps/auth/.env.example), [`apps/notifier`](apps/notifier/.env.example), [`apps/discordbot`](apps/discordbot/.env.example), [`apps/web`](apps/web/.env.example), [`apps/accounts-front`](apps/accounts-front/.env.example). Key variables:
+Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), [`apps/ingest`](apps/ingest/.env.example), [`apps/worker`](apps/worker/.env.example), [`apps/auth`](apps/auth/.env.example), [`apps/notifier`](apps/notifier/.env.example), [`apps/discordbot`](apps/discordbot/.env.example), [`apps/web`](apps/web/.env.example), [`apps/accounts-front`](apps/accounts-front/.env.example). Key variables:
 
 | Variable | Apps | Description |
 |---|---|---|
-| `MONGO_URL` / `MONGODB_URI` | api, worker / auth | MongoDB connection (for api and worker, the club's database) |
+| `MONGO_URL` / `MONGODB_URI` | api, ingest, worker / auth | MongoDB connection (for api, ingest and worker, the club's database) |
 | `SHARED_DB_NAME` | api, worker | Database shared by all clubs (links, global photos, link requests). Defaults to `tpcs27_shared`. The `MONGO_URL` user also needs `readWrite` on it |
-| `CLUBID` | api, worker | EA club id. **Changes every game release** (FC27 = new club) |
-| `PLATFORM` | api, worker | `common-gen5`, `common-gen4` or `nx` |
+| `CLUBID` | api, ingest, worker | EA club id. **Changes every game release** (FC27 = new club) |
+| `PLATFORM` | api, ingest | `common-gen5`, `common-gen4` or `nx` |
 | `ALLOWED_ORIGINS` | api, auth | Comma-separated allowed origins (CORS / trustedOrigins). Must include `https://accounts.casemuro.stream`: in auth so the Twitch login can return there, and in every club api so accounts can read the player and request the link |
 | `AUTH_URL` | api | Auth service URL used to validate sessions on protected routes |
 | `IDENTITY_CLEANUP_HOURS` | api | How often (hours) players linked to deleted accounts are released (24) |
 | `DEVMODE` | api, auth | Open CORS and host-only cookies, development only |
-| `RABBITMQ_URL` | worker, discordbot, api | RabbitMQ connection: the **club's** vhost, the same for all three (events and RPC) |
+| `RABBITMQ_URL` | ingest, worker, discordbot, api | RabbitMQ connection: the **club's** vhost, the same for all three (events and RPC) |
 | `CLUBS` | notifier | Each club's RabbitMQ: `id=url` separated by `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Sites allowed to listen (CORS), auth to validate admins, port (3500) and max open connections (2000) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://events.casemuro.stream`). Without it, no live updates |
-| `WORKER_INTERVAL` | worker | Seconds between EA syncs |
+| `INGEST_INTERVAL` | ingest | Seconds between EA polls (falls back to `WORKER_INTERVAL`; default 300) |
+| `WORKER_INTERVAL` | worker | Seconds between worker rounds: anything left to process and account achievements |
 | `FORCE_RECALCULATE` | worker | Recompute all stats and achievements from match history on startup (also happens on its own when an achievement's conditions change) |
 | `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | When the team of the week is computed |
 | `CLUB_CACHE_MS`, `CLUB_RETRY_MS` | api | `/club` cache TTL and cooldown after an EA failure |
@@ -647,7 +671,7 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `AUTH_URL`, `AUTH_API_TOKEN` | discordbot, worker | Auth service and API token (created in accounts `/admin`). Bot: resolves each player's Discord (names instead of mentions without it). Worker: account data for account achievements (only game-based ones are evaluated without it) |
 | `TWITCH_SYNC_INTERVAL_MINUTES`, `TWITCH_SYNC_STALE_MINUTES`, `TWITCH_SYNC_RETRY_MINUTES` | auth | How often the follow/sub sweep runs (60), when data counts as stale (360) and the wait after a failed attempt (10) |
 | `BETTER_AUTH_SECRET` | auth | Signs sessions and encrypts stored Twitch tokens. Changing it forces users to reconnect Twitch |
-| `PUPPETEER_EXECUTABLE_PATH` | api, worker, imagerenderer | Chrome path if not in the default location |
+| `PUPPETEER_EXECUTABLE_PATH` | api, ingest, imagerenderer | Chrome path if not in the default location |
 
 ### 🔌 Endpoints
 
@@ -672,7 +696,7 @@ A club can override a player's photo with its own (`members.imageUrl`).
 Every push to `main` or `dev` publishes the `api`, `worker`, `auth`, `discordbot`, `imagerenderer` and `notifier` images to GHCR (`.github/workflows/publish-images.yml`): `ghcr.io/eltrueno/tpcs-<app>:main` | `:dev` | `:<sha>` (plus `:latest` on main), multi-arch (`linux/amd64` + `linux/arm64`). If the packages are private, run `docker login ghcr.io` on the server with a `read:packages` PAT.
 
 ```bash
-docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, auth, discordbot, imagerenderer, notifier
+docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, ingest, auth, discordbot, imagerenderer, notifier
 ```
 
 ### 👨‍💻 Author

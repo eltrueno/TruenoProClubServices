@@ -60,7 +60,7 @@ export const MAX_PRESENCE_LABEL = 80
  */
 export const PRESENCE_TOPIC_RE = /^(?:(?:match|player):[A-Za-z0-9_-]{1,40}|totw)$/
 
-/** worker → notifier (`worker.sync`): ha terminado una sincronización */
+/** ingest → notifier (`worker.sync`): ha terminado una sincronización con EA */
 export interface IWorkerSyncEvent {
     trigger: string
     inserted: number

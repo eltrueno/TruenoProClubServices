@@ -1,4 +1,5 @@
 import { FULL_TIME_MIN_SECONDS } from "@trueno-proclub-services/eafcapi"
+import { drainPending } from "./processor.service.js"
 import { isShortMatch, maxSecondsPlayed, type IMatch, type IStatsRecalculatePayload, type MatchResult } from "@trueno-proclub-services/shared"
 import { MatchModel, WorkerTaskModel } from "@trueno-proclub-services/shared/models"
 import { recalculateAllPlayerStats } from "./playerStats.service.js"
@@ -93,6 +94,8 @@ let lastRecalcStartedAt = 0
 
 export const recalculateEverything = async (clubId: number) => {
     lastRecalcStartedAt = Date.now()
+    // Antes, lo que haya dejado el ingest sin procesar (socios y aviso del partido; las stats se rehacen)
+    await drainPending(clubId)
     await recalculateAllPlayerStats(clubId)
     await computePlayerStatsAverages()
 }

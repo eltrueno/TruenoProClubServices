@@ -21,6 +21,8 @@ const props = defineProps<{
     /** conectado al notifier */
     connected: boolean
 }>()
+/** `sent`: aviso mandado (el panel refresca el registro de acciones) */
+const emit = defineEmits<{ sent: [] }>()
 
 const rows = computed(() => CLUBS.map((c) => {
     const s = props.stats?.clubs[c.id]
@@ -69,6 +71,7 @@ async function send() {
         toast(n ? `Aviso enviado: le ha llegado a ${n} ${n === 1 ? "persona" : "personas"}` : "Aviso enviado, pero ahora mismo no hay nadie en la web", n ? "success" : "info")
         text.value = ""
         url.value = ""
+        emit("sent")
     } catch (e) {
         const code = e instanceof Error ? e.message : ""
         toast(`No se ha podido mandar el aviso (${ERRORS[code] ?? code ?? "error"})`, "error")

@@ -5,7 +5,7 @@
  * - el bot de Discord: interruptor general, menciones y cada tipo de aviso (partidos, momentos,
  *   TOTW mejor y peor, logros) con sus opciones y sus canales, elegidos de los del bot en directo,
  *   con mensaje de prueba;
- * - el worker: pausar la sincronización con EA y el TOTW del domingo;
+ * - el ingest y el worker: pausar la sincronización con EA (la lee el ingest en cada vuelta) y el TOTW del domingo;
  * - un aviso arriba en la web del club.
  * Se edita un borrador y se guarda todo junto (barra abajo cuando hay cambios).
  */
