@@ -3,7 +3,7 @@ import type { IClubMemberAdminPatch, ImageScope } from "@trueno-proclub-services
 import * as ClubMemberService from "../services/clubMember.service.js"
 import * as ImageStorage from "../services/imageStorage.service.js"
 import * as MatchService from "../services/match.service.js"
-import { requestStatsRecalculation } from "../services/events.service.js"
+import { publishAccountEvent, requestStatsRecalculation } from "../services/events.service.js"
 import { logAdminAction } from "../services/adminAudit.service.js"
 
 /** `imageScope` ausente = global; cualquier otro valor que no sea "club" es un error */
@@ -50,12 +50,22 @@ async function patchMember(req: Request, res: Response, next: NextFunction) {
 
         if (Object.keys(patch).length === 0) return next(new Error("ERROR_BAD_REQUEST"))
 
+        // La cuenta vinculada antes del cambio: si se desvincula (o pasa a otra), se le avisa
+        const previousUserId = "userId" in patch ? (await ClubMemberService.getMerged(playerId))?.userId ?? null : null
         const updated = await ClubMemberService.adminPatch(playerId, patch)
         if (!updated) return next(new Error("ERROR_NOT_FOUND"))
 
         const who = { target: playerId, targetName: updated.playerName }
         if ("userId" in patch) await logAdminAction(req, patch.userId ? "member.link" : "member.unlink", { ...who, global: true, details: { userId: patch.userId ?? null } })
         if ("imageUrl" in patch) await logAdminAction(req, "member.photo", { ...who, global: patch.imageScope !== "club", details: { imageUrl: patch.imageUrl ?? null, scope: patch.imageScope } })
+
+        // Push al dueño de la cuenta (por el notifier)
+        if ("userId" in patch && previousUserId !== (patch.userId ?? null)) {
+            if (previousUserId) publishAccountEvent("unlinked", previousUserId, updated)
+            if (patch.userId) publishAccountEvent("linked", patch.userId, updated)
+        }
+        // Una foto nueva (no al quitarla)
+        if (patch.imageUrl) publishAccountEvent("photo", updated.userId, updated)
 
         res.json({ status: { code: 200, message: "Ok" }, response: updated })
     } catch (err) {
@@ -91,6 +101,7 @@ async function uploadMemberImage(req: Request, res: Response, next: NextFunction
         const updated = await ClubMemberService.adminPatch(playerId, { imageUrl, imageScope: scope })
         if (!updated) return next(new Error("ERROR_NOT_FOUND"))
         await logAdminAction(req, "member.photo.upload", { target: playerId, targetName: updated.playerName, global: scope !== "club", details: { imageUrl, scope } })
+        publishAccountEvent("photo", updated.userId, updated)
         res.json({ status: { code: 200, message: "Ok" }, response: updated })
     } catch (err) {
         if (err instanceof Error && err.message === "IMAGE_STORAGE_NOT_CONFIGURED") {

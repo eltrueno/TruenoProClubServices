@@ -166,10 +166,18 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Login** (`/login?redirect=<url>`): las webs de los clubes mandan aquí y, al terminar, se vuelve a la página de origen. La vuelta solo se acepta hacia rutas propias o `https://*.casemuro.stream` (el enlace de login no sirve para mandar a nadie fuera).
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
 - **Notificaciones** (Ajustes): qué te avisa en las webs de los clubes: tus logros, tus rachas y las del equipo en la campana, y los avisos emergentes. Se guarda en la cuenta (campos `notify*` del auth), así que vale en todas las webs y dispositivos.
+- **Avisos en el móvil** (Ajustes, `PushCard.vue`): notificaciones push, también con la web cerrada.
+  - Se activan **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
+  - Qué tipos (para toda la cuenta): **mis logros** (los de un partido, juntos en uno) y **mi cuenta** (vínculo con el jugador, solicitud rechazada, foto nueva).
+  - **iPhone / iPad**: solo con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
+  - Cómo llegan: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
+- **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
+- **Service worker** (`public/sw.js`): **solo push** (enseña la notificación, abre su página al tocarla y renueva la suscripción). No guarda nada en caché: cada despliegue se ve al momento.
 - **Páginas**: perfil y sincronización con Twitch, conexiones (conectar / desconectar Discord, para que el bot sepa a quién mencionar), **Mi jugador** (de todos los clubes a la vez: una cuenta = un EA ID), privacidad y borrar la cuenta.
 - **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
 - **Apoyo**: una tarjeta descartable en las dos primeras semanas de la cuenta, y el menú de cuenta sin sesión explica qué ganas al entrar.
 - **Colores**: el rojo del City (`#c80d0d`) funde con el granate del United (`#b90a34`) de izquierda a derecha.
+- **Logo** (`public/favicon.svg`; en la cabecera, `public/logo.svg`, el mismo recortado al escudo para que cuadre con el texto): la silueta del escudo con el degradado rojo → granate y un candado. Los PNG de `public/icons` (app, iPhone, máscara de Android y el icono pequeño de las notificaciones) salen de él.
 
 ### Panel admin
 

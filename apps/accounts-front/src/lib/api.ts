@@ -1,3 +1,4 @@
+import type { IPushDevice, IPushPrefs, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
 import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, type ClubLink } from "@/config/site"
 
@@ -54,6 +55,17 @@ export interface ITwitchSyncResult {
 
 /** Rutas propias del servicio de auth (fuera de Better Auth) */
 export const authApi = {
+    /** Push: si lo hay, la clave pública, mis dispositivos y qué tipos tengo encendidos */
+    pushState: () => request<{ status: string; data: IPushState }>(`${AUTH_URL}/api/push`).then((r) => r.data),
+    pushSubscribe: (subscription: PushSubscriptionJSON) =>
+        request<{ status: string; data: IPushDevice }>(`${AUTH_URL}/api/push/subscriptions`, { method: "POST", body: { subscription } }).then((r) => r.data),
+    pushUnsubscribe: (endpoint: string) =>
+        request<{ status: string }>(`${AUTH_URL}/api/push/unsubscribe`, { method: "POST", body: { endpoint } }),
+    pushRemoveDevice: (id: string) =>
+        request<{ status: string }>(`${AUTH_URL}/api/push/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    pushSetPrefs: (prefs: Partial<IPushPrefs>) =>
+        request<{ status: string; data: IPushPrefs }>(`${AUTH_URL}/api/push/prefs`, { method: "PUT", body: prefs }).then((r) => r.data),
+    pushTest: () => request<{ status: string; data: IPushSendResult }>(`${AUTH_URL}/api/push/test`, { method: "POST" }).then((r) => r.data),
     twitchSync: () => request<ITwitchSyncResult>(`${AUTH_URL}/api/twitch/sync`),
     /** Cuentas para el panel admin (vincular cuenta ↔ jugador). Solo admins */
     adminUsers: (q?: string) =>

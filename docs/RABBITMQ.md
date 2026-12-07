@@ -80,13 +80,14 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 | Key | Quién lo publica → quién lo usa | Payload | Qué es |
 |---|---|---|---|
 | `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores con `counts` si les cuenta, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
-| `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
+| `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición + `userId` de la cuenta vinculada, para el push). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
 | `player.achievement.unlock.milestone` | worker → bot, notifier | `IMilestoneEventPayload` | Hito recién alcanzado (cada 25 goles…), con `reached` |
 | `totw.new` | worker → bot, notifier | `ITOTW` | TOTW de la semana calculado (al rehacer uno, solo si se pide anunciarlo) |
 | `settings.changed` | api → bot, notifier | `IClubSettings` | Han cambiado los ajustes del club desde el panel ([ver abajo](#ajustes-del-club)) |
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
 | `worker.job` | worker → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | worker → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
+| `account.update` | api → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`), solo para el push al dueño. Nunca sale a las webs |
 
 ### Los momentos del partido
 
@@ -292,10 +293,31 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 - **Panel (accounts)**: la pestaña Sistema escucha `/events/admin` (insignia «En directo»). Sin notifier, sigue consultando cada 2 s.
 - Sin `PUBLIC_NOTIFIER_URL`, las webs van igual, solo que sin directo.
 
+### Push: avisos con la web cerrada
+
+Notificaciones como las de una app, en el móvil o el ordenador. Se activan en accounts › Ajustes › **Avisos en el móvil** ([WEB.md](WEB)).
+
+```
+worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──▶ auth ──Web Push──▶ navegador (sw.js)
+```
+
+| Qué | A quién | De dónde |
+|---|---|---|
+| 🏆 Logro / 📈 hito | El dueño del jugador | `player.achievement.unlock.*` con `userId` (el worker lo busca en `players`) |
+| ✅ Cuenta vinculada / desvinculada | Esa cuenta | `account.update` (api: panel › jugador o solicitud aprobada) |
+| Solicitud rechazada | Quien la pidió | `account.update` |
+| 📸 Foto nueva | El dueño del jugador | `account.update` (panel › foto, subida o URL) |
+
+- **Lo traduce `src/push.ts`** (con tests): texto, a dónde lleva al tocarla (la ficha del jugador en la web del club, o accounts) y `tag` (la nueva sustituye a la anterior del mismo tipo).
+- **Los logros de un partido van juntos**: se esperan 4 s por cuenta y club y sale uno solo («🏆 3 logros nuevos»).
+- **El auth** guarda las suscripciones (`push_subscriptions`) y lo que cada cuenta tiene encendido (`push_prefs`), y manda el push ([AUTH.md](AUTH#notificaciones-push-interno)). Borra solas las suscripciones caducadas.
+- **El `userId` no sale a las webs**: `mapEvent` no lo copia y `account.update` no se reenvía.
+- Sin `AUTH_API_TOKEN` en el notifier, o sin claves VAPID en el auth, no hay push (todo lo demás va igual).
+
 ### Lo que no hace (todavía)
 
-- Avisos que dependen del auth («solicitud de vínculo resuelta», «te han cambiado el rol»): el auth no está conectado a RabbitMQ.
-- **Notificaciones del navegador (push)**, para avisar aunque la web esté cerrada (pendiente). Haría falta un service worker en la web, claves VAPID, guardar las suscripciones de cada cuenta y que alguien (el notifier o el bot) mande el push con cada logro o racha. Encaja con un ajuste en la cuenta para elegir qué avisa.
+- **Push de partidos, TOTW, rachas y avisos del panel** (fase 2). Las rachas se calculan hoy en el navegador: hará falta calcularlas en el servidor.
+- Avisos que dependen solo del auth («te han cambiado el rol»): el auth no está conectado a RabbitMQ.
 - El aviso puntual no queda en el registro de acciones (el notifier no tiene base de datos): sale en su log.
 
 
@@ -309,6 +331,8 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 |---|---|
 | api, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los tres |
 | notifier | `CLUBS=city=amqp://…/city;united=amqp://…/united`, `ALLOWED_ORIGINS` (las webs de los clubes y accounts), `AUTH_URL`, `PORT` (3500), `MAX_CLIENTS` (2000) |
+| notifier (push) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier`. Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
+| auth (push) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`, una vez), `VAPID_SUBJECT` (opcional). `PUSH_TOKEN_NAMES` (por defecto `notifier`): tokens que pueden mandar push |
 | web (variables del repo, también en los repos satélite) | `PUBLIC_NOTIFIER_URL` |
 | accounts (variables del build en Cloudflare) | `PUBLIC_NOTIFIER_URL` |
 
@@ -324,3 +348,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | Notifier: `Expected ConnectionOpenOk; got <ConnectionClose>` | RabbitMQ rechaza la conexión: usuario o contraseña mal, o el usuario sin permisos en ese vhost (`rabbitmqctl list_permissions -p <vhost>`) |
 | Notifier: falta un club en «clubes: …» al arrancar | Esa entrada de `CLUBS` está mal escrita: sale un aviso «CLUBS: ignorado …». En compose, `- CLUBS=a=…;b=…` sin comillas (ahora se quitan solas) |
 | `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |
+| Notifier: «Sin AUTH_API_TOKEN» al arrancar | Falta el token: no se manda ningún push |
+| Notifier: `push … no enviado: auth respondió 403` | El token no se llama como dice `PUSH_TOKEN_NAMES` del auth (por defecto, `notifier`) |
+| Notifier: `push … no enviado: auth respondió 503` | El auth no tiene claves VAPID (dice «Push notifications: disabled» al arrancar) |
+| Llega la prueba pero no los logros | El jugador no está vinculado a esa cuenta, ese tipo está apagado en la cuenta, o el worker es anterior (no manda `userId`) |

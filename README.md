@@ -100,7 +100,8 @@ Sobre los logros:
 - **Común a todos los clubes**:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
-  - notificaciones (qué te avisa la campana), privacidad y borrar la cuenta;
+  - notificaciones (qué te avisa la campana) y **avisos en el móvil** (push, también con la web cerrada: tus logros y tu cuenta), privacidad y borrar la cuenta;
+  - instalable como app (Android, escritorio; en iPhone, «Añadir a pantalla de inicio»);
   - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
 - **Panel admin** (`/admin`):
@@ -124,6 +125,7 @@ Sobre los logros:
 - `/events`: público (partidos, TOTW, logros, aviso de la web).
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
 - `/presence`: quién está viendo cada ficha.
+- **Push**: tus logros y los cambios de tu cuenta, al móvil, por el auth (con `AUTH_API_TOKEN`).
 - 📖 [Cómo funciona](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Identidad de los jugadores
@@ -271,6 +273,9 @@ Las más importantes:
 | `RABBITMQ_URL` | worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
+| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push. Sin él, no hay push |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auth | Claves del push (`npx web-push generate-vapid-keys`, una vez: si cambian, hay que volver a activarlo en cada dispositivo). Sin ellas, no hay push |
+| `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push (por defecto `notifier`) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
 | `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
 | `WORKER_INTERVAL` | worker | Segundos entre sincronizaciones con EA |
@@ -337,7 +342,7 @@ apps/
 │   └── styles/global.css         # Tailwind 4 + temas DaisyUI
 ├── discordbot/src/               # hook/ (avisos), handlers/ (eventos y RPC), settings.js
 ├── imagerenderer/src/
-└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts
+└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; push.ts (push al dueño)
 ```
 
 ### 🔌 Endpoints
@@ -505,6 +510,7 @@ About achievements:
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
   - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
+  - **Push notifications** (even with the site closed: your achievements and account changes), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
   - **Admin panel** (`/admin`):
     - requests, players, accounts and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;
@@ -521,6 +527,7 @@ About achievements:
   - Listens to **every club's** RabbitMQ and forwards it to browsers over **SSE**.
   - `/events` is public; `/events/admin` is for admins only.
   - `/presence`: who is watching each page.
+  - **Push**: your achievements and account changes, to your phone, through the auth service (with `AUTH_API_TOKEN`).
   - 📖 [How it works](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Player identity

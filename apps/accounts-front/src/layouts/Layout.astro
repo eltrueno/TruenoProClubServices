@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import ThemeToggle from "../components/ThemeToggle.vue";
 import Footer from "../components/Footer.astro";
-import { BRAND_CLUBS as CLUBS, SITE_URL, BRAND } from "../config/site";
+import { SITE_URL, BRAND, AUTH_URL } from "../config/site";
 
 interface Props {
 	title: string;
@@ -15,6 +15,8 @@ interface Props {
 
 const { title, description = "Tu cuenta de la comunidad Casemuro: inicio de sesión, conexiones y jugador vinculado.", compact = false, wide = false } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "";
+/** El service worker (notificaciones push); la misma URL que src/lib/push.ts */
+const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 ---
 
 <!doctype html>
@@ -24,11 +26,23 @@ const pathname = Astro.url.pathname.replace(/\/+$/, "") || "";
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<!-- Instalable como app (Android, escritorio; iPhone con «Añadir a pantalla de inicio») -->
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="Casemuro" />
 		<link rel="canonical" href={`${SITE_URL}${pathname}`} />
 		<meta name="description" content={description} />
 		<meta name="theme-color" content={BRAND.from} />
 		<meta name="color-scheme" content="dark light" />
 		<title>{title}</title>
+		<!-- Service worker (solo para las notificaciones push: no guarda nada en caché) y el aviso de
+		     «Instalar», que llega antes de que cargue la página (lo usa src/lib/push.ts) -->
+		<script is:inline define:vars={{ swUrl }}>
+			if ("serviceWorker" in navigator) {
+				window.addEventListener("load", () => { navigator.serviceWorker.register(swUrl, { scope: "/" }).catch(() => {}); });
+			}
+			window.addEventListener("beforeinstallprompt", (e) => { window.__installPrompt = e; });
+		</script>
 		<!-- Tema antes de pintar, para que no parpadee -->
 		<script is:inline>
 			(() => {
@@ -53,12 +67,11 @@ const pathname = Astro.url.pathname.replace(/\/+$/, "") || "";
 
 		<header class:list={["w-full mx-auto px-4 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-4", wide ? "max-w-6xl" : "max-w-3xl"]}>
 			<a href="/" class="flex items-center gap-2.5 group" aria-label="Casemuro · Mi cuenta">
-				<span class="flex -space-x-2.5">
-					{CLUBS.map((c) => <img src={c.logo} alt="" class="size-8 object-contain drop-shadow" width="32" height="32" />)}
-				</span>
+				<!-- Logo de la cuenta: el escudo con el candado (logo.svg: el favicon recortado al escudo, para que cuadre con el texto) -->
+				<img src="/logo.svg" alt="" class="h-9 w-auto drop-shadow" width="30" height="36" />
 				<span class="leading-none">
-					<span class="block text-lg font-black tracking-tight uppercase text-brand">Casemuro</span>
-					<span class="block text-xs font-bold uppercase tracking-[0.2em] text-base-content/75">Mi cuenta</span>
+					<span class="block text-lg leading-none font-black tracking-tight uppercase text-brand">Casemuro</span>
+					<span class="block text-xs leading-none mt-1.5 font-bold uppercase tracking-[0.2em] text-base-content/75">Mi cuenta</span>
 				</span>
 			</a>
 			<div class="flex items-center gap-2">

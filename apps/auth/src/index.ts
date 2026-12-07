@@ -18,6 +18,8 @@ import { requireApiToken } from "./middleware/requireApiToken.js"
 import { apiTokenService } from "./services/apiTokenService.js"
 import { createDevRoutes, isDevLoginEnabled } from "./routes/devRoutes.js"
 import { UserRole } from "@trueno-proclub-services/shared"
+import pushRoutes from "./routes/pushRoutes.js"
+import { isPushEnabled, pushService } from "./services/pushService.js"
 
 const app = express()
 export const auth = createAuth(db, {
@@ -35,6 +37,8 @@ export const auth = createAuth(db, {
   },
   // Al vincular Discord se apunta el nombre de usuario (el id ya lo pone packages/auth)
   onDiscordLinked: (userId, account) => discordService.completeLink(userId, account),
+  // Sus dispositivos con push y sus preferencias se van con la cuenta
+  onUserDeleted: (userId) => pushService.removeUser(userId),
 })
 
 const requireAuth = createRequireAuth(auth)
@@ -66,6 +70,9 @@ app.use("/api/twitch", requireAuth, twitchRoutes)
 // Discord vinculado a la cuenta (estado y desvincular; vincular va por Better Auth)
 app.use("/api/discord", requireAuth, discordRoutes)
 
+// Notificaciones push de la cuenta (activar en este navegador, dispositivos, prueba, qué tipos)
+app.use("/api/push", requireAuth, express.json({ limit: "8kb" }), pushRoutes)
+
 // Admin routes (session + admin role)
 app.use("/api/admin", requireAuth, requireRole(UserRole.admin), express.json(), adminRoutes)
 
@@ -92,10 +99,12 @@ async function start() {
     // Clave para leer/guardar los tokens de Twitch cifrados igual que Better Auth
     await initTokenCrypto(auth)
     await apiTokenService.ensureIndexes()
+    await pushService.ensureIndexes()
 
     app.listen(PORT, () => {
       console.log(`Auth service ready at http://localhost:${PORT}`)
       console.log(isDiscordEnabled() ? "Discord linking: enabled" : "Discord linking: disabled (DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET not set)")
+      console.log(isPushEnabled() ? "Push notifications: enabled" : "Push notifications: disabled (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY not set)")
     })
     startTwitchSyncJob()
   } catch (error) {

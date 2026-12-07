@@ -3,7 +3,10 @@ import type { IMatch } from "./match.js"
 import type { ITOTW } from "./totw.js"
 
 /** Payloads publicados por el worker en RabbitMQ y consumidos por el bot */
-export interface IAchievementEventPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> { }
+export interface IAchievementEventPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> {
+    /** cuenta vinculada al jugador (para el push al dueño; el notifier no la reenvía a las webs) */
+    userId?: string | null
+}
 export type IMilestoneEventPayload = IAchievementEventPayload
 export type IMatchEventPayload = IMatch
 
@@ -52,4 +55,21 @@ export interface IStatsRecalculatePayload {
     requestedBy: string | null
     reason: string
     matchId?: number
+}
+
+/**
+ * `account.update` (api → notifier): algo ha cambiado en el jugador vinculado de una cuenta, para
+ * avisar al dueño por push. Nunca sale a las webs (lleva el userId).
+ * - `linked` / `unlinked`: un admin ha vinculado o desvinculado la cuenta (o ha aprobado la solicitud);
+ * - `linkRejected`: han rechazado tu solicitud de vínculo;
+ * - `photo`: te han cambiado la foto del jugador.
+ */
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo"
+export interface IAccountEventPayload {
+    kind: AccountEventKind
+    userId: string
+    playerId: string
+    playerName: string
+    /** ISO */
+    at: string
 }
