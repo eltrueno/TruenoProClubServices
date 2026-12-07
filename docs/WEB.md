@@ -147,7 +147,8 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
     - es una **lista de notificaciones sin leer** (`BellItem.vue`): un logro tuyo nuevo, una racha tuya que ha crecido o que tu último partido ha cortado («Fin de 7 victorias seguidas»), y lo mismo con las del equipo;
     - **cada una se queda hasta que la marcas como leída** (la ✓ al pasar por encima, «Marcar todo como leído» o pulsarla, que te lleva a su sitio); abrir la campana no marca nada;
     - **si otra cosa la pisa, se va sola**: la racha de 7 pasa a 8 (sale la de 8, nueva) o una cortada deja de estarlo al jugar otro partido; como mucho las 15 más recientes;
-    - solo cuenta lo que ha pasado desde tu primera visita; lo leído se guarda en el navegador, por cuenta y club;
+    - solo cuenta lo que ha pasado desde tu primera visita (en cualquier dispositivo);
+    - **lo leído se guarda en la cuenta** (auth, por club; ver [AUTH: campana](AUTH#campana-lo-leído-interno)): lo que marcas en el móvil se quita en el PC al cargar o al volver a la pestaña. En el navegador queda una copia (para pintar al momento) y lo marcado sin conexión se manda luego;
     - rachas (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2). Las del equipo (por defecto sí; se pueden apagar): victorias seguidas y sin perder, de los últimos 30 partidos del club (`/matches/ordered?limit=30`, solo entonces se piden);
     - un número con las sin leer y un balanceo mientras haya;
     - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
@@ -159,7 +160,13 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ## Accounts
 
-`accounts.casemuro.stream`, común a todos los clubes.
+`accounts.casemuro.stream`, común a todos los clubes. Se presenta como **Casemuro** a secas (el dominio se queda: los avisos push y la app instalada van atados a él).
+
+### Menú
+
+- **`SiteNav.vue`**: Mi cuenta · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
+- En escritorio va en la cabecera; **en móvil, una barra fija abajo**. Su alto es `--nav-h` (global.css): el body deja ese hueco y lo fijo de abajo (avisos, la barra de guardar del panel) se pone encima.
+- **«← City»**: si se llega desde la web de un club (el referrer, o el `redirect` del login), se recuerda en la pestaña y sale un botón para volver.
 
 ### La cuenta
 
@@ -172,6 +179,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - **iPhone / iPad**: solo con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
   - Cómo llegan: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
 - **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
+  - **Las webs de los clubes dentro de la app** (`scope_extensions` del manifest): al ir a City o United desde la app instalada, se abren en la misma ventana, sin la barra de navegador. Cada web publica `/.well-known/web-app-origin-association` (en `apps/web/public`) diciendo que acepta a accounts. Va en Chrome y Edge recientes (en escritorio seguro; en Android, según versión); en iPhone sigue saliendo la hoja de Safari.
 - **Service worker** (`public/sw.js`): **solo push** (enseña la notificación, abre su página al tocarla y renueva la suscripción). No guarda nada en caché: cada despliegue se ve al momento.
 - **Páginas**: perfil y sincronización con Twitch, conexiones (conectar / desconectar Discord, para que el bot sepa a quién mencionar), **Mi jugador** (de todos los clubes a la vez: una cuenta = un EA ID), privacidad y borrar la cuenta.
 - **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
@@ -181,16 +189,23 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ### Panel admin
 
-`/admin`, solo rol `admin`, por pestañas (`?tab=`; en móvil, si no caben, la barra se desliza y la elegida se centra). Las pestañas de club solo filtran (`?club=city|united`). La foto y la cuenta vinculada son globales: el vínculo se guarda con el api de un club donde está el jugador y la foto se manda a todos los suyos; las cuentas salen del auth.
+`/admin`, solo rol `admin`.
+- **Lateral** (en escritorio, pegado al bajar):
+  - arriba, **el club** (Todos, City, United; `?club=`): vale para todas las secciones del club;
+  - debajo, las secciones (`?tab=`) en dos grupos: **Del club** y **Comunidad**.
+- **En móvil**: el club en una fila y las secciones en pestañas que se deslizan (la elegida se centra).
+- La foto y la cuenta vinculada son globales: el vínculo se guarda con el api de un club donde está el jugador y la foto se manda a todos los suyos; las cuentas salen del auth.
 
-| Pestaña | Qué hay |
+| Sección | Qué hay |
 |---|---|
+| ***Del club*** | *(siguen al club elegido)* |
 | **Solicitudes** | Las de vinculación pendientes |
 | **Jugadores** | Una sola lista con los de todos los clubes, con los escudos de dónde ha jugado. Su ventana: foto (editor de encuadre a 400×450, subida a R2), cuenta vinculada y sus datos, solicitudes (quién la aprobó o rechazó y cuándo) e historial de logros |
-| **Cuentas** | Todas, también sin jugador, con rol, Twitch, Discord y jugador. Desde su ficha se cambia el rol |
 | **Partidos** | Los últimos de cada club, para marcarlos como nulos o devolverlos al automático, con un filtro «Para revisar» (nulos, desconexiones, penaltis, partidos cortos) |
-| **Bot y avisos** | Por club, se aplica sin reiniciar (ver [RabbitMQ: ajustes](RABBITMQ#ajustes-del-club)) |
-| **Sistema** | El estado de cada club y lo que se lanza a mano (abajo) |
+| **Bot y avisos** | Los de un club (con «Todos», pide elegir uno), se aplica sin reiniciar (ver [RabbitMQ: ajustes](RABBITMQ#ajustes-del-club)). Si hay cambios sin guardar, pregunta antes de cambiar de club o de sección |
+| **Sistema** | El estado del club (o de todos) y lo que se lanza a mano (abajo). El registro de acciones enseña las de ese club y las globales |
+| ***Comunidad*** | *(de todos los clubes)* |
+| **Cuentas** | Todas, también sin jugador, con rol, Twitch, Discord y jugador. Desde su ficha se cambia el rol |
 | **Tokens de API** | Para servicios de fuera (ver [AUTH](AUTH)) |
 
 **Bot y avisos**, por club:

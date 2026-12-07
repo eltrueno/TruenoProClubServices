@@ -1,0 +1,171 @@
+<script setup lang="ts">
+/**
+ * Menú de la web: Mi cuenta · Mercado · Clubes (las webs de los clubes) · Admin (solo admins).
+ * En escritorio, en la cabecera; en móvil, una barra fija abajo (la altura la da `--nav-h`, ver
+ * global.css, para que el pie, los avisos y las barras de guardar no queden debajo).
+ *
+ * «Volver a City»: si se ha llegado desde la web de un club (el referrer, o el `redirect` del login),
+ * se recuerda en esta pestaña y sale un botón para volver.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
+import { BRAND_CLUBS, type ClubLink } from "@/config/site"
+
+const props = defineProps<{ pathname: string }>()
+
+const BACK_KEY = "back-club"
+const ICONS = {
+    account: "M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+    market: "M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5",
+    clubs: "M12 2.714A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
+    admin: "M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75",
+    back: "M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18",
+    external: "M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25",
+}
+
+const isAdmin = ref(false)
+const backClub = ref<ClubLink | null>(null)
+const menuId = `clubs-${useId()}`
+const menu = ref<HTMLElement | null>(null)
+let trigger: HTMLElement | null = null
+
+const path = computed(() => props.pathname.replace(/\/+$/, "") || "/")
+interface NavItem { key: "account" | "market" | "admin"; href: string; label: string; short: string; active: boolean }
+const items = computed<NavItem[]>(() => [
+    { key: "account", href: "/", label: "Mi cuenta", short: "Cuenta", active: path.value === "/" },
+    { key: "market", href: "/mercado", label: "Mercado", short: "Mercado", active: path.value === "/mercado" },
+    ...(isAdmin.value ? [{ key: "admin" as const, href: "/admin", label: "Admin", short: "Admin", active: path.value === "/admin" }] : []),
+])
+
+const clubOf = (url: string | null | undefined): ClubLink | null => {
+    if (!url) return null
+    try {
+        const origin = new URL(url).origin
+        return BRAND_CLUBS.find((c) => new URL(c.webUrl).origin === origin) ?? null
+    } catch {
+        return null
+    }
+}
+
+/** Coloca el menú de clubes junto al botón que lo ha abierto: debajo, o encima si no cabe (la barra de abajo) */
+function placeMenu() {
+    const el = menu.value
+    if (!el || !trigger) return
+    const r = trigger.getBoundingClientRect()
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8)
+    const below = r.bottom + 8
+    el.style.left = `${left}px`
+    el.style.top = `${below + h < window.innerHeight - 8 ? below : Math.max(8, r.top - h - 8)}px`
+}
+const remember = (e: Event) => { trigger = e.currentTarget as HTMLElement }
+function onToggle(e: Event) {
+    if ((e as ToggleEvent).newState === "open") {
+        placeMenu()
+        window.addEventListener("resize", hideMenu)
+        window.addEventListener("scroll", hideMenu, true)
+    } else {
+        window.removeEventListener("resize", hideMenu)
+        window.removeEventListener("scroll", hideMenu, true)
+    }
+}
+const hideMenu = () => { try { menu.value?.hidePopover() } catch { /* ya cerrado */ } }
+
+onMounted(async () => {
+    // De qué club se viene (en esta pestaña): referrer o el `redirect` del login
+    const fromUrl = clubOf(document.referrer) ?? clubOf(new URLSearchParams(location.search).get("redirect"))
+    try {
+        if (fromUrl) sessionStorage.setItem(BACK_KEY, fromUrl.id)
+        backClub.value = BRAND_CLUBS.find((c) => c.id === sessionStorage.getItem(BACK_KEY)) ?? null
+    } catch {
+        backClub.value = fromUrl
+    }
+    // Admin: solo con la sesión cargada (en el navegador; la página se genera estática)
+    const { useAccount } = await import("@/composables/useAccount")
+    const { user } = useAccount()
+    watch(user, (u) => { isAdmin.value = u?.role === "admin" }, { immediate: true })
+})
+onBeforeUnmount(() => {
+    window.removeEventListener("resize", hideMenu)
+    window.removeEventListener("scroll", hideMenu, true)
+})
+</script>
+
+<template>
+    <div class="flex items-center gap-2">
+        <!-- Volver a la web del club desde la que se ha venido -->
+        <a v-if="backClub" :href="backClub.webUrl"
+            class="inline-flex items-center gap-1.5 rounded-full bg-base-200 ring-1 ring-base-content/10 hover:ring-primary/40 pl-2 pr-3 py-1 text-xs font-bold transition-colors"
+            :title="`Volver a la web del ${backClub.name}`">
+            <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.back" /></svg>
+            <img :src="backClub.logo" alt="" class="size-4 object-contain" width="16" height="16" />
+            <span>{{ backClub.name.replace(/^Casemuro\s+/, "") }}</span>
+        </a>
+
+        <!-- Escritorio: en la cabecera -->
+        <nav aria-label="Principal" class="hidden sm:flex items-center gap-1 rounded-full bg-base-200 ring-1 ring-base-content/10 p-1 shadow-sm">
+            <a v-for="i in items" :key="i.key" :href="i.href" :aria-current="i.active ? 'page' : undefined"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition-colors"
+                :class="i.active ? 'bg-brand text-white' : 'text-base-content/80 hover:text-base-content hover:bg-base-content/5'">
+                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS[i.key]" /></svg>
+                {{ i.label }}
+            </a>
+            <button type="button" :popovertarget="menuId" @click="remember"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-base-content/80 hover:text-base-content hover:bg-base-content/5 transition-colors">
+                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.clubs" /></svg>
+                Clubes
+                <svg class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+        </nav>
+
+        <!-- Móvil: barra fija abajo -->
+        <nav aria-label="Principal" class="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-base-100/95 backdrop-blur border-t border-base-content/10 pb-[env(safe-area-inset-bottom)]">
+            <ul class="flex items-stretch justify-around h-16">
+                <li v-for="i in items" :key="i.key" class="flex-1">
+                    <a :href="i.href" :aria-current="i.active ? 'page' : undefined"
+                        class="h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors"
+                        :class="i.active ? 'text-primary' : 'text-base-content/70'">
+                        <span class="grid place-items-center h-7 w-12 rounded-full transition-colors" :class="i.active ? 'bg-primary/15' : ''">
+                            <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS[i.key]" /></svg>
+                        </span>
+                        {{ i.short }}
+                    </a>
+                </li>
+                <li class="flex-1">
+                    <button type="button" :popovertarget="menuId" @click="remember"
+                        class="w-full h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-base-content/70">
+                        <span class="grid place-items-center h-7 w-12 rounded-full">
+                            <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.clubs" /></svg>
+                        </span>
+                        Clubes
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Las webs de los clubes (un solo menú para los dos botones) -->
+        <div :id="menuId" ref="menu" popover="auto" @toggle="onToggle"
+            class="clubs-menu w-64 rounded-box bg-base-100 shadow-xl ring-1 ring-base-content/10 p-2">
+            <p class="px-2 pt-1 pb-2 text-xs font-black uppercase tracking-widest text-base-content/60">Webs de los clubes</p>
+            <a v-for="c in BRAND_CLUBS" :key="c.id" :href="c.webUrl"
+                class="flex items-center gap-3 rounded-field px-2 py-2.5 hover:bg-base-content/5 transition-colors">
+                <img :src="c.logo" alt="" class="size-8 object-contain" width="32" height="32" />
+                <span class="flex-1 min-w-0">
+                    <span class="block text-sm font-bold truncate">{{ c.name }}</span>
+                    <span class="block text-xs text-base-content/60 truncate">{{ c.webUrl.replace(/^https?:\/\//, "") }}</span>
+                </span>
+                <svg class="size-4 text-base-content/50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.external" /></svg>
+            </a>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.clubs-menu { position: fixed; inset: auto; margin: 0; }
+.clubs-menu:not(:popover-open) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .clubs-menu { transition: opacity 0.15s, translate 0.15s, display 0.15s allow-discrete, overlay 0.15s allow-discrete; }
+    .clubs-menu:popover-open { opacity: 1; translate: 0 0; }
+    @starting-style { .clubs-menu:popover-open { opacity: 0; translate: 0 -4px; } }
+}
+</style>

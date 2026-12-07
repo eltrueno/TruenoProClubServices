@@ -1,10 +1,14 @@
 {
-  "name": "Casemuro · Mi cuenta",
+  "name": "Casemuro",
   "short_name": "Casemuro",
-  "description": "Tu cuenta de la comunidad Casemuro: logros, jugador vinculado, mercado de fichajes y avisos.",
+  "description": "La comunidad de Mr Casemuro: tu cuenta, tu jugador, el mercado de fichajes y las webs de los clubes.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
+  "scope_extensions": [
+    { "type": "origin", "origin": "https://city.casemuro.stream" },
+    { "type": "origin", "origin": "https://united.casemuro.stream" }
+  ],
   "display": "standalone",
   "lang": "es",
   "background_color": "#1d232a",

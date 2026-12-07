@@ -9,25 +9,18 @@
  * - un aviso arriba en la web del club.
  * Se edita un borrador y se guarda todo junto (barra abajo cuando hay cambios).
  */
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, onMounted, ref, toRef, watch } from "vue"
 import { ACHIEVEMENT_RARITIES, MAX_CHANNELS_PER_TARGET, MAX_NOTICE_LENGTH, normalizeSettings, type IAdminBotHealth, type IClubSettings } from "@trueno-proclub-services/shared"
 import { ApiError, clubApi } from "@/lib/api"
-import { CLUBS, type ClubLink } from "@/config/site"
+import type { ClubLink } from "@/config/site"
 import { relativeTime } from "@/lib/format"
 import { toast } from "@/lib/toast"
 import ClubCrest from "./ClubCrest.vue"
 import ChannelPicker from "./ChannelPicker.vue"
 
-// ── Club elegido (?club=) ──
-const initialClub = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("club") : null
-const club = ref<ClubLink>(CLUBS.find((c) => c.id === initialClub) ?? CLUBS[0])
-function pickClub(c: ClubLink) {
-    if (dirty.value && !confirm("Hay cambios sin guardar en este club. ¿Cambiar de club y perderlos?")) return
-    club.value = c
-    const url = new URL(window.location.href)
-    url.searchParams.set("club", c.id)
-    history.replaceState(history.state, "", url)
-}
+// ── Club: el que se elige arriba en el panel (los ajustes son de un club) ──
+const props = defineProps<{ club: ClubLink }>()
+const club = toRef(props, "club")
 
 // ── Ajustes (lo guardado y el borrador) y el bot ──
 const saved = ref<IClubSettings | null>(null)
@@ -96,6 +89,8 @@ async function save() {
 const discard = () => { if (saved.value) draft.value = clone(saved.value) }
 // Aviso al salir de la página con cambios sin guardar
 if (typeof window !== "undefined") window.addEventListener("beforeunload", (e) => { if (dirty.value) e.preventDefault() })
+/** El panel pregunta antes de cambiar de club o de sección con cambios sin guardar */
+defineExpose({ confirmLeave: () => !dirty.value || confirm(`Hay cambios sin guardar en ${club.value.name}. ¿Salir y perderlos?`) })
 
 // ── Mensaje de prueba ──
 const testing = ref<string | null>(null)
@@ -131,14 +126,6 @@ const RARITIES = ACHIEVEMENT_RARITIES
 
 <template>
     <div class="flex flex-col gap-6 pb-24">
-        <!-- Club -->
-        <div v-if="CLUBS.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Club">
-            <button v-for="c in CLUBS" :key="c.id" type="button" :aria-pressed="club.id === c.id"
-                class="btn btn-sm gap-2" :class="club.id === c.id ? 'btn-primary' : 'btn-ghost'" @click="pickClub(c)">
-                <ClubCrest :club="c" :on-brand="club.id === c.id" class="size-5" />{{ c.name }}
-            </button>
-        </div>
-
         <!-- El bot en directo -->
         <div class="flex items-start gap-3 rounded-box px-4 py-3 text-sm" :class="botLoading ? 'bg-base-200' : bot?.alive ? 'bg-success/10' : 'bg-error/10'" aria-live="polite">
             <span v-if="botLoading" class="loading loading-spinner loading-sm mt-0.5"></span>
@@ -298,7 +285,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
 
         <!-- Barra de guardar (con cambios) -->
         <Transition enter-from-class="translate-y-full opacity-0" leave-to-class="translate-y-full opacity-0" enter-active-class="transition duration-200" leave-active-class="transition duration-150">
-            <div v-if="dirty" class="fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4 pointer-events-none">
+            <div v-if="dirty" class="fixed inset-x-0 bottom-(--nav-h) z-40 p-3 sm:p-4 pointer-events-none">
                 <div class="pointer-events-auto mx-auto max-w-3xl flex flex-wrap items-center justify-between gap-3 rounded-box bg-neutral text-neutral-content px-4 py-3 shadow-xl">
                     <span class="text-sm font-bold flex items-center gap-2"><ClubCrest :club="club" class="size-5" />Cambios sin guardar en {{ club.name }}</span>
                     <div class="flex gap-2">

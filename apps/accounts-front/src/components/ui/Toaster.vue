@@ -40,7 +40,7 @@ const ALERT = { success: "alert-success", error: "alert-error", info: "alert-inf
 
 <template>
     <div v-if="owner" ref="region" role="region" aria-label="Avisos"
-        class="toast toast-bottom toast-center sm:toast-end z-50 w-full max-w-sm px-4 sm:px-0">
+        class="toast toast-bottom toast-center sm:toast-end z-50 w-full max-w-sm px-4 sm:px-0 mb-(--nav-h)">
         <div aria-live="polite" class="flex flex-col gap-2">
             <TransitionGroup name="toast">
                 <div v-for="t in toasts" :key="t.id" class="alert flex items-center justify-between gap-3 shadow-lg text-sm font-semibold py-3" :class="ALERT[t.kind]"

@@ -15,6 +15,10 @@ import { relativeTime, roleLabel } from "@/lib/format"
 import { toast } from "@/lib/toast"
 import ClubCrest from "./ClubCrest.vue"
 
+/** El club elegido arriba en el panel: se enseña solo ese (lo global del registro, siempre) */
+const props = defineProps<{ clubFilter: "all" | ClubLink["id"] }>()
+const shownClubs = computed(() => CLUBS.filter((c) => props.clubFilter === "all" || c.id === props.clubFilter))
+
 const statuses = ref<Record<string, IAdminStatus | null>>({})
 const statusError = ref<Record<string, string>>({})
 const loadingStatus = ref(true)
@@ -322,7 +326,8 @@ const KINDS: { id: Kind; label: string }[] = [
     { id: "accounts", label: "Cuentas" }, { id: "system", label: "Sistema" },
 ]
 const kind = ref<Kind>("all")
-const visibleAudit = computed(() => audit.value.filter((e) => kind.value === "all" || KIND_OF(e.action) === kind.value).slice(0, 150))
+const inShownClub = (e: IAdminAuditEntry) => props.clubFilter === "all" || !e.clubId || clubByEaId.value.get(e.clubId)?.id === props.clubFilter
+const visibleAudit = computed(() => audit.value.filter((e) => inShownClub(e) && (kind.value === "all" || KIND_OF(e.action) === kind.value)).slice(0, 150))
 function extra(e: IAdminAuditEntry): string {
     const d = (e.details ?? {}) as Record<string, unknown>
     if (e.action === "user.role") return `${roleLabel(String(d.from))} → ${roleLabel(String(d.to))}`
@@ -430,8 +435,8 @@ onMounted(() => {
                 </h2>
                 <button type="button" class="btn btn-sm btn-ghost" :disabled="loadingStatus" @click="loadStatus">Actualizar</button>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <article v-for="c in CLUBS" :key="c.id" class="rounded-box bg-base-200 p-5 flex flex-col gap-4">
+            <div class="grid grid-cols-1 gap-4" :class="{ 'xl:grid-cols-2': shownClubs.length > 1 }">
+                <article v-for="c in shownClubs" :key="c.id" class="rounded-box bg-base-200 p-5 flex flex-col gap-4">
                     <header class="flex items-center gap-3">
                         <ClubCrest :club="c" class="size-8" />
                         <h3 class="font-black text-lg flex-1">{{ c.name }}</h3>
@@ -551,7 +556,7 @@ onMounted(() => {
                     <h3 class="font-black mb-1">Rehacer un TOTW</h3>
                     <p class="text-sm text-base-content/70 mb-3">Lo vuelve a calcular con los partidos de esa semana (p. ej. tras marcar un nulo), con el mismo número. No se anuncia otra vez en Discord salvo que lo marques.</p>
                     <ul class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <li v-for="c in CLUBS" :key="c.id" class="rounded-box bg-base-200 p-4 flex flex-col gap-2">
+                        <li v-for="c in shownClubs" :key="c.id" class="rounded-box bg-base-200 p-4 flex flex-col gap-2">
                             <span class="flex items-center gap-2 font-bold text-sm"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
                             <div v-if="totwWeeks[c.id] === undefined" class="skeleton h-8"></div>
                             <p v-else-if="totwWeeks[c.id] === null" class="text-sm text-error">El worker no contesta.</p>
@@ -591,7 +596,7 @@ onMounted(() => {
                                 <p v-if="t.recalculates" class="text-xs text-base-content/60 mt-1">Si arregla algo, recalcula stats, logros y medias del club.</p>
                             </div>
                             <ul class="flex flex-col gap-2 mt-auto">
-                                <li v-for="c in CLUBS" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <li v-for="c in shownClubs" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <span class="flex items-center gap-2 font-bold text-sm flex-1 min-w-0"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
                                     <button type="button" class="btn btn-xs btn-outline"
                                         :disabled="!!previewLoading || isLive(trackedFor(c, 'maintenance', t.title))" @click="openPreview(c, t)">

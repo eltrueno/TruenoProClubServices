@@ -10,60 +10,43 @@ withDefaults(defineProps<{ bodyOnly?: boolean }>(), { bodyOnly: false })
 </script>
 
 <template>
-    <div class="w-full text-left" aria-busy="true" aria-label="Cargando panel admin">
-        <template v-if="!bodyOnly">
-            <div class="skeleton on-page h-4 w-32 mb-4"></div>
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-                <div class="space-y-2">
-                    <div class="skeleton on-page h-10 w-56"></div>
-                    <div class="skeleton on-page h-4 w-full max-w-md"></div>
-                    <div v-if="CLUBS.length > 1" class="flex gap-2 pt-2">
-                        <div v-for="i in CLUBS.length + 1" :key="i" class="skeleton on-page h-8 rounded-field" :class="i === 1 ? 'w-24' : 'w-40'"></div>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <div class="skeleton on-page h-8 w-full md:w-64 rounded-field"></div>
-                    <div class="skeleton on-page h-8 w-20 rounded-field shrink-0"></div>
-                </div>
+    <!-- Completo: el lateral (club y secciones) y la cabecera de la sección; `bodyOnly`, solo la lista -->
+    <div class="w-full text-left" :class="{ 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8': !bodyOnly }" aria-busy="true" aria-label="Cargando panel admin">
+        <aside v-if="!bodyOnly" class="flex flex-col gap-4 mb-4 lg:mb-0">
+            <div class="skeleton on-page h-8 w-40"></div>
+            <div v-if="CLUBS.length > 1" class="flex lg:flex-col gap-1">
+                <div v-for="i in CLUBS.length + 1" :key="i" class="skeleton on-page h-9 flex-1 lg:flex-none rounded-field"></div>
             </div>
-        </template>
-
-        <div class="flex flex-col gap-3">
-            <!-- Solicitudes -->
-            <div class="rounded-2xl border border-base-content/10 p-4 mb-3 space-y-3">
-                <div class="flex items-center justify-between">
-                    <div class="skeleton on-page h-4 w-48"></div>
-                    <div class="skeleton on-page h-5 w-6 rounded-full"></div>
-                </div>
-                <div class="skeleton on-page h-3 w-40"></div>
+            <div class="hidden lg:flex flex-col gap-1.5">
+                <div class="skeleton on-page h-3 w-20 mb-1"></div>
+                <div v-for="i in 5" :key="i" class="skeleton on-page h-8 rounded-field"></div>
+                <div class="skeleton on-page h-3 w-24 mt-3 mb-1"></div>
+                <div v-for="i in 2" :key="`c${i}`" class="skeleton on-page h-8 rounded-field"></div>
             </div>
-
-            <div class="flex justify-between gap-3">
-                <div class="skeleton on-page h-3 w-36"></div>
-                <div class="skeleton on-page h-3 w-64 hidden sm:block"></div>
+            <div class="lg:hidden flex gap-2">
+                <div class="skeleton on-page h-10 w-36 rounded-full"></div>
+                <div v-for="i in 6" :key="i" class="skeleton on-page size-10 rounded-full"></div>
             </div>
+        </aside>
 
+        <div class="min-w-0">
+            <div v-if="!bodyOnly" class="space-y-2 mt-4 lg:mt-1 mb-6">
+                <div class="skeleton on-page h-9 w-48"></div>
+                <div class="skeleton on-page h-4 w-full max-w-md"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                <div class="skeleton on-page h-8 w-full sm:w-72 rounded-field"></div>
+                <div class="skeleton on-page h-8 w-64 rounded-full hidden sm:block"></div>
+            </div>
             <!-- Filas de jugadores -->
-            <div v-for="i in 6" :key="i" class="rounded-2xl bg-base-200 shadow-sm p-4 grid grid-cols-1 lg:grid-cols-[auto_1fr_1fr_auto] gap-4 items-center">
-                <div class="flex items-center gap-3 lg:w-64">
-                    <div class="skeleton w-12 h-14 rounded-lg shrink-0"></div>
+            <div class="rounded-box bg-base-200 divide-y divide-base-content/10 overflow-hidden">
+                <div v-for="i in 7" :key="i" class="flex items-center gap-3 px-4 py-3">
+                    <div class="skeleton w-10 h-12 rounded-lg shrink-0"></div>
                     <div class="flex-1 space-y-2">
-                        <div class="skeleton h-4 w-28"></div>
-                        <div class="skeleton h-3 w-36"></div>
-                        <div class="skeleton h-2 w-24"></div>
+                        <div class="skeleton h-4 w-32"></div>
+                        <div class="skeleton h-3 w-44"></div>
                     </div>
-                </div>
-                <div class="space-y-2">
-                    <div class="skeleton h-2.5 w-12"></div>
-                    <div class="skeleton h-8 w-full rounded-field"></div>
-                    <div class="skeleton h-2.5 w-4/5"></div>
-                </div>
-                <div class="space-y-2">
-                    <div class="skeleton h-2.5 w-24"></div>
-                    <div class="skeleton h-8 w-full rounded-field"></div>
-                </div>
-                <div class="lg:w-28">
-                    <div class="skeleton h-8 w-full rounded-field"></div>
+                    <div class="skeleton h-4 w-40 hidden sm:block"></div>
                 </div>
             </div>
         </div>

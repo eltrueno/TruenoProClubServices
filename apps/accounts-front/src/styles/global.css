@@ -25,6 +25,15 @@
   --brand-gradient-strong: linear-gradient(100deg, var(--brand-light) 0%, var(--brand-from) 30%, var(--brand-to) 70%, var(--brand-deep) 100%);
 }
 
+/*
+ * Alto del menú de abajo en móvil (SiteNav): el body deja ese hueco y lo fijo de abajo (avisos,
+ * barras de guardar) se pone encima. En escritorio el menú va en la cabecera: 0.
+ */
+:root { --nav-h: 0px; }
+@media (width < 40rem) {
+  :root { --nav-h: calc(4rem + env(safe-area-inset-bottom)); }
+}
+
 @plugin "daisyui/theme" {
   name: "light";
   default: true;
