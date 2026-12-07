@@ -278,4 +278,19 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 - `kind`: `achievement` o `account` (no le llega a quien lo tenga apagado). Hasta 200 cuentas; `url` solo `https://`.
 - Las suscripciones caducadas (404/410 del servicio de push) se borran solas. Al borrar una cuenta se van sus dispositivos.
 
+---
+
+## Campana: lo leído (interno)
+
+Lo que tienes leído en la campana de las webs de los clubes, **por cuenta y club** (colección `bell_state`), para que lo que marcas en un dispositivo se quite en los demás. Con sesión; `:club` es el id del club (`city`, `united`).
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/bell/:club` | `{ since, read }` (`IBellState`), o `null` si nunca has usado esa campana |
+| `PUT /api/bell/:club` `{ since?, read? }` | Junta lo de un navegador con lo guardado: `since`, el más antiguo; las leídas, todas. La web lo usa la primera vez (con lo que tenía en localStorage) |
+| `POST /api/bell/:club/read` `{ keys }` | Marca como leídas (hasta 50 por petición) |
+
+- `since`: desde cuándo cuentan las novedades (la primera visita a ese club, en cualquier dispositivo).
+- Se guardan las 300 claves leídas más recientes (`BELL_MAX_READ`). Al borrar la cuenta, se va.
+
 **Claves**: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`, generadas una vez con `npx web-push generate-vapid-keys`. Si cambian, todas las suscripciones dejan de valer. `pnpm dev:local` usa unas de desarrollo.

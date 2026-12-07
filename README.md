@@ -104,11 +104,11 @@ Sobre los logros:
   - instalable como app (Android, escritorio; en iPhone, «Añadir a pantalla de inicio»);
   - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
-- **Panel admin** (`/admin`):
-  - Solicitudes, Jugadores, Cuentas y Partidos;
+- **Panel admin** (`/admin`), con un lateral: el club arriba (vale para todo) y las secciones en dos grupos:
+  - **del club**: Solicitudes, Jugadores y Partidos;
   - **Bot y avisos**: qué anuncia el bot y dónde, pausar la sincronización, el aviso de la web y los interruptores del directo;
   - **Sistema**: worker en directo, quién hay ahora en las webs, mandar un aviso al momento, sincronizar o recalcular, y herramientas;
-  - Tokens de API.
+  - **comunidad**: Cuentas y Tokens de API.
 - 📖 [El panel y el despliegue en Cloudflare](docs/WEB.md#accounts)
 
 ##### **discordbot** — Bot de Discord
@@ -511,11 +511,11 @@ About achievements:
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
   - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
   - **Push notifications** (even with the site closed: your achievements and account changes), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
-  - **Admin panel** (`/admin`):
-    - requests, players, accounts and matches;
+  - **Admin panel** (`/admin`), with a sidebar: the club on top (applies to everything) and the sections in two groups:
+    - **club**: requests, players and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;
     - **System**: live worker, who is on the sites right now, sending a one-off notice, sync or recalculate, and tools;
-    - API tokens.
+    - **community**: accounts and API tokens.
   - 📖 [The panel and the Cloudflare setup](docs/WEB.md#accounts)
 - **discordbot** — Discord bot.
   - Announces matches (with their moments), the TOTW (best and worst) and achievements.

@@ -46,6 +46,7 @@ const initialFilter = typeof window !== "undefined" ? new URLSearchParams(window
 const clubFilter = ref<ClubFilter>(CLUBS.some((c) => c.id === initialFilter) ? (initialFilter as ClubFilter) : "all")
 
 function selectFilter(f: ClubFilter) {
+    if (f === clubFilter.value || !canLeaveSettings()) return
     clubFilter.value = f
     const url = new URL(window.location.href)
     if (f === "all") url.searchParams.delete("club")
@@ -53,16 +54,23 @@ function selectFilter(f: ClubFilter) {
     history.replaceState(history.state, "", url)
 }
 
-// ---- Pestañas (?tab=solicitudes|jugadores|cuentas|partidos|bot|sistema|tokens) ----
+/** El club elegido (con uno solo, ese) */
+const selectedClub = computed(() => (CLUBS.length === 1 ? CLUBS[0] : CLUBS.find((c) => c.id === clubFilter.value) ?? null))
+
+// ---- Secciones (?tab=solicitudes|jugadores|cuentas|partidos|bot|sistema|tokens) ----
+// Las del club siguen al selector de arriba; las de la comunidad (cuentas, tokens) son de todos
 type TabId = "solicitudes" | "jugadores" | "cuentas" | "partidos" | "bot" | "sistema" | "tokens"
 const TAB_IDS: TabId[] = ["solicitudes", "jugadores", "cuentas", "partidos", "bot", "sistema", "tokens"]
-/** Pestañas en las que tiene sentido filtrar por club */
-const CLUB_FILTER_TABS: TabId[] = ["solicitudes", "jugadores", "partidos"]
+const CLUB_TABS: TabId[] = ["solicitudes", "jugadores", "partidos", "bot", "sistema"]
 const initialTab = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null
 /** null hasta saber si hay solicitudes: sin pestaña en la URL, se abre en Solicitudes solo si hay alguna */
 const tab = ref<TabId | null>(TAB_IDS.includes(initialTab as TabId) ? (initialTab as TabId) : null)
 const activeTab = computed<TabId>(() => tab.value ?? "jugadores")
+/** Bot y avisos con cambios sin guardar: se pregunta antes de irse */
+const settingsRef = ref<InstanceType<typeof AdminSettings> | null>(null)
+const canLeaveSettings = () => activeTab.value !== "bot" || !settingsRef.value || settingsRef.value.confirmLeave()
 function selectTab(id: string) {
+    if (id === activeTab.value || !canLeaveSettings()) return
     tab.value = id as TabId
     const url = new URL(window.location.href)
     url.searchParams.set("tab", id)
@@ -224,15 +232,21 @@ const filteredMembers = computed(() => {
     )
 })
 
-const tabs = computed<PanelTab[]>(() => [
-    { id: "solicitudes", label: "Solicitudes", icon: ICONS.requests, count: loading.value ? undefined : visibleRequests.value.length || undefined },
-    { id: "jugadores", label: "Jugadores", icon: ICONS.players },
-    { id: "cuentas", label: "Cuentas", icon: ICONS.accounts },
-    { id: "partidos", label: "Partidos", icon: ICONS.matches },
-    { id: "bot", label: "Bot y avisos", icon: ICONS.bot },
-    { id: "sistema", label: "Sistema", icon: ICONS.system },
-    { id: "tokens", label: "Tokens de API", icon: ICONS.tokens },
+interface Section extends PanelTab { id: TabId; text: string }
+const clubSections = computed<Section[]>(() => [
+    { id: "solicitudes", label: "Solicitudes", icon: ICONS.requests, count: loading.value ? undefined : visibleRequests.value.length || undefined, text: "Quién pide vincular su cuenta a un jugador." },
+    { id: "jugadores", label: "Jugadores", icon: ICONS.players, text: "Fotos y cuentas vinculadas. Lo que cambies de un jugador se aplica en todos los clubes." },
+    { id: "partidos", label: "Partidos", icon: ICONS.matches, text: "Marcar partidos como nulos, quitarles el nulo o devolverlos al criterio automático." },
+    { id: "bot", label: "Bot y avisos", icon: ICONS.bot, text: "El bot de Discord, la sincronización con EA y el aviso de la web." },
+    { id: "sistema", label: "Sistema", icon: ICONS.system, text: "Cómo está cada club, quién hay en las webs, el registro de acciones y las herramientas." },
 ])
+const communitySections = computed<Section[]>(() => [
+    { id: "cuentas", label: "Cuentas", icon: ICONS.accounts, text: "Todas las cuentas de Casemuro: su rol y su jugador. Valen para todos los clubes." },
+    { id: "tokens", label: "Tokens de API", icon: ICONS.tokens, text: "Para que otros servicios (el notifier, el bot del mercado…) usen las APIs." },
+])
+const tabs = computed<PanelTab[]>(() => [...clubSections.value, ...communitySections.value])
+const current = computed(() => [...clubSections.value, ...communitySections.value].find((t) => t.id === activeTab.value)!)
+const isClubTab = computed(() => CLUB_TABS.includes(activeTab.value))
 
 // ---- Ventana de edición de un jugador (foto + cuenta) ----
 const editDialog = ref<HTMLDialogElement | null>(null)
@@ -405,61 +419,91 @@ watch(loading, (l) => {
         <a href="/" class="btn btn-primary btn-sm">Volver a mi cuenta</a>
     </div>
 
-    <div v-else class="w-full text-left">
-        <div class="breadcrumbs text-sm">
-            <ul>
-                <li><a href="/">Mi cuenta</a></li>
-                <li>Admin</li>
-            </ul>
-        </div>
-
-        <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
-            <div>
-                <h1 class="text-3xl lg:text-4xl font-black tracking-tight">Panel admin</h1>
-                <p class="text-sm text-base-content/75 mt-1">Jugadores, cuentas, partidos y el estado de los clubes. Lo que cambies de un jugador se aplica en todos los clubes.</p>
+    <div v-else class="w-full text-left lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+        <!-- ═══ Lateral: el club (vale para todas las secciones del club) y las secciones ═══ -->
+        <aside class="lg:sticky lg:top-4 lg:self-start flex flex-col gap-4 mb-4 lg:mb-0">
+            <div class="flex items-center justify-between gap-3">
+                <h1 class="text-2xl font-black tracking-tight">Panel admin</h1>
+                <button class="btn btn-sm btn-ghost btn-square" :disabled="loading" title="Recargar" aria-label="Recargar" @click="load">
+                    <svg class="size-4" :class="{ 'animate-spin': loading }" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                </button>
             </div>
-            <button class="btn btn-sm btn-ghost gap-1.5 self-start md:self-auto" :disabled="loading" @click="load">
-                <svg class="size-4" :class="{ 'animate-spin': loading }" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                </svg>
-                Recargar
-            </button>
-        </header>
 
-        <PanelTabs :tabs="tabs" :model-value="activeTab" label="Secciones del panel" @update:model-value="selectTab" />
+            <!-- Club: en móvil, una fila; en escritorio, una lista -->
+            <div v-if="CLUBS.length > 1" class="rounded-box bg-base-200 p-1.5 flex lg:flex-col gap-1 transition-opacity" :class="{ 'opacity-50': !isClubTab }"
+                role="group" aria-label="Club" :title="isClubTab ? undefined : 'Esta sección es de toda la comunidad'">
+                <button type="button" :aria-pressed="clubFilter === 'all'" class="club-pick" :class="{ 'is-on': clubFilter === 'all' }" @click="selectFilter('all')">
+                    <span class="flex -space-x-1.5 shrink-0">
+                        <ClubCrest v-for="c in CLUBS" :key="c.id" :club="c" :on-brand="clubFilter === 'all'" class="size-5" />
+                    </span>
+                    <span class="truncate">Todos<span class="max-lg:hidden"> los clubes</span></span>
+                </button>
+                <button v-for="c in CLUBS" :key="c.id" type="button" :aria-pressed="clubFilter === c.id" class="club-pick" :class="{ 'is-on': clubFilter === c.id }" @click="selectFilter(c.id)">
+                    <ClubCrest :club="c" :on-brand="clubFilter === c.id" class="size-5 shrink-0" />
+                    <span class="truncate max-lg:hidden">{{ c.name }}</span><span class="truncate lg:hidden">{{ c.name.replace(/^Casemuro\s+/, "") }}</span>
+                </button>
+            </div>
 
-        <div v-if="failedClubs.length" role="alert" class="alert alert-warning alert-soft text-sm mt-4">
-            No responde el api de {{ failedClubs.map((c) => c.name).join(" y ") }}: faltan sus jugadores y solicitudes.
-        </div>
+            <!-- Secciones (escritorio; en móvil, las pestañas de abajo) -->
+            <nav class="hidden lg:flex flex-col gap-4" aria-label="Secciones del panel">
+                <div v-for="g in [{ label: 'Del club', items: clubSections }, { label: 'Comunidad', items: communitySections }]" :key="g.label">
+                    <p class="px-3 mb-1 text-xs font-black uppercase tracking-widest text-base-content/60">{{ g.label }}</p>
+                    <ul class="flex flex-col gap-0.5">
+                        <li v-for="t in g.items" :key="t.id">
+                            <button type="button" :aria-current="activeTab === t.id ? 'page' : undefined" @click="selectTab(t.id)"
+                                class="w-full flex items-center gap-3 rounded-field px-3 py-2 text-sm font-bold transition-colors"
+                                :class="activeTab === t.id ? 'bg-primary text-primary-content' : 'text-base-content/80 hover:bg-base-content/5 hover:text-base-content'">
+                                <svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="t.icon" /></svg>
+                                <span class="flex-1 text-left">{{ t.label }}</span>
+                                <span v-if="t.count" class="badge badge-sm font-bold" :class="activeTab === t.id ? 'bg-white/20 border-0 text-inherit' : 'badge-warning'">{{ t.count }}<span class="sr-only"> pendientes</span></span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </aside>
 
-        <!-- Filtro por club (Solicitudes y Jugadores): los datos son los mismos, solo cambia qué se ve -->
-        <div v-if="CLUBS.length > 1 && CLUB_FILTER_TABS.includes(activeTab)" class="flex flex-wrap gap-2 mt-4" role="group" aria-label="Filtrar por club">
-            <button type="button" :aria-pressed="clubFilter === 'all'"
-                class="btn btn-sm gap-2" :class="clubFilter === 'all' ? 'btn-primary' : 'btn-ghost'" @click="selectFilter('all')">
-                <span class="flex -space-x-1.5">
-                    <ClubCrest v-for="c in CLUBS" :key="c.id" :club="c" :on-brand="clubFilter === 'all'" class="size-5" />
-                </span>
-                Todos los clubes
-            </button>
-            <button v-for="c in CLUBS" :key="c.id" type="button" :aria-pressed="clubFilter === c.id"
-                class="btn btn-sm gap-2" :class="clubFilter === c.id ? 'btn-primary' : 'btn-ghost'" @click="selectFilter(c.id)">
-                <ClubCrest :club="c" :on-brand="clubFilter === c.id" class="size-5" />
-                {{ c.name }}
-            </button>
-        </div>
+        <div class="min-w-0">
+            <PanelTabs class="lg:hidden" :tabs="tabs" :model-value="activeTab" label="Secciones del panel" @update:model-value="selectTab" />
+
+            <header class="mt-4 lg:mt-1">
+                <h2 id="section-title" class="text-2xl lg:text-3xl font-black tracking-tight flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {{ current.label }}
+                    <span v-if="isClubTab && selectedClub" class="inline-flex items-center gap-1.5 text-sm font-bold text-base-content/70">
+                        <ClubCrest :club="selectedClub" class="size-5" />{{ selectedClub.name }}
+                    </span>
+                </h2>
+                <p class="text-sm text-base-content/75 mt-1">{{ current.text }}</p>
+            </header>
+
+            <div v-if="failedClubs.length && ['solicitudes', 'jugadores', 'cuentas'].includes(activeTab)" role="alert" class="alert alert-warning alert-soft text-sm mt-4">
+                No responde el api de {{ failedClubs.map((c) => c.name).join(" y ") }}: faltan sus jugadores y solicitudes.
+            </div>
 
         <!-- ═══ Tokens, Partidos y Sistema (no dependen de cargar jugadores) ═══ -->
-        <section v-if="activeTab === 'tokens'" role="tabpanel" aria-labelledby="tab-tokens" class="mt-6">
+        <section v-if="activeTab === 'tokens'" aria-labelledby="section-title" class="mt-6">
             <ApiTokens />
         </section>
-        <section v-else-if="activeTab === 'partidos'" role="tabpanel" aria-labelledby="tab-partidos" class="mt-6">
+        <section v-else-if="activeTab === 'partidos'" aria-labelledby="section-title" class="mt-6">
             <AdminMatches :club-filter="clubFilter" />
         </section>
-        <section v-else-if="activeTab === 'bot'" role="tabpanel" aria-labelledby="tab-bot" class="mt-6">
-            <AdminSettings />
+        <section v-else-if="activeTab === 'bot'" aria-labelledby="section-title" class="mt-6">
+            <AdminSettings v-if="selectedClub" ref="settingsRef" :key="selectedClub.id" :club="selectedClub" />
+            <!-- Los ajustes son de un club: con «Todos», se elige aquí (o arriba) -->
+            <div v-else class="rounded-box bg-base-200 p-8 text-center">
+                <p class="font-bold">Los ajustes son de cada club</p>
+                <p class="text-sm text-base-content/75 mt-1">Elige cuál quieres ver.</p>
+                <div class="flex flex-wrap justify-center gap-2 mt-4">
+                    <button v-for="c in CLUBS" :key="c.id" type="button" class="btn btn-sm gap-2" @click="selectFilter(c.id)">
+                        <ClubCrest :club="c" class="size-5" />{{ c.name }}
+                    </button>
+                </div>
+            </div>
         </section>
-        <section v-else-if="activeTab === 'sistema'" role="tabpanel" aria-labelledby="tab-sistema" class="mt-6">
-            <AdminSystem />
+        <section v-else-if="activeTab === 'sistema'" aria-labelledby="section-title" class="mt-6">
+            <AdminSystem :club-filter="clubFilter" />
         </section>
 
         <AdminSkeleton v-else-if="loading" body-only class="mt-6" />
@@ -469,7 +513,7 @@ watch(loading, (l) => {
         </div>
 
         <!-- ═══ Solicitudes ═══ -->
-        <section v-else-if="activeTab === 'solicitudes'" role="tabpanel" aria-labelledby="tab-solicitudes" class="mt-6">
+        <section v-else-if="activeTab === 'solicitudes'" aria-labelledby="section-title" class="mt-6">
             <div v-if="visibleRequests.length === 0" class="rounded-box bg-base-200 p-10 text-center">
                 <p class="font-bold">No hay solicitudes pendientes</p>
                 <p class="text-sm text-base-content/75 mt-1">Cuando alguien pida vincular su cuenta a un jugador, aparecerá aquí.</p>
@@ -509,12 +553,12 @@ watch(loading, (l) => {
         </section>
 
         <!-- ═══ Cuentas ═══ -->
-        <section v-else-if="activeTab === 'cuentas'" role="tabpanel" aria-labelledby="tab-cuentas" class="mt-6">
+        <section v-else-if="activeTab === 'cuentas'" aria-labelledby="section-title" class="mt-6">
             <AdminAccounts ref="accountsTab" :users="users" :member-by-user-id="memberByUserId" @open-player="goToPlayer" />
         </section>
 
         <!-- ═══ Jugadores ═══ -->
-        <section v-else role="tabpanel" aria-labelledby="tab-jugadores" class="mt-6">
+        <section v-else aria-labelledby="section-title" class="mt-6">
             <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
                 <label class="input input-sm w-full sm:w-72">
                     <svg class="size-4 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -557,6 +601,7 @@ watch(loading, (l) => {
             </ul>
             <p v-else class="rounded-box bg-base-200 p-10 text-center text-base-content/75">Ningún jugador coincide.</p>
         </section>
+        </div>
     </div>
 
     <!-- Editar un jugador: foto y cuenta vinculada -->
@@ -639,3 +684,26 @@ watch(loading, (l) => {
         image-shape="avatar"
     />
 </template>
+
+<style scoped>
+.club-pick {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-field);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+    transition: background-color 0.15s, color 0.15s;
+}
+.club-pick:hover {
+    background: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+}
+.club-pick.is-on {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+}
+</style>

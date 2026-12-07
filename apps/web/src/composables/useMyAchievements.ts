@@ -1,7 +1,7 @@
 import { computed, ref, watch } from "vue"
-import { notifySettingsOf, type IAchievementDefinition, type INotifySettings, type IPlayerProfile, type LiveEvent } from "@trueno-proclub-services/shared"
+import { BELL_MAX_KEYS_PER_CALL, BELL_MAX_READ, notifySettingsOf, type IAchievementDefinition, type IBellState, type INotifySettings, type IPlayerProfile, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
-import { tpcsApi } from "@/lib/api"
+import { authApi, tpcsApi } from "@/lib/api"
 import ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { activeStreaks, endedStreaks, type EndedStreak, type Streak, type StreakMatch } from "@/lib/myStreaks"
 import { useAuth } from "./useAuth"
@@ -23,7 +23,9 @@ import { onLiveEvent, onLiveResync } from "./useLiveEvents"
  *   cortada deja de estarlo al jugar otro partido;
  * - solo cuenta lo que ha pasado desde tu primera visita (para no recibir a nadie con todo lo de antes)
  *   y, como mucho, las MAX_ITEMS más recientes.
- * Lo leído se guarda en este navegador, por cuenta y club.
+ * Lo leído se guarda **en la cuenta** (auth, por club): lo que marcas en un dispositivo desaparece en
+ * los demás al cargar o al volver a la pestaña. En este navegador queda una copia (para pintar al
+ * momento) y lo marcado que aún no ha llegado al auth (se manda en cuanto se puede).
  *
  * Los datos: tu ficha (logros con fecha) y tus últimos partidos, una vez por visita y con la página
  * quieta; los partidos del club solo si quieres las rachas del equipo. **En directo se actualiza con el
@@ -56,8 +58,6 @@ const STREAK_WINDOW = 40
 const TEAM_WINDOW = 30
 /** Como mucho, las más recientes (las más viejas caen solas) */
 const MAX_ITEMS = 15
-/** Claves leídas que se recuerdan (las más recientes) */
-const MAX_READ = 300
 
 const list = ref<MyAchievement[]>([])
 const matches = ref<StreakMatch[]>([])
@@ -66,37 +66,99 @@ let teamLoaded = false
 let loadedFor: string | null = null
 let liveOn = false
 
-// ── Leído, por cuenta y club (en este navegador) ──
-/** Desde cuándo cuentan las novedades (la primera visita) */
+// ── Leído, por cuenta y club: en el auth, con copia en este navegador ──
+/** Desde cuándo cuentan las novedades (la primera visita, en cualquier dispositivo) */
 const since = ref(0)
 const read = ref<Set<string>>(new Set())
+/** Ya se sabe qué hay en el auth (o no contesta y vale la copia): hasta entonces no se enseña nada */
+const bellReady = ref(false)
 let bellFor: string | null = null
 const key = (userId: string, what: string) => `bell:${CLUB.id}:${userId}:${what}`
 
+function load<T>(userId: string, what: string): T | null {
+    try {
+        const v = localStorage.getItem(key(userId, what))
+        return v === null ? null : (JSON.parse(v) as T)
+    } catch { return null }
+}
 function store(what: string, value: unknown) {
     if (!bellFor) return
     try { localStorage.setItem(key(bellFor, what), JSON.stringify(value)) } catch { /* sin almacenamiento: solo esta visita */ }
 }
+/** Marcadas aquí que aún no ha confirmado el auth */
+let pending: string[] = []
+
+function apply(state: IBellState) {
+    since.value = state.since
+    read.value = new Set([...state.read, ...pending].slice(-BELL_MAX_READ))
+    bellReady.value = true
+    store("since", since.value)
+    store("read", [...read.value])
+}
+
+/** Se pone al día con el auth; si no contesta, se queda la copia */
+let syncing: Promise<void> | null = null
+let lastSync = 0
+function syncBell(userId: string): Promise<void> {
+    if (syncing) return syncing
+    lastSync = Date.now()
+    syncing = (async () => {
+        try {
+            let state: IBellState | null
+            if (!load<boolean>(userId, "synced")) {
+                // La primera vez, lo de este navegador (lo de antes) se junta con lo de la cuenta
+                state = await authApi.bell.merge(CLUB.id, { since: load<number>(userId, "since") ?? undefined, read: [...read.value] })
+                store("synced", true)
+            } else if (pending.length) {
+                // De BELL_MAX_KEYS_PER_CALL en BELL_MAX_KEYS_PER_CALL («Marcar todas» puede pasarse)
+                state = null
+                for (let i = 0; i < pending.length; i += BELL_MAX_KEYS_PER_CALL) {
+                    state = await authApi.bell.markRead(CLUB.id, pending.slice(i, i + BELL_MAX_KEYS_PER_CALL))
+                }
+            } else {
+                state = (await authApi.bell.get(CLUB.id)) ?? (await authApi.bell.merge(CLUB.id, { since: since.value || undefined }))
+            }
+            if (bellFor !== userId || !state) return
+            const saved = new Set(state.read)
+            pending = pending.filter((k) => !saved.has(k))
+            store("pending", pending)
+            apply(state)
+        } catch (e) {
+            console.warn("[campana] auth", e)
+            bellReady.value = true
+        } finally {
+            syncing = null
+        }
+    })()
+    return syncing
+}
+
 function initBell(userId: string) {
     if (bellFor === userId) return
     bellFor = userId
-    let start: number | null = null
-    let done: string[] = []
-    try {
-        // (`seen` era el «visto hasta» de antes: sirve de punto de partida)
-        start = Number(localStorage.getItem(key(userId, "since")) ?? localStorage.getItem(key(userId, "seen"))) || null
-        done = JSON.parse(localStorage.getItem(key(userId, "read")) ?? "[]") as string[]
-    } catch { /* sin almacenamiento */ }
+    bellReady.value = false
+    // La copia de este navegador (`seen` era el «visto hasta» de antes: sirve de punto de partida)
+    const start = load<number>(userId, "since") ?? (Number(load<number>(userId, "seen")) || null)
+    const done = load<string[]>(userId, "read")
+    pending = load<string[]>(userId, "pending") ?? []
     since.value = start ?? Date.now()
     read.value = new Set(Array.isArray(done) ? done : [])
-    if (start === null) store("since", since.value)
+    if (start !== null) { bellReady.value = true; store("since", start) }
+    void syncBell(userId)
 }
 function markRead(keys: string[]) {
-    if (!keys.length) return
-    const next = new Set(read.value)
-    for (const k of keys) next.add(k)
-    read.value = new Set([...next].slice(-MAX_READ))
+    if (!keys.length || !bellFor) return
+    const userId = bellFor
+    read.value = new Set([...read.value, ...keys].slice(-BELL_MAX_READ))
+    pending = [...new Set([...pending, ...keys])].slice(-BELL_MAX_READ)
     store("read", [...read.value])
+    store("pending", pending)
+    void (syncing ?? Promise.resolve()).then(() => syncBell(userId))
+}
+
+/** Al volver a la pestaña (lo leído en otro dispositivo), como mucho cada 15 s */
+function onBellVisible() {
+    if (document.visibilityState === "visible" && bellFor && Date.now() - lastSync > 15_000) void syncBell(bellFor)
 }
 
 /** Cuando el navegador esté libre (o al poco, si no sabe decirlo) */
@@ -227,6 +289,7 @@ export function useMyAchievements() {
 
     if (!liveOn && typeof window !== "undefined") {
         liveOn = true
+        document.addEventListener("visibilitychange", onBellVisible)
         onLiveEvent(onLive)
         onLiveResync(resync)
     }
@@ -240,7 +303,7 @@ export function useMyAchievements() {
             ...(p.notifyTeamStreaks ? streakItems(activeStreaks(teamMatches.value), endedStreaks(teamMatches.value), true) : []),
         ]
         return all
-            .filter((i) => i.at > since.value && !read.value.has(i.key))
+            .filter((i) => bellReady.value && i.at > since.value && !read.value.has(i.key))
             .sort((a, b) => b.at - a.at)
             .slice(0, MAX_ITEMS)
     })
