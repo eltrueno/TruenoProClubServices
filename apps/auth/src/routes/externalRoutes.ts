@@ -1,5 +1,7 @@
-import { Router } from "express"
+import express, { Router } from "express"
+import type { IPushSendRequest } from "@trueno-proclub-services/shared"
 import { accountLookupService, MAX_LOOKUP } from "../services/accountLookupService.js"
+import { isPushEnabled, pushService } from "../services/pushService.js"
 
 const router = Router()
 
@@ -32,6 +34,45 @@ router.get("/accounts", async (req, res) => {
     }
 
     res.json({ status: "success", data: result.data })
+})
+
+/** Tokens (por nombre, como se crearon en el panel) que pueden mandar push: el del notifier */
+const PUSH_TOKEN_NAMES = (process.env.PUSH_TOKEN_NAMES || "notifier").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+const MAX_PUSH_USERS = 200
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
+
+/**
+ * POST /api/v1/push/send { userIds, kind, title, body, url?, tag?, icon? }
+ * Push a esas cuentas (a todos sus dispositivos, salvo a quien tenga ese tipo apagado). Solo con
+ * un token de PUSH_TOKEN_NAMES (el del notifier): cualquier otro recibe 403.
+ */
+router.post("/push/send", express.json({ limit: "16kb" }), async (req, res) => {
+    if (!PUSH_TOKEN_NAMES.includes(req.apiToken!.name.trim().toLowerCase())) {
+        return res.status(403).json({ status: "error", code: "FORBIDDEN", message: "This token can't send push notifications" })
+    }
+    if (!isPushEnabled()) return res.status(503).json({ status: "error", code: "PUSH_DISABLED", message: "Push is not configured (VAPID keys)" })
+
+    const b = (req.body ?? {}) as Partial<IPushSendRequest>
+    const userIds = Array.isArray(b.userIds) ? [...new Set(b.userIds.filter((id): id is string => typeof id === "string" && !!id && id.length <= 64))] : []
+    const kind = b.kind === "achievement" || b.kind === "account" ? b.kind : null
+    const title = text(b.title, 120)
+    const body = text(b.body, 300)
+    if (!userIds.length || userIds.length > MAX_PUSH_USERS || !kind || !title) {
+        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: `userIds (1-${MAX_PUSH_USERS}), kind (achievement|account) and title are required` })
+    }
+    const url = text(b.url, 500)
+    try {
+        const result = await pushService.send(userIds, kind, {
+            title, body,
+            url: /^https:\/\//.test(url) ? url : undefined,
+            tag: text(b.tag, 100) || undefined,
+            icon: /^https:\/\//.test(text(b.icon, 500)) ? text(b.icon, 500) : undefined,
+        })
+        res.json({ status: "success", data: result })
+    } catch (error) {
+        console.error("[push] send:", error)
+        res.status(500).json({ status: "error", message: "Internal server error" })
+    }
 })
 
 export default router

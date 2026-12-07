@@ -6,6 +6,7 @@ import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
 import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
 import { parseBroadcast } from "./broadcast.js"
+import { authSender, pushFor, PushQueue, type PushUrls } from "./push.js"
 dotenv.config()
 
 /**
@@ -19,6 +20,7 @@ dotenv.config()
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /health`: clubes conectados y clientes.
+ * Además, el push (push.ts): logros y cambios de cuenta al dueño, por el auth (con `AUTH_API_TOKEN`).
  * Un `ping` cada 25 s mantiene viva la conexión (Cloudflare corta a los 100 s sin datos) y
  * `Last-Event-ID` recupera lo perdido al reconectar (ver hub.ts).
  */
@@ -31,6 +33,13 @@ const MAX_CLIENTS = Number(process.env.MAX_CLIENTS) || 2000
 const HEARTBEAT_MS = 25_000
 /** Cada cuánto se mira si ha cambiado «En directo ahora» (solo se manda si hay paneles y ha cambiado) */
 const STATS_MS = 5_000
+/** Push: token de API del auth (creado en el panel con nombre «notifier»); sin él no se manda ninguno */
+const AUTH_API_TOKEN = process.env.AUTH_API_TOKEN || ""
+const PUSH_URLS: PushUrls = {
+    accounts: (process.env.ACCOUNTS_URL || "https://accounts.casemuro.stream").replace(/\/+$/, ""),
+    clubWeb: (club) => (process.env.CLUB_WEB_URL || "https://{club}.casemuro.stream").replace("{club}", club).replace(/\/+$/, ""),
+}
+const push = AUTH_API_TOKEN ? new PushQueue(authSender(AUTH_URL, AUTH_API_TOKEN)) : null
 /** Entre un aviso puntual y el siguiente, como poco */
 const BROADCAST_GAP_MS = 5_000
 
@@ -42,6 +51,8 @@ for (const club of CLUBS) {
     const mq = new MqConnection({ url: club.url, name: `notifier:${club.id}` })
     connections.set(club.id, mq)
     void mq.subscribe(SUBSCRIBED_KEYS, (key, content) => {
+        const job = push ? pushFor(club.id, key, content, PUSH_URLS) : null
+        if (job) push!.add(job)
         const mapped = mapEvent(club.id, key, content)
         if (!mapped) return
         const n = hub.publish(mapped.event, mapped.audience)
@@ -50,6 +61,7 @@ for (const club of CLUBS) {
     void mq.start()
 }
 if (!CLUBS.length) console.warn("[Notifier] Sin clubes (CLUBS vacío): no hay nada que reenviar")
+if (!push) console.warn("[Notifier] Sin AUTH_API_TOKEN: no se mandan notificaciones push")
 
 const app = express()
 app.disable("x-powered-by")

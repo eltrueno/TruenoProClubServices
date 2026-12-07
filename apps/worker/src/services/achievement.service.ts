@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_DEFINITIONS, type IAchievementDefinition, type IAchievementUnlocked, type IMatch } from "@trueno-proclub-services/shared"
-import { AchievementDefinitionModel, AchievementUnlockedModel, MemberTotwAppearancesModel } from "@trueno-proclub-services/shared/models"
+import { AchievementDefinitionModel, AchievementUnlockedModel, MemberTotwAppearancesModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import { getMilestoneProducer, getAchievementProducer } from "../events/index.js"
 import type { Metrics } from "./achievementMetrics.js"
 
@@ -59,8 +59,19 @@ export function evaluateAchievements(
     return result
 }
 
+/** La cuenta vinculada a un jugador (para el push al dueño del logro); null si no hay o falla */
+async function linkedUserId(playerId: string): Promise<string | null> {
+    try {
+        const identity = await PlayerIdentityModel.findOne({ playerId }, { userId: 1 }).lean()
+        return identity?.userId ?? null
+    } catch {
+        return null
+    }
+}
+
 /** Guarda los desbloqueos (sin duplicar) y, si no es en silencio, los anuncia por RabbitMQ */
 async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
+    const userIds = new Map<string, string | null>()
     for (const { unlock, def } of newUnlocks) {
         // upsert: no falla si ya estaba (recálculos, reintentos). `reached` va en el filtro:
         // sin él en los únicos y con su escalón en los hitos
@@ -73,7 +84,9 @@ async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
         if (silent || !r.upsertedCount) continue
 
         const { _id, ...definition } = def
-        const payload = { ...unlock, ...definition, achievementId: _id }
+        if (!userIds.has(unlock.playerId)) userIds.set(unlock.playerId, await linkedUserId(unlock.playerId))
+        // userId: para que el notifier mande el push al dueño (a las webs no les llega)
+        const payload = { ...unlock, ...definition, achievementId: _id, userId: userIds.get(unlock.playerId) ?? null }
         if (def.mode === "infinite") {
             console.info(`[Milestone] ${unlock.achievementId} for ${unlock.playerName} (reached: ${unlock.reached})`)
             await getMilestoneProducer().publish(payload as any)

@@ -9,6 +9,7 @@ import MyPlayerCard from "./account/MyPlayerCard.vue"
 import AchievementsCard from "./account/AchievementsCard.vue"
 import PrivacyCard from "./account/PrivacyCard.vue"
 import NotificationsCard from "./account/NotificationsCard.vue"
+import PushCard from "./account/PushCard.vue"
 import DangerZoneCard from "./account/DangerZoneCard.vue"
 import Toaster from "./ui/Toaster.vue"
 import SectionNav, { type NavSection } from "./ui/SectionNav.vue"
@@ -63,6 +64,7 @@ watch(isLoggedIn, (logged) => { if (logged) scrollToHash() }, { immediate: true 
         <div id="ajustes" tabindex="-1" class="space-y-5 scroll-mt-20 focus:outline-none">
             <h2 class="text-sm font-black uppercase tracking-widest text-base-content/75 pt-4">Ajustes</h2>
             <NotificationsCard />
+            <PushCard />
             <PrivacyCard />
             <DangerZoneCard />
         </div>

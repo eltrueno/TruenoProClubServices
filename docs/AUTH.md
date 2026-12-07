@@ -254,3 +254,28 @@ Consejos: agrupa varias cuentas en una petición en vez de hacer una por persona
 - Todo lo de solo lectura de la API de cada club: miembros, stats, partidos, logros, TOTW ([API.md](API#rest-api-appsapi)).
 - `GET https://auth.casemuro.stream/api/public/users?ids=…`: nombre y avatar de una cuenta a partir de su id, aplicando su privacidad.
 - `GET https://city.casemuro.stream/api/members/by-user?ids=…`: jugador vinculado a una cuenta a partir de su id.
+
+---
+
+## Notificaciones push (interno)
+
+Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
+
+**Con sesión** (accounts › Ajustes › Avisos en el móvil):
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/push` | Si hay push, la clave pública VAPID, tus dispositivos y qué tipos tienes encendidos (`IPushState`) |
+| `POST /api/push/subscriptions` `{ subscription }` | Activa el push en este navegador (lo que da `PushSubscription.toJSON()`). Un navegador es de una sola cuenta |
+| `POST /api/push/unsubscribe` `{ endpoint }` | Lo desactiva en este navegador |
+| `DELETE /api/push/subscriptions/:id` | Quita un dispositivo de la lista |
+| `PUT /api/push/prefs` `{ achievement?, account? }` | Qué tipos quieres (sin nada guardado, todos) |
+| `POST /api/push/test` | Una notificación de prueba a tus dispositivos (una cada 10 s) |
+
+**Con token de API** (solo los de `PUSH_TOKEN_NAMES`, por defecto el llamado `notifier`; los demás, 403):
+
+- `POST /api/v1/push/send` `{ userIds, kind, title, body, url?, tag? }` → `{ users, sent, failed, removed }`.
+- `kind`: `achievement` o `account` (no le llega a quien lo tenga apagado). Hasta 200 cuentas; `url` solo `https://`.
+- Las suscripciones caducadas (404/410 del servicio de push) se borran solas. Al borrar una cuenta se van sus dispositivos.
+
+**Claves**: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`, generadas una vez con `npx web-push generate-vapid-keys`. Si cambian, todas las suscripciones dejan de valer. `pnpm dev:local` usa unas de desarrollo.

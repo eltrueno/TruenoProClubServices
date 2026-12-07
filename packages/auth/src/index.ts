@@ -33,6 +33,8 @@ export interface AuthHooks {
    * cifrado). `discordId` ya está en el usuario; esto es para completar el nombre.
    */
   onDiscordLinked?: (userId: string, account: any) => void | Promise<void>
+  /** Se acaba de borrar una cuenta (para limpiar lo suyo fuera de Better Auth: push…) */
+  onUserDeleted?: (userId: string) => void | Promise<void>
 }
 
 export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
@@ -199,6 +201,10 @@ export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
     },
     deleteUser: {
       enabled: true,
+      afterDelete: async (user) => {
+        if (!authHooks.onUserDeleted) return
+        try { await authHooks.onUserDeleted(user.id) } catch (err) { console.error("[auth] onUserDeleted error:", err) }
+      },
     }
   },
 

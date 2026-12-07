@@ -144,6 +144,8 @@ export const EVENT_KEYS = {
     workerSync: "worker.sync",
     /** api → worker: recalcular stats, logros y medias (IStatsRecalculatePayload) */
     statsRecalculate: "stats.recalculate",
+    /** api → notifier: cambios en el jugador vinculado de una cuenta, para el push (IAccountEventPayload) */
+    accountUpdate: "account.update",
 } as const
 export type EventKey = typeof EVENT_KEYS[keyof typeof EVENT_KEYS]
 

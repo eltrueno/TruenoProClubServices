@@ -30,6 +30,7 @@
  * http://localhost:3001/api/auth/callback/twitch a las redirect URLs de tu app de Twitch.
  */
 import { spawn, spawnSync } from "node:child_process"
+import { createECDH, createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -45,6 +46,17 @@ const DEV_AUTH_DB = process.env.DEV_AUTH_DB || "tpcs_auth_dev"
 const DEV_SHARED_DB = process.env.DEV_SHARED_DB || "tpcs27_shared_dev"
 // Secreto fijo de desarrollo (NO el de producción): firma sesiones y cifra tokens de la base de dev
 const DEV_SECRET = "dev-local-secret-no-usar-en-produccion-0123456789"
+
+/**
+ * Claves VAPID de desarrollo (push), sacadas del secreto de dev: siempre las mismas, así lo
+ * activado en el navegador sigue valiendo al reiniciar. Nunca las de producción.
+ */
+function devVapidKeys() {
+  const ecdh = createECDH("prime256v1")
+  ecdh.setPrivateKey(createHash("sha256").update(`${DEV_SECRET}:vapid`).digest())
+  return { publicKey: ecdh.getPublicKey().toString("base64url"), privateKey: ecdh.getPrivateKey().toString("base64url") }
+}
+const DEV_VAPID = devVapidKeys()
 
 // ── .env de las apps ───────────────────────────────────────────────────────
 function readEnv(file) {
@@ -126,6 +138,10 @@ const SERVICES = [
       // añadir http://localhost:3001/api/auth/callback/discord a los Redirects
       DISCORD_CLIENT_ID: authEnv.DISCORD_CLIENT_ID || "",
       DISCORD_CLIENT_SECRET: authEnv.DISCORD_CLIENT_SECRET || "",
+      // Push: claves de desarrollo (ver devVapidKeys)
+      VAPID_PUBLIC_KEY: DEV_VAPID.publicKey,
+      VAPID_PRIVATE_KEY: DEV_VAPID.privateKey,
+      VAPID_SUBJECT: "https://accounts.casemuro.stream",
     },
   },
   {

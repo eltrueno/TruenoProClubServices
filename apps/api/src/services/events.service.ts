@@ -1,5 +1,5 @@
 import { MqConnection, RpcClient, RpcServer } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type ApiRpc, type BotRpc, type IClubSettings, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IClubSettings, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
 import { loadClubSettings } from "@trueno-proclub-services/shared/models"
 import dotenv from "dotenv"
 dotenv.config()
@@ -32,6 +32,17 @@ export const publishSettingsChanged = (settings: IClubSettings) => mq.publish(EV
 /** Pide al worker que recalcule stats, logros y medias (p. ej. tras marcar un partido como nulo) */
 export const requestStatsRecalculation = (payload: Omit<IStatsRecalculatePayload, "requestedAt">) =>
     mq.publish(STATS_RECALCULATE_ROUTING_KEY, { ...payload, requestedAt: new Date().toISOString() } satisfies IStatsRecalculatePayload)
+
+/**
+ * Avisa al notifier de un cambio en el jugador vinculado de una cuenta (vínculo, foto…), para el
+ * push al dueño. Sin cuenta (jugador sin vincular) no hay a quién avisar. No se espera ni falla:
+ * el cambio ya está guardado
+ */
+export function publishAccountEvent(kind: AccountEventKind, userId: string | null | undefined, player: { playerId: string; playerName: string }) {
+    if (!userId || !mq.enabled) return
+    const payload: IAccountEventPayload = { kind, userId, playerId: player.playerId, playerName: player.playerName, at: new Date().toISOString() }
+    void mq.publish(EVENT_KEYS.accountUpdate, payload).catch(() => {})
+}
 
 /** Hay RabbitMQ configurado (sin él, los avisos al worker no salen) */
 export const eventsEnabled = () => mq.enabled
