@@ -73,3 +73,13 @@ export interface IAccountEventPayload {
     /** ISO */
     at: string
 }
+
+/**
+ * ingest → worker (`match.ingested`): hay partidos guardados sin procesar. Solo despierta al worker:
+ * él procesa todos los pendientes (`processedAt: null`) por orden de fecha, así que da igual que el
+ * aviso se pierda, se repita o llegue desordenado.
+ */
+export interface IMatchIngestedEvent {
+    matchIds: number[]
+    at: string
+}

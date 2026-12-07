@@ -9,7 +9,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Página | Contenido |
 |---|---|
 | **[API](API)** | Endpoints de la REST API y del servicio de auth, formato de respuesta y códigos de error |
-| **[RabbitMQ](RABBITMQ)** | Cómo hablan los servicios: eventos, RPC (api ↔ worker y bot), trabajos del panel, ajustes del club y el notifier (directo en las webs) |
+| **[RabbitMQ](RABBITMQ)** | Cómo hablan los servicios: eventos, RPC (api ↔ ingest, worker y bot), trabajos del panel, ajustes del club y el notifier (directo en las webs) |
 | **[Webs](WEB)** | Qué hay en cada página de la web del club y de accounts (panel admin y mercado de fichajes incluidos) y cómo se despliegan |
 | **[AUTH](AUTH)** | Guía para usar las cuentas desde otra web: login compartido y sesión dentro de `casemuro.stream`, y tokens de API para servicios de fuera |
 | **[README](https://github.com/eltrueno/TruenoProClubServices#readme)** | Arquitectura, instalación, scripts, variables de entorno, estructura de carpetas y base de datos |
@@ -21,7 +21,8 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Web (GitHub Pages, estática) | https://city.casemuro.stream | `apps/web` |
 | REST API | https://api.casemuro.stream | `apps/api` |
 | Auth | https://auth.casemuro.stream | `apps/auth` |
-| Worker (sync con EA, stats, logros, TOTW) | — | `apps/worker` |
+| Ingest (pregunta a EA y guarda los partidos; replicable) | — | `apps/ingest` |
+| Worker (procesa los partidos: stats, logros, TOTW) | — | `apps/worker` |
 | Bot de Discord | — | `apps/discordbot` |
 | Renderizado de imágenes | — | `apps/imagerenderer` |
 | Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
@@ -42,8 +43,11 @@ Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definicione
 
 ```mermaid
 flowchart LR
-    ea["EA (proclubs.ea.com)"] --> worker
-    worker --> mongo[("MongoDB")]
+    ea["EA (proclubs.ea.com)"] --> ingest
+    ingest --> mongo[("MongoDB")]
+    ingest -- "match.ingested" --> rabbit
+    rabbit --> worker
+    worker --> mongo
     api --> mongo
     web["web del club<br/>(GitHub Pages)"] --> api
     accounts["accounts<br/>(panel admin)"] --> api

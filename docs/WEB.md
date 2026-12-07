@@ -220,7 +220,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **directo en la web**: apagarlo entero (a quien esté se le corta al momento), y por separado «N viendo» y el aviso de partido nuevo.
 
 **Sistema**:
-- el worker en directo (vivo, versión y qué está haciendo), última sincronización, último partido, último recálculo y RabbitMQ;
+- el **ingest** y el **worker** en directo (vivos, versión, qué réplica del ingest contesta, si está preguntando a EA y qué hace el worker), última sincronización, último partido, último recálculo y RabbitMQ;
 - **En directo ahora** (con notifier): cuánta gente hay en cada web y qué está mirando (fichas de partido y de jugador, el TOTW), con enlace;
 - **mandar un aviso ahora**: un mensaje (y un enlace, si se quiere) que sale una vez como aviso emergente a quien esté en la web en ese momento, en los clubes elegidos;
 - «Sincronizar ahora» y «Recalcular stats», que se siguen hasta que acaban (en cola, en marcha, hecho con su resumen o fallido); con notifier, al momento;

@@ -11,6 +11,7 @@ on:
     paths:
       - "apps/api/**"
       - "apps/worker/**"
+      - "apps/ingest/**"
       - "apps/auth/**"
       - "apps/discordbot/**"
       - "apps/imagerenderer/**"
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [api, worker, auth, discordbot, imagerenderer, notifier]
+        app: [api, worker, ingest, auth, discordbot, imagerenderer, notifier]
     steps:
       - uses: actions/checkout@v4
 

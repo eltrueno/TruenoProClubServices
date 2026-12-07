@@ -3,7 +3,7 @@ import { requireAdmin, requireAuth } from "../middleware/requireAdmin.js"
 import { patchMember, uploadMemberImage, imageProxy, setMatchVoided } from "../controllers/admin.controller.js"
 import { getPendingLinkRequests, approveLinkRequest, rejectLinkRequest } from "../controllers/linkRequest.controller.js"
 import { getSettings, putSettings, getBot, testBotChannel } from "../controllers/adminSettings.controller.js"
-import { getStatus, getWorkerHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
+import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
 
 const router = Router()
 
@@ -30,6 +30,7 @@ router.post("/link-requests/:id/reject", rejectLinkRequest)
 router.get("/status", getStatus)
 // Ping al worker por RPC: vivo, versión, qué tiene en la cola (alive: false si no contesta)
 router.get("/worker", getWorkerHealth)
+router.get("/ingest", getIngestHealth)
 router.post("/sync", syncNow)
 router.post("/recalculate", recalculate)
 // Trabajos largos (sincronizar, recalcular, mantenimientos): cómo van

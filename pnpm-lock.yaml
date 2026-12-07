@@ -229,6 +229,34 @@ importers:
         specifier: ^5.5.4
         version: 5.9.3
 
+  apps/ingest:
+    dependencies:
+      '@trueno-proclub-services/eafcapi':
+        specifier: workspace:*
+        version: link:../../packages/eafcapi
+      '@trueno-proclub-services/mq':
+        specifier: workspace:*
+        version: link:../../packages/mq
+      '@trueno-proclub-services/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      dotenv:
+        specifier: ^16.6.1
+        version: 16.6.1
+      mongoose:
+        specifier: ^8.5.1
+        version: 8.23.0(socks@2.8.7)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.14.11
+        version: 20.19.37
+      tsx:
+        specifier: ^4.16.0
+        version: 4.23.15
+      typescript:
+        specifier: ^5.5.3
+        version: 5.9.3
+
   apps/notifier:
     dependencies:
       '@trueno-proclub-services/mq':
