@@ -1,14 +1,21 @@
 import { db } from "../db/index.js"
 
 /**
- * Registro de acciones de admin hechas en el servicio de cuentas (roles y tokens de API). Las de
+ * Registro de acciones de admin hechas en el servicio de cuentas (roles y tokens de API) y de la
+ * lo que mandan otros servicios (moderación del mercado, avisos a las webs). Las de
  * los clubes (vínculos, fotos, nulos) las guarda cada api en la base compartida; el panel junta
  * las dos listas. Se borran solas a los 180 días. Apuntar nunca rompe la acción.
  */
 const COLLECTION = "admin_audit"
 const TTL_SECONDS = 60 * 60 * 24 * 180
 
-export type AuthAdminAction = "user.role" | "token.create" | "token.revoke"
+/**
+ * Las que apuntan otros servicios por POST /api/v1/audit: la moderación del mercado de fichajes (el
+ * bot) y el aviso a las webs (el notifier)
+ */
+export type ExternalAuditAction = "market.move" | "market.delete" | "notice.broadcast"
+export const EXTERNAL_AUDIT_ACTIONS: readonly ExternalAuditAction[] = ["market.move", "market.delete", "notice.broadcast"]
+export type AuthAdminAction = "user.role" | "token.create" | "token.revoke" | ExternalAuditAction
 
 interface AuditDoc {
     action: AuthAdminAction

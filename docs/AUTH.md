@@ -278,6 +278,13 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 - `kind`: `achievement` o `account` (no le llega a quien lo tenga apagado). Hasta 200 cuentas; `url` solo `https://`.
 - Las suscripciones caducadas (404/410 del servicio de push) se borran solas. Al borrar una cuenta se van sus dispositivos.
 
+**Registro de acciones desde otros servicios** (solo los tokens de `AUDIT_TOKEN_NAMES`, por defecto `market` y `notifier`; los demás, 403):
+
+- `POST /api/v1/audit` `{ action, actor: { userId? | discordId?, name? }, target?, targetName?, details? }` → `{ status: "success" }`.
+- `action`: `market.move` / `market.delete` (moderación del mercado, la manda el bot) o `notice.broadcast` (aviso a las webs, el notifier).
+- Quién: la cuenta (`userId`) o su Discord (`discordId`, se busca la cuenta que lo tenga; si no hay, se apunta con `name`).
+- `details`: plano (texto, número, sí/no), como mucho 10 campos. Se ve en el panel › Sistema › Registro de acciones.
+
 ---
 
 ## Campana: lo leído (interno)

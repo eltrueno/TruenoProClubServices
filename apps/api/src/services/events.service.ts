@@ -2,6 +2,7 @@ import { MqConnection, RpcClient, RpcServer } from "@trueno-proclub-services/mq"
 import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IngestRpc, type IClubSettings, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
 import { loadClubSettings } from "@trueno-proclub-services/shared/models"
 import dotenv from "dotenv"
+import { INGEST_RPC_QUEUE } from "@trueno-proclub-services/shared/jobs"
 dotenv.config()
 
 /**
@@ -20,7 +21,7 @@ const mq = new MqConnection({ url: process.env.RABBITMQ_URL || "", name: "api" }
 export const rpc = new RpcClient<WorkerRpc>(mq)
 
 /** RPC con el ingest del club (cola `ingest.rpc`, compartida por sus réplicas): sincronizar con EA y su estado */
-export const ingestRpc = new RpcClient<IngestRpc>(mq, { queue: "ingest.rpc" })
+export const ingestRpc = new RpcClient<IngestRpc>(mq, { queue: INGEST_RPC_QUEUE })
 
 /** RPC con el bot de Discord del club (cola `bot.rpc`): sus canales y mensajes de prueba */
 export const botRpc = new RpcClient<BotRpc>(mq, { queue: "bot.rpc" })

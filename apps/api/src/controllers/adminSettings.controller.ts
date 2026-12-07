@@ -34,7 +34,7 @@ function changedPaths(a: unknown, b: unknown, prefix = ""): string[] {
 
 /**
  * PUT /admin/settings: guarda los ajustes enteros (se validan: lo que no vale se queda por defecto) y
- * avisa al bot y al worker (`settings.changed`). Devuelve cómo han quedado y si el aviso ha salido.
+ * avisa al bot y a las webs (`settings.changed`; el ingest y el worker los leen de la base cuando les toca). Devuelve cómo han quedado y si el aviso ha salido.
  */
 async function putSettings(req: Request, res: Response, next: NextFunction) {
     try {

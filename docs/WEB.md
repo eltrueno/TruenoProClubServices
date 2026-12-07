@@ -227,7 +227,8 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Herramientas** (desplegable al final):
   - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;
   - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
-- el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s).
+- el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s):
+  - filtros: Jugadores, Partidos, Cuentas, **Mercado** (anuncios movidos o borrados por un admin, desde la web o desde Discord) y Sistema (sincronizar, recalcular, ajustes, prueba del bot, avisos a las webs);
 - la conexión con el notifier se vigila como en las webs: si pasan 70 s sin su `ping` (pestaña en segundo plano, corte de Cloudflare), reconecta sola y vuelve a pedir el estado.
 
 ### Mercado de fichajes

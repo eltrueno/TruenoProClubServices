@@ -1,7 +1,10 @@
 import express, { Router } from "express"
+import { ObjectId } from "mongodb"
 import type { IPushSendRequest } from "@trueno-proclub-services/shared"
 import { accountLookupService, MAX_LOOKUP } from "../services/accountLookupService.js"
 import { isPushEnabled, pushService } from "../services/pushService.js"
+import { adminAuditService, EXTERNAL_AUDIT_ACTIONS, type ExternalAuditAction } from "../services/adminAuditService.js"
+import { db } from "../db/index.js"
 
 const router = Router()
 
@@ -71,6 +74,51 @@ router.post("/push/send", express.json({ limit: "16kb" }), async (req, res) => {
         res.json({ status: "success", data: result })
     } catch (error) {
         console.error("[push] send:", error)
+        res.status(500).json({ status: "error", message: "Internal server error" })
+    }
+})
+
+/** Tokens (por nombre) que pueden apuntar en el registro de acciones: el del bot del mercado y el del notifier */
+const AUDIT_TOKEN_NAMES = (process.env.AUDIT_TOKEN_NAMES || "market,notifier").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+
+/**
+ * POST /api/v1/audit { action, actor: { userId? | discordId? }, target?, targetName?, details? }
+ * Apunta en el registro del panel lo que hace un admin en otro servicio: moderar el mercado
+ * (`market.move`, `market.delete`, el bot) o mandar un aviso a las webs (`notice.broadcast`, el notifier). Quién: la cuenta (desde la web) o su Discord (desde el servidor; si no tiene cuenta con ese
+ * Discord, se apunta con su nombre de Discord). Solo con un token de AUDIT_TOKEN_NAMES.
+ */
+router.post("/audit", express.json({ limit: "8kb" }), async (req, res) => {
+    if (!AUDIT_TOKEN_NAMES.includes(req.apiToken!.name.trim().toLowerCase())) {
+        return res.status(403).json({ status: "error", code: "FORBIDDEN", message: "This token can't write to the audit log" })
+    }
+    const b = (req.body ?? {}) as Record<string, any>
+    const action = EXTERNAL_AUDIT_ACTIONS.includes(b.action) ? (b.action as ExternalAuditAction) : null
+    const userId = text(b.actor?.userId, 64)
+    const discordId = /^\d{1,20}$/.test(String(b.actor?.discordId ?? "")) ? String(b.actor.discordId) : ""
+    if (!action || (!userId && !discordId)) {
+        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: `action (${EXTERNAL_AUDIT_ACTIONS.join("|")}) and actor.userId or actor.discordId are required` })
+    }
+    // Detalles planos y cortos: es un registro, no un almacén
+    const details: Record<string, string | number | boolean | null> = {}
+    for (const [k, v] of Object.entries(b.details && typeof b.details === "object" ? b.details : {}).slice(0, 10)) {
+        if (typeof v === "string") details[k.slice(0, 40)] = v.slice(0, 200)
+        else if (typeof v === "number" || typeof v === "boolean" || v === null) details[k.slice(0, 40)] = v
+    }
+    try {
+        const users = db.collection("user")
+        const u = userId && ObjectId.isValid(userId)
+            ? await users.findOne({ _id: new ObjectId(userId) }, { projection: { name: 1 } })
+            : discordId ? await users.findOne({ discordId }, { projection: { name: 1 } }) : null
+        const actorId = u ? u._id.toString() : null
+        const actorName = (u?.name as string | undefined) ?? (text(b.actor?.name, 80) || (discordId ? `Discord ${discordId}` : null))
+        await adminAuditService.log({ id: actorId ?? undefined, name: actorName ?? undefined }, action, {
+            target: text(b.target, 64) || null,
+            targetName: text(b.targetName, 120) || null,
+            details: Object.keys(details).length ? details : null,
+        })
+        res.json({ status: "success" })
+    } catch (error) {
+        console.error("[audit] external:", error)
         res.status(500).json({ status: "error", message: "Internal server error" })
     }
 })

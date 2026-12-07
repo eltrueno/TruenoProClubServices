@@ -168,6 +168,19 @@ app.get("/events/admin", async (req, res) => {
     openStream(req, res, { clubs: new Set(), admin: true }, (send) => send(null, liveStats()))
 })
 
+/** Al registro de acciones del panel (por el auth, con AUTH_API_TOKEN). Si falla, solo se avisa en el log */
+function logBroadcast(userId: string, text: string, details: Record<string, string | number | null>) {
+    if (!AUTH_API_TOKEN) return
+    fetch(`${AUTH_URL}/api/v1/audit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${AUTH_API_TOKEN}` },
+        body: JSON.stringify({ action: "notice.broadcast", actor: { userId }, targetName: text.slice(0, 120), details }),
+        signal: AbortSignal.timeout(8000),
+    })
+        .then((r) => { if (!r.ok) console.warn(`[Notifier] registro del aviso: el auth respondió ${r.status}`) })
+        .catch((err) => console.warn("[Notifier] registro del aviso:", err instanceof Error ? err.message : err))
+}
+
 /**
  * POST /broadcast { clubs?, text, url? }: aviso puntual a quien esté ahora en la web de esos clubes
  * (sin clubs, todos). Solo admins; uno cada BROADCAST_GAP_MS como mucho.
@@ -189,6 +202,7 @@ app.post("/broadcast", express.json({ limit: "4kb" }), async (req, res) => {
     let reached = 0
     for (const club of parsed.clubs) reached += hub.sendNow({ type: "broadcast", club, text: parsed.text, url: parsed.url }, "public", { webOnly: true })
     console.info(`[Notifier] aviso de ${user.name ?? user.id} a ${parsed.clubs.join(", ")} → ${reached} cliente(s): ${parsed.text}`)
+    logBroadcast(user.id, parsed.text, { clubs: parsed.clubs.join(", "), url: parsed.url ?? null, reached })
     res.json({ status: { code: 200, message: "Ok" }, response: { clubs: parsed.clubs, reached } })
 })
 

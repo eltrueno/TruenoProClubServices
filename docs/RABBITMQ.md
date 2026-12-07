@@ -126,6 +126,7 @@ Los calcula el worker al procesar el partido (`services/matchAnnouncement.ts`, c
 | *(sin nombre)* | notifier, una por club | Temporal: solo lo que pasa mientras está conectado |
 | `worker.rpc` / `bot.rpc` | worker / bot | RPC, exclusiva y no durable: desaparece con él |
 | `api.rpc` / `ingest.rpc` | api / ingest | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
+| `ingest.rpc.<réplica>` | cada réplica del ingest | RPC, exclusiva: solo `ingest.job` de sus trabajos (desaparece con ella) |
 
 > La cola vieja `worker.sync-now` ya no la usa nadie («Sincronizar ahora» va por RPC). Se puede borrar desde la consola de RabbitMQ.
 
@@ -192,6 +193,9 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 | `ingest.ping` | — | `IIngestPing`: versión, réplica (`instance`), desde cuándo, cada cuánto pregunta a EA, si está preguntando ahora y sus últimos trabajos |
 | `ingest.sync` | `{ requestedBy }` | Trabajo («Sincronizar ahora»). Resultado `{ summary, inserted }` |
 | `ingest.job` | `{ id }` | El trabajo, o `null` si esa réplica no lo conoce |
+
+- Los trabajos del ingest viven en la memoria de su réplica: su id es `réplica~uuid`.
+- Por eso el api pregunta por ellos en la cola propia de esa réplica (`ingest.rpc.<réplica>`), no en la común. Si esa cola ya no existe, 404 (la réplica se ha ido).
 
 **api → bot** (`BotRpc`, cola `bot.rpc`):
 
@@ -340,7 +344,7 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 
 - **Push de partidos, TOTW, rachas y avisos del panel** (fase 2). Las rachas se calculan hoy en el navegador: hará falta calcularlas en el servidor.
 - Avisos que dependen solo del auth («te han cambiado el rol»): el auth no está conectado a RabbitMQ.
-- El aviso puntual no queda en el registro de acciones (el notifier no tiene base de datos): sale en su log.
+- El aviso puntual queda en el registro de acciones (`notice.broadcast`) por el auth, con el mismo `AUTH_API_TOKEN`; si el auth no contesta, solo sale en el log del notifier.
 
 
 ---
@@ -377,5 +381,6 @@ worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──
 | `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |
 | Notifier: «Sin AUTH_API_TOKEN» al arrancar | Falta el token: no se manda ningún push |
 | Notifier: `push … no enviado: auth respondió 403` | El token no se llama como dice `PUSH_TOKEN_NAMES` del auth (por defecto, `notifier`) |
+| Notifier: `registro del aviso: el auth respondió 403` | El token no está en `AUDIT_TOKEN_NAMES` del auth (por defecto, `market,notifier`) |
 | Notifier: `push … no enviado: auth respondió 503` | El auth no tiene claves VAPID (dice «Push notifications: disabled» al arrancar) |
 | Llega la prueba pero no los logros | El jugador no está vinculado a esa cuenta, ese tipo está apagado en la cuenta, o el worker es anterior (no manda `userId`) |

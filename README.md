@@ -283,9 +283,10 @@ Las más importantes:
 | `RABBITMQ_URL` | ingest, worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
-| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push. Sin él, no hay push |
+| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push y apuntar los avisos en el registro. Sin él, ni push ni registro |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auth | Claves del push (`npx web-push generate-vapid-keys`, una vez: si cambian, hay que volver a activarlo en cada dispositivo). Sin ellas, no hay push |
 | `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push (por defecto `notifier`) |
+| `AUDIT_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden apuntar en el registro de acciones (por defecto `market,notifier`) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
 | `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
 | `INGEST_INTERVAL` | ingest | Segundos entre preguntas a EA (sin él, usa `WORKER_INTERVAL`; por defecto 300) |

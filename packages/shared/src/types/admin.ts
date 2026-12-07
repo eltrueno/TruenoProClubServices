@@ -195,6 +195,7 @@ export type AdminAction =
     | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
     | "settings.update" | "bot.test"
     | "user.role" | "token.create" | "token.revoke"
+    | "market.move" | "market.delete" | "notice.broadcast"
 
 /** Una entrada del registro de acciones de admin */
 export interface IAdminAuditEntry {

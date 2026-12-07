@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express"
 import type { IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IWorkerJob, IWorkerStatus } from "@trueno-proclub-services/shared"
 import { RpcError } from "@trueno-proclub-services/mq"
 import { ClubMemberModel, LinkRequestModel, MatchModel, WorkerStatusModel, WORKER_STATUS_ID } from "@trueno-proclub-services/shared/models"
+import { ingestReplicaQueue, jobReplica } from "@trueno-proclub-services/shared/jobs"
 import { eventsEnabled, ingestRpc, rpc } from "../services/events.service.js"
 import { listAdminActions, logAdminAction } from "../services/adminAudit.service.js"
 
@@ -107,13 +108,30 @@ async function recalculate(req: Request, res: Response, next: NextFunction) {
     }
 }
 
+const jobNotFound = (res: Response) =>
+    res.status(404).json({ status: { code: 404, message: "JOB_NOT_FOUND" }, message: "Nadie conoce ese trabajo (puede que se haya reiniciado)" })
+
 /**
- * GET /admin/jobs/:id: cómo va un trabajo (del worker o del ingest: se pregunta a los dos). 404 si
- * ninguno lo conoce (p. ej. se ha reiniciado); si ninguno contesta, el error del worker.
+ * GET /admin/jobs/:id: cómo va un trabajo. Los del ingest (`réplica~uuid`) se preguntan a esa réplica,
+ * en su cola; si ya no está, 404 (se ha reiniciado o la han quitado). Los demás, al worker (y, por si
+ * es de un ingest de antes de las réplicas, a la cola común). 404 si nadie lo conoce; si nadie
+ * contesta, el error del worker.
  */
 async function getJob(req: Request, res: Response, next: NextFunction) {
     try {
         const id = String(req.params.id)
+        const replica = jobReplica(id)
+        if (replica) {
+            try {
+                const job = await ingestRpc.call("ingest.job", { id }, { timeoutMs: 5000, queue: ingestReplicaQueue(replica) })
+                return void (job ? ok(res, job) : jobNotFound(res))
+            } catch (err) {
+                // Su cola ya no existe: esa réplica se ha ido, y el trabajo con ella
+                if (err instanceof RpcError && err.code === "unavailable" && eventsEnabled()) return void jobNotFound(res)
+                if (!sendRpcError(res, err, "INGEST")) next(err)
+                return
+            }
+        }
         const [worker, ingest] = await Promise.allSettled([
             rpc.call("worker.job", { id }, { timeoutMs: 5000 }),
             ingestRpc.call("ingest.job", { id }, { timeoutMs: 5000 }),
@@ -124,7 +142,7 @@ async function getJob(req: Request, res: Response, next: NextFunction) {
             if (!sendRpcError(res, worker.reason)) next(worker.reason)
             return
         }
-        res.status(404).json({ status: { code: 404, message: "JOB_NOT_FOUND" }, message: "Nadie conoce ese trabajo (puede que se haya reiniciado)" })
+        jobNotFound(res)
     } catch (err) {
         if (!sendRpcError(res, err)) next(err)
     }

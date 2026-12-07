@@ -37,14 +37,15 @@ function keep(job: IWorkerJob) {
 
 /**
  * Lanza un trabajo y lo devuelve ya, en cola. Si ya hay uno igual esperando (mismo tipo y misma
- * etiqueta, aún sin empezar), devuelve ese: pulsar dos veces no encola dos.
+ * etiqueta, aún sin empezar), devuelve ese: pulsar dos veces no encola dos. `idPrefix`: el ingest pone
+ * delante su réplica (`réplica~uuid`), para que el api sepa a cuál preguntar por él.
  */
-export function startJob(kind: WorkerJobKind, label: string, requestedBy: string | null, run: (started: () => void) => Promise<JobResult>): IWorkerJob {
+export function startJob(kind: WorkerJobKind, label: string, requestedBy: string | null, run: (started: () => void) => Promise<JobResult>, opts: { idPrefix?: string } = {}): IWorkerJob {
     const waiting = [...jobs.values()].find((j) => j.kind === kind && j.label === label && j.state === "queued")
     if (waiting) return copy(waiting)
 
     const job: IWorkerJob = {
-        id: randomUUID(), kind, label, state: "queued", requestedBy,
+        id: `${opts.idPrefix ?? ""}${randomUUID()}`, kind, label, state: "queued", requestedBy,
         queuedAt: new Date().toISOString(), startedAt: null, finishedAt: null, result: null, error: null,
     }
     keep(job)
@@ -78,3 +79,16 @@ export const recentJobs = (n = 5): IWorkerJob[] => [...jobs.values()].slice(-n).
 
 /** Para los tests */
 export const clearJobs = () => jobs.clear()
+
+// ── Réplicas del ingest: cada una contesta también en su propia cola, para lo que solo sabe ella ──
+/** La cola que comparten todas las réplicas del ingest (ping, sincronizar) */
+export const INGEST_RPC_QUEUE = "ingest.rpc"
+/** Nombre de réplica apto para cola e id (el hostname del contenedor, sin raros) */
+export const replicaName = (host: string) => host.replace(/[^\w.-]/g, "-").slice(0, 60) || "ingest"
+/** La cola propia de una réplica (`ingest.rpc.<réplica>`): ahí se pregunta por sus trabajos */
+export const ingestReplicaQueue = (replica: string) => `${INGEST_RPC_QUEUE}.${replica}`
+/** La réplica de un trabajo del ingest (`réplica~uuid`), o null si es del worker */
+export const jobReplica = (id: string): string | null => {
+    const i = id.indexOf("~")
+    return i > 0 ? id.slice(0, i) : null
+}

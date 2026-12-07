@@ -107,8 +107,8 @@ const busy = ref<Record<string, boolean>>({})
 const confirmRecalc = ref<ClubLink | null>(null)
 const recalcDialog = ref<HTMLDialogElement | null>(null)
 
-// ── Trabajos (sincronizar, recalcular, mantenimientos): el worker los acepta al momento y se
-//    consultan cada 2 s hasta que acaban ──
+// ── Trabajos (sincronizar: el ingest; recalcular, mantenimientos, TOTW: el worker): se aceptan al
+//    momento, llegan en directo por el notifier y, por si acaso, se consultan cada 2 s hasta que acaban ──
 type Tracked = { club: ClubLink; job: IWorkerJob; lost?: boolean }
 const tracked = ref<Record<string, Tracked>>({})
 const jobKey = (c: ClubLink, j: Pick<IWorkerJob, "kind" | "label">) => `${c.id}:${j.kind}:${j.label}`
@@ -119,6 +119,8 @@ const isLive = (t?: Tracked) => !!t && !t.lost && isLiveJob(t.job)
 const now = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
+/** Quién lleva el trabajo: la sincronización, el ingest; lo demás, el worker */
+const whoRuns = (j: IWorkerJob) => (j.kind === "sync" ? "el ingest" : "el worker")
 function track(c: ClubLink, job: IWorkerJob) {
     tracked.value[jobKey(c, job)] = { club: c, job }
     if (isLiveJob(job) && !pollTimer) pollTimer = setInterval(pollJobs, 2000)
@@ -140,7 +142,7 @@ async function pollJobs() {
         } catch (e) {
             if (e instanceof ApiError && e.httpStatus === 404) {
                 tracked.value[key] = { ...t, lost: true }
-                toast(`${t.club.name}: el worker se ha reiniciado y no se sabe cómo acabó «${t.job.label}»`, "error")
+                toast(`${t.club.name}: ${whoRuns(t.job)} se ha reiniciado y no se sabe cómo acabó «${t.job.label}»`, "error")
             }
             // Otros errores (red, api): se vuelve a probar en la siguiente vuelta
         }
@@ -162,7 +164,7 @@ const secs = (from?: string | null, to?: string | null) => {
 /** Una línea con cómo va: en cola, en marcha (y cuánto lleva), hecho (resumen y duración) o fallido */
 function jobLine(t: Tracked): { tone: string; text: string; live: boolean } {
     const j = t.job
-    if (t.lost) return { tone: "text-warning", text: "El worker se reinició: no se sabe cómo acabó", live: false }
+    if (t.lost) return { tone: "text-warning", text: `${whoRuns(j) === "el ingest" ? "El ingest" : "El worker"} se reinició: no se sabe cómo acabó`, live: false }
     if (j.state === "queued") return { tone: "text-base-content/70", text: "En cola, detrás de otra tarea…", live: true }
     if (j.state === "running") return { tone: "text-base-content/70", text: `En marcha · ${secs(j.startedAt)}`, live: true }
     if (j.state === "done") return { tone: "text-success", text: `${j.result?.summary ?? "Hecho"} · ${secs(j.startedAt ?? j.queuedAt, j.finishedAt)} · ${relativeTime(j.finishedAt) ?? ""}`, live: false }
@@ -345,13 +347,30 @@ const ACTION_TEXT: Record<string, string> = {
     "user.role": "cambió el rol de",
     "token.create": "creó el token",
     "token.revoke": "revocó un token",
+    "settings.update": "cambió los ajustes",
+    "bot.test": "probó el bot en",
+    "market.move": "movió el anuncio",
+    "market.delete": "borró el anuncio",
+    "notice.broadcast": "mandó el aviso",
 }
-type Kind = "all" | "players" | "matches" | "accounts" | "system"
-const KIND_OF = (a: string): Kind => (a.startsWith("member") || a.startsWith("linkRequest") ? "players" : a.startsWith("match") ? "matches" : a.startsWith("user") || a.startsWith("token") ? "accounts" : "system")
+type Kind = "all" | "players" | "matches" | "accounts" | "market" | "system"
+const KIND_OF = (a: string): Kind =>
+    a.startsWith("member") || a.startsWith("linkRequest") ? "players"
+        : a.startsWith("match") ? "matches"
+            : a.startsWith("user") || a.startsWith("token") ? "accounts"
+                : a.startsWith("market") ? "market" : "system"
 const KINDS: { id: Kind; label: string }[] = [
     { id: "all", label: "Todo" }, { id: "players", label: "Jugadores" }, { id: "matches", label: "Partidos" },
-    { id: "accounts", label: "Cuentas" }, { id: "system", label: "Sistema" },
+    { id: "accounts", label: "Cuentas" }, { id: "market", label: "Mercado" }, { id: "system", label: "Sistema" },
 ]
+/** Rutas cambiadas (bot.matches.channels…) → lo que se ve en la pestaña de ajustes, sin repetir */
+const SETTING_GROUPS: [string, string][] = [
+    ["bot.matches", "partidos"], ["bot.moments", "momentos"], ["bot.totwBest", "TOTW"], ["bot.totwWorst", "TOTW"],
+    ["bot.achievements", "logros"], ["bot", "bot"], ["worker.syncPaused", "sincronización"], ["worker.totwAuto", "TOTW automático"],
+    ["web.notice", "aviso de la web"], ["web.live", "directo"],
+]
+const settingGroups = (paths: unknown[]) =>
+    [...new Set(paths.map((p) => SETTING_GROUPS.find(([pre]) => String(p) === pre || String(p).startsWith(`${pre}.`))?.[1] ?? String(p)))].join(", ")
 const kind = ref<Kind>("all")
 const inShownClub = (e: IAdminAuditEntry) => props.clubFilter === "all" || !e.clubId || clubByEaId.value.get(e.clubId)?.id === props.clubFilter
 const visibleAudit = computed(() => audit.value.filter((e) => inShownClub(e) && (kind.value === "all" || KIND_OF(e.action) === kind.value)).slice(0, 150))
@@ -360,6 +379,11 @@ function extra(e: IAdminAuditEntry): string {
     if (e.action === "user.role") return `${roleLabel(String(d.from))} → ${roleLabel(String(d.to))}`
     if (e.action === "linkRequest.approve" || e.action === "linkRequest.reject") return d.userName ? `(cuenta ${d.userName})` : ""
     if (e.action === "member.photo" || e.action === "member.photo.upload") return d.scope === "club" ? "(solo en este club)" : ""
+    if (e.action === "settings.update" && Array.isArray(d.changed)) return `(${settingGroups(d.changed)})`
+    const via = d.via === "discord" ? "desde Discord" : d.via === "web" ? "desde la web" : ""
+    if (e.action === "market.move") return [d.author ? `de ${d.author}` : "", `a ${d.to === "competitive" ? "Competitivo" : "No competitivo"}`, via].filter(Boolean).join(" · ")
+    if (e.action === "market.delete") return [d.author ? `de ${d.author}` : "", via].filter(Boolean).join(" · ")
+    if (e.action === "notice.broadcast") return `(a ${d.clubs || "todos"}${typeof d.reached === "number" ? ` · lo recibieron ${d.reached}` : ""})`
     return ""
 }
 
@@ -536,7 +560,7 @@ onMounted(() => {
         </section>
 
         <!-- En directo ahora (quién hay en las webs) y aviso puntual -->
-        <AdminLiveNow :stats="liveStats" :connected="live" />
+        <AdminLiveNow :stats="liveStats" :connected="live" @sent="refreshAuditSoon(1500)" />
 
         <!-- Registro de acciones -->
         <section>
