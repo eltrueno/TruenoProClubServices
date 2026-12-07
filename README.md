@@ -151,7 +151,7 @@ Reglas relacionadas:
 
 ## 📊 Diagrama de la aplicación
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → worker → MongoDB ← api ← webs; el worker publica en RabbitMQ y de ahí beben el bot y el notifier; el api habla con el worker y el bot por RPC"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → ingest → MongoDB ← api ← webs; el ingest avisa por RabbitMQ y el worker procesa en orden y publica los eventos, que escuchan el bot y el notifier; el api habla con el ingest, el worker y el bot por RPC; el notifier pide al auth el push y el registro de avisos"></p>
 
 **Qué pasa cuando se juega un partido:**
 
@@ -567,7 +567,7 @@ Related rules:
 
 ## 📊 Application Diagram
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → worker → MongoDB ← api ← sites; the worker publishes to RabbitMQ, read by the bot and the notifier; the api talks to the worker and the bot over RPC"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → ingest → MongoDB ← api ← sites; the ingest notifies over RabbitMQ and the worker processes in order and publishes the events, read by the bot and the notifier; the api talks to the ingest, the worker and the bot over RPC; the notifier asks auth for push and the audit log"></p>
 
 **What happens when a match is played:**
 
@@ -575,20 +575,24 @@ Related rules:
 sequenceDiagram
     autonumber
     participant EA as EA Pro Clubs
+    participant I as ingest
     participant W as worker
     participant DB as MongoDB
     participant MQ as RabbitMQ
     participant B as Discord bot
     participant N as notifier
     participant Web as club site
-    W->>EA: any new matches?
-    EA-->>W: a 4-1 match
-    W->>DB: store match, stats and achievements
+    I->>EA: any new matches?
+    EA-->>I: a 4-1 match
+    I->>DB: store the match (unprocessed)
+    I->>MQ: match.ingested
+    MQ->>W: wake up
+    W->>DB: process pending by date: stats and achievements
     W->>MQ: match.new + achievements
     par Discord
         MQ->>B: post with image and moments
     and Browsers
-        MQ->>N: evento
+        MQ->>N: event
         N-->>Web: SSE: "new match" toast
     end
 ```

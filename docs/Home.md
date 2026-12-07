@@ -52,13 +52,16 @@ flowchart LR
     web["web del club<br/>(GitHub Pages)"] --> api
     accounts["accounts<br/>(panel admin)"] --> api
     api -. "valida la sesión" .-> auth
+    auth --> mongo
     worker -- "eventos" --> rabbit(("RabbitMQ<br/>del club"))
-    api <-. "RPC" .-> rabbit
+    api <-. "RPC: ingest, worker, bot" .-> rabbit
     rabbit --> bot["bot de Discord"]
     rabbit --> notifier
     bot --> imagerenderer --> web
     notifier -- "SSE" --> web
     notifier -- "SSE" --> accounts
+    notifier -- "push y registro<br/>(token de API)" --> auth
+    market["bot del mercado<br/>(otro repo)"] -. "registro de moderación<br/>(token de API)" .-> auth
 ```
 
 Detalle de RabbitMQ, el RPC y el notifier en **[RabbitMQ](RABBITMQ)**.

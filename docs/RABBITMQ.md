@@ -38,7 +38,7 @@ flowchart LR
     ex -- "cola temporal" --> notifier
 
     api <-. "RPC worker.rpc" .-> worker
-    api <-. "RPC ingest.rpc" .-> ingest
+    api <-. "RPC ingest.rpc<br/>(+ una cola por réplica)" .-> ingest
     api <-. "RPC bot.rpc" .-> bot
     bot <-. "RPC api.rpc" .-> api
 
@@ -220,7 +220,26 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 
 ## Trabajos del panel
 
-Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker (o el ingest, al sincronizar) contesta al momento con el trabajo **en cola** (`@trueno-proclub-services/shared/jobs`). El api pregunta por él a los dos (`GET /admin/jobs/:id`).
+Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker (o el ingest, al sincronizar) contesta al momento con el trabajo **en cola** (`@trueno-proclub-services/shared/jobs`). El panel lo sigue con `GET /admin/jobs/:id`:
+
+- los del ingest (`réplica~uuid`): el api pregunta en la cola de esa réplica (`ingest.rpc.<réplica>`), porque el trabajo solo lo conoce ella;
+- los demás: al worker.
+
+```mermaid
+sequenceDiagram
+    participant P as panel
+    participant A as api
+    participant I1 as ingest (réplica a)
+    participant I2 as ingest (réplica b)
+    P->>A: POST /admin/sync
+    A->>I2: ingest.sync (cola común: contesta una)
+    I2-->>A: trabajo «b~3f…» en cola
+    A-->>P: 200 · IWorkerJob
+    P->>A: GET /admin/jobs/b~3f…
+    A->>I2: ingest.job en ingest.rpc.b (no en la común)
+    I2-->>A: en marcha / hecho
+    Note over A,I1: Si la réplica b ya no está, su cola no existe:<br/>RabbitMQ lo devuelve y el api contesta 404
+```
 
 ```mermaid
 stateDiagram-v2
@@ -254,7 +273,7 @@ sequenceDiagram
     A-)N: settings.changed
     N-)W: notice (solo el aviso de la web)
     Note over B: Al arrancar los pide por RPC (settings.get)
-    Note over A: El worker los lee de la base cuando los necesita
+    Note over A: El ingest (pausa) y el worker (TOTW) los leen de la base cuando les toca
 ```
 
 - Se validan siempre con `normalizeSettings` (shared, con tests): lo que falta o no vale se queda por defecto. Un campo nuevo sale con su valor por defecto sin migraciones.
@@ -325,6 +344,7 @@ Notificaciones como las de una app, en el móvil o el ordenador. Se activan en a
 
 ```
 worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──▶ auth ──Web Push──▶ navegador (sw.js)
+panel › aviso ──▶ notifier ──POST /api/v1/audit──▶ auth (registro de acciones)
 ```
 
 | Qué | A quién | De dónde |
