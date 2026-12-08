@@ -84,6 +84,9 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
                 <span class="relative shrink-0">
                     <img v-if="l.avatarUrl && !avatarFailed" :src="l.avatarUrl" alt="" class="size-14 rounded-2xl object-cover bg-base-300 ring-2 ring-base-100" loading="lazy" @error="avatarFailed = true" />
                     <span v-else class="size-14 rounded-2xl bg-base-300 ring-2 ring-base-100 grid place-items-center text-xl font-black text-base-content/60" aria-hidden="true">{{ title.slice(0, 1).toUpperCase() }}</span>
+                    <span v-if="!l.verified && l.linked" class="absolute -bottom-1 -right-1 grid place-items-center size-5 rounded-full bg-info text-info-content ring-2 ring-base-200" title="Discord vinculado a una cuenta de la comunidad">
+                        <svg class="size-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
+                    </span>
                     <span v-if="l.verified" class="absolute -bottom-1 -right-1 grid place-items-center size-5 rounded-full bg-success text-success-content ring-2 ring-base-200" title="Jugador verificado">
                         <svg class="size-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                     </span>
@@ -114,6 +117,15 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
                     <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                 </span>
             </component>
+
+            <!-- Solo Discord vinculado (cuenta de la comunidad, sin jugador de EA todavía) -->
+            <div v-else-if="l.linked" class="flex items-center gap-2.5 rounded-field bg-info/10 text-info px-3 py-2 text-sm font-semibold">
+                <svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
+                <span class="flex-1 min-w-0 leading-tight">
+                    <span class="block">Discord vinculado</span>
+                    <span class="block text-xs font-medium opacity-90">Tiene cuenta de la comunidad, sin jugador de EA todavía</span>
+                </span>
+            </div>
 
             <!-- Posiciones (coloreadas por línea) y días -->
             <div class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">

@@ -9,8 +9,14 @@ import type { AccountEventKind, IMatchAnnouncement } from "./events.js"
  */
 
 /** De qué es una notificación: cada tipo se enciende o apaga por separado en la web y por push */
-export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totw" | "account"
-export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totw", "account"]
+export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totw" | "account" | "market"
+export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totw", "account", "market"]
+
+/**
+ * El «club» de lo que es de toda la comunidad y no de un club (el mercado de fichajes): sale en la
+ * campana de todas las webs
+ */
+export const NOTIFY_COMMUNITY = "community"
 
 /** Dónde: la campana de las webs de los clubes o el push (móvil u ordenador) */
 export type NotifyChannel = "web" | "push"
@@ -21,8 +27,8 @@ export type INotifyPrefs = Record<NotifyChannel, Record<NotifyKind, boolean>>
 
 /** Sin nada guardado. Los partidos y las rachas del equipo, por push solo si se piden */
 export const NOTIFY_PREFS_DEFAULTS: INotifyPrefs = {
-    web: { achievement: true, streak: true, teamStreak: true, match: true, totw: true, account: true },
-    push: { achievement: true, streak: true, teamStreak: false, match: false, totw: true, account: true },
+    web: { achievement: true, streak: true, teamStreak: true, match: true, totw: true, account: true, market: true },
+    push: { achievement: true, streak: true, teamStreak: false, match: false, totw: true, account: true, market: true },
 }
 
 type PartialPrefs = Partial<Record<NotifyChannel, Partial<Record<NotifyKind, unknown>> | null | undefined>>
@@ -104,12 +110,47 @@ export interface INotificationAccount {
     playerName: string
 }
 
+/**
+ * Algo de tus anuncios del mercado de fichajes (lo avisa el bot del mercado, `POST /inbox/market` en el
+ * notifier):
+ * - `interest`: alguien ha abierto un chat privado contigo por tu anuncio;
+ * - `match`: se ha publicado un anuncio que encaja con el tuyo;
+ * - `expiring`: tu anuncio va a caducar (¿sigues buscando?); `expired`: ha caducado y se ha borrado;
+ * - `moved` / `deleted`: un admin lo ha movido de sección o lo ha borrado.
+ */
+export type MarketNotifyEvent = "interest" | "match" | "expiring" | "expired" | "moved" | "deleted"
+export const MARKET_NOTIFY_EVENTS: readonly MarketNotifyEvent[] = ["interest", "match", "expiring", "expired", "moved", "deleted"]
+
+export interface INotificationMarket {
+    event: MarketNotifyEvent
+    /** el anuncio (el tuyo; en `match`, el nuevo que encaja) */
+    listingId: string
+    listingKind: "player" | "team"
+    /** su título: el EA ID del jugador o el nombre del club */
+    title: string
+    /** quién: el interesado (`interest`) o quien publica el que encaja (`match`) */
+    who: string | null
+    /** `moved`: a qué sección (Competitivo / No competitivo) */
+    section: string | null
+    /** a dónde lleva (el chat o la tarjeta en Discord); null: al mercado de la web */
+    url: string | null
+}
+
+/** `POST /inbox/market` (notifier, con `MARKET_INBOX_TOKEN`): de quién es (su Discord) y qué ha pasado */
+export interface IMarketNotifyRequest extends Omit<INotificationMarket, "who" | "section" | "url"> {
+    discordId: string
+    who?: string | null
+    section?: string | null
+    url?: string | null
+}
+
 export type NotificationBody =
     | { kind: "achievement"; data: INotificationAchievement }
     | { kind: "streak" | "teamStreak"; data: INotificationStreak }
     | { kind: "match"; data: INotificationMatch }
     | { kind: "totw"; data: INotificationTotw }
     | { kind: "account"; data: INotificationAccount }
+    | { kind: "market"; data: INotificationMarket }
 
 /**
  * Una notificación. `group`: las de un mismo grupo (y club) se pisan, queda solo la última (la racha

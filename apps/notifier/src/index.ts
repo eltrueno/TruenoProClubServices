@@ -1,14 +1,16 @@
+import { timingSafeEqual } from "node:crypto"
 import express, { type Request, type Response, type NextFunction } from "express"
 import mongoose from "mongoose"
 import { MqConnection } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type LiveEvent } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, NOTIFY_COMMUNITY, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type LiveEvent } from "@trueno-proclub-services/shared"
 import dotenv from "dotenv"
 import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
 import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
 import { parseBroadcast } from "./broadcast.js"
 import { authSender, PushQueue } from "./push.js"
-import { draftsFor, INBOX_KEYS, type PushUrls } from "./notifications.js"
+import { draftsFor, INBOX_KEYS, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
+import { authDiscordAccounts } from "./accounts.js"
 import { authPrefs } from "./prefs.js"
 import * as store from "./store.js"
 dotenv.config()
@@ -24,6 +26,7 @@ dotenv.config()
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
+ * - `POST /inbox/market`: lo de tus anuncios del mercado, del bot del mercado (con `MARKET_INBOX_TOKEN`).
  * - `GET /health`: clubes conectados y clientes.
  *
  * **Notificaciones de cada cuenta** (notifications.ts): de los eventos de cada club (logros, tu
@@ -55,6 +58,9 @@ const readPrefs = authPrefs(AUTH_URL, AUTH_API_TOKEN)
 /** La base (la compartida cuelga de esta conexión): sin ella no se guardan notificaciones (el push sí sale) */
 const MONGO_URL = process.env.MONGO_URL || ""
 const inboxOn = !!MONGO_URL
+/** El bot del mercado: con este token (Bearer) manda lo de los anuncios de cada uno (`POST /inbox/market`) */
+const MARKET_INBOX_TOKEN = process.env.MARKET_INBOX_TOKEN || ""
+const discordAccount = authDiscordAccounts(AUTH_URL, AUTH_API_TOKEN)
 /** Entre un aviso puntual y el siguiente, como poco */
 const BROADCAST_GAP_MS = 5_000
 
@@ -82,7 +88,11 @@ async function fanOut(club: string | null, key: string, payload: unknown) {
 
 /** Un evento para las cuentas (cola durable): se guarda, se manda a sus pestañas y por push */
 async function handleInbox(club: string, key: string, content: unknown) {
-    const drafts = draftsFor(club, key, content, PUSH_URLS)
+    await sendDrafts(club, key, draftsFor(club, key, content, PUSH_URLS))
+}
+
+/** A cada cuenta, según lo que tenga encendido: se guarda (y a sus pestañas) y por push */
+async function sendDrafts(club: string, label: string, drafts: Draft[]) {
     if (!drafts.length) return
     const prefs = await readPrefs(drafts.map((d) => d.userId))
     let saved = 0, pushed = 0
@@ -103,7 +113,7 @@ async function handleInbox(club: string, key: string, content: unknown) {
             pushed++
         }
     }
-    console.info(`[Notifier] ${club} · ${key} → ${saved} guardada(s), ${pushed} push`)
+    console.info(`[Notifier] ${club} · ${label} → ${saved} guardada(s), ${pushed} push`)
 }
 
 for (const club of CLUBS) {
@@ -343,6 +353,30 @@ app.post("/notifications/read", express.json({ limit: "8kb" }), async (req, res)
         res.status(500).json({ status: { code: 500, message: "INTERNAL" } })
     }
 })
+
+// ── El mercado de fichajes (del bot del mercado) ──
+const bearerOk = (req: Request, token: string) => {
+    const got = Buffer.from((req.headers.authorization ?? "").replace(/^Bearer\s+/i, ""))
+    const want = Buffer.from(token)
+    return !!token && got.length === want.length && timingSafeEqual(got, want)
+}
+
+/**
+ * POST /inbox/market { discordId, event, listingId, listingKind, title, who?, section?, url? }: algo de
+ * los anuncios de alguien (le han escrito, encaja uno, caduca, lo ha movido o borrado un admin). Si su
+ * Discord está vinculado a una cuenta, le llega como el resto (campana de todos los clubes y push).
+ * 202 aunque no tenga cuenta (no es un error del bot)
+ */
+app.post("/inbox/market", express.json({ limit: "4kb" }), async (req, res) => {
+    if (!MARKET_INBOX_TOKEN) return res.status(503).json({ status: { code: 503, message: "MARKET_DISABLED" } })
+    if (!bearerOk(req, MARKET_INBOX_TOKEN)) return res.status(401).json({ status: { code: 401, message: "UNAUTHORIZED" } })
+    const r = parseMarketRequest(req.body)
+    if (!r) return res.status(400).json({ status: { code: 400, message: "BAD_REQUEST" } })
+    const userId = await discordAccount(r.discordId)
+    if (userId) await sendDrafts(NOTIFY_COMMUNITY, `market.${r.event}`, [marketDraft(userId, r, PUSH_URLS)])
+    res.status(202).json({ status: { code: 202, message: "Accepted" }, response: { delivered: !!userId } })
+})
+if (!MARKET_INBOX_TOKEN) console.warn("[Notifier] Sin MARKET_INBOX_TOKEN: no llegan las notificaciones del mercado")
 
 app.get("/health", (_req, res) => {
     res.json({
