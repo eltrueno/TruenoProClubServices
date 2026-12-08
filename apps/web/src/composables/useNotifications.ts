@@ -1,12 +1,12 @@
 import { computed, ref, watch } from "vue"
-import { NOTIFICATIONS_HISTORY, type INotification, type INotificationList, type LiveEvent } from "@trueno-proclub-services/shared"
+import { NOTIFICATIONS_HISTORY, NOTIFY_COMMUNITY, type INotification, type INotificationList, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { useAuth } from "./useAuth"
 import { notifierUrl, onLiveConnect, onLiveEvent, reconnectLive } from "./useLiveEvents"
 
 /**
- * La campana de la cuenta: tus notificaciones de este club, guardadas en el notifier (no se calcula
- * nada aquí). Qué llega lo eliges en tu cuenta (accounts › Notificaciones).
+ * La campana de la cuenta: tus notificaciones de este club y las de la comunidad (el mercado de
+ * fichajes), guardadas en el notifier (no se calcula nada aquí). Qué llega lo eliges en tu cuenta (accounts › Notificaciones).
  *
  * - La lista (`GET /notifications?club=`): al entrar, en cada conexión del directo (lo de la cuenta no se
  *   repone solo al reconectar) y, si la conexión no lleva la sesión, al volver a la pestaña.
@@ -61,25 +61,35 @@ async function load() {
     }
 }
 
+/** De este club o de toda la comunidad (el mercado) */
+const ours = (club: string) => club === CLUB.id || club === NOTIFY_COMMUNITY
+
 function onLive(e: LiveEvent) {
     if (!loadedFor) return
-    if (e.type === "notification" && e.item.club === CLUB.id) {
+    if (e.type === "notification" && ours(e.item.club)) {
         const gone = (i: INotification) => i.id === e.replaces || i.id === e.item.id
         unread.value = Math.max(0, unread.value - items.value.filter(gone).length) + 1
         items.value = [e.item, ...items.value.filter((i) => !gone(i))]
         history.value = history.value.filter((i) => !gone(i))
-    } else if (e.type === "notification.read" && (e.club === "*" || e.club === CLUB.id)) {
+    } else if (e.type === "notification.read" && (e.club === "*" || ours(e.club))) {
         applyRead(e.ids, e.at)
+    } else if (e.type === "notification.read" && !e.ids) {
+        // «Marcar todas» en la web de otro club: también ha marcado las de la comunidad
+        applyRead(null, e.at, (i) => i.club === NOTIFY_COMMUNITY)
     }
 }
 
-/** Pasa al historial (las de `ids`, o todas): si alguna no está en la lista, se vuelve a pedir para el contador */
-function applyRead(ids: string[] | null, at: string) {
+/**
+ * Pasa al historial (las de `ids`, o todas; `only`: solo las que cumplan eso): si alguna no está en la
+ * lista, se vuelve a pedir para el contador
+ */
+function applyRead(ids: string[] | null, at: string, only?: (i: INotification) => boolean) {
     const set = ids ? new Set(ids) : null
-    const moved = items.value.filter((i) => !set || set.has(i.id)).map((i) => ({ ...i, readAt: at }))
-    items.value = set ? items.value.filter((i) => !set.has(i.id)) : []
+    const hit = (i: INotification) => (!set || set.has(i.id)) && (!only || only(i))
+    const moved = items.value.filter(hit).map((i) => ({ ...i, readAt: at }))
+    items.value = items.value.filter((i) => !hit(i))
     history.value = [...moved, ...history.value.filter((h) => !moved.some((m) => m.id === h.id))].slice(0, NOTIFICATIONS_HISTORY)
-    unread.value = set ? Math.max(0, unread.value - moved.length) : 0
+    unread.value = set || only ? Math.max(0, unread.value - moved.length) : 0
     if (ids && ids.some((id) => !moved.some((m) => m.id === id) && !history.value.some((h) => h.id === id))) void load()
 }
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Una notificación de la campana (useNotifications → BellItem): un logro tuyo, tu partido, una racha
- * que ha crecido o que se ha cortado (tuya o del equipo), el TOTW o algo de tu cuenta. Pulsarla te
+ * que ha crecido o que se ha cortado (tuya o del equipo), el TOTW, algo de tu cuenta o de tus anuncios del
+ * mercado de fichajes (de la comunidad: el chat o la tarjeta en Discord, o el mercado de la web). Pulsarla te
  * lleva a su sitio y la marca como leída; el ✓ la marca sin moverte. Las leídas, en gris. Las
  * animaciones (`bell-row`, `bell-ico`…) están en NavbarAccount.
  */
@@ -41,6 +42,9 @@ const PATH = {
     cross: "M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm-1.72 6.97a.75.75 0 1 0-1.06 1.06L10.94 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06L12 13.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L13.06 12l1.72-1.72a.75.75 0 1 0-1.06-1.06L12 10.94l-1.72-1.72Z",
     tie: "M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM7.5 10.5a.75.75 0 0 0 0 1.5h9a.75.75 0 0 0 0-1.5h-9Zm0 3a.75.75 0 0 0 0 1.5h9a.75.75 0 0 0 0-1.5h-9Z",
     star: "M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.006 5.404.434c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.434 2.082-5.005Z",
+    chat: "M4.804 21.644A6.707 6.707 0 0 0 6 21.75a6.721 6.721 0 0 0 3.583-1.029c.774.182 1.584.279 2.417.279 5.322 0 9.75-3.97 9.75-9 0-5.03-4.428-9-9.75-9s-9.75 3.97-9.75 9c0 2.409 1.025 4.587 2.674 6.192.232.226.277.428.254.543a3.73 3.73 0 0 1-.814 1.686.75.75 0 0 0 .44 1.223ZM8.25 10.875a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25ZM10.875 12a1.125 1.125 0 1 1 2.25 0 1.125 1.125 0 0 1-2.25 0Zm4.875-1.125a1.125 1.125 0 1 0 0 2.25 1.125 1.125 0 0 0 0-2.25Z",
+    clock: "M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 6a.75.75 0 0 0-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 0 0 0-1.5h-3.75V6Z",
+    sparkle: "M9 4.5a.75.75 0 0 1 .721.544l.813 2.846a3.75 3.75 0 0 0 2.576 2.576l2.846.813a.75.75 0 0 1 0 1.442l-2.846.813a3.75 3.75 0 0 0-2.576 2.576l-.813 2.846a.75.75 0 0 1-1.442 0l-.813-2.846a3.75 3.75 0 0 0-2.576-2.576l-2.846-.813a.75.75 0 0 1 0-1.442l2.846-.813A3.75 3.75 0 0 0 7.466 7.89l.813-2.846A.75.75 0 0 1 9 4.5Z",
     user: "M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z",
 }
 const RESULT = {
@@ -53,6 +57,16 @@ const ACCOUNT_TEXT = {
     unlinked: "Cuenta desvinculada",
     linkRejected: "Solicitud de vínculo rechazada",
     photo: "Foto nueva",
+} as const
+
+/** El mercado: icono, color y qué ha pasado */
+const MARKET = {
+    interest: { path: PATH.chat, cls: "bg-sky-500/20 text-sky-700 dark:text-sky-300", text: (who: string | null) => `${who ?? "Alguien"} quiere hablar contigo` },
+    match: { path: PATH.sparkle, cls: "bg-violet-500/20 text-violet-700 dark:text-violet-200", text: () => "Un anuncio encaja con el tuyo" },
+    expiring: { path: PATH.clock, cls: "bg-warning/20 text-warning", text: () => "¿Sigues buscando? Tu anuncio caduca pronto" },
+    expired: { path: PATH.clock, cls: "bg-base-300 text-base-content/50", text: () => "Tu anuncio ha caducado" },
+    moved: { path: PATH.tie, cls: "bg-base-300 text-base-content/70", text: () => "Han movido tu anuncio" },
+    deleted: { path: PATH.cross, cls: "bg-error/15 text-error", text: () => "Han borrado tu anuncio" },
 } as const
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("es-ES", { day: "numeric", month: "short" })
@@ -140,6 +154,23 @@ const view = computed(() => {
                 ended: false,
             }
         }
+        case "market": {
+            const m = i.data
+            const look = MARKET[m.event] ?? MARKET.match
+            const detail = m.event === "match"
+                ? `${m.listingKind === "player" ? "Jugador" : "Equipo"}: ${m.title}`
+                : m.event === "moved" && m.section ? `${m.title} → ${m.section}` : m.title
+            return {
+                icon: { cls: [look.cls], svg: null, path: look.path },
+                tag: "Mercado de fichajes",
+                title: look.text(m.who),
+                rarity: null,
+                sub: `${detail} · ${ago(i.createdAt)}`,
+                href: m.url ?? `${CLUB.accountsUrl}/mercado`,
+                external: true,
+                ended: m.event === "expired" || m.event === "deleted",
+            }
+        }
     }
 })
 const read = computed(() => !!props.item.readAt)
@@ -161,7 +192,7 @@ function go() {
         </span>
 
         <!-- El texto (todo el bloque es el enlace: te lleva y la marca como leída) -->
-        <a :href="view.href" class="flex-1 min-w-0 leading-tight after:absolute after:inset-0 after:content-['']" @click="go">
+        <a :href="view.href" :target="'external' in view ? '_blank' : undefined" :rel="'external' in view ? 'noopener' : undefined" class="flex-1 min-w-0 leading-tight after:absolute after:inset-0 after:content-['']" @click="go">
             <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">{{ view.tag }}<span v-if="read" class="sr-only"> (leída)</span></span>
             <span class="block text-sm font-semibold truncate" :class="view.ended ? 'text-base-content/80' : ''">{{ view.title }}</span>
             <span class="block text-[11px] text-base-content/60 truncate">

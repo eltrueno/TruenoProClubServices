@@ -144,7 +144,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
   - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
   - **la campana** (`NavbarAccount.vue` + `useNotifications`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta y lleva a entrar con Twitch, para animar a crearla. Con sesión:
-    - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta. Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
+    - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
     - **la web no calcula nada**: pide la lista al notifier (`GET /notifications?club=`) al entrar y en cada conexión del directo, y lo nuevo llega en directo (`notification`);
     - **las sin leer, con un punto**; se marcan con la ✓ al pasar por encima, con «Marcar todo como leído» o al pulsarla (te lleva a su sitio). Abrir la campana no marca nada;
     - **debajo, «Leídas»**: el historial, las últimas 10 que has leído o descartado (en gris). Al marcar una, pasa ahí;
@@ -241,10 +241,11 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
 - **Qué hay**:
   - pestañas «Jugadores buscan equipo» y «Equipos buscan jugadores», con cuántos hay;
-  - filtros por texto, liga (Competitivo / No competitivo), posición, día y «solo verificados», y **orden** (por defecto **verificados primero**; también más recientes, mejor valorados o más interesados); todo queda en la URL;
+  - filtros por texto, liga (Competitivo / No competitivo), posición, día y «solo verificados», y **orden** (por defecto **verificados primero**, luego los de Discord vinculado; también más recientes, mejor valorados o más interesados); todo queda en la URL;
   - **mis anuncios**: con tu Discord conectado a la cuenta, un interruptor deja solo los tuyos (el bot manda el id de Discord de cada anuncio). Sin Discord, un enlace para conectarlo;
   - cada anuncio, en tarjetas todas igual de altas: quién, posiciones (de color por línea), días, un trozo de lo que cuenta (entero en «Ver más», en una ventana), reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
   - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
+  - **Discord vinculado** (`linked`): tiene cuenta de aquí con su Discord, pero aún sin jugador. Sale aparte, en azul («🔗»); «verificados primero» los pone justo detrás de los verificados;
   - **Tus anuncios** (`MyListings.vue`), según cómo tengas la cuenta:
     - sin sesión → entrar; sin Discord conectado → conectarlo; fuera del servidor de Discord → unirte;
     - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);

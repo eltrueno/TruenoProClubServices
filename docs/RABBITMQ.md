@@ -299,6 +299,7 @@ sequenceDiagram
 | `POST /broadcast` `{ clubs?, text, url? }` | Admins (cookie de sesión) | Aviso puntual a quien esté ahora en la web de esos clubes (sin `clubs`, todos): texto hasta 140, enlace solo `https://`. Uno cada 5 s como mucho; contesta a cuántos ha llegado |
 | `GET /notifications?club=city&before=<ISO>` | Con sesión | Las notificaciones de la cuenta (de ese club o de todas): las sin leer, de 30 en 30, y las últimas 10 leídas: `{ items, history, unread, more }` |
 | `POST /notifications/read` `{ ids }` \| `{ all: true, club? }` | Con sesión | Las marca como leídas (también en las demás pestañas y dispositivos, en directo). Devuelve `{ unread }` |
+| `POST /inbox/market` `{ discordId, event, listingId, listingKind, title, who?, section?, url? }` | El bot del mercado (`Authorization: Bearer <MARKET_INBOX_TOKEN>`) | Algo de los anuncios de alguien (ver abajo, `market`). Si su Discord tiene cuenta, le llega como el resto. Contesta 202 `{ delivered }` |
 | `GET /health` | — | Clientes conectados, si cada club tiene su RabbitMQ y si la base de las notificaciones está conectada (`inbox`) |
 
 ### Eventos que llegan al navegador
@@ -368,8 +369,10 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
 | `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
 | `account` | Vínculo, solicitud rechazada, foto | `account.update` | `account-link` / `account-photo` | Sí |
+| `market` | Tus anuncios del mercado: te escriben (`interest`), encaja uno (`match`), caduca (`expiring` / `expired`), un admin lo mueve o lo borra (`moved` / `deleted`) | El bot del mercado, por HTTP (`POST /inbox/market`) | `market-expiry:<anuncio>` / `market-mod:<anuncio>` | Sí |
 
 - **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
+- **El mercado** es de la comunidad, no de un club: se guarda con `club: "community"` (`NOTIFY_COMMUNITY`) y sale en la campana de todas las webs («marcar todas» en una también las marca). El bot solo sabe el Discord: el notifier busca la cuenta en el auth (`GET /api/v1/accounts?discordIds=`, 10 min en caché, `src/accounts.ts`).
 - **Qué quiere cada cuenta**: el notifier se lo pregunta al auth (`POST /api/v1/notify/prefs`, `src/prefs.ts`). Si no contesta, los valores por defecto.
 - **Se guardan** en `notifications` (base compartida, `src/store.ts`): `userId`, `club`, `kind`, `group`, `data`, `createdAt`, `readAt`. Se borran solas a los 90 días.
   - Las del mismo grupo se pisan: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, el último partido al anterior.
@@ -377,7 +380,7 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 - **Varias réplicas**: los eventos de las cuentas llegan por `notifier.inbox`, durable y compartida (cada uno lo trata una réplica). Lo que va a las pestañas (`notifier.user`, `notifier.read`) se publica en RabbitMQ y cada réplica lo manda a las conexiones de esa cuenta que tenga.
 - **El `userId` no sale a las webs**: `mapEvent` no lo copia y los eventos de las cuentas no se reenvían. A cada conexión solo le llega lo de su cuenta.
 - **El auth** guarda las suscripciones (`push_subscriptions`), qué quiere cada cuenta (`notify_prefs`) y manda el push ([AUTH.md](AUTH#notificaciones-push-interno)).
-- Sin `MONGO_URL` en el notifier no hay campana (el push sí sale). Sin `AUTH_API_TOKEN`, o sin claves VAPID en el auth, no hay push.
+- Sin `MONGO_URL` en el notifier no hay campana (el push sí sale). Sin `AUTH_API_TOKEN`, o sin claves VAPID en el auth, no hay push. Sin `MARKET_INBOX_TOKEN`, no llega nada del mercado.
 
 ### Lo que no hace (todavía)
 
@@ -397,7 +400,7 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | api, ingest, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los cuatro |
 | ingest | `MONGO_URL` (la base del club, la del worker), `CLUBID`, `PLATFORM`, `INGEST_INTERVAL` |
 | notifier | `CLUBS=city=amqp://…/city;united=amqp://…/united`, `ALLOWED_ORIGINS` (las webs de los clubes y accounts), `AUTH_URL`, `PORT` (3500), `MAX_CLIENTS` (2000) |
-| notifier (notificaciones) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier` (push y preferencias). `MONGO_URL`: con `readWrite` en la base compartida (`SHARED_DB_NAME`, por defecto `tpcs27_shared`). Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
+| notifier (notificaciones) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier` (push y preferencias). `MONGO_URL`: con `readWrite` en la base compartida (`SHARED_DB_NAME`, por defecto `tpcs27_shared`). `MARKET_INBOX_TOKEN`: el del bot del mercado (lo mismo en su `TPCS_NOTIFY_TOKEN`). Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
 | auth (push) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`, una vez), `VAPID_SUBJECT` (opcional). `PUSH_TOKEN_NAMES` (por defecto `notifier`): tokens que pueden mandar push y leer las preferencias |
 | web (variables del repo, también en los repos satélite) | `PUBLIC_NOTIFIER_URL` |
 | accounts (variables del build en Cloudflare) | `PUBLIC_NOTIFIER_URL` |

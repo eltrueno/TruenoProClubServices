@@ -1,7 +1,8 @@
 /** De los eventos de un club a las notificaciones de cada cuenta (src/notifications.ts) y su reparto (hub) */
 import { describe, expect, it } from "vitest"
 import type { IPlayerMatchEvent, LiveEvent } from "@trueno-proclub-services/shared"
-import { draftsFor, matchLine, matchTitle, type PushUrls } from "../src/notifications.js"
+import { draftsFor, marketDraft, matchLine, matchTitle, parseMarketRequest, type PushUrls } from "../src/notifications.js"
+import { authDiscordAccounts } from "../src/accounts.js"
 import { mapEvent } from "../src/mapEvent.js"
 import { Hub, type Client } from "../src/hub.js"
 
@@ -104,5 +105,45 @@ describe("Hub.sendToUser", () => {
         expect(otherClub).toHaveLength(1)
         expect(anon).toHaveLength(0)
         expect(other).toHaveLength(0)
+    })
+})
+
+describe("mercado", () => {
+    const base = { discordId: "123456789012345678", listingId: "l1", listingKind: "player", title: "Fulano_99" }
+
+    it("comprueba lo que manda el bot", () => {
+        expect(parseMarketRequest({ ...base, event: "interest", who: "Mengano", url: "https://discord.com/channels/1/2/3" }))
+            .toMatchObject({ event: "interest", who: "Mengano", url: "https://discord.com/channels/1/2/3", section: null })
+        expect(parseMarketRequest({ ...base, event: "otro" })).toBeNull()
+        expect(parseMarketRequest({ ...base, event: "match", discordId: "abc" })).toBeNull()
+        expect(parseMarketRequest({ ...base, event: "match", title: "  " })).toBeNull()
+        // Enlaces solo a Discord
+        expect(parseMarketRequest({ ...base, event: "match", url: "https://malo.test/x" })!.url).toBeNull()
+    })
+
+    it("interesados: cada uno el suyo y el push al chat", () => {
+        const d = marketDraft("u1", parseMarketRequest({ ...base, event: "interest", who: "Mengano", url: "https://discord.com/channels/1/2/3" })!, urls)
+        expect(d).toMatchObject({ userId: "u1", group: null, notification: { kind: "market", data: { event: "interest", who: "Mengano" } } })
+        expect(d.push).toMatchObject({ title: "💬 Mengano quiere hablar contigo", url: "https://discord.com/channels/1/2/3" })
+        expect(d.push!.merge).toBeUndefined()
+    })
+
+    it("caducidad y moderación se pisan por anuncio; sin enlace, al mercado de la web", () => {
+        const one = (event: string, extra = {}) => marketDraft("u1", parseMarketRequest({ ...base, event, ...extra })!, urls)
+        expect(one("expiring").group).toBe("market-expiry:l1")
+        expect(one("expired").group).toBe("market-expiry:l1")
+        expect(one("moved", { section: "Competitivo" })).toMatchObject({ group: "market-mod:l1", push: { body: "«Fulano_99» ahora está en Competitivo.", url: "https://accounts.test/mercado" } })
+        expect(one("deleted").group).toBe("market-mod:l1")
+        expect(one("match", { listingKind: "team", who: "Zutano" }).push!.title).toBe("🛡️ Un equipo busca alguien como tú")
+    })
+
+    it("del Discord a la cuenta, con caché", async () => {
+        let calls = 0
+        const fetcher = (async () => { calls++; return new Response(JSON.stringify({ data: [{ id: "u1", discordId: "42424242" }] })) }) as typeof fetch
+        const read = authDiscordAccounts("https://auth.test", "tok", fetcher)
+        expect(await read("42424242")).toBe("u1")
+        expect(await read("42424242")).toBe("u1")
+        expect(calls).toBe(1)
+        expect(await authDiscordAccounts("https://auth.test", "", fetcher)("42424242")).toBeNull()
     })
 })

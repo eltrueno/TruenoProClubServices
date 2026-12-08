@@ -36,7 +36,10 @@ export interface MarketListing {
     renewedAt: string
     reputation: { up: number; down: number }
     interested: number
+    /** jugador verificado: cuenta de la comunidad con jugador de EA */
     verified: MarketVerification | null
+    /** su Discord está vinculado a una cuenta de la comunidad (con o sin jugador; un bot antiguo no lo manda) */
+    linked?: boolean
     discordUrl: string | null
 }
 
@@ -83,12 +86,14 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 /** ¿Comparten alguno? («Cualquiera» en el anuncio encaja con todo) */
 const overlaps = (wanted: string[], have: string[]) => !wanted.length || have.includes(ANY) || have.some((v) => wanted.includes(v))
 
+/** Verificado (2) › Discord vinculado (1) › nada (0) */
+export const trust = (l: MarketListing) => (l.verified ? 2 : l.linked ? 1 : 0)
 const recent = (a: MarketListing, b: MarketListing) => +new Date(b.renewedAt) - +new Date(a.renewedAt)
 const SORTERS: Record<MarketSort, (a: MarketListing, b: MarketListing) => number> = {
     recent,
     rating: (a, b) => (b.reputation.up - b.reputation.down) - (a.reputation.up - a.reputation.down) || b.reputation.up - a.reputation.up || recent(a, b),
     interest: (a, b) => b.interested - a.interested || recent(a, b),
-    verified: (a, b) => Number(!!b.verified) - Number(!!a.verified) || recent(a, b),
+    verified: (a, b) => trust(b) - trust(a) || recent(a, b),
 }
 
 /**

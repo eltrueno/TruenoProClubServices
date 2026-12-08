@@ -1,5 +1,6 @@
 import {
-    EVENT_KEYS, streakText,
+    EVENT_KEYS, MARKET_NOTIFY_EVENTS, streakText,
+    type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
 } from "@trueno-proclub-services/shared"
@@ -15,6 +16,8 @@ import type { PushJob } from "./push.js"
  * - Rachas del equipo (`team.streak`), a las cuentas del club.
  * - TOTW (`totw.player`): sales en el equipo de la semana.
  * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto.
+ * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
+ *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
  * `group`: las de un mismo grupo se pisan (la racha de 7 pasa a 8, la cortada sustituye a la que
  * estaba en marcha, el último partido sustituye al anterior). Las rachas cortadas no van por push.
@@ -189,5 +192,61 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
         }
         default:
             return []
+    }
+}
+
+// ── El mercado de fichajes (del bot del mercado, por HTTP) ──
+
+const str = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null)
+
+/** El cuerpo de `POST /inbox/market`, comprobado (null si no vale) */
+export function parseMarketRequest(body: unknown): IMarketNotifyRequest | null {
+    const b = (body ?? {}) as Record<string, unknown>
+    const discordId = typeof b.discordId === "string" && /^\d{5,20}$/.test(b.discordId) ? b.discordId : null
+    const event = MARKET_NOTIFY_EVENTS.find((e) => e === b.event) ?? null
+    const listingKind = b.listingKind === "player" || b.listingKind === "team" ? b.listingKind : null
+    const listingId = str(b.listingId, 64)
+    const title = str(b.title, 80)
+    if (!discordId || !event || !listingKind || !listingId || !title) return null
+    const url = str(b.url, 300)
+    return {
+        discordId, event, listingKind, listingId, title,
+        who: str(b.who, 80), section: str(b.section, 40),
+        // Solo a Discord (el chat o la tarjeta); si no, al mercado de la web
+        url: url && /^https:\/\/(?:\w+\.)?discord\.com\//.test(url) ? url : null,
+    }
+}
+
+/** Qué dice el push de cada cosa del mercado */
+export function marketPush(m: INotificationMarket): { title: string; body: string } {
+    const t = `«${m.title}»`
+    switch (m.event) {
+        case "interest": return { title: `💬 ${m.who ?? "Alguien"} quiere hablar contigo`, body: `Por tu anuncio ${t} en el mercado. Tienes un chat privado en Discord.` }
+        case "match": return m.listingKind === "player"
+            ? { title: "🧑 Un jugador encaja con tu equipo", body: `${t} busca equipo${m.who ? ` (lo publica ${m.who})` : ""}.` }
+            : { title: "🛡️ Un equipo busca alguien como tú", body: `${t} busca jugadores${m.who ? ` (lo publica ${m.who})` : ""}.` }
+        case "expiring": return { title: "⏳ ¿Sigues buscando?", body: `Tu anuncio ${t} caduca pronto: renuévalo en la web o en Discord.` }
+        case "expired": return { title: "🗑️ Tu anuncio ha caducado", body: `${t} se ha quitado del mercado. Puedes publicarlo otra vez cuando quieras.` }
+        case "moved": return { title: "📦 Han movido tu anuncio", body: `${t} ahora está en ${m.section ?? "otra sección"}.` }
+        case "deleted": return { title: "🛑 Han borrado tu anuncio", body: `Un admin ha quitado ${t} del mercado.` }
+    }
+}
+
+/**
+ * Lo del mercado, para una cuenta. Se pisan: el aviso de caducidad con el «ha caducado», y lo de la
+ * moderación de un mismo anuncio. Los interesados y los que encajan, cada uno el suyo.
+ */
+export function marketDraft(userId: string, r: IMarketNotifyRequest, urls: PushUrls): Draft {
+    const data: INotificationMarket = {
+        event: r.event, listingId: r.listingId, listingKind: r.listingKind, title: r.title,
+        who: r.who ?? null, section: r.section ?? null, url: r.url ?? null,
+    }
+    const group = r.event === "expiring" || r.event === "expired" ? `market-expiry:${r.listingId}`
+        : r.event === "moved" || r.event === "deleted" ? `market-mod:${r.listingId}`
+        : null
+    return {
+        userId, group,
+        notification: { kind: "market", data },
+        push: { ...marketPush(data), url: data.url ?? `${urls.accounts}/mercado`, tag: `market-${r.event}-${r.listingId}` },
     }
 }

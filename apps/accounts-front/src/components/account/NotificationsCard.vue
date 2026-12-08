@@ -26,6 +26,7 @@ const ROWS: Row[] = [
     { kind: "totw", title: "Equipo de la semana", text: "Cuando sales en el TOTW." },
     { kind: "teamStreak", title: "Rachas del equipo", text: "Victorias seguidas, sin perder… de tu club." },
     { kind: "account", title: "Mi cuenta", text: "Te vinculan a tu jugador, rechazan la solicitud o te cambian la foto." },
+    { kind: "market", title: "Mercado de fichajes", text: "Tus anuncios: alguien te escribe, se publica uno que encaja, caducan o los mueve un admin. Necesita tu Discord conectado." },
 ]
 
 const { user } = useAccount()

@@ -291,6 +291,7 @@ Las más importantes:
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
 | `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para el push, saber qué notificaciones quiere cada cuenta y apuntar los avisos en el registro. Sin él, ni push ni registro (y las preferencias, las de por defecto) |
 | `MONGO_URL` | notifier | MongoDB con acceso a la base compartida (`SHARED_DB_NAME`, por defecto `tpcs27_shared`): ahí se guardan las notificaciones. Sin ella, no hay campana (el push sí sale) |
+| `MARKET_INBOX_TOKEN` | notifier | Token que usa el bot del mercado para mandar lo de los anuncios de cada uno (`POST /inbox/market`). Sin él, no llega nada del mercado |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auth | Claves del push (`npx web-push generate-vapid-keys`, una vez: si cambian, hay que volver a activarlo en cada dispositivo). Sin ellas, no hay push |
 | `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push y leer qué notificaciones quiere cada cuenta (por defecto `notifier`) |
 | `AUDIT_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden apuntar en el registro de acciones (por defecto `market,notifier`) |
@@ -675,6 +676,7 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Sites allowed to listen (CORS), auth to validate admins, port (3500) and max open connections (2000) |
 | `AUTH_API_TOKEN` | notifier | Auth API token named `notifier`: push, per-account notification settings and the audit log |
 | `MONGO_URL` | notifier | MongoDB with access to the shared database (`SHARED_DB_NAME`): notifications are stored there. Without it, no bell (push still works) |
+| `MARKET_INBOX_TOKEN` | notifier | Token the market bot uses to send each user's listing notifications (`POST /inbox/market`). Without it, nothing from the market |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://events.casemuro.stream`). Without it, no live updates |
 | `INGEST_INTERVAL` | ingest | Seconds between EA polls (falls back to `WORKER_INTERVAL`; default 300) |
 | `WORKER_INTERVAL` | worker | Seconds between worker rounds: anything left to process and account achievements |
