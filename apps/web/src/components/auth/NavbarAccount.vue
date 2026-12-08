@@ -6,7 +6,7 @@ import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
 import { accountsAdminUrl, accountsLoginUrl, accountsUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
-import { useMyAchievements } from '@/composables/useMyAchievements';
+import { useNotifications } from '@/composables/useNotifications';
 import BellItem from './BellItem.vue';
 
 import ChevronDown from '@/icons/chevron-down.svg?component';
@@ -28,15 +28,13 @@ const { isLoggedIn, isPending, user, logout, isAdmin, myMember, myPlayerId, myMe
 watch(isLoggedIn, (logged) => { if (logged) loadMyMember(); }, { immediate: true });
 const linkedElsewhere = computed(() => !myMember.value && !!myPlayerId.value);
 
-// Campana (a la izquierda de la pastilla, con su propio menú): tus notificaciones sin leer en este
-// club (logros, rachas tuyas y del equipo, según tu cuenta › Notificaciones). Se quedan hasta que las
-// marcas como leídas (o las pisa algo nuevo); abrir la campana no las marca. Ver useMyAchievements
-const { items: bellItems, unread: newAchievements, prefs, markRead, markAllRead } = useMyAchievements();
+// Campana (a la izquierda de la pastilla, con su propio menú): tus notificaciones de este club (logros,
+// partidos, rachas tuyas y del equipo, TOTW, tu cuenta; qué llega, en tu cuenta › Notificaciones). Las
+// guarda el notifier; abrir la campana no las marca: solo marcarlas o pulsarlas. Ver useNotifications
+const { items: bellItems, history: bellHistory, unread: newAchievements, available: bellAvailable, markRead, markAllRead } = useNotifications();
 const notifyHref = accountsUrl('notificaciones');
-// Sale si hay algo que enseñar según tus ajustes: lo tuyo (con jugador en este club) o lo del equipo.
 // Sin sesión también sale, pero al abrirla cuenta lo que te avisaría con cuenta y lleva a crearla
-const showBell = computed(() => !isLoggedIn.value || (
-  (!!myMember.value && (prefs.value.notifyAchievements || prefs.value.notifyStreaks)) || prefs.value.notifyTeamStreaks));
+const showBell = computed(() => bellAvailable);
 
 // Login y ajustes en accounts.casemuro.stream (comunes a todos los clubes). Al loguearse se vuelve aquí.
 const loginHref = ref(accountsLoginUrl(CLUB.siteUrl));
@@ -116,8 +114,8 @@ onUnmounted(() => {
         <p class="px-2 pt-1 text-xs text-base-content/70">Con tu cuenta, esta campana te avisa de:</p>
         <ul class="flex flex-col gap-2 px-2 py-3 text-sm">
           <li class="bell-item flex items-start gap-2.5" style="--i: 1"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>Las rachas de {{ CLUB.name }}: victorias seguidas, partidos sin perder… y cuándo se cortan.</li>
-          <li class="bell-item flex items-start gap-2.5" style="--i: 2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>Si juegas en el club, tus rachas: marcando, con gol o asistencia, MVP…</li>
-          <li class="bell-item flex items-start gap-2.5" style="--i: 3"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>Cada logro que consigas, en cuanto lo consigas.</li>
+          <li class="bell-item flex items-start gap-2.5" style="--i: 2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>Si juegas en el club, tus partidos y tus rachas: marcando, con gol o asistencia, MVP…</li>
+          <li class="bell-item flex items-start gap-2.5" style="--i: 3"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>Cada logro que consigas y cuando salgas en el equipo de la semana.</li>
         </ul>
         <a :href="loginHref" @click="closeDropdown" class="bell-item bell-cta btn btn-primary btn-sm w-full gap-2 relative overflow-hidden" style="--i: 4">
           <LogIn class="size-4" /> Entrar con Twitch
@@ -127,20 +125,34 @@ onUnmounted(() => {
       <template v-else>
         <div class="bell-item flex items-center justify-between gap-2 px-2 pt-1 pb-2" style="--i: 0">
           <span class="font-bold">Notificaciones</span>
-          <button v-if="bellItems.length" type="button" class="btn btn-ghost btn-xs text-xs font-semibold" @click="markAllRead">
+          <button v-if="newAchievements" type="button" class="btn btn-ghost btn-xs text-xs font-semibold" @click="markAllRead">
             Marcar todo como leído
           </button>
         </div>
-        <!-- Sin leer; al marcarlas se van deslizando -->
-        <TransitionGroup v-if="bellItems.length" tag="ul" name="bell-list" class="relative flex flex-col gap-1 max-h-[min(26rem,65vh)] overflow-y-auto overscroll-contain">
-          <li v-for="(it, i) in bellItems" :key="it.key" class="bell-item" :style="{ '--i': i + 1 }">
-            <BellItem :item="it" :player-id="myMember?.playerId ?? null" @read="markRead(it.key)" @navigate="closeDropdown" />
-          </li>
-        </TransitionGroup>
-        <div v-else class="bell-item flex flex-col items-center gap-1 px-2 py-6 text-center" style="--i: 1">
-          <span class="text-sm font-semibold">Estás al día</span>
-          <span class="text-xs text-base-content/60">Aquí saldrán tus logros y las rachas en cuanto pasen.</span>
-          <a v-if="myMember" :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown" class="link link-hover text-xs mt-2">Ver todos mis logros</a>
+        <div class="max-h-[min(28rem,65vh)] overflow-y-auto overscroll-contain">
+          <!-- Sin leer; al marcarlas se van deslizando (y pasan a «Leídas») -->
+          <TransitionGroup v-if="bellItems.length" tag="ul" name="bell-list" class="relative flex flex-col gap-1">
+            <li v-for="(it, i) in bellItems" :key="it.id" class="bell-item" :style="{ '--i': i + 1 }">
+              <BellItem :item="it" @read="markRead(it.id)" @navigate="closeDropdown" />
+            </li>
+          </TransitionGroup>
+          <!-- Nada sin leer: con historial, una línea; sin nada, la explicación -->
+          <p v-else-if="bellHistory.length" class="bell-item px-2 py-3 text-center text-sm font-semibold" style="--i: 1">Estás al día</p>
+          <div v-else class="bell-item flex flex-col items-center gap-1 px-2 py-6 text-center" style="--i: 1">
+            <span class="text-sm font-semibold">Estás al día</span>
+            <span class="text-xs text-base-content/60">Aquí saldrán tus logros, tus partidos y las rachas en cuanto pasen.</span>
+            <a v-if="myMember" :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown" class="link link-hover text-xs mt-2">Ver todos mis logros</a>
+          </div>
+
+          <!-- Historial: las últimas leídas, en gris -->
+          <template v-if="bellHistory.length">
+            <p class="bell-item px-2 pt-3 pb-1 text-[0.65rem] uppercase tracking-widest font-black text-base-content/50" :style="{ '--i': bellItems.length + 1 }">Leídas</p>
+            <TransitionGroup tag="ul" name="bell-list" class="relative flex flex-col gap-1" aria-label="Notificaciones leídas">
+              <li v-for="(it, i) in bellHistory" :key="it.id" class="bell-item" :style="{ '--i': bellItems.length + i + 2 }">
+                <BellItem :item="it" @navigate="closeDropdown" />
+              </li>
+            </TransitionGroup>
+          </template>
         </div>
         <!-- Qué sale aquí: en tu cuenta -->
         <a :href="notifyHref" @click="closeDropdown" class="flex items-center justify-center gap-1.5 mt-1 pt-2 border-t border-base-content/10 text-xs text-base-content/60 hover:text-base-content">

@@ -3,18 +3,13 @@
  * accounts.casemuro.stream (un solo origen para toda la comunidad). Ver docs/AUTH.md.
  */
 
-/** De qué es un push: cada tipo se puede apagar por separado (salvo `test`, que se pide a mano) */
-export type PushKind = "achievement" | "account" | "test"
+import type { NotifyKind } from "./notification.js"
 
-/** Lo que el usuario puede apagar (sin nada guardado, PUSH_DEFAULTS) */
-export interface IPushPrefs {
-    /** tus logros e hitos */
-    achievement: boolean
-    /** tu cuenta: vínculo con el jugador, foto… */
-    account: boolean
-}
-export const PUSH_DEFAULTS: IPushPrefs = { achievement: true, account: true }
-export const PUSH_PREF_KINDS = Object.keys(PUSH_DEFAULTS) as (keyof IPushPrefs)[]
+/**
+ * De qué es un push: los tipos de notificación (cada uno se apaga por separado, `INotifyPrefs.push`)
+ * y `test`, que se pide a mano
+ */
+export type PushKind = NotifyKind | "test"
 
 /** Un dispositivo (navegador) con el push activado */
 export interface IPushDevice {
@@ -31,7 +26,6 @@ export interface IPushState {
     /** clave pública VAPID para `pushManager.subscribe` (null si no hay push) */
     publicKey: string | null
     devices: IPushDevice[]
-    prefs: IPushPrefs
 }
 
 /** Lo que llega al service worker (y `POST /api/v1/push/send` sin `userIds`/`kind`) */

@@ -1,12 +1,16 @@
 import express, { type Request, type Response, type NextFunction } from "express"
+import mongoose from "mongoose"
 import { MqConnection } from "@trueno-proclub-services/mq"
-import { UserRole, type IAuthUser, type LiveEvent } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type LiveEvent } from "@trueno-proclub-services/shared"
 import dotenv from "dotenv"
 import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
 import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
 import { parseBroadcast } from "./broadcast.js"
-import { authSender, pushFor, PushQueue, type PushUrls } from "./push.js"
+import { authSender, PushQueue } from "./push.js"
+import { draftsFor, INBOX_KEYS, type PushUrls } from "./notifications.js"
+import { authPrefs } from "./prefs.js"
+import * as store from "./store.js"
 dotenv.config()
 
 /**
@@ -19,8 +23,15 @@ dotenv.config()
  *   validada contra el auth).
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
+ * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
  * - `GET /health`: clubes conectados y clientes.
- * Además, el push (push.ts): logros y cambios de cuenta al dueño, por el auth (con `AUTH_API_TOKEN`).
+ *
+ * **Notificaciones de cada cuenta** (notifications.ts): de los eventos de cada club (logros, tu
+ * partido y tus rachas, las del equipo, el TOTW, tu cuenta), según lo que tenga encendido cada una
+ * (prefs.ts, del auth): se guardan (store.ts, con `MONGO_URL`), se mandan en directo a sus pestañas y
+ * por push (push.ts, por el auth con `AUTH_API_TOKEN`). Llegan por una cola durable compartida
+ * (`notifier.inbox`): con varias réplicas, cada evento lo trata una sola. Lo que va a las pestañas de
+ * una cuenta (y lo leído) se reparte a todas las réplicas por RabbitMQ (`notifier.user` / `notifier.read`).
  * Un `ping` cada 25 s mantiene viva la conexión (Cloudflare corta a los 100 s sin datos) y
  * `Last-Event-ID` recupera lo perdido al reconectar (ver hub.ts).
  */
@@ -40,6 +51,10 @@ const PUSH_URLS: PushUrls = {
     clubWeb: (club) => (process.env.CLUB_WEB_URL || "https://{club}.casemuro.stream").replace("{club}", club).replace(/\/+$/, ""),
 }
 const push = AUTH_API_TOKEN ? new PushQueue(authSender(AUTH_URL, AUTH_API_TOKEN)) : null
+const readPrefs = authPrefs(AUTH_URL, AUTH_API_TOKEN)
+/** La base (la compartida cuelga de esta conexión): sin ella no se guardan notificaciones (el push sí sale) */
+const MONGO_URL = process.env.MONGO_URL || ""
+const inboxOn = !!MONGO_URL
 /** Entre un aviso puntual y el siguiente, como poco */
 const BROADCAST_GAP_MS = 5_000
 
@@ -47,21 +62,72 @@ const hub = new Hub()
 const connections = new Map<string, MqConnection>()
 
 // ── RabbitMQ de cada club ──
+/** Lo de una cuenta, a sus pestañas abiertas (en esta réplica) */
+function deliver(key: string, payload: unknown) {
+    const p = payload as { userId?: string; club?: string; item?: INotification; replaces?: string | null; ids?: string[] | null; at?: string } | null
+    if (!p?.userId) return
+    if (key === EVENT_KEYS.notifierUser && p.item) hub.sendToUser(p.userId, { type: "notification", club: p.item.club, item: p.item, replaces: p.replaces ?? null })
+    else if (key === EVENT_KEYS.notifierRead) hub.sendToUser(p.userId, { type: "notification.read", club: p.club ?? "*", ids: p.ids ?? null, at: p.at ?? new Date().toISOString() })
+}
+
+/**
+ * A todas las réplicas (también esta): se publica en el RabbitMQ de un club (todas escuchan todos).
+ * Si no hay ninguno conectado, al menos a las pestañas de esta réplica
+ */
+async function fanOut(club: string | null, key: string, payload: unknown) {
+    const order = [...connections].sort(([a], [b]) => Number(b === club) - Number(a === club))
+    for (const [, mq] of order) if (mq.connected && (await mq.publish(key, payload))) return
+    deliver(key, payload)
+}
+
+/** Un evento para las cuentas (cola durable): se guarda, se manda a sus pestañas y por push */
+async function handleInbox(club: string, key: string, content: unknown) {
+    const drafts = draftsFor(club, key, content, PUSH_URLS)
+    if (!drafts.length) return
+    const prefs = await readPrefs(drafts.map((d) => d.userId))
+    let saved = 0, pushed = 0
+    for (const d of drafts) {
+        const p = prefs.get(d.userId) ?? NOTIFY_PREFS_DEFAULTS
+        const kind = d.notification.kind
+        if (inboxOn && p.web[kind]) {
+            try {
+                const { item, replaces } = await store.save(club, d)
+                await fanOut(club, EVENT_KEYS.notifierUser, { userId: d.userId, item, replaces })
+                saved++
+            } catch (err) {
+                console.error(`[Notifier] no se ha podido guardar una notificación (${kind}):`, err instanceof Error ? err.message : err)
+            }
+        }
+        if (push && d.push && p.push[kind]) {
+            push.add({ userId: d.userId, kind, ...d.push })
+            pushed++
+        }
+    }
+    console.info(`[Notifier] ${club} · ${key} → ${saved} guardada(s), ${pushed} push`)
+}
+
 for (const club of CLUBS) {
     const mq = new MqConnection({ url: club.url, name: `notifier:${club.id}` })
     connections.set(club.id, mq)
-    void mq.subscribe(SUBSCRIBED_KEYS, (key, content) => {
-        const job = push ? pushFor(club.id, key, content, PUSH_URLS) : null
-        if (job) push!.add(job)
+    // Lo que pasa, a las webs (cola temporal de esta réplica) y lo de cada cuenta de todas las réplicas
+    void mq.subscribe([...SUBSCRIBED_KEYS, EVENT_KEYS.notifierUser, EVENT_KEYS.notifierRead], (key, content) => {
+        if (key === EVENT_KEYS.notifierUser || key === EVENT_KEYS.notifierRead) return deliver(key, content)
         const mapped = mapEvent(club.id, key, content)
         if (!mapped) return
         const n = hub.publish(mapped.event, mapped.audience)
         console.info(`[Notifier] ${club.id} · ${mapped.event.type} → ${n} cliente(s)`)
     })
+    // Lo de las cuentas: cola durable compartida por las réplicas (cada evento, una sola vez)
+    if (inboxOn || push) void mq.consumeKeys("notifier.inbox", INBOX_KEYS, (key, content) => handleInbox(club.id, key, content))
     void mq.start()
 }
 if (!CLUBS.length) console.warn("[Notifier] Sin clubes (CLUBS vacío): no hay nada que reenviar")
-if (!push) console.warn("[Notifier] Sin AUTH_API_TOKEN: no se mandan notificaciones push")
+if (!push) console.warn("[Notifier] Sin AUTH_API_TOKEN: no se mandan notificaciones push (ni se saben las preferencias)")
+if (inboxOn) {
+    mongoose.connect(MONGO_URL)
+        .then(() => console.info("[Notifier] MongoDB conectado: notificaciones de las cuentas activadas"))
+        .catch((err) => console.error("[Notifier] MongoDB:", err instanceof Error ? err.message : err))
+} else console.warn("[Notifier] Sin MONGO_URL: no se guardan las notificaciones de las cuentas (la campana)")
 
 const app = express()
 app.disable("x-powered-by")
@@ -104,7 +170,8 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     const { id: clientId, complete, remove } = hub.add({ ...client, send }, lastEventId)
     // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión.
     // missed: no se ha podido reponer todo lo perdido desde lastEventId: la web debe volver a cargar lo que enseña
-    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete })}\n\n`)
+    // user: llegan las notificaciones de la cuenta (conexión con sesión)
+    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete, user: !!client.userId })}\n\n`)
     onOpen?.(send)
     // Latido: un evento `ping` sin id (no un comentario, que el navegador no enseña): así la web sabe que
     // la conexión sigue viva y, si deja de llegar, reconecta. Las webs antiguas lo ignoran
@@ -115,11 +182,18 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     })
 }
 
-/** GET /events?clubs=city,united: lo público de esos clubes (sin `clubs`, de todos) */
-app.get("/events", (req, res) => {
+/** Trae la cookie de sesión del auth (sin ella no se le pregunta) */
+const hasSession = (req: Request) => /session_token=/.test(req.headers.cookie ?? "")
+
+/**
+ * GET /events?clubs=city,united: lo público de esos clubes (sin `clubs`, de todos). Con sesión
+ * (la cookie), además las notificaciones de la cuenta
+ */
+app.get("/events", async (req, res) => {
     const known = new Set(CLUBS.map((c) => c.id))
     const asked = typeof req.query.clubs === "string" ? parseList(req.query.clubs.toLowerCase()).filter((c) => known.has(c)) : []
-    openStream(req, res, { clubs: new Set(asked), admin: false })
+    const userId = inboxOn && hasSession(req) ? (await sessionUser(req).catch(() => null))?.id ?? null : null
+    openStream(req, res, { clubs: new Set(asked), admin: false, userId })
 })
 
 /** La sesión del navegador (cookie), validada contra el auth como hace el api */
@@ -129,8 +203,8 @@ async function sessionUser(req: Request): Promise<IAuthUser | null> {
     return ((await r.json()) as { user?: IAuthUser } | null)?.user ?? null
 }
 
-/** El admin de la sesión; si no lo es, contesta el error y devuelve null */
-async function requireAdmin(req: Request, res: Response): Promise<IAuthUser | null> {
+/** La cuenta de la sesión; sin sesión, contesta el error y devuelve null */
+async function requireUser(req: Request, res: Response): Promise<IAuthUser | null> {
     let user: IAuthUser | null
     try {
         user = await sessionUser(req)
@@ -142,6 +216,13 @@ async function requireAdmin(req: Request, res: Response): Promise<IAuthUser | nu
         res.status(401).json({ status: { code: 401, message: "UNAUTHORIZED" } })
         return null
     }
+    return user
+}
+
+/** El admin de la sesión; si no lo es, contesta el error y devuelve null */
+async function requireAdmin(req: Request, res: Response): Promise<IAuthUser | null> {
+    const user = await requireUser(req, res)
+    if (!user) return null
     if (user.role !== UserRole.admin) {
         res.status(403).json({ status: { code: 403, message: "FORBIDDEN" } })
         return null
@@ -163,9 +244,10 @@ setInterval(() => {
 
 /** GET /events/admin: todo, de todos los clubes, y «En directo ahora» (solo admins) */
 app.get("/events/admin", async (req, res) => {
-    if (!(await requireAdmin(req, res))) return
+    const user = await requireAdmin(req, res)
+    if (!user) return
     // Al entrar, lo de ahora (sin esperar al siguiente cambio)
-    openStream(req, res, { clubs: new Set(), admin: true }, (send) => send(null, liveStats()))
+    openStream(req, res, { clubs: new Set(), admin: true, userId: inboxOn ? user.id : null }, (send) => send(null, liveStats()))
 })
 
 /** Al registro de acciones del panel (por el auth, con AUTH_API_TOKEN). Si falla, solo se avisa en el log */
@@ -218,10 +300,58 @@ app.post("/presence", (req, res) => {
     res.sendStatus(hub.setTopic(client, topic, req.query.label) ? 204 : 400)
 })
 
+// ── Notificaciones de la cuenta (con sesión) ──
+const clubParam = (v: unknown): string | null => {
+    const c = typeof v === "string" ? v.toLowerCase() : ""
+    return CLUBS.some((x) => x.id === c) ? c : null
+}
+const inboxDisabled = (res: Response) => res.status(503).json({ status: { code: 503, message: "INBOX_DISABLED" } })
+
+/** GET /notifications?club=city&before=<ISO>: las de la cuenta (de ese club o de todos), de 30 en 30 */
+app.get("/notifications", async (req, res) => {
+    if (!inboxOn) return inboxDisabled(res)
+    const user = await requireUser(req, res)
+    if (!user) return
+    const before = typeof req.query.before === "string" ? new Date(req.query.before) : null
+    try {
+        const response = await store.list(user.id, { club: clubParam(req.query.club), before: before && !isNaN(before.getTime()) ? before : null })
+        res.json({ status: { code: 200, message: "Ok" }, response })
+    } catch (err) {
+        console.error("[Notifier] lista de notificaciones:", err)
+        res.status(500).json({ status: { code: 500, message: "INTERNAL" } })
+    }
+})
+
+/**
+ * POST /notifications/read { ids } | { all: true, club? }: las marca como leídas, también en las
+ * demás pestañas y dispositivos de la cuenta (en directo). Devuelve las que quedan sin leer
+ */
+app.post("/notifications/read", express.json({ limit: "8kb" }), async (req, res) => {
+    if (!inboxOn) return inboxDisabled(res)
+    const user = await requireUser(req, res)
+    if (!user) return
+    const body = (req.body ?? {}) as { ids?: unknown; all?: unknown; club?: unknown }
+    const club = clubParam(body.club)
+    const ids = body.all === true ? null : store.parseIds(body.ids)
+    if (body.all !== true && !ids) return res.status(400).json({ status: { code: 400, message: "BAD_REQUEST" } })
+    try {
+        const unread = await store.markRead(user.id, ids ? { ids } : { club })
+        await fanOut(club, EVENT_KEYS.notifierRead, { userId: user.id, club: ids ? "*" : club ?? "*", ids, at: new Date().toISOString() })
+        res.json({ status: { code: 200, message: "Ok" }, response: { unread } })
+    } catch (err) {
+        console.error("[Notifier] marcar como leídas:", err)
+        res.status(500).json({ status: { code: 500, message: "INTERNAL" } })
+    }
+})
+
 app.get("/health", (_req, res) => {
     res.json({
         status: { code: 200, message: "Ok" },
-        response: { clients: hub.size, clubs: Object.fromEntries([...connections].map(([id, mq]) => [id, mq.connected])) },
+        response: {
+            clients: hub.size,
+            clubs: Object.fromEntries([...connections].map(([id, mq]) => [id, mq.connected])),
+            inbox: inboxOn ? mongoose.connection.readyState === 1 : null,
+        },
     })
 })
 

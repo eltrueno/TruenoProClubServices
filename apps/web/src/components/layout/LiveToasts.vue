@@ -9,7 +9,7 @@
  * - Aviso puntual del panel (`broadcast`): con su enlace, si lo tiene; aguanta más (15 s).
  * - El de partido nuevo se puede apagar desde el panel (Directo en la web): la página se pone al día igual.
  * - Tu cuenta puede apagar todos estos (accounts › Notificaciones), menos los avisos del club.
- * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en el menú de la cuenta (useMyAchievements).
+ * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en la campana (useNotifications).
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */

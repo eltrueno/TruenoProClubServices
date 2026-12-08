@@ -24,35 +24,30 @@ export interface IAuthUser {
     /** privacidad: mostrar nombre / avatar cuando la cuenta aparece vinculada a un jugador (por defecto sí) */
     showPublicName?: boolean | null
     showPublicImage?: boolean | null
-    /** notificaciones en las webs de los clubes (ver NOTIFY_DEFAULTS; null: el valor por defecto) */
+    /**
+     * antiguos: qué salía en la campana. Ahora va en `INotifyPrefs` (auth, `notify_prefs`); solo se leen
+     * como punto de partida de quien aún no ha cambiado nada
+     */
     notifyAchievements?: boolean | null
     notifyStreaks?: boolean | null
     notifyTeamStreaks?: boolean | null
+    /** tarjetas emergentes en las webs (ver NOTIFY_DEFAULTS; null: el valor por defecto) */
     notifyToasts?: boolean | null
 }
 
 /**
- * Ajustes de notificaciones de una cuenta (accounts › Ajustes › Notificaciones). Valen para las webs
- * de todos los clubes:
- * - `notifyAchievements`: tus logros en la campana;
- * - `notifyStreaks`: tus rachas (en marcha y cortadas) en la campana;
- * - `notifyTeamStreaks`: las rachas del equipo en la campana;
+ * Lo de las webs que va en la propia cuenta (sale en la sesión, sin pedir nada más):
  * - `notifyToasts`: los avisos emergentes de partido nuevo, TOTW y tus logros (los avisos del club
  *   que manda un admin salen igual).
+ * Qué notificaciones llegan (campana y push) va aparte: `INotifyPrefs`.
  */
 export interface INotifySettings {
-    notifyAchievements: boolean
-    notifyStreaks: boolean
-    notifyTeamStreaks: boolean
     notifyToasts: boolean
 }
-export const NOTIFY_DEFAULTS: INotifySettings = { notifyAchievements: true, notifyStreaks: true, notifyTeamStreaks: true, notifyToasts: true }
+export const NOTIFY_DEFAULTS: INotifySettings = { notifyToasts: true }
 
 /** Los de una cuenta, con los valores por defecto donde no haya nada guardado */
 export const notifySettingsOf = (u: Partial<Record<keyof INotifySettings, boolean | null | undefined>> | null | undefined): INotifySettings => ({
-    notifyAchievements: u?.notifyAchievements ?? NOTIFY_DEFAULTS.notifyAchievements,
-    notifyStreaks: u?.notifyStreaks ?? NOTIFY_DEFAULTS.notifyStreaks,
-    notifyTeamStreaks: u?.notifyTeamStreaks ?? NOTIFY_DEFAULTS.notifyTeamStreaks,
     notifyToasts: u?.notifyToasts ?? NOTIFY_DEFAULTS.notifyToasts,
 })
 

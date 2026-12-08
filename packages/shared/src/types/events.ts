@@ -1,6 +1,8 @@
 import type { IAchievementDefinition, IAchievementUnlocked } from "./achievement.js"
 import type { IMatch } from "./match.js"
 import type { ITOTW } from "./totw.js"
+import type { PlayerPosition } from "../constants.js"
+import type { EndedStreak, Streak } from "../streaks.js"
 
 /** Payloads publicados por el worker en RabbitMQ y consumidos por el bot */
 export interface IAchievementEventPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> {
@@ -82,4 +84,45 @@ export interface IAccountEventPayload {
 export interface IMatchIngestedEvent {
     matchIds: number[]
     at: string
+}
+
+/**
+ * worker → notifier (`player.match`): un jugador **vinculado a una cuenta** ha jugado un partido que le
+ * cuenta (no nulo, con los minutos mínimos), con sus rachas después de ese partido. Solo de partidos
+ * recientes (como `match.new`). Nunca sale a las webs: lleva el userId.
+ */
+export interface IPlayerMatchEvent {
+    userId: string
+    playerId: string
+    playerName: string
+    match: Pick<IMatchAnnouncement, "matchId" | "timestamp" | "matchType" | "result" | "us" | "them">
+    goals: number
+    assists: number
+    rating: number
+    mvp: boolean
+    /** en marcha (incluyen este partido) y las que este partido ha cortado */
+    streaks: { active: Streak[]; ended: EndedStreak[] }
+}
+
+/**
+ * worker → notifier (`team.streak`): rachas del equipo (victorias y sin perder) tras un partido
+ * reciente, si hay alguna en marcha o cortada. `userIds`: las cuentas vinculadas a jugadores del club.
+ */
+export interface ITeamStreakEvent {
+    matchId: number
+    timestamp: number
+    userIds: string[]
+    active: Streak[]
+    ended: EndedStreak[]
+}
+
+/** worker → notifier (`totw.player`): un jugador vinculado sale en el equipo de la semana */
+export interface ITotwPlayerEvent {
+    userId: string
+    playerId: string
+    playerName: string
+    weekIso: string
+    weekNumber: number
+    position: PlayerPosition
+    avgRating: number
 }

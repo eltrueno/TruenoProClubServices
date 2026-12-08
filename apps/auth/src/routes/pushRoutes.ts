@@ -1,12 +1,13 @@
 import { Router } from "express"
-import type { IPushPrefs, IPushState } from "@trueno-proclub-services/shared"
+import type { IPushState } from "@trueno-proclub-services/shared"
 import { isPushEnabled, parseSubscription, pushPublicKey, pushService } from "../services/pushService.js"
 
 const router = Router()
 
 /**
- * Push de la cuenta con sesión (accounts › Ajustes › Notificaciones). Protegido en index.ts con
- * requireAuth. Enviar lo pide el notifier por `/api/v1/push/send` (ver externalRoutes).
+ * Push de la cuenta con sesión (accounts › Ajustes › Notificaciones): en qué dispositivos. Qué tipos,
+ * en `/api/notify/prefs` (notifyRoutes). Protegido en index.ts con requireAuth. Enviar lo pide el
+ * notifier por `/api/v1/push/send` (ver externalRoutes).
  */
 
 /** Una prueba cada 10 s por cuenta, como mucho */
@@ -15,12 +16,11 @@ const lastTest = new Map<string, number>()
 
 const fail = (res: any, code: number, message: string) => res.status(code).json({ status: "error", code: message, message })
 
-/** GET /api/push: si hay push, la clave pública, mis dispositivos y qué tengo encendido */
+/** GET /api/push: si hay push, la clave pública y mis dispositivos */
 router.get("/", async (req, res) => {
     try {
-        const userId = req.user!.id
-        const [devices, prefs] = await Promise.all([pushService.devices(userId), pushService.prefs(userId)])
-        res.json({ status: "success", data: { enabled: isPushEnabled(), publicKey: pushPublicKey(), devices, prefs } satisfies IPushState })
+        const devices = await pushService.devices(req.user!.id)
+        res.json({ status: "success", data: { enabled: isPushEnabled(), publicKey: pushPublicKey(), devices } satisfies IPushState })
     } catch (error) {
         console.error("[push] estado:", error)
         fail(res, 500, "INTERNAL")
@@ -61,20 +61,6 @@ router.delete("/subscriptions/:id", async (req, res) => {
         res.json({ status: "success", data: { removed } })
     } catch (error) {
         console.error("[push] quitar dispositivo:", error)
-        fail(res, 500, "INTERNAL")
-    }
-})
-
-/** PUT /api/push/prefs { achievement?, account? }: qué tipos de push quiero */
-router.put("/prefs", async (req, res) => {
-    const body = (req.body ?? {}) as Record<string, unknown>
-    const patch: Partial<IPushPrefs> = {}
-    for (const [k, v] of Object.entries(body)) if (typeof v === "boolean" && (k === "achievement" || k === "account")) patch[k] = v
-    if (!Object.keys(patch).length) return fail(res, 400, "BAD_REQUEST")
-    try {
-        res.json({ status: "success", data: await pushService.setPrefs(req.user!.id, patch) })
-    } catch (error) {
-        console.error("[push] preferencias:", error)
         fail(res, 500, "INTERNAL")
     }
 })

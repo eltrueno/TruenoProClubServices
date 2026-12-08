@@ -149,6 +149,16 @@ export const EVENT_KEYS = {
     statsRecalculate: "stats.recalculate",
     /** api → notifier: cambios en el jugador vinculado de una cuenta, para el push (IAccountEventPayload) */
     accountUpdate: "account.update",
+    /** worker → notifier: un jugador vinculado ha jugado un partido que le cuenta, con sus rachas (IPlayerMatchEvent) */
+    playerMatch: "player.match",
+    /** worker → notifier: rachas del equipo tras un partido (ITeamStreakEvent) */
+    teamStreak: "team.streak",
+    /** worker → notifier: un jugador vinculado sale en el TOTW (ITotwPlayerEvent) */
+    totwPlayer: "totw.player",
+    /** notifier → notifier (todas las réplicas): una notificación nueva para una cuenta, a sus pestañas abiertas */
+    notifierUser: "notifier.user",
+    /** notifier → notifier (todas las réplicas): una cuenta ha marcado notificaciones como leídas */
+    notifierRead: "notifier.read",
 } as const
 export type EventKey = typeof EVENT_KEYS[keyof typeof EVENT_KEYS]
 

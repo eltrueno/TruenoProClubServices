@@ -1,6 +1,7 @@
 import type { AchievementCategory, AchievementRarity } from "../constants.js"
 import type { IWorkerJob } from "./admin.js"
 import type { IMatchAnnouncement } from "./events.js"
+import type { INotification } from "./notification.js"
 import type { IWebLiveSettings, NoticeTone } from "../settings.js"
 
 /**
@@ -38,6 +39,14 @@ export type LiveEvent =
      * que están en ese `topic`; no se guarda ni se repite al reconectar.
      */
     | { type: "presence"; club: string; topic: string; count: number }
+    /**
+     * Solo a las pestañas de esa cuenta (conexión con sesión): una notificación nueva. `replaces`: la
+     * que pisa (mismo grupo), que ya no está. No se guarda ni se repite al reconectar: la web vuelve a
+     * pedir la lista en cada conexión.
+     */
+    | { type: "notification"; club: string; item: INotification; replaces: string | null }
+    /** Solo a esa cuenta: ha marcado como leídas unas (`ids`) o todas (`ids` null) de `club` (`"*"`: de todos) */
+    | { type: "notification.read"; club: string; ids: string[] | null; at: string }
     /** admin: quién hay ahora mismo en cada web y qué está mirando (`club: "*"`: de todos) */
     | { type: "live.stats"; club: "*"; clubs: Record<string, ILiveClubStats>; admins: number; at: string }
 

@@ -6,6 +6,7 @@ import { computePlayerStatsAverages } from "./averageStats.service.js"
 import { syncAccountAchievements } from "./accountAchievement.service.js"
 import { buildMatchAnnouncement, isRecent } from "./matchAnnouncement.js"
 import { getMatchProducer } from "../events/index.js"
+import { publishMatchNotifications } from "./notifyEvents.js"
 import { runExclusive } from "../utils/exclusive.js"
 
 /**
@@ -14,7 +15,8 @@ import { runExclusive } from "../utils/exclusive.js"
  * mira al arrancar y cada intervalo (por si un aviso se ha perdido): el orden lo da la base, no la cola.
  *
  * Por cada partido: socios (el partido es lo único que trae el `playerId`), stats y logros (con sus
- * avisos) y el aviso del partido para el bot y el notifier. Al final, medias y logros de cuenta.
+ * avisos), el aviso del partido para el bot y el notifier y los de las cuentas (su partido, sus
+ * rachas y las del equipo: notifyEvents.ts). Al final, medias y logros de cuenta.
  *
  * Se marca como procesado después de sumarlo: si el worker se cae justo en medio, ese partido se
  * sumaría otra vez. Para eso está «Recalcular» (lo rehace todo desde los partidos).
@@ -48,6 +50,8 @@ export async function drainPending(clubId: number): Promise<number> {
                 console.error("[Processor] No se ha podido anunciar el partido", match.matchId, err)
             }
         }
+        // Para las cuentas (campana y push): el partido de cada uno, sus rachas y las del equipo
+        await publishMatchNotifications(match)
     }
 
     await computePlayerStatsAverages().catch((err) => console.error("[Processor] Medias:", err))

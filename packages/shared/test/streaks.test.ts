@@ -1,6 +1,6 @@
-/** Rachas (en marcha y cortadas) de la campana de la cuenta (lib/myStreaks) */
+/** Rachas (en marcha y cortadas) de los jugadores y del equipo (src/streaks.ts) */
 import { describe, expect, it } from "vitest"
-import { activeStreaks, endedStreaks, endedText, streakText, type StreakMatch } from "../src/lib/myStreaks"
+import { activeStreaks, endedStreaks, endedText, streakText, type StreakMatch } from "../src/streaks.js"
 
 /** Partidos del más reciente al más antiguo (timestamps 100, 99, 98…) */
 const seq = (...ms: Partial<StreakMatch>[]): StreakMatch[] =>

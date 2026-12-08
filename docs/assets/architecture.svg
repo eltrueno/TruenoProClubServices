@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 730" width="1320" height="730" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" role="img" aria-labelledby="t d">
   <title id="t">Arquitectura de Trueno Pro Club Services</title>
-  <desc id="d">EA → ingest → MongoDB ← api ← webs. El ingest guarda los partidos sin procesar y avisa por RabbitMQ; el worker los procesa en orden (stats, logros, TOTW) y publica los eventos; el bot de Discord y el notifier los escuchan. El api habla con el ingest, el worker y el bot por RPC. El auth gestiona el login con Twitch, la vinculación de Discord, el push y el registro de acciones.</desc>
+  <desc id="d">EA → ingest → MongoDB ← api ← webs. El ingest guarda los partidos sin procesar y avisa por RabbitMQ; el worker los procesa en orden (stats, logros, TOTW) y publica los eventos; el bot de Discord y el notifier los escuchan; el notifier guarda las notificaciones de cada cuenta y manda el push por el auth. El api habla con el ingest, el worker y el bot por RPC. El auth gestiona el login con Twitch, la vinculación de Discord, el push y el registro de acciones.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#1a1d24"/>
@@ -90,9 +90,13 @@
   <path class="mq" d="M660 496 V556" marker-end="url(#arrO)"/>
   <!-- bot -> Discord -->
   <path class="ln" d="M300 599 H244" marker-end="url(#arr)"/>
-  <!-- notifier -> auth (push y registro) -->
+  <!-- notifier -> Mongo (notificaciones de cada cuenta) -->
+  <path class="ln" d="M760 624 H790 V178 L762 160" marker-end="url(#arr)"/>
+  <text x="798" y="534" class="lbl">notificaciones</text>
+  <text x="798" y="550" class="lbl">de cada cuenta</text>
+  <!-- notifier -> auth (push, preferencias y registro) -->
   <path class="ln" d="M760 599 H975 V300 H964" marker-end="url(#arr)"/>
-  <text x="790" y="588" class="lbl">push y registro de avisos</text>
+  <text x="826" y="588" class="lbl">push, preferencias y registro</text>
   <!-- notifier -> webs (SSE) -->
   <path class="sse" d="M660 642 V672 H1300 V119 H1286" marker-end="url(#arrG)"/>
   <path class="sse" d="M1300 279 H1286" marker-end="url(#arrG)"/>
@@ -169,7 +173,7 @@
   <g>
     <rect class="box svc" x="560" y="560" width="200" height="78" rx="14"/>
     <text x="580" y="593" class="t">notifier</text>
-    <text x="580" y="616" class="s">todos los clubes → navegador</text>
+    <text x="580" y="616" class="s">directo · campana · push</text>
   </g>
 
   <!-- leyenda -->

@@ -59,7 +59,7 @@ export function matchMoments(result: MatchResult, players: PlayerHistory[], prev
     return out
 }
 
-const ourSide = (m: Pick<IMatch, "localTeam" | "localClub" | "awayClub">) => (m.localTeam === false ? m.awayClub : m.localClub)
+export const ourSide = (m: Pick<IMatch, "localTeam" | "localClub" | "awayClub">) => (m.localTeam === false ? m.awayClub : m.localClub)
 const theirSide = (m: Pick<IMatch, "localTeam" | "localClub" | "awayClub">) => (m.localTeam === false ? m.localClub : m.awayClub)
 
 /** El resumen para el bot (sin momentos) */

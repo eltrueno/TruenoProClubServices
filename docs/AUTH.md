@@ -95,7 +95,7 @@ Así validan la sesión las APIs de los clubes. No guardes la cookie ni el objet
 | `twitchSyncedAt` | fecha | Última vez que se comprobó follow / sub / rol. |
 | `twitchNeedsReauth` | `boolean` | El permiso de Twitch ya no sirve: follow / sub pueden estar desfasados hasta que vuelva a iniciar sesión. |
 | `showPublicName`, `showPublicImage` | `boolean` | Privacidad: si es `false`, no enseñes su nombre / avatar junto a su jugador. |
-| `notifyAchievements`, `notifyStreaks`, `notifyTeamStreaks`, `notifyToasts` | `boolean` | Lo que quiere que le avise la web de su club (campana y avisos emergentes). Valores por defecto en `NOTIFY_DEFAULTS` (shared). |
+| `notifyToasts` | `boolean` | Si quiere los avisos emergentes en las webs (por defecto, sí: `NOTIFY_DEFAULTS` en shared). Qué notificaciones le llegan va aparte (`/api/notify/prefs`). `notifyAchievements`, `notifyStreaks` y `notifyTeamStreaks` son de antes: solo se leen como punto de partida. |
 | `discordId` | `string \| null` | Id de la cuenta de Discord que el usuario ha conectado en accounts (`null` si no tiene). |
 | `discordName` | `string \| null` | Su nombre de usuario de Discord. |
 
@@ -129,7 +129,7 @@ Cierra la sesión en **todas** las webs de `casemuro.stream`, no solo en la tuya
 
 ### Qué no puedes hacer
 
-- Cambiar el perfil: nombre, avatar y email vienen de Twitch. `update-user` solo admite los de privacidad (`showPublicName` / `showPublicImage`) y los de notificaciones (`notify*`).
+- Cambiar el perfil: nombre, avatar y email vienen de Twitch. `update-user` solo admite los de privacidad (`showPublicName` / `showPublicImage`) y los de las webs (`notify*`; hoy solo cuenta `notifyToasts`).
 - Conectar o desconectar Discord desde tu web: se hace en `accounts.casemuro.stream`.
 - Cambiar roles o vincular jugadores: es cosa de los admins (`accounts.casemuro.stream/admin`).
 - Usar el token de Twitch del usuario: no sale del auth service.
@@ -259,24 +259,36 @@ Consejos: agrupa varias cuentas en una petición en vez de hacer una por persona
 
 ## Notificaciones push (interno)
 
-Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
+Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push).
 
-**Con sesión** (accounts › Ajustes › Notificaciones: la columna Push y «Push en tus dispositivos»):
+**Qué quiere cada cuenta y dónde** (`notify_prefs`: `{ web: {…}, push: {…} }` por tipo; tipos y valores por defecto en `NOTIFY_PREFS_DEFAULTS` de shared):
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /api/notify/prefs` | Con sesión | Lo de tu cuenta (`INotifyPrefs`) |
+| `PATCH /api/notify/prefs` `{ channel, kind, value }` | Con sesión | Un interruptor (`channel`: `web` o `push`); devuelve todas |
+| `POST /api/v1/notify/prefs` `{ userIds }` | Token de `PUSH_TOKEN_NAMES` | Las de esas cuentas (hasta 200), para el notifier |
+
+- Quien no ha guardado nada parte de lo de antes: `notifyAchievements` / `notifyStreaks` / `notifyTeamStreaks` de la cuenta y `push_prefs`. Al cambiar algo se guarda todo en `notify_prefs`.
+- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`.
+
+**Push, con sesión** (accounts › Ajustes › Notificaciones › «Push en tus dispositivos»):
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /api/push` | Si hay push, la clave pública VAPID, tus dispositivos y qué tipos tienes encendidos (`IPushState`) |
+| `GET /api/push` | Si hay push, la clave pública VAPID y tus dispositivos (`IPushState`) |
 | `POST /api/push/subscriptions` `{ subscription }` | Activa el push en este navegador (lo que da `PushSubscription.toJSON()`). Un navegador es de una sola cuenta |
 | `POST /api/push/unsubscribe` `{ endpoint }` | Lo desactiva en este navegador |
 | `DELETE /api/push/subscriptions/:id` | Quita un dispositivo de la lista |
-| `PUT /api/push/prefs` `{ achievement?, account? }` | Qué tipos quieres (sin nada guardado, todos) |
 | `POST /api/push/test` | Una notificación de prueba a tus dispositivos (una cada 10 s) |
 
 **Con token de API** (solo los de `PUSH_TOKEN_NAMES`, por defecto el llamado `notifier`; los demás, 403):
 
 - `POST /api/v1/push/send` `{ userIds, kind, title, body, url?, tag? }` → `{ users, sent, failed, removed }`.
-- `kind`: `achievement` o `account` (no le llega a quien lo tenga apagado). Hasta 200 cuentas; `url` solo `https://`.
-- Las suscripciones caducadas (404/410 del servicio de push) se borran solas. Al borrar una cuenta se van sus dispositivos.
+- `kind`: uno de los tipos de arriba (no le llega a quien lo tenga apagado por push). Hasta 200 cuentas; `url` solo `https://`.
+- Las suscripciones caducadas (404/410 del servicio de push) se borran solas. Al borrar una cuenta se van sus dispositivos y sus preferencias.
+
+**Claves**: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`, generadas una vez con `npx web-push generate-vapid-keys`. Si cambian, todas las suscripciones dejan de valer. `pnpm dev:local` usa unas de desarrollo.
 
 **Registro de acciones desde otros servicios** (solo los tokens de `AUDIT_TOKEN_NAMES`, por defecto `market` y `notifier`; los demás, 403):
 
@@ -287,17 +299,6 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 
 ---
 
-## Campana: lo leído (interno)
+## Campana (interno)
 
-Lo que tienes leído en la campana de las webs de los clubes, **por cuenta y club** (colección `bell_state`), para que lo que marcas en un dispositivo se quite en los demás. Con sesión; `:club` es el id del club (`city`, `united`).
-
-| Ruta | Qué hace |
-|---|---|
-| `GET /api/bell/:club` | `{ since, read }` (`IBellState`), o `null` si nunca has usado esa campana |
-| `PUT /api/bell/:club` `{ since?, read? }` | Junta lo de un navegador con lo guardado: `since`, el más antiguo; las leídas, todas. La web lo usa la primera vez (con lo que tenía en localStorage) |
-| `POST /api/bell/:club/read` `{ keys }` | Marca como leídas (hasta 50 por petición) |
-
-- `since`: desde cuándo cuentan las novedades (la primera visita a ese club, en cualquier dispositivo).
-- Se guardan las 300 claves leídas más recientes (`BELL_MAX_READ`). Al borrar la cuenta, se va.
-
-**Claves**: `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`, generadas una vez con `npx web-push generate-vapid-keys`. Si cambian, todas las suscripciones dejan de valer. `pnpm dev:local` usa unas de desarrollo.
+Las notificaciones de la campana ya no están en el auth: las guarda el notifier (`GET /notifications`, [RABBITMQ.md](RABBITMQ#notifier-directo-en-las-webs)). `/api/bell` y la colección `bell_state` ya no existen (la colección se puede borrar).
