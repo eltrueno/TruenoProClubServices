@@ -261,7 +261,7 @@ Consejos: agrupa varias cuentas en una petición en vez de hacer una por persona
 
 Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
 
-**Con sesión** (accounts › Ajustes › Avisos en el móvil):
+**Con sesión** (accounts › Ajustes › Notificaciones: la columna Push y «Push en tus dispositivos»):
 
 | Ruta | Qué hace |
 |---|---|

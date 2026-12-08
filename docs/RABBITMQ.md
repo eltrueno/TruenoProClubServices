@@ -340,7 +340,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 
 ### Push: avisos con la web cerrada
 
-Notificaciones como las de una app, en el móvil o el ordenador. Se activan en accounts › Ajustes › **Avisos en el móvil** ([WEB.md](WEB)).
+Notificaciones como las de una app, en el móvil o el ordenador. Se activan en accounts › Ajustes › **Notificaciones** (columna Push y «Push en tus dispositivos», [WEB.md](WEB)).
 
 ```
 worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──▶ auth ──Web Push──▶ navegador (sw.js)

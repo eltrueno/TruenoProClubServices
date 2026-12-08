@@ -172,11 +172,12 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 - **Login** (`/login?redirect=<url>`): las webs de los clubes mandan aquí y, al terminar, se vuelve a la página de origen. La vuelta solo se acepta hacia rutas propias o `https://*.casemuro.stream` (el enlace de login no sirve para mandar a nadie fuera).
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
-- **Notificaciones** (Ajustes): qué te avisa en las webs de los clubes: tus logros, tus rachas y las del equipo en la campana, y los avisos emergentes. Se guarda en la cuenta (campos `notify*` del auth), así que vale en todas las webs y dispositivos.
-- **Avisos en el móvil** (Ajustes, `PushCard.vue`): notificaciones push, también con la web cerrada.
-  - Se activan **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
-  - Qué tipos (para toda la cuenta): **mis logros** (los de un partido, juntos en uno) y **mi cuenta** (vínculo con el jugador, solicitud rechazada, foto nueva).
-  - **iPhone / iPad**: solo con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
+- **Notificaciones** (Ajustes, `NotificationsCard.vue`): qué te avisa y dónde, todo en una tarjeta. Cada interruptor se guarda al pulsarlo y vale para todos los clubes.
+  - **Una tabla**: cada tipo en una fila y dos columnas, **En la web** (la campana; campos `notify*` de la cuenta) y **Push** (notificación en el móvil u ordenador aunque no tengas la web abierta; `push_prefs` del auth). «—»: ese tipo no sale por ahí.
+    - Mis logros: web y push. Mis rachas y rachas del equipo: solo web (por ahora). Mi cuenta (vínculo con el jugador, solicitud rechazada, foto nueva): solo push.
+  - **Tarjetas emergentes en la web** (`notifyToasts`): la de abajo con un partido nuevo, el TOTW o un logro tuyo.
+  - **Push en tus dispositivos** (`PushDevices.vue`): el push se activa **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
+  - **iPhone / iPad**: el push solo va con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
   - Cómo llegan: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
 - **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
   - **Las webs de los clubes dentro de la app** (`scope_extensions` del manifest): al ir a City o United desde la app instalada, se abren en la misma ventana, sin la barra de navegador. Cada web publica `/.well-known/web-app-origin-association` (en `apps/web/public`) diciendo que acepta a accounts. Va en Chrome y Edge recientes (en escritorio seguro; en Android, según versión); en iPhone sigue saliendo la hoja de Safari.
