@@ -1,8 +1,9 @@
 import express, { Router } from "express"
 import { ObjectId } from "mongodb"
-import type { IPushSendRequest } from "@trueno-proclub-services/shared"
+import { isNotifyKind, NOTIFY_KINDS, type IPushSendRequest } from "@trueno-proclub-services/shared"
 import { accountLookupService, MAX_LOOKUP } from "../services/accountLookupService.js"
 import { isPushEnabled, pushService } from "../services/pushService.js"
+import { notifyPrefsService } from "../services/notifyPrefsService.js"
 import { adminAuditService, EXTERNAL_AUDIT_ACTIONS, type ExternalAuditAction } from "../services/adminAuditService.js"
 import { db } from "../db/index.js"
 
@@ -57,11 +58,11 @@ router.post("/push/send", express.json({ limit: "16kb" }), async (req, res) => {
 
     const b = (req.body ?? {}) as Partial<IPushSendRequest>
     const userIds = Array.isArray(b.userIds) ? [...new Set(b.userIds.filter((id): id is string => typeof id === "string" && !!id && id.length <= 64))] : []
-    const kind = b.kind === "achievement" || b.kind === "account" ? b.kind : null
+    const kind = isNotifyKind(b.kind) ? b.kind : null
     const title = text(b.title, 120)
     const body = text(b.body, 300)
     if (!userIds.length || userIds.length > MAX_PUSH_USERS || !kind || !title) {
-        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: `userIds (1-${MAX_PUSH_USERS}), kind (achievement|account) and title are required` })
+        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: `userIds (1-${MAX_PUSH_USERS}), kind (${NOTIFY_KINDS.join("|")}) and title are required` })
     }
     const url = text(b.url, 500)
     try {
@@ -74,6 +75,27 @@ router.post("/push/send", express.json({ limit: "16kb" }), async (req, res) => {
         res.json({ status: "success", data: result })
     } catch (error) {
         console.error("[push] send:", error)
+        res.status(500).json({ status: "error", message: "Internal server error" })
+    }
+})
+
+/**
+ * POST /api/v1/notify/prefs { userIds }: qué tiene encendido cada una de esas cuentas (campana y push),
+ * para que el notifier sepa qué guardar y qué mandar. Con los mismos tokens que el push.
+ */
+router.post("/notify/prefs", express.json({ limit: "16kb" }), async (req, res) => {
+    if (!PUSH_TOKEN_NAMES.includes(req.apiToken!.name.trim().toLowerCase())) {
+        return res.status(403).json({ status: "error", code: "FORBIDDEN", message: "This token can't read notification settings" })
+    }
+    const raw = (req.body as { userIds?: unknown } | null)?.userIds
+    const userIds = Array.isArray(raw) ? [...new Set(raw.filter((id): id is string => typeof id === "string" && !!id && id.length <= 64))] : []
+    if (!userIds.length || userIds.length > MAX_PUSH_USERS) {
+        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: `userIds (1-${MAX_PUSH_USERS}) is required` })
+    }
+    try {
+        res.json({ status: "success", data: Object.fromEntries(await notifyPrefsService.getMany(userIds)) })
+    } catch (error) {
+        console.error("[notify] prefs:", error)
         res.status(500).json({ status: "error", message: "Internal server error" })
     }
 })

@@ -7,6 +7,7 @@ import { CronExpressionParser } from "cron-parser"
 import dotenv from "dotenv"
 import { MIN_SECONDS_PLAYED, type ITOTWPlayer } from "@trueno-proclub-services/shared"
 import { getTOTWProducer } from "../events/index.js";
+import { publishTotwNotifications } from "./notifyEvents.js";
 dotenv.config()
 
 const TIMEZONE = process.env.TZ || "Europe/Madrid"
@@ -360,7 +361,11 @@ export const calculateAndSaveTOTW = async (weekKey: string, opts: { weekNumber?:
 
     const affected = [...new Map([...bestPlayers, ...worstPlayers].map(p => [p.playerId, { playerId: p.playerId, playerName: p.playerName }])).values()]
     await processTOTWAchievements(affected)
-    if (opts.announce !== false) await getTOTWProducer().publish(totw.toObject())
+    if (opts.announce !== false) {
+        await getTOTWProducer().publish(totw.toObject())
+        // A cada jugador vinculado del equipo de la semana (campana y push)
+        await publishTotwNotifications(totw.toObject())
+    }
 
     console.info('[TOTW] Created successfully — week', weekNumber, `(${weekKey})`)
     return { saved: true, best: bestPlayers.length, worst: worstPlayers.length, weekNumber }

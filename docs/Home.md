@@ -60,7 +60,8 @@ flowchart LR
     bot --> imagerenderer --> web
     notifier -- "SSE" --> web
     notifier -- "SSE" --> accounts
-    notifier -- "push y registro<br/>(token de API)" --> auth
+    notifier -- "notificaciones<br/>de cada cuenta" --> mongo
+    notifier -- "push, preferencias y registro<br/>(token de API)" --> auth
     market["bot del mercado<br/>(otro repo)"] -. "registro de moderación<br/>(token de API)" .-> auth
 ```
 

@@ -23,10 +23,16 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  *
  * También dice qué se está viendo (`watchTopic`), para enseñar cuántos más lo están viendo y, en el
  * panel, qué se mira ahora mismo (con su nombre: `label`).
+ *
+ * Con sesión (la cookie de .casemuro.stream va con la conexión), llegan además las notificaciones de
+ * tu cuenta (`notification`, `notification.read`): ver useNotifications. En cada conexión se avisa
+ * (`onLiveConnect`) para que la campana vuelva a pedir la lista (lo de la cuenta no se repone solo).
  */
 
 const NOTIFIER_URL = (import.meta.env.PUBLIC_NOTIFIER_URL || "").replace(/\/+$/, "")
-const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast"]
+const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast", "notification", "notification.read"]
+/** El notifier (también para pedir las notificaciones de la cuenta); vacío: no hay */
+export const notifierUrl = NOTIFIER_URL
 
 /** `id`: el del evento (`<arranque>-<n>`), vacío en los que no se guardan (presencia, avisos puntuales) */
 type Handler = (event: LiveEvent, id: string) => void
@@ -46,6 +52,7 @@ let watching = false
 const STALE_MS = 70_000
 const RESYNC_AFTER_MS = 120_000
 const resyncHandlers = new Set<() => void>()
+const connectHandlers = new Set<(info: { user: boolean }) => void>()
 
 export const liveEnabled = !!NOTIFIER_URL
 
@@ -88,7 +95,8 @@ function open() {
     const q = new URLSearchParams({ clubs: CLUB.id })
     // Al reconectar a mano (EventSource nuevo) el navegador no manda Last-Event-ID: va en la URL
     if (lastId) q.set("lastEventId", lastId)
-    source = new EventSource(`${NOTIFIER_URL}/events?${q}`)
+    // Con la cookie de sesión: así llegan también las notificaciones de la cuenta
+    source = new EventSource(`${NOTIFIER_URL}/events?${q}`, { withCredentials: true })
     lastSeen = Date.now()
     source.addEventListener("ping", () => { lastSeen = Date.now() })
     source.addEventListener("error", () => {
@@ -100,12 +108,13 @@ function open() {
     source.addEventListener("ready", (m) => {
         lastSeen = Date.now()
         retryMs = 5_000
-        let data: { clientId?: string; missed?: boolean } = {}
+        let data: { clientId?: string; missed?: boolean; user?: boolean } = {}
         try { data = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
         // Lo cargado puede estar viejo si se ha estado fuera un buen rato o si el notifier dice que no ha
         // podido reponer todo lo perdido (se ha reiniciado, o era demasiado): se vuelve a pedir
         if ((downSince && Date.now() - downSince > RESYNC_AFTER_MS) || data.missed) for (const fn of resyncHandlers) { try { fn() } catch { /* nada */ } }
         downSince = 0
+        for (const fn of connectHandlers) { try { fn({ user: !!data.user }) } catch { /* nada */ } }
         clientId = data.clientId ?? null
         sentKey = undefined
         if (topic) sendTopic()
@@ -190,6 +199,21 @@ function connect() {
 export function onLiveResync(fn: () => void): () => void {
     resyncHandlers.add(fn)
     return () => { resyncHandlers.delete(fn) }
+}
+
+/**
+ * Cada vez que se conecta (también al reconectar): `user`, si llegan las notificaciones de la cuenta.
+ * Devuelve cómo dejar de escuchar.
+ */
+export function onLiveConnect(fn: (info: { user: boolean }) => void): () => void {
+    connectHandlers.add(fn)
+    connect()
+    return () => { connectHandlers.delete(fn) }
+}
+
+/** Vuelve a conectar si ya lo estaba (p. ej. al entrar o salir de la cuenta: cambia la sesión) */
+export function reconnectLive() {
+    if (source) reconnect()
 }
 
 /** Escucha los eventos en directo; devuelve la función para dejar de escuchar */

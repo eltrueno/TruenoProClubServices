@@ -1,8 +1,10 @@
 /**
- * Tus rachas (para la campana de la cuenta), a partir de tus partidos en el club: solo los que te
- * cuentan (no nulos y con los minutos mínimos), del más reciente hacia atrás.
- * - En marcha: incluyen tu último partido.
- * - Cortadas: estaban en marcha antes de tu último partido y ese partido las ha cortado.
+ * Rachas de un jugador o del equipo, a partir de sus partidos que cuentan (no nulos y, los de un
+ * jugador, con los minutos mínimos), del más reciente hacia atrás. Las calcula el worker al procesar
+ * cada partido (en orden) y salen en la campana y por push (ver apps/notifier).
+ * - En marcha: incluyen el último partido.
+ * - Cortadas: estaban en marcha antes del último partido y ese partido las ha cortado.
+ * Del equipo solo cuentan victorias y sin perder (goles, asistencias y MVP a cero).
  * Puro: tiene tests.
  */
 
@@ -28,7 +30,7 @@ export interface Streak {
 /** Desde cuántos partidos se enseña cada una */
 export const STREAK_MIN: Record<StreakKind, number> = { wins: 3, unbeaten: 5, scoring: 2, involved: 3, mvp: 2 }
 
-/** `matches`: tus partidos que cuentan, en cualquier orden */
+/** `matches`: los partidos que cuentan, en cualquier orden */
 export function activeStreaks(matches: StreakMatch[]): Streak[] {
     const list = [...matches].sort((a, b) => b.timestamp - a.timestamp)
     if (!list.length) return []
@@ -57,7 +59,7 @@ export interface EndedStreak extends Streak {
 }
 
 /**
- * Las rachas que ha cortado tu último partido: las que estaban en marcha justo antes y ya no lo
+ * Las rachas que ha cortado el último partido: las que estaban en marcha justo antes y ya no lo
  * están. Si una cambia de forma (de victorias a sin perder, de goles a gol o asistencia), cuenta
  * como cortada la que había.
  */
@@ -91,3 +93,6 @@ export function endedText(s: Streak): string {
         case "mvp": return `Fin de ${s.value} MVP seguidos`
     }
 }
+
+/** Del equipo solo cuentan estas (las otras son de un jugador) */
+export const TEAM_STREAK_KINDS: readonly StreakKind[] = ["wins", "unbeaten"]

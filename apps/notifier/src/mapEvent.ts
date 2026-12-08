@@ -15,8 +15,6 @@ export const SUBSCRIBED_KEYS = [
     EVENT_KEYS.settingsChanged,
     EVENT_KEYS.workerJob,
     EVENT_KEYS.workerSync,
-    // Solo para el push (ver push.ts): nunca sale a las webs
-    EVENT_KEYS.accountUpdate,
 ]
 
 export function mapEvent(club: string, routingKey: string, content: unknown): Mapped | null {

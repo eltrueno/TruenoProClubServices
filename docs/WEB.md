@@ -143,16 +143,15 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
   - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
-  - **la campana** (`NavbarAccount.vue` + `useMyAchievements`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. Qué sale lo eliges en tu cuenta (accounts › Notificaciones). **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta (rachas del equipo, las tuyas, tus logros) y lleva a entrar con Twitch, para animar a crearla. Con sesión:
-    - es una **lista de notificaciones sin leer** (`BellItem.vue`): un logro tuyo nuevo, una racha tuya que ha crecido o que tu último partido ha cortado («Fin de 7 victorias seguidas»), y lo mismo con las del equipo;
-    - **cada una se queda hasta que la marcas como leída** (la ✓ al pasar por encima, «Marcar todo como leído» o pulsarla, que te lleva a su sitio); abrir la campana no marca nada;
-    - **si otra cosa la pisa, se va sola**: la racha de 7 pasa a 8 (sale la de 8, nueva) o una cortada deja de estarlo al jugar otro partido; como mucho las 15 más recientes;
-    - solo cuenta lo que ha pasado desde tu primera visita (en cualquier dispositivo);
-    - **lo leído se guarda en la cuenta** (auth, por club; ver [AUTH: campana](AUTH#campana-lo-leído-interno)): lo que marcas en el móvil se quita en el PC al cargar o al volver a la pestaña. En el navegador queda una copia (para pintar al momento) y lo marcado sin conexión se manda luego;
-    - rachas (`lib/myStreaks.ts`, de tus últimos partidos que cuentan): victorias seguidas (desde 3), sin perder (desde 5), marcando (desde 2), gol o asistencia (desde 3) y MVP (desde 2). Las del equipo (por defecto sí; se pueden apagar): victorias seguidas y sin perder, de los últimos 30 partidos del club (`/matches/ordered?limit=30`, solo entonces se piden);
+  - **la campana** (`NavbarAccount.vue` + `useNotifications`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta y lleva a entrar con Twitch, para animar a crearla. Con sesión:
+    - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta. Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
+    - **la web no calcula nada**: pide la lista al notifier (`GET /notifications?club=`) al entrar y en cada conexión del directo, y lo nuevo llega en directo (`notification`);
+    - **las sin leer, con un punto**; se marcan con la ✓ al pasar por encima, con «Marcar todo como leído» o al pulsarla (te lleva a su sitio). Abrir la campana no marca nada;
+    - **debajo, «Leídas»**: el historial, las últimas 10 que has leído o descartado (en gris). Al marcar una, pasa ahí;
+    - **lo leído se sincroniza al momento** en tus otras pestañas y dispositivos (`notification.read`);
+    - **si otra cosa la pisa, se va sola**: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, tu último partido al anterior; se enseñan las 20 sin leer más recientes;
     - un número con las sin leer y un balanceo mientras haya;
-    - se pide una vez por visita, con la página ya quieta; en directo se actualiza con el propio evento, sin pedir nada;
-    - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «sin leer» late; al marcarlas, se van deslizando;
+    - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «sin leer» late;
   - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
 - **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
 
@@ -173,12 +172,12 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Login** (`/login?redirect=<url>`): las webs de los clubes mandan aquí y, al terminar, se vuelve a la página de origen. La vuelta solo se acepta hacia rutas propias o `https://*.casemuro.stream` (el enlace de login no sirve para mandar a nadie fuera).
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
 - **Notificaciones** (Ajustes, `NotificationsCard.vue`): qué te avisa y dónde, todo en una tarjeta. Cada interruptor se guarda al pulsarlo y vale para todos los clubes.
-  - **Una tabla**: cada tipo en una fila y dos columnas, **En la web** (la campana; campos `notify*` de la cuenta) y **Push** (notificación en el móvil u ordenador aunque no tengas la web abierta; `push_prefs` del auth). «—»: ese tipo no sale por ahí.
-    - Mis logros: web y push. Mis rachas y rachas del equipo: solo web (por ahora). Mi cuenta (vínculo con el jugador, solicitud rechazada, foto nueva): solo push.
+  - **Una tabla**: cada tipo en una fila y dos columnas, **En la web** (la campana) y **Push** (notificación en el móvil u ordenador aunque no tengas la web abierta). Todo en el auth (`/api/notify/prefs`, [AUTH.md](AUTH#notificaciones-push-interno)).
+    - Filas: mis logros, mis partidos (push apagado de serie), mis rachas (por push, solo cuando crecen), equipo de la semana, rachas del equipo (push apagado de serie) y mi cuenta.
   - **Tarjetas emergentes en la web** (`notifyToasts`): la de abajo con un partido nuevo, el TOTW o un logro tuyo.
   - **Push en tus dispositivos** (`PushDevices.vue`): el push se activa **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
   - **iPhone / iPad**: el push solo va con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
-  - Cómo llegan: [RABBITMQ.md](RABBITMQ#push-avisos-con-la-web-cerrada).
+  - Cómo llegan: [RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push).
 - **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
   - **Las webs de los clubes dentro de la app** (`scope_extensions` del manifest): al ir a City o United desde la app instalada, se abren en la misma ventana, sin la barra de navegador. Cada web publica `/.well-known/web-app-origin-association` (en `apps/web/public`) diciendo que acepta a accounts. Va en Chrome y Edge recientes (en escritorio seguro; en Android, según versión); en iPhone sigue saliendo la hoja de Safari.
 - **Service worker** (`public/sw.js`): **solo push** (enseña la notificación, abre su página al tocarla y renueva la suscripción). No guarda nada en caché: cada despliegue se ve al momento.

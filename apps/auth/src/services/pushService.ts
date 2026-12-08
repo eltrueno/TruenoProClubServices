@@ -1,7 +1,8 @@
 import { ObjectId } from "mongodb"
 import { sendNotification, setVapidDetails, WebPushError } from "web-push"
-import { PUSH_DEFAULTS, PUSH_PREF_KINDS, type IPushDevice, type IPushMessage, type IPushPrefs, type IPushSendResult, type PushKind } from "@trueno-proclub-services/shared"
+import type { IPushDevice, IPushMessage, IPushSendResult, PushKind } from "@trueno-proclub-services/shared"
 import { db } from "../db/index.js"
+import { notifyPrefsService } from "./notifyPrefsService.js"
 
 /**
  * Notificaciones push (Web Push con VAPID). Las suscripciones se crean en accounts.casemuro.stream
@@ -11,7 +12,7 @@ import { db } from "../db/index.js"
  *   Se generan una vez con `npx web-push generate-vapid-keys`; si cambian, todas las suscripciones
  *   dejan de valer (hay que volver a activarlo en cada dispositivo).
  * - Una suscripción que el navegador ya no tiene (404/410) se borra al intentar mandarle algo.
- * - Cada usuario puede apagar cada tipo (`push_prefs`; sin nada guardado, PUSH_DEFAULTS).
+ * - Cada usuario puede apagar cada tipo (`INotifyPrefs.push`, ver notifyPrefsService.ts).
  */
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || ""
@@ -46,13 +47,8 @@ interface SubscriptionDoc {
     createdAt: Date
     lastSentAt: Date | null
 }
-interface PrefsDoc extends Partial<IPushPrefs> {
-    _id: string
-    updatedAt: Date
-}
 
 const subs = () => db.collection<SubscriptionDoc>("push_subscriptions")
-const prefsCol = () => db.collection<PrefsDoc>("push_prefs")
 
 const toDevice = (d: SubscriptionDoc): IPushDevice => ({
     id: d._id.toString(),
@@ -117,18 +113,6 @@ export const pushService = {
         return (await subs().find({ userId }).sort({ createdAt: -1 }).toArray()).map(toDevice)
     },
 
-    async prefs(userId: string): Promise<IPushPrefs> {
-        const d = await prefsCol().findOne({ _id: userId })
-        return Object.fromEntries(PUSH_PREF_KINDS.map((k) => [k, typeof d?.[k] === "boolean" ? d[k] : PUSH_DEFAULTS[k]])) as unknown as IPushPrefs
-    },
-
-    async setPrefs(userId: string, patch: Partial<IPushPrefs>): Promise<IPushPrefs> {
-        const $set: Partial<PrefsDoc> = { updatedAt: new Date() }
-        for (const k of PUSH_PREF_KINDS) if (typeof patch[k] === "boolean") $set[k] = patch[k]
-        await prefsCol().updateOne({ _id: userId }, { $set }, { upsert: true })
-        return this.prefs(userId)
-    },
-
     /**
      * Guarda la suscripción de este navegador. Si el endpoint ya existía (otra cuenta en el mismo
      * navegador, o se vuelve a activar), pasa a ser de esta cuenta: un navegador, una cuenta.
@@ -161,7 +145,6 @@ export const pushService = {
     /** Al borrar la cuenta */
     async removeUser(userId: string) {
         await subs().deleteMany({ userId })
-        await prefsCol().deleteOne({ _id: userId })
     },
 
     /**
@@ -173,11 +156,7 @@ export const pushService = {
         if (!enabled || !userIds.length) return result
 
         let targets = [...new Set(userIds)]
-        if (kind !== "test") {
-            const off = await prefsCol().find({ _id: { $in: targets }, [kind]: false }).project<{ _id: string }>({ _id: 1 }).toArray()
-            const offIds = new Set(off.map((d) => d._id))
-            targets = targets.filter((id) => !offIds.has(id))
-        }
+        if (kind !== "test") targets = await notifyPrefsService.wanting(targets, "push", kind)
         const docs = await subs().find({ userId: { $in: targets } }).toArray()
         result.users = new Set(docs.map((d) => d.userId)).size
         const payload = JSON.stringify({ ...message, kind })

@@ -19,8 +19,8 @@ import { apiTokenService } from "./services/apiTokenService.js"
 import { createDevRoutes, isDevLoginEnabled } from "./routes/devRoutes.js"
 import { UserRole } from "@trueno-proclub-services/shared"
 import pushRoutes from "./routes/pushRoutes.js"
-import bellRoutes from "./routes/bellRoutes.js"
-import { bellService } from "./services/bellService.js"
+import notifyRoutes from "./routes/notifyRoutes.js"
+import { notifyPrefsService } from "./services/notifyPrefsService.js"
 import { isPushEnabled, pushService } from "./services/pushService.js"
 
 const app = express()
@@ -39,8 +39,9 @@ export const auth = createAuth(db, {
   },
   // Al vincular Discord se apunta el nombre de usuario (el id ya lo pone packages/auth)
   onDiscordLinked: (userId, account) => discordService.completeLink(userId, account),
-  // Sus dispositivos con push, sus preferencias y lo leído en la campana se van con la cuenta
-  onUserDeleted: async (userId) => { await pushService.removeUser(userId); await bellService.removeUser(userId) },
+  // Sus dispositivos con push y qué notificaciones quiere se van con la cuenta (las notificaciones
+  // guardadas caducan solas, ver NOTIFICATIONS_TTL_DAYS)
+  onUserDeleted: async (userId) => { await pushService.removeUser(userId); await notifyPrefsService.removeUser(userId) },
 })
 
 const requireAuth = createRequireAuth(auth)
@@ -72,10 +73,10 @@ app.use("/api/twitch", requireAuth, twitchRoutes)
 // Discord vinculado a la cuenta (estado y desvincular; vincular va por Better Auth)
 app.use("/api/discord", requireAuth, discordRoutes)
 
-// Notificaciones push de la cuenta (activar en este navegador, dispositivos, prueba, qué tipos)
+// Notificaciones push de la cuenta (activar en este navegador, dispositivos, prueba)
 app.use("/api/push", requireAuth, express.json({ limit: "8kb" }), pushRoutes)
-// La campana de las webs de los clubes: lo leído, en todos los dispositivos
-app.use("/api/bell", requireAuth, express.json({ limit: "32kb" }), bellRoutes)
+// Qué notificaciones quiero y dónde (campana y push)
+app.use("/api/notify", requireAuth, express.json({ limit: "4kb" }), notifyRoutes)
 
 // Admin routes (session + admin role)
 app.use("/api/admin", requireAuth, requireRole(UserRole.admin), express.json(), adminRoutes)
@@ -104,7 +105,6 @@ async function start() {
     await initTokenCrypto(auth)
     await apiTokenService.ensureIndexes()
     await pushService.ensureIndexes()
-    await bellService.ensureIndexes()
 
     app.listen(PORT, () => {
       console.log(`Auth service ready at http://localhost:${PORT}`)

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * Ajustes › Notificaciones: qué te avisa y dónde, todo en un sitio.
- * - La tabla: cada tipo (filas) en la web (la campana de las webs de los clubes; en la cuenta,
- *   `notify*`) y por push (al móvil u ordenador aunque no tengas la web abierta; en el auth,
- *   `IPushPrefs`). Cada interruptor se guarda al pulsarlo. «—»: ese tipo no sale por ahí.
- * - Las tarjetas emergentes de la web (`notifyToasts`).
+ * - La tabla: cada tipo (filas) en la web (la campana de las webs de los clubes) y por push (al móvil
+ *   u ordenador aunque no tengas la web abierta). Todo en el auth (`INotifyPrefs`, /api/notify/prefs):
+ *   cada interruptor se guarda al pulsarlo.
+ * - Las tarjetas emergentes de la web (`notifyToasts`, en la cuenta).
  * - Push: en qué dispositivos llegan (PushDevices).
  * Todo vale para todos los clubes y todos tus dispositivos, salvo activar el push, que es de cada uno.
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { notifySettingsOf, PUSH_DEFAULTS, type INotifySettings, type IPushPrefs, type IPushState } from "@trueno-proclub-services/shared"
+import { notifySettingsOf, type INotifyPrefs, type INotifySettings, type IPushState, type NotifyChannel, type NotifyKind } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { updateNotifySettings } from "@/lib/auth"
 import { authApi } from "@/lib/api"
@@ -17,44 +17,70 @@ import { pushSupport, type PushSupport } from "@/lib/push"
 import { toast } from "@/lib/toast"
 import PushDevices from "./PushDevices.vue"
 
-type WebKey = Exclude<keyof INotifySettings, "notifyToasts">
-interface Row { title: string; text: string; web?: WebKey; push?: keyof IPushPrefs }
+interface Row { kind: NotifyKind; title: string; text: string }
 
-/** Lo que hay hoy. Lo que llegue por push (partidos, TOTW, rachas) se añade aquí */
 const ROWS: Row[] = [
-    { title: "Mis logros", text: "Los que consigues y tus hitos.", web: "notifyAchievements", push: "achievement" },
-    { title: "Mis rachas", text: "Las que llevas en marcha y cuándo se te cortan.", web: "notifyStreaks" },
-    { title: "Rachas del equipo", text: "Victorias seguidas, sin perder…", web: "notifyTeamStreaks" },
-    { title: "Mi cuenta", text: "Te vinculan a tu jugador, rechazan la solicitud o te cambian la foto.", push: "account" },
+    { kind: "achievement", title: "Mis logros", text: "Los que consigues y tus hitos." },
+    { kind: "match", title: "Mis partidos", text: "Cada partido en el que juegas: resultado, tus goles y tu nota." },
+    { kind: "streak", title: "Mis rachas", text: "Cuando crecen y cuándo se te cortan (por push, solo cuando crecen)." },
+    { kind: "totw", title: "Equipo de la semana", text: "Cuando sales en el TOTW." },
+    { kind: "teamStreak", title: "Rachas del equipo", text: "Victorias seguidas, sin perder… de tu club." },
+    { kind: "account", title: "Mi cuenta", text: "Te vinculan a tu jugador, rechazan la solicitud o te cambian la foto." },
 ]
 
 const { user } = useAccount()
 
-// ── En la web (en la cuenta) ──
-const web = ref<INotifySettings>(notifySettingsOf(user.value as Partial<INotifySettings> | null))
-const savingWeb = ref<keyof INotifySettings | null>(null)
-// Si la sesión se refresca (otra pestaña, otro dispositivo), se pone al día; no mientras se guarda
-watch(() => notifySettingsOf(user.value as Partial<INotifySettings> | null), (s) => { if (!savingWeb.value) web.value = s })
-async function setWeb(key: keyof INotifySettings, value: boolean) {
-    if (savingWeb.value) return
-    const before = web.value[key]
-    web.value = { ...web.value, [key]: value }
-    savingWeb.value = key
-    const { error } = await updateNotifySettings({ [key]: value })
-    if (error) {
-        web.value = { ...web.value, [key]: before }
-        toast(error.status === 403 ? "El servicio de cuentas ha rechazado el cambio" : "No se ha podido guardar", "error")
-    } else if (user.value) Object.assign(user.value, { [key]: value })
-    savingWeb.value = null
+// ── Qué y dónde (en el auth) ──
+const prefs = ref<INotifyPrefs | null>(null)
+const prefsError = ref(false)
+const saving = ref<`${NotifyChannel}:${NotifyKind}` | null>(null)
+
+async function loadPrefs() {
+    prefsError.value = false
+    try {
+        prefs.value = await authApi.notifyPrefs()
+    } catch {
+        prefsError.value = true
+    }
 }
 
-// ── Push (en el auth) ──
+async function setPref(channel: NotifyChannel, kind: NotifyKind, value: boolean) {
+    if (!prefs.value || saving.value) return
+    const before = prefs.value
+    prefs.value = { ...before, [channel]: { ...before[channel], [kind]: value } }
+    saving.value = `${channel}:${kind}`
+    try {
+        prefs.value = await authApi.setNotifyPref({ channel, kind, value })
+    } catch {
+        prefs.value = before
+        toast("No se ha podido guardar", "error")
+    } finally {
+        saving.value = null
+    }
+}
+
+// ── Tarjetas emergentes (en la cuenta) ──
+const toasts = ref(notifySettingsOf(user.value as Partial<INotifySettings> | null).notifyToasts)
+const savingToasts = ref(false)
+// Si la sesión se refresca (otra pestaña, otro dispositivo), se pone al día; no mientras se guarda
+watch(() => notifySettingsOf(user.value as Partial<INotifySettings> | null).notifyToasts, (v) => { if (!savingToasts.value) toasts.value = v })
+async function setToasts(value: boolean) {
+    if (savingToasts.value) return
+    toasts.value = value
+    savingToasts.value = true
+    const { error } = await updateNotifySettings({ notifyToasts: value })
+    if (error) {
+        toasts.value = !value
+        toast(error.status === 403 ? "El servicio de cuentas ha rechazado el cambio" : "No se ha podido guardar", "error")
+    } else if (user.value) Object.assign(user.value, { notifyToasts: value })
+    savingToasts.value = false
+}
+
+// ── Push (dispositivos) ──
 const support = ref<PushSupport>("unsupported")
 const pushState = ref<IPushState | null>(null)
 const pushError = ref(false)
-const savingPush = ref<keyof IPushPrefs | null>(null)
-const pushPrefs = computed<IPushPrefs>(() => pushState.value?.prefs ?? PUSH_DEFAULTS)
-/** Se pueden elegir los tipos (aunque aún no esté activado en ningún dispositivo) */
+/** Se pueden elegir los tipos de push (aunque aún no esté activado en ningún dispositivo) */
 const pushUsable = computed(() => support.value !== "unsupported" && !!pushState.value?.enabled)
 
 async function loadPush() {
@@ -67,23 +93,9 @@ async function loadPush() {
 }
 onMounted(() => {
     support.value = pushSupport()
+    void loadPrefs()
     void loadPush()
 })
-
-async function setPush(key: keyof IPushPrefs, value: boolean) {
-    if (!pushState.value || savingPush.value) return
-    const before = pushState.value.prefs
-    pushState.value.prefs = { ...before, [key]: value }
-    savingPush.value = key
-    try {
-        pushState.value.prefs = await authApi.pushSetPrefs({ [key]: value })
-    } catch {
-        pushState.value.prefs = before
-        toast("No se ha podido guardar", "error")
-    } finally {
-        savingPush.value = null
-    }
-}
 </script>
 
 <template>
@@ -94,6 +106,10 @@ async function setPush(key: keyof IPushPrefs, value: boolean) {
         </p>
 
         <!-- Qué y dónde -->
+        <div v-if="prefsError" class="flex items-center justify-between gap-3 rounded-box bg-base-100 p-4 text-sm mb-3">
+            <span>No se han podido cargar tus preferencias.</span>
+            <button class="btn btn-sm" @click="loadPrefs()">Reintentar</button>
+        </div>
         <table class="w-full text-sm">
             <thead>
                 <tr class="text-xs text-base-content/70">
@@ -113,24 +129,21 @@ async function setPush(key: keyof IPushPrefs, value: boolean) {
                 </tr>
             </thead>
             <tbody class="divide-y divide-base-content/10">
-                <tr v-for="r in ROWS" :key="r.title">
+                <tr v-for="r in ROWS" :key="r.kind">
                     <th scope="row" class="text-left font-normal py-2.5 pr-2">
                         <span class="block font-medium">{{ r.title }}</span>
                         <span class="block text-xs text-base-content/70">{{ r.text }}</span>
                     </th>
                     <td class="text-center">
-                        <input v-if="r.web" type="checkbox" class="toggle toggle-primary toggle-sm" :aria-label="`${r.title}: en la web`"
-                            :checked="web[r.web]" :disabled="!!savingWeb" @change="setWeb(r.web, ($event.target as HTMLInputElement).checked)" />
-                        <span v-else class="text-base-content/40" title="No sale en la web" aria-label="No sale en la web">—</span>
+                        <span v-if="!prefs" class="skeleton inline-block h-5 w-9 rounded-full align-middle" aria-hidden="true"></span>
+                        <input v-else type="checkbox" class="toggle toggle-primary toggle-sm" :aria-label="`${r.title}: en la web`"
+                            :checked="prefs.web[r.kind]" :disabled="!!saving" @change="setPref('web', r.kind, ($event.target as HTMLInputElement).checked)" />
                     </td>
                     <td class="text-center">
-                        <template v-if="r.push">
-                            <span v-if="!pushState && !pushError && support !== 'unsupported'" class="skeleton inline-block h-5 w-9 rounded-full align-middle" aria-hidden="true"></span>
-                            <input v-else type="checkbox" class="toggle toggle-primary toggle-sm" :aria-label="`${r.title}: push`"
-                                :checked="pushPrefs[r.push]" :disabled="!pushUsable || !!savingPush"
-                                @change="setPush(r.push, ($event.target as HTMLInputElement).checked)" />
-                        </template>
-                        <span v-else class="text-base-content/40" title="Aún no sale por push" aria-label="Aún no sale por push">—</span>
+                        <span v-if="!prefs || (!pushState && !pushError && support !== 'unsupported')" class="skeleton inline-block h-5 w-9 rounded-full align-middle" aria-hidden="true"></span>
+                        <input v-else type="checkbox" class="toggle toggle-primary toggle-sm" :aria-label="`${r.title}: push`"
+                            :checked="prefs.push[r.kind]" :disabled="!pushUsable || !!saving"
+                            @change="setPref('push', r.kind, ($event.target as HTMLInputElement).checked)" />
                     </td>
                 </tr>
             </tbody>
@@ -146,8 +159,8 @@ async function setPush(key: keyof IPushPrefs, value: boolean) {
                 <span class="block text-sm font-medium">Tarjetas emergentes en la web</span>
                 <span class="block text-xs text-base-content/70">La que sale abajo con un partido nuevo, el TOTW o un logro tuyo. Los avisos que manda el club salen igual.</span>
             </span>
-            <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="web.notifyToasts" :disabled="!!savingWeb"
-                @change="setWeb('notifyToasts', ($event.target as HTMLInputElement).checked)" />
+            <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="toasts" :disabled="savingToasts"
+                @change="setToasts(($event.target as HTMLInputElement).checked)" />
         </label>
 
         <!-- Push: en qué dispositivos -->

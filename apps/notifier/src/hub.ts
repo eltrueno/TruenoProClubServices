@@ -15,12 +15,16 @@ import type { Audience } from "./mapEvent.js"
  *   (`schedule`) para no mandar uno por cada cliente que entra o sale. La web manda también cómo
  *   se llama lo que mira (`label`: «City 4-1 Rival», «AlbertoSG_97»), solo para el panel.
  * - **En directo ahora** (`stats`): cuántos hay en cada web y qué miran, para los admins.
+ * - **De una cuenta** (`sendToUser`): las notificaciones de una cuenta solo a sus conexiones (las que
+ *   llegaron con sesión), sin guardarlas: la web vuelve a pedir la lista al conectar.
  */
 
 export interface Client {
     /** clubes de los que quiere los eventos públicos (vacío: todos) */
     clubs: Set<string>
     admin: boolean
+    /** la cuenta de la sesión con la que se conectó (null: sin sesión) */
+    userId?: string | null
     /** id sin id: un evento que no se guarda (presence) y no mueve el Last-Event-ID del navegador */
     send: (id: string | null, event: LiveEvent) => void
 }
@@ -160,6 +164,20 @@ export class Hub {
         let n = 0
         for (const c of this.clients.keys()) {
             if (!Hub.wants(c, event, audience) || (opts.webOnly && c.admin)) continue
+            try { c.send(null, event); n++ } catch { /* la quita su cierre */ }
+        }
+        return n
+    }
+
+    /**
+     * A las conexiones de esa cuenta (de ese club, o de todos con `club: "*"`), sin guardarlo. Devuelve
+     * a cuántas ha llegado
+     */
+    sendToUser(userId: string, event: LiveEvent): number {
+        let n = 0
+        for (const c of this.clients.keys()) {
+            if (!c.userId || c.userId !== userId) continue
+            if (event.club !== "*" && c.clubs.size && !c.clubs.has(event.club)) continue
             try { c.send(null, event); n++ } catch { /* la quita su cierre */ }
         }
         return n

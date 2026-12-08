@@ -126,24 +126,33 @@ export class MqConnection {
      * al terminar el handler; si falla, se descarta (sin reintentos en bucle) y queda en el log.
      */
     async consume(queue: string, routingKey: string, handler: (content: unknown) => Promise<void>): Promise<void> {
-        await this.onReady(this.keepAlive(`'${routingKey}' on '${queue}'`, async (conn) => {
+        await this.consumeKeys(queue, [routingKey], (_key, content) => handler(content))
+    }
+
+    /**
+     * Como `consume`, pero una sola cola durable para varias routing keys (el handler recibe cuál).
+     * Con varias réplicas consumiendo la misma cola, cada mensaje lo trata solo una.
+     */
+    async consumeKeys(queue: string, routingKeys: string[], handler: (routingKey: string, content: unknown) => Promise<void>): Promise<void> {
+        const what = routingKeys.join(", ")
+        await this.onReady(this.keepAlive(`'${what}' on '${queue}'`, async (conn) => {
             const ch: Channel = await conn.createChannel()
             ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error (${queue})`, err))
             await ch.assertQueue(queue, { durable: true })
-            await ch.bindQueue(queue, EXCHANGE_NAME, routingKey)
+            for (const key of routingKeys) await ch.bindQueue(queue, EXCHANGE_NAME, key)
             await ch.prefetch(1)
             await ch.consume(queue, async (msg: ConsumeMessage | null) => {
                 // null: RabbitMQ ha cancelado el consumidor. Se cierra el canal y keepAlive lo monta otra vez
                 if (!msg) return void ch.close().catch(() => undefined)
                 try {
-                    await handler(JSON.parse(msg.content.toString()))
+                    await handler(msg.fields.routingKey, JSON.parse(msg.content.toString()))
                     ch.ack(msg)
                 } catch (err) {
-                    console.error(`[RabbitMQ:${this.opts.name}] Error handling ${routingKey}:`, err)
+                    console.error(`[RabbitMQ:${this.opts.name}] Error handling ${msg.fields.routingKey}:`, err)
                     ch.nack(msg, false, false)
                 }
             })
-            console.info(`[RabbitMQ:${this.opts.name}] Consuming '${routingKey}' on queue '${queue}'`)
+            console.info(`[RabbitMQ:${this.opts.name}] Consuming '${what}' on queue '${queue}'`)
             return ch
         }))
     }

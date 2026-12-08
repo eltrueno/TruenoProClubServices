@@ -1,6 +1,6 @@
 import type {
     ApiResponse, IAchievementDefinitionWithStats, IAverageStats, IClub, IClubMember, ILinkRequest,
-    IBellMergeRequest, IBellState, IMatch, IPlayerProfile, IPlayerStats, IPublicUser, ITOTW, IMemberTotwAppearances
+    IMatch, IPlayerProfile, IPlayerStats, IPublicUser, ITOTW, IMemberTotwAppearances
 } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
@@ -130,12 +130,4 @@ export const authApi = {
         ids.length === 0
             ? Promise.resolve([] as IPublicUser[])
             : request<AuthListResponse<IPublicUser[]>>(AUTH_URL, `/api/public/users?ids=${ids.map(encodeURIComponent).join(",")}`).then((r) => r.data),
-    /** La campana: lo leído, guardado en la cuenta (por club) para todos los dispositivos */
-    bell: {
-        get: (club: string) => request<AuthListResponse<IBellState | null>>(AUTH_URL, `/api/bell/${club}`, { credentials: true }).then((r) => r.data),
-        merge: (club: string, body: IBellMergeRequest) =>
-            request<AuthListResponse<IBellState>, IBellMergeRequest>(AUTH_URL, `/api/bell/${club}`, { method: "PUT", body, credentials: true }).then((r) => r.data),
-        markRead: (club: string, keys: string[]) =>
-            request<AuthListResponse<IBellState>, { keys: string[] }>(AUTH_URL, `/api/bell/${club}/read`, { method: "POST", body: { keys }, credentials: true }).then((r) => r.data),
-    },
 }

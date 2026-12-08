@@ -96,7 +96,7 @@ Sobre los logros:
 - **Un club por build** (`PUBLIC_CLUB`): los demás clubes tienen un repo satélite que la compila con su club.
 - Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, y TOTW.
 - **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
-- **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus rachas y logros en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
+- **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTW) en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
 - La cuenta no vive aquí: login y ajustes están en accounts.
 - 📖 [Qué hay en cada página](docs/WEB.md#web-del-club)
 
@@ -105,7 +105,7 @@ Sobre los logros:
 - **Común a todos los clubes**:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
-  - notificaciones (qué te avisa la campana) y **avisos en el móvil** (push, también con la web cerrada: tus logros y tu cuenta), privacidad y borrar la cuenta;
+  - **notificaciones**: qué te avisa y dónde (en la campana de las webs o por **push**, también con la web cerrada), privacidad y borrar la cuenta;
   - instalable como app (Android, escritorio; en iPhone, «Añadir a pantalla de inicio»);
   - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
@@ -130,7 +130,9 @@ Sobre los logros:
 - `/events`: público (partidos, TOTW, logros, aviso de la web).
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
 - `/presence`: quién está viendo cada ficha.
-- **Push**: tus logros y los cambios de tu cuenta, al móvil, por el auth (con `AUTH_API_TOKEN`).
+- **Notificaciones de cada cuenta**: logros, tu partido, tus rachas y las del equipo, el TOTW y tu cuenta.
+  - Se guardan (`/notifications`, la campana) y van por **push** (por el auth), según lo que tenga encendido cada uno.
+  - Lo leído se sincroniza al momento en todas tus pestañas y dispositivos.
 - 📖 [Cómo funciona](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Identidad de los jugadores
@@ -151,7 +153,7 @@ Reglas relacionadas:
 
 ## 📊 Diagrama de la aplicación
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → ingest → MongoDB ← api ← webs; el ingest avisa por RabbitMQ y el worker procesa en orden y publica los eventos, que escuchan el bot y el notifier; el api habla con el ingest, el worker y el bot por RPC; el notifier pide al auth el push y el registro de avisos"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Arquitectura: EA → ingest → MongoDB ← api ← webs; el ingest avisa por RabbitMQ y el worker procesa en orden y publica los eventos, que escuchan el bot y el notifier; el api habla con el ingest, el worker y el bot por RPC; el notifier guarda las notificaciones de cada cuenta en MongoDB y pide al auth el push y el registro de avisos"></p>
 
 **Qué pasa cuando se juega un partido:**
 
@@ -172,12 +174,16 @@ sequenceDiagram
     I->>MQ: match.ingested
     MQ->>W: despierta
     W->>DB: procesa los pendientes por fecha: stats y logros
-    W->>MQ: match.new + logros
+    W->>MQ: match.new + logros + tu partido y tus rachas
     par Discord
         MQ->>B: anuncio con imagen y momentos
     and Navegadores
         MQ->>N: evento
         N-->>Web: SSE: aviso «nuevo partido»
+    and Tu cuenta
+        MQ->>N: player.match (cola notifier.inbox)
+        N->>DB: guarda tus notificaciones
+        N-->>Web: SSE: a tu campana (y push al móvil)
     end
 ```
 
@@ -283,9 +289,10 @@ Las más importantes:
 | `RABBITMQ_URL` | ingest, worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Webs que pueden escuchar (CORS), auth para validar a los admin, puerto (3500) y conexiones como mucho (2000) |
-| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para mandar push y apuntar los avisos en el registro. Sin él, ni push ni registro |
+| `AUTH_API_TOKEN` | notifier | Token de API del auth creado con el nombre `notifier`: para el push, saber qué notificaciones quiere cada cuenta y apuntar los avisos en el registro. Sin él, ni push ni registro (y las preferencias, las de por defecto) |
+| `MONGO_URL` | notifier | MongoDB con acceso a la base compartida (`SHARED_DB_NAME`, por defecto `tpcs27_shared`): ahí se guardan las notificaciones. Sin ella, no hay campana (el push sí sale) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auth | Claves del push (`npx web-push generate-vapid-keys`, una vez: si cambian, hay que volver a activarlo en cada dispositivo). Sin ellas, no hay push |
-| `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push (por defecto `notifier`) |
+| `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push y leer qué notificaciones quiere cada cuenta (por defecto `notifier`) |
 | `AUDIT_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden apuntar en el registro de acciones (por defecto `market,notifier`) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
 | `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
@@ -357,7 +364,7 @@ apps/
 │   └── styles/global.css         # Tailwind 4 + temas DaisyUI
 ├── discordbot/src/               # hook/ (avisos), handlers/ (eventos y RPC), settings.js
 ├── imagerenderer/src/
-└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; push.ts (push al dueño)
+└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; notifications.ts, store.ts, prefs.ts y push.ts (notificaciones de cada cuenta)
 ```
 
 ### 🔌 Endpoints
@@ -524,12 +531,12 @@ About achievements:
   - **One club per build** (`PUBLIC_CLUB`); other clubs have a satellite repo that builds it with their club.
   - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages and TOTW.
   - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
-  - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your streaks and achievements in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
+  - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your notifications (achievements, matches, streaks, TOTW) in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
   - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
-  - **Push notifications** (even with the site closed: your achievements and account changes), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
+  - **Notifications**: what reaches you and where (the sites' bell or **push**, even with the site closed), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
   - **Admin panel** (`/admin`), with a sidebar: the club on top (applies to everything) and the sections in two groups:
     - **club**: requests, players and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;
@@ -546,7 +553,9 @@ About achievements:
   - Listens to **every club's** RabbitMQ and forwards it to browsers over **SSE**.
   - `/events` is public; `/events/admin` is for admins only.
   - `/presence`: who is watching each page.
-  - **Push**: your achievements and account changes, to your phone, through the auth service (with `AUTH_API_TOKEN`).
+  - **Per-account notifications**: achievements, your match, your and your team's streaks, the TOTW and your account.
+    - Stored (`/notifications`, the bell) and sent as **push** (through auth), as each user chose.
+    - Read state syncs live across your tabs and devices.
   - 📖 [How it works](docs/RABBITMQ.md#notifier-directo-en-las-webs)
 
 ### 🔑 Player identity
@@ -567,7 +576,7 @@ Related rules:
 
 ## 📊 Application Diagram
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → ingest → MongoDB ← api ← sites; the ingest notifies over RabbitMQ and the worker processes in order and publishes the events, read by the bot and the notifier; the api talks to the ingest, the worker and the bot over RPC; the notifier asks auth for push and the audit log"></p>
+<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture: EA → ingest → MongoDB ← api ← sites; the ingest notifies over RabbitMQ and the worker processes in order and publishes the events, read by the bot and the notifier; the api talks to the ingest, the worker and the bot over RPC; the notifier stores each account's notifications in MongoDB and asks auth for push and the audit log"></p>
 
 **What happens when a match is played:**
 
@@ -588,12 +597,16 @@ sequenceDiagram
     I->>MQ: match.ingested
     MQ->>W: wake up
     W->>DB: process pending by date: stats and achievements
-    W->>MQ: match.new + achievements
+    W->>MQ: match.new + achievements + your match and streaks
     par Discord
         MQ->>B: post with image and moments
     and Browsers
         MQ->>N: event
         N-->>Web: SSE: "new match" toast
+    and Your account
+        MQ->>N: player.match (notifier.inbox queue)
+        N->>DB: store your notifications
+        N-->>Web: SSE: to your bell (and push to your phone)
     end
 ```
 
@@ -660,6 +673,8 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `RABBITMQ_URL` | ingest, worker, discordbot, api | RabbitMQ connection: the **club's** vhost, the same for all three (events and RPC) |
 | `CLUBS` | notifier | Each club's RabbitMQ: `id=url` separated by `;` (`city=amqp://…;united=amqp://…`) |
 | `ALLOWED_ORIGINS`, `AUTH_URL`, `PORT`, `MAX_CLIENTS` | notifier | Sites allowed to listen (CORS), auth to validate admins, port (3500) and max open connections (2000) |
+| `AUTH_API_TOKEN` | notifier | Auth API token named `notifier`: push, per-account notification settings and the audit log |
+| `MONGO_URL` | notifier | MongoDB with access to the shared database (`SHARED_DB_NAME`): notifications are stored there. Without it, no bell (push still works) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://events.casemuro.stream`). Without it, no live updates |
 | `INGEST_INTERVAL` | ingest | Seconds between EA polls (falls back to `WORKER_INTERVAL`; default 300) |
 | `WORKER_INTERVAL` | worker | Seconds between worker rounds: anything left to process and account achievements |

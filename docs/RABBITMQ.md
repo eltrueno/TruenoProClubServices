@@ -91,15 +91,19 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
 | `worker.job` | worker, ingest → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | ingest → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
-| `account.update` | api → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`), solo para el push al dueño. Nunca sale a las webs |
+| `account.update` | api → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`), para las notificaciones del dueño. Nunca sale a las webs |
+| `player.match` | worker → notifier | `IPlayerMatchEvent` | Un jugador **vinculado** ha jugado un partido que le cuenta: el partido, sus números y sus rachas (en marcha y cortadas). Solo partidos recientes. Lleva el `userId`: nunca sale a las webs |
+| `team.streak` | worker → notifier | `ITeamStreakEvent` | Rachas del equipo (victorias, sin perder) tras un partido reciente, con las cuentas del club (`userIds`) |
+| `totw.player` | worker → notifier | `ITotwPlayerEvent` | Un jugador vinculado sale en el TOTW (con el anuncio del TOTW) |
+| `notifier.user` / `notifier.read` | notifier → notifier | — | Entre réplicas del notifier: una notificación nueva de una cuenta / lo que ha marcado como leído, para sus pestañas abiertas en cualquier réplica |
 
 ### De EA al aviso: ingest → worker
 
 - **El ingest** (`apps/ingest`) pregunta a EA cada `INGEST_INTERVAL` y **solo guarda**: el partido con `processedAt: null` y los datos de los socios. Luego publica `match.ingested`.
   - Guardar es idempotente (`_id` = `matchId`: un repetido da clave duplicada y se salta), así que **puede haber varias réplicas**. Hoy preguntan todas a EA; si hiciera falta, se añade un turno en Mongo para que pregunte una sola.
-- **El worker** procesa **todos los pendientes por orden de fecha** (`services/processor.service.ts`): socios, stats, logros, `match.new`, medias y logros de cuenta. Los marca con `processedAt`.
+- **El worker** procesa **todos los pendientes por orden de fecha** (`services/processor.service.ts`): socios, stats, logros, `match.new`, los avisos de las cuentas (`player.match`, `team.streak`: `services/notifyEvents.ts`), medias y logros de cuenta. Los marca con `processedAt`.
   - El aviso solo despierta: el orden lo da la base. Da igual que se pierda, se repita o llegue desordenado. Además mira los pendientes al arrancar y cada `WORKER_INTERVAL`.
-  - Las rachas dependen del orden, así que **el worker es uno por club** (un solo consumidor).
+  - Las rachas dependen del orden, así que **el worker es uno por club** (un solo consumidor). Se calculan con `streaks.ts` de shared sobre los últimos 200 partidos que cuentan.
   - Un recálculo da por procesado lo pendiente (lo cuenta él). Si el worker se cae justo entre sumar y marcar, ese partido se sumaría otra vez: para eso está «Recalcular».
   - Al arrancar, los partidos de antes del ingest (sin el campo) se marcan como procesados, una vez.
 
@@ -123,7 +127,8 @@ Los calcula el worker al procesar el partido (`services/matchAnnouncement.ts`, c
 | `discordbot` | bot | Durable: si el bot está parado, los avisos esperan |
 | `worker.match-ingested` | worker | Durable: lo que guarde el ingest con el worker parado espera |
 | `worker.stats-recalculate` | worker | Durable |
-| *(sin nombre)* | notifier, una por club | Temporal: solo lo que pasa mientras está conectado |
+| *(sin nombre)* | notifier, una por club y réplica | Temporal: solo lo que pasa mientras está conectado (también `notifier.user` / `notifier.read`) |
+| `notifier.inbox` | notifier, una por club | Durable y **compartida por las réplicas**: cada evento de las cuentas lo trata una sola (se guarda y se manda el push una vez) |
 | `worker.rpc` / `bot.rpc` | worker / bot | RPC, exclusiva y no durable: desaparece con él |
 | `api.rpc` / `ingest.rpc` | api / ingest | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
 | `ingest.rpc.<réplica>` | cada réplica del ingest | RPC, exclusiva: solo `ingest.job` de sus trabajos (desaparece con ella) |
@@ -288,11 +293,13 @@ sequenceDiagram
 
 | Ruta | Quién | Qué manda |
 |---|---|---|
-| `GET /events?clubs=city,united` | Cualquiera, sin sesión | Lo público de esos clubes (sin `clubs`, de todos) |
+| `GET /events?clubs=city,united` | Cualquiera | Lo público de esos clubes (sin `clubs`, de todos). Con sesión (la cookie), además las notificaciones de la cuenta |
 | `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
 | `POST /presence?client=<id>&topic=<tema>&label=<nombre>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totw`; sin `topic`, nada. `label` («City 4-1 Rival»), solo para el panel. Sin cuerpo: no hay preflight |
 | `POST /broadcast` `{ clubs?, text, url? }` | Admins (cookie de sesión) | Aviso puntual a quien esté ahora en la web de esos clubes (sin `clubs`, todos): texto hasta 140, enlace solo `https://`. Uno cada 5 s como mucho; contesta a cuántos ha llegado |
-| `GET /health` | — | Clientes conectados y si cada club tiene su RabbitMQ |
+| `GET /notifications?club=city&before=<ISO>` | Con sesión | Las notificaciones de la cuenta (de ese club o de todas): las sin leer, de 30 en 30, y las últimas 10 leídas: `{ items, history, unread, more }` |
+| `POST /notifications/read` `{ ids }` \| `{ all: true, club? }` | Con sesión | Las marca como leídas (también en las demás pestañas y dispositivos, en directo). Devuelve `{ unread }` |
+| `GET /health` | — | Clientes conectados, si cada club tiene su RabbitMQ y si la base de las notificaciones está conectada (`inbox`) |
 
 ### Eventos que llegan al navegador
 
@@ -300,7 +307,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 
 | `event` | Canal | Qué es |
 |---|---|---|
-| `ready` | todos | Al conectar: `{ clubs, admin, clientId }` (`clientId`, para `/presence`; nuevo en cada conexión) |
+| `ready` | todos | Al conectar: `{ clubs, admin, clientId, missed, user }` (`clientId`, para `/presence`; nuevo en cada conexión. `user`: llegan las notificaciones de la cuenta) |
 | `match.new` | público | El partido con sus momentos |
 | `totw.new` | público | La semana y el mejor de ella |
 | `achievement` | público | Logro conseguido, con `category`, `icon` y `at` para pintarlo sin pedir nada. **Los ocultos van sin nombre** (`name: null`): no se destripan |
@@ -309,6 +316,8 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | admin | Ha terminado una sincronización |
 | `live.stats` | admin | «En directo ahora»: conectados por web y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
+| `notification` | esa cuenta | Una notificación nueva (`item`) y la que pisa (`replaces`). Sin `id`: la web pide la lista en cada conexión |
+| `notification.read` | esa cuenta | Ha marcado como leídas unas (`ids`) o todas (`ids: null`) de `club` (`"*"`: de todos) |
 | `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTW. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
 
 ### Que no se corte y no se pierda nada
@@ -329,7 +338,10 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 - **Web del club**: `useLiveEvents()` abre **una conexión por visita**, que sigue viva al cambiar de página.
   - **La página se pone al día sola**: con un partido nuevo, todo lo ya cargado en la visita (portada, partidos, plantilla, stats, miembros) se vuelve a pedir en silencio, sin esqueleto (`refreshLiveData` en `cachedResource.ts`). La ficha de un jugador que ha jugado y la página del TOTW (con `totw.new`) recargan lo suyo. Si una recarga falla, se queda lo que había. **Repartido en el tiempo** (`spreadLoad`, hasta 15 s al azar): el evento llega a todos a la vez y así el api no se lleva el pico entero.
   - **Avisos abajo a la derecha** (`LiveToasts`): partido nuevo, TOTW nuevo y tus logros.
-  - **La campana** (`useMyAchievements`), dentro de la pastilla de la cuenta: tus rachas (en marcha y las que cortó tu último partido), las del equipo y tus logros, según lo que elijas en tu cuenta (accounts › Notificaciones), con un número con lo que no has visto. Se piden una vez por visita, cuando la página ya está quieta; luego se actualiza **con el propio evento, sin pedir nada** (`match.new` para las rachas, `achievement` para los logros; solo un logro oculto obliga a pedir la ficha).
+  - **La campana** (`useNotifications`), dentro de la pastilla de la cuenta: tus notificaciones de este club, guardadas en el notifier ([ver abajo](#notificaciones-de-cada-cuenta-campana-y-push)). El navegador no calcula nada.
+    - La lista se pide al entrar y en cada conexión del directo; lo nuevo llega con `notification`.
+    - Marcar como leída (una o todas) va al notifier y desaparece al momento en tus otras pestañas y dispositivos.
+    - Debajo, **«Leídas»**: las últimas 10 que has leído o descartado, en gris. El número, las que no has leído.
   - **«· N viendo ahora»** (`LiveViewers`) en la línea de datos de la ficha de un partido, de un jugador y del TOTW, solo si hay alguien más.
   - **El aviso de la web** es una barra fija abajo que se ve siempre que haya aviso, y cambia al momento.
   - **Los avisos puntuales** del panel (`broadcast`) salen como aviso emergente, con su enlace, 15 s.
@@ -338,31 +350,38 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 - **Panel (accounts)**: la pestaña Sistema escucha `/events/admin` (insignia «En directo»). Sin notifier, sigue consultando cada 2 s.
 - Sin `PUBLIC_NOTIFIER_URL`, las webs van igual, solo que sin directo.
 
-### Push: avisos con la web cerrada
+### Notificaciones de cada cuenta: campana y push
 
-Notificaciones como las de una app, en el móvil o el ordenador. Se activan en accounts › Ajustes › **Notificaciones** (columna Push y «Push en tus dispositivos», [WEB.md](WEB)).
+Lo que le pasa a cada uno (sus logros, sus partidos, sus rachas…) se guarda y se manda por push. Cada cuenta elige qué y dónde en accounts › Ajustes › **Notificaciones** ([WEB.md](WEB)).
 
 ```
-worker / api ──RabbitMQ──▶ notifier ──POST /api/v1/push/send──▶ auth ──Web Push──▶ navegador (sw.js)
-panel › aviso ──▶ notifier ──POST /api/v1/audit──▶ auth (registro de acciones)
+worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notifications (base compartida)
+                                               ├──▶ sus pestañas (SSE, todas las réplicas)
+                                               └──POST /api/v1/push/send──▶ auth ──Web Push──▶ móvil (sw.js)
 ```
 
-| Qué | A quién | De dónde |
-|---|---|---|
-| 🏆 Logro / 📈 hito | El dueño del jugador | `player.achievement.unlock.*` con `userId` (el worker lo busca en `players`) |
-| ✅ Cuenta vinculada / desvinculada | Esa cuenta | `account.update` (api: panel › jugador o solicitud aprobada) |
-| Solicitud rechazada | Quien la pidió | `account.update` |
-| 📸 Foto nueva | El dueño del jugador | `account.update` (panel › foto, subida o URL) |
+| Tipo | Qué | De dónde | Grupo (se pisan) | Push por defecto |
+|---|---|---|---|---|
+| `achievement` | 🏆 Logro / 📈 hito | `player.achievement.unlock.*` con `userId` | — | Sí |
+| `match` | Tu partido: resultado, goles, nota, MVP | `player.match` | `match`: queda el último | No |
+| `streak` | Tus rachas: crecen o se cortan | `player.match` | `streak:<tipo>` | Sí (solo cuando crecen) |
+| `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
+| `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
+| `account` | Vínculo, solicitud rechazada, foto | `account.update` | `account-link` / `account-photo` | Sí |
 
-- **Lo traduce `src/push.ts`** (con tests): texto, a dónde lleva al tocarla (la ficha del jugador en la web del club, o accounts) y `tag` (la nueva sustituye a la anterior del mismo tipo).
-- **Los logros de un partido van juntos**: se esperan 4 s por cuenta y club y sale uno solo («🏆 3 logros nuevos»).
-- **El auth** guarda las suscripciones (`push_subscriptions`) y lo que cada cuenta tiene encendido (`push_prefs`), y manda el push ([AUTH.md](AUTH#notificaciones-push-interno)). Borra solas las suscripciones caducadas.
-- **El `userId` no sale a las webs**: `mapEvent` no lo copia y `account.update` no se reenvía.
-- Sin `AUTH_API_TOKEN` en el notifier, o sin claves VAPID en el auth, no hay push (todo lo demás va igual).
+- **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
+- **Qué quiere cada cuenta**: el notifier se lo pregunta al auth (`POST /api/v1/notify/prefs`, `src/prefs.ts`). Si no contesta, los valores por defecto.
+- **Se guardan** en `notifications` (base compartida, `src/store.ts`): `userId`, `club`, `kind`, `group`, `data`, `createdAt`, `readAt`. Se borran solas a los 90 días.
+  - Las del mismo grupo se pisan: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, el último partido al anterior.
+- **Push juntado**: lo de un partido llega seguido (tu partido, tus logros, tus rachas). Se espera 4 s por cuenta y club y sale uno solo, con el partido de título («✅ Victoria 3-1 contra Rival» · «2 goles · 🏆 Doblete · 🔥 4 victorias seguidas»). Solo logros: «🏆 3 logros nuevos». Lo de la cuenta sale al momento.
+- **Varias réplicas**: los eventos de las cuentas llegan por `notifier.inbox`, durable y compartida (cada uno lo trata una réplica). Lo que va a las pestañas (`notifier.user`, `notifier.read`) se publica en RabbitMQ y cada réplica lo manda a las conexiones de esa cuenta que tenga.
+- **El `userId` no sale a las webs**: `mapEvent` no lo copia y los eventos de las cuentas no se reenvían. A cada conexión solo le llega lo de su cuenta.
+- **El auth** guarda las suscripciones (`push_subscriptions`), qué quiere cada cuenta (`notify_prefs`) y manda el push ([AUTH.md](AUTH#notificaciones-push-interno)).
+- Sin `MONGO_URL` en el notifier no hay campana (el push sí sale). Sin `AUTH_API_TOKEN`, o sin claves VAPID en el auth, no hay push.
 
 ### Lo que no hace (todavía)
 
-- **Push de partidos, TOTW, rachas y avisos del panel** (fase 2). Las rachas se calculan hoy en el navegador: hará falta calcularlas en el servidor.
+- **Avisos del panel por push** y **mensajes por Discord** (MD del bot).
 - Avisos que dependen solo del auth («te han cambiado el rol»): el auth no está conectado a RabbitMQ.
 - El aviso puntual queda en el registro de acciones (`notice.broadcast`) por el auth, con el mismo `AUTH_API_TOKEN`; si el auth no contesta, solo sale en el log del notifier.
 
@@ -378,12 +397,14 @@ panel › aviso ──▶ notifier ──POST /api/v1/audit──▶ auth (regis
 | api, ingest, worker, bot | `RABBITMQ_URL`: el vhost **del club**, el mismo en los cuatro |
 | ingest | `MONGO_URL` (la base del club, la del worker), `CLUBID`, `PLATFORM`, `INGEST_INTERVAL` |
 | notifier | `CLUBS=city=amqp://…/city;united=amqp://…/united`, `ALLOWED_ORIGINS` (las webs de los clubes y accounts), `AUTH_URL`, `PORT` (3500), `MAX_CLIENTS` (2000) |
-| notifier (push) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier`. Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
-| auth (push) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`, una vez), `VAPID_SUBJECT` (opcional). `PUSH_TOKEN_NAMES` (por defecto `notifier`): tokens que pueden mandar push |
+| notifier (notificaciones) | `AUTH_API_TOKEN`: token de API creado en el panel con el nombre `notifier` (push y preferencias). `MONGO_URL`: con `readWrite` en la base compartida (`SHARED_DB_NAME`, por defecto `tpcs27_shared`). Opcionales: `ACCOUNTS_URL`, `CLUB_WEB_URL` (`https://{club}.casemuro.stream`) |
+| auth (push) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`, una vez), `VAPID_SUBJECT` (opcional). `PUSH_TOKEN_NAMES` (por defecto `notifier`): tokens que pueden mandar push y leer las preferencias |
 | web (variables del repo, también en los repos satélite) | `PUBLIC_NOTIFIER_URL` |
 | accounts (variables del build en Cloudflare) | `PUBLIC_NOTIFIER_URL` |
 
 **Orden al desplegar**: primero el api (los ajustes salen de él), luego el worker y el bot, y el notifier cuando sea. Un api antiguo sigue funcionando con un worker nuevo: los eventos se mantienen.
+
+**Al pasar a la bandeja** (una vez): **shared** y el **auth** primero (prefs unificadas, `/api/bell` fuera), luego el **notifier** con `MONGO_URL`, el **worker** (eventos `player.match`, `team.streak`, `totw.player`) y por último las **webs** y **accounts**. La campana empieza vacía: lo de antes no se importa. La colección `bell_state` del auth ya no la usa nadie y se puede borrar.
 
 **Al pasar al ingest** (una vez): primero el **api** (su «Sincronizar ahora» ya va al ingest), luego el **worker** nuevo (deja de preguntar a EA y marca lo de antes como procesado) y por último el **ingest**, con las mismas `MONGO_URL`, `RABBITMQ_URL`, `CLUBID` y `PLATFORM` que tenía el worker. Mientras el ingest no está, no entran partidos; al arrancar, pregunta a EA enseguida.
 
@@ -396,6 +417,7 @@ panel › aviso ──▶ notifier ──POST /api/v1/audit──▶ auth (regis
 | El bot no da canales en el panel | Bot parado, sin `RABBITMQ_URL`, o en otro vhost |
 | Los ajustes no llegan al bot | `notified: false` al guardar (RabbitMQ no contestó): los cogerá al reiniciar |
 | La web no recibe nada en directo | Falta `PUBLIC_NOTIFIER_URL` en el build, o su origen no está en `ALLOWED_ORIGINS` del notifier |
+| La campana no enseña nada | Notifier sin `MONGO_URL` (`/notifications` da 503 `INBOX_DISABLED`; `/health` › `inbox`), el usuario de Mongo sin permiso en la base compartida, o el worker antiguo (no publica `player.match`) |
 | Notifier: `Expected ConnectionOpenOk; got <ConnectionClose>` | RabbitMQ rechaza la conexión: usuario o contraseña mal, o el usuario sin permisos en ese vhost (`rabbitmqctl list_permissions -p <vhost>`) |
 | Notifier: falta un club en «clubes: …» al arrancar | Esa entrada de `CLUBS` está mal escrita: sale un aviso «CLUBS: ignorado …». En compose, `- CLUBS=a=…;b=…` sin comillas (ahora se quitan solas) |
 | `/events/admin` da 401 | La cookie de sesión no llega: el notifier tiene que estar en un subdominio de `casemuro.stream` |

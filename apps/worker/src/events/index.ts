@@ -44,6 +44,12 @@ export async function setupRabbitmqConsumers(clubId: number) {
         runExclusive(() => handleStatsRecalculate(clubId, content as IStatsRecalculatePayload), "recalculate"))
 }
 
+/** La conexión, para los avisos sin productor propio (ver services/notifyEvents.ts) */
+export function getMqManager() {
+    if (!mqManager) throw new Error('RabbitMQ not initialized');
+    return mqManager;
+}
+
 export function getMatchProducer() {
     if (!matchProducer) throw new Error('Match Producer not initialized');
     return matchProducer;
