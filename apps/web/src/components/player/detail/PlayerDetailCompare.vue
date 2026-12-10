@@ -49,16 +49,16 @@
                         </span>
                         <component :is="si === 0 ? 'span' : 'a'" :href="si === 1 ? routes.player(side.profile.member.playerId) : undefined"
                             class="font-black text-sm sm:text-xl leading-tight wrap-anywhere line-clamp-2" :class="si === 1 && 'hover:text-primary'">{{ side.profile.member.playerName }}</component>
-                        <p class="text-[0.65rem] sm:text-xs uppercase tracking-wider font-black text-base-content/50">
+                        <p class="text-[0.65rem] sm:text-xs uppercase tracking-wider font-black text-base-content/65">
                             {{ side.profile.mostPlayedPosition ? translatePosition(side.profile.mostPlayedPosition) : "—" }} · {{ side.stats.gamesPlayed }} PJ
                         </p>
                     </div>
                     <div class="order-2 flex flex-col items-center gap-1">
-                        <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">Ventajas</span>
+                        <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">Ventajas</span>
                         <span class="text-3xl sm:text-5xl font-black tabular-nums leading-none">
                             <span class="text-(--a)">{{ score.a }}</span><span class="text-base-content/30 mx-1">–</span><span class="text-(--b)">{{ score.b }}</span>
                         </span>
-                        <span class="text-[0.65rem] text-base-content/50">en {{ rows.length }} stats<template v-if="score.ties"> · {{ score.ties }} {{ score.ties === 1 ? "empate" : "empates" }}</template></span>
+                        <span class="text-[0.65rem] text-base-content/60">en {{ rows.length }} stats<template v-if="score.ties"> · {{ score.ties }} {{ score.ties === 1 ? "empate" : "empates" }}</template></span>
                         <button type="button" class="btn btn-xs btn-ghost mt-1" @click="openPicker">Cambiar</button>
                     </div>
                 </div>

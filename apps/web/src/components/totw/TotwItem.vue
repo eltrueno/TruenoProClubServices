@@ -95,7 +95,7 @@
                   :key="player.playerId"
                   :player="player"
                   :variant="isBest ? 'best' : 'worst'"
-                  @click="openModal(player)"
+                  @click="openModal(player, $event)"
                 />
               </div>
 
@@ -118,9 +118,10 @@
 <script setup lang="ts">
     import type { ITOTWPlayer } from '@trueno-proclub-services/shared';
     import type { ITOTW as TotwEntity } from '@trueno-proclub-services/shared';
-    import { computed, type ComputedRef, ref } from 'vue';
+    import { computed, type ComputedRef, ref, nextTick } from 'vue';
     import TotwPlayerCard from './TotwPlayerCard.vue';
     import TotwPlayerModal from './TotwPlayerModal.vue';
+    import { flyWithin } from '@/lib/flyWithin';
     import {Position, translatePosition} from '@/i18n/translations.ts';
     const props = defineProps<{
         totw: TotwEntity
@@ -136,11 +137,15 @@
     const selectedPlayer = ref<ITOTWPlayer | null>(null)
     const modalRef = ref<InstanceType<typeof TotwPlayerModal> | null>(null)
 
-    function openModal(player: ITOTWPlayer) {
-        selectedPlayer.value = player
-        if (modalRef.value) {
-            modalRef.value.show()
-        }
+    /** La carta pulsada crece hasta la cabecera del modal (lib/flyWithin.ts) */
+    function openModal(player: ITOTWPlayer, event?: MouseEvent) {
+        const card = (event?.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(".card-inner")
+        flyWithin(card, "totw-card", async () => {
+            selectedPlayer.value = player
+            modalRef.value?.show()
+            await nextTick()
+            return modalRef.value?.hero
+        })
     }
 
     const totwPlayers: ComputedRef<ITOTWPlayer[]> = computed(() => {

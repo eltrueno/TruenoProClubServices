@@ -36,7 +36,9 @@ const isBase = CLUB.headerStyle === "base";
 const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-content" : "nav-primary bg-primary text-primary-content";
 ---
 
-<nav class:list={["navbar min-w-full sticky top-0 rounded-b-md shadow-md z-50", navTheme]} data-scrolled="false">
+<!-- Con nombre propio y sin animación en el cambio de página: se queda quieto (no parpadea con el
+     fundido del resto) y solo cambia lo que cambie de una página a otra -->
+<nav class:list={["navbar min-w-full sticky top-0 rounded-b-md shadow-md z-50", navTheme]} data-scrolled="false" transition:name="site-nav" transition:animate="none">
     <!-- Escudo sobre disco blanco (se despega de cualquier fondo de nav: rojo, marfil u oscuro) y, en su
          esquina, el del otro club enlazando a su web. La animación del index va en el conjunto -->
     <div class="club-logo shrink-0 relative" class:list={[{ "logo-anim": isindex }]}>

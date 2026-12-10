@@ -64,7 +64,7 @@ const lastSeen = computed(() => fmt(props.member.lastSeenAt))
                 <span v-if="since && lastSeen"> · </span>
                 <span v-if="lastSeen">Última vez {{ lastSeen }}</span>
             </p>
-            <p v-if="showId && member.playerId" class="text-[10px] text-base-content/30 font-mono truncate" :title="member.playerId">{{ member.playerId }}</p>
+            <p v-if="showId && member.playerId" class="text-[10px] text-base-content/60 font-mono truncate" :title="member.playerId">{{ member.playerId }}</p>
             <slot />
         </div>
     </div>

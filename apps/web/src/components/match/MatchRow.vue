@@ -13,6 +13,7 @@ import { hasExtraTime } from "@/lib/matchList"
 import { useMembers } from "@/composables/useMembers"
 import { onPlayerImageError } from "@/lib/playerImage"
 import { OTHER_CLUBS } from "@/config/club"
+import { flyMatchOnClick } from "@/lib/matchTransition"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 import AssistIcon from "@/components/ui/AssistIcon.vue"
@@ -52,7 +53,8 @@ const extraTime = computed(() => hasExtraTime(m.value))
 </script>
 
 <template>
-    <a :href="routes.match(m.matchId)" class="match-row group flex items-center gap-3 sm:gap-4 rounded-2xl bg-base-100 dark:bg-base-200 ring-1 ring-base-content/10 dark:ring-base-content/5 shadow-sm dark:shadow-none px-3 sm:px-4 py-3
+    <!-- Al pulsar, el marcador vuela a la cabecera del partido (lib/matchTransition.ts) -->
+    <a :href="routes.match(m.matchId)" @click="flyMatchOnClick($event, m.matchId)" class="match-row group flex items-center gap-3 sm:gap-4 rounded-2xl bg-base-100 dark:bg-base-200 ring-1 ring-base-content/10 dark:ring-base-content/5 shadow-sm dark:shadow-none px-3 sm:px-4 py-3
         transition-[translate,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-base-content/15 focus-visible:outline-2 focus-visible:outline-primary">
         <!-- Resultado -->
         <span class="size-11 sm:size-12 shrink-0 rounded-xl ring-1 grid place-items-center text-lg sm:text-xl font-black" :class="RESULT.tile" :title="RESULT.text" aria-hidden="true">{{ RESULT.letter }}</span>
@@ -60,7 +62,8 @@ const extraTime = computed(() => hasExtraTime(m.value))
         <!-- Marcador, rival, fecha y tipo -->
         <span class="flex-1 min-w-0 flex flex-col gap-1">
             <span class="flex items-baseline gap-2 sm:gap-3 min-w-0">
-                <span class="text-2xl sm:text-3xl font-black tabular-nums leading-none shrink-0" :class="m.voided && 'line-through opacity-50'">
+                <span data-fly-score :data-score="`${us.matchStats.goals}-${them.matchStats.goals}`" :data-result="m.voided ? 'void' : m.result"
+                    class="text-2xl sm:text-3xl font-black tabular-nums leading-none shrink-0" :class="m.voided && 'line-through opacity-50'">
                     {{ us.matchStats.goals }}<span class="text-base-content/30 mx-0.5">–</span>{{ them.matchStats.goals }}
                 </span>
                 <span class="font-black truncate">

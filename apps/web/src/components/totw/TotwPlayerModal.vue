@@ -11,7 +11,7 @@
         </form>
         
         <!-- Bloque superior: Mantiene estríctamente el ratio 8/9 de la carta física 3D -->
-        <div class="relative w-full shrink-0 overflow-hidden" style="aspect-ratio: 8/9;">
+        <div ref="hero" class="relative w-full shrink-0 overflow-hidden" style="aspect-ratio: 8/9;">
           <div class="absolute inset-0">
             <img
               :src="topImage"
@@ -155,7 +155,9 @@ function show() {
 function hide() {
   if (dialogRef.value) dialogRef.value.close()
 }
-defineExpose({ show, hide })
+/** Cabecera de la carta: ahí aterriza la carta pulsada en el campo (TotwItem, flyWithin) */
+const hero = ref<HTMLElement | null>(null)
+defineExpose({ show, hide, hero })
 
 const emit = defineEmits(['close'])
 

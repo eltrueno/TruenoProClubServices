@@ -3,12 +3,13 @@ import Layout from "@layouts/Layout.astro";
 import ClubNumbers from "@components/home/ClubNumbers.vue";
 import ClubStory from "@components/home/ClubStory.astro";
 import JoinClubCta from "@components/home/JoinClubCta.astro";
-import HomeBackdrop from "@components/home/HomeBackdrop.astro";
 import MadeByCard from "@components/home/MadeByCard.astro";
+import HomeHero from "@components/home/HomeHero.astro";
+import ClubTicker from "@components/home/ClubTicker.vue";
 import ClubHighlights from "@components/home/ClubHighlights.vue";
-import LastMatches from "@components/home/LastMatches.vue";
-import ClubRecords from "@components/home/ClubRecords.vue";
 import ClubPulse from "@components/home/ClubPulse.vue";
+import TeamRecords from "@components/home/TeamRecords.vue";
+import ClubAwards from "@components/home/ClubAwards.vue";
 import SectionTitle from "@components/layout/SectionTitle.astro";
 import { CLUB } from "@/config/club";
 import ClubSummary from "@components/seo/ClubSummary.astro";
@@ -26,62 +27,56 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 	description={`Web oficial de ${CLUB.name}, el club de Clubes Pro de EA SPORTS FC de la comunidad de Mr Casemuro: resultados, plantilla, estadísticas y récords al día.`}
 	jsonLd={clubJsonLd()}
 >
-	<!-- Fondo animado solo de la portada. overflow-x-clip: lo que entra de lado (reveal-sides) no abre scroll horizontal -->
-	<HomeBackdrop>
-	<div class="w-full max-w-[100rem] mx-auto px-4 lg:px-8 flex flex-col gap-12 lg:gap-16 py-8 lg:py-12 overflow-x-clip">
-		<!-- Hero -->
-		<header class="text-center reveal-stagger">
-			<p class="text-xs lg:text-sm uppercase tracking-[0.3em] font-black text-primary">Web oficial</p>
-			<h1 class="text-4xl lg:text-6xl font-black tracking-tighter mt-2">{CLUB.name}</h1>
-			<p class="mt-4 text-base lg:text-lg text-base-content/70 max-w-2xl mx-auto leading-relaxed">
-				El club de Clubes Pro de la comunidad de Mr Casemuro. Plantilla, partidos, estadísticas y logros,
-				actualizados automáticamente después de cada partido.
-			</p>
-			<div class="mt-6 flex flex-wrap gap-3 justify-center items-center">
-				<!-- aura: el anillo giratorio de DaisyUI 5, solo en la llamada principal -->
-				<span class="aura aura-dual text-primary">
-					<a href="/plantilla" class="btn btn-primary rounded-xl font-bold">Ver plantilla</a>
-				</span>
-				<a href="/partidos" class="btn btn-outline rounded-xl font-bold">Últimos partidos</a>
-			</div>
-		</header>
+	<!-- El fondo animado lo pone Layout (PageBackdrop, más vivo en la portada). Recorta en horizontal
+	     <body>: las bandas a todo el ancho (.full-bleed) y lo que entra de lado no abren scroll horizontal -->
+	<div class="w-full max-w-[100rem] mx-auto px-4 lg:px-8 flex flex-col gap-16 lg:gap-24 py-8 lg:py-12">
+		<!-- Hero: escudo, nombre y el marcador del último partido -->
+		<div class="flex flex-col gap-10 lg:gap-14">
+			<HomeHero />
+			<noscript><MatchesSummary matches={latestMatches} title="Últimos partidos" /></noscript>
+			<!-- Cinta LED a todo el ancho con lo último del club -->
+			<ClubTicker client:only="vue" />
+		</div>
 
 		<!-- Datos del club -->
 		<section>
-			<SectionTitle id="datos">Datos, no opiniones</SectionTitle>
+			<SectionTitle id="datos" num="01">Datos, no opiniones</SectionTitle>
 			<ClubHighlights client:only="vue" />
 			<noscript><ClubSummary club={club} /></noscript>
 		</section>
 
-		<!-- Último partido y jugador del momento -->
+		<!-- Todos los números (stats completas de EA) -->
 		<section>
-			<LastMatches client:only="vue" />
-			<noscript><MatchesSummary matches={latestMatches} title="Últimos partidos" /></noscript>
+			<SectionTitle num="02">Todos los números</SectionTitle>
+			<ClubNumbers client:only="vue" />
 		</section>
 
-		<!-- El club en datos -->
+		<!-- El club en cifras: bento con el jugador del momento -->
 		<section>
-			<SectionTitle>El club en cifras</SectionTitle>
+			<SectionTitle num="03">El club en cifras</SectionTitle>
 			<ClubPulse client:only="vue" />
 		</section>
 
-		<!-- Récords del club -->
-		<section>
-			<SectionTitle>Récords del club</SectionTitle>
-			<ClubRecords client:only="vue" />
+		<!-- Récords del club: banda a todo el ancho del color del club -->
+		<section class="records-band full-bleed relative isolate text-primary-content">
+			<div class="max-w-[100rem] mx-auto px-4 lg:px-8">
+				<SectionTitle num="04">Récords del club</SectionTitle>
+				<TeamRecords client:only="vue" />
+			</div>
 		</section>
 
-		<!-- Todos los números (stats completas de EA) -->
+		<!-- Los mejores en cada cosa: cartas como las de la plantilla -->
 		<section>
-			<SectionTitle>Todos los números</SectionTitle>
-			<ClubNumbers client:only="vue" />
+			<SectionTitle num="05">Los mejores en cada cosa</SectionTitle>
+			<ClubAwards client:only="vue" />
 		</section>
 
 		<!-- Nuestra historia: la de cada club, de config/club.ts (si no tiene, no sale) -->
 		{CLUB.story && (
 			<section>
-				<SectionTitle>Nuestra historia</SectionTitle>
-				<ClubStory story={CLUB.story} gamesPlayed={club?.stats?.gamesPlayed} players={roster?.length} />
+				<ClubStory story={CLUB.story} gamesPlayed={club?.stats?.gamesPlayed} players={roster?.length}>
+					<SectionTitle slot="title" num="06">Nuestra historia</SectionTitle>
+				</ClubStory>
 			</section>
 		)}
 
@@ -95,5 +90,31 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 			<MadeByCard />
 		</section>
 	</div>
-	</HomeBackdrop>
 </Layout>
+
+<style>
+	/* Banda de los récords: el color del club a todo el ancho, con rayas diagonales finas y los bordes
+	   de arriba y abajo inclinados */
+	.records-band {
+		--cut: clamp(1.5rem, 4vw, 4rem);
+		padding-block: calc(var(--cut) + 3.5rem);
+		background:
+			repeating-linear-gradient(-55deg, rgb(255 255 255 / 0.05) 0 1.1rem, transparent 1.1rem 2.75rem),
+			radial-gradient(80% 120% at 85% 10%, rgb(255 255 255 / 0.12), transparent 60%),
+			linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 75%, black), var(--color-primary) 45%, color-mix(in oklab, var(--color-primary) 60%, black));
+		clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+	}
+	/* Las rayas se desplazan muy despacio al bajar */
+	@keyframes band-stripes {
+		from { background-position: 0 0, 0 0, 0 0; }
+		to { background-position: 0 -12rem, 0 0, 0 0; }
+	}
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.records-band {
+				animation: band-stripes linear both;
+				animation-timeline: view();
+			}
+		}
+	}
+</style>

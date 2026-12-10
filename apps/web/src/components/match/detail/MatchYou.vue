@@ -56,9 +56,9 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
                 </div>
             </div>
             <ul class="flex flex-wrap gap-x-5 gap-y-2 sm:ml-auto text-center">
-                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.goals }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/50">Goles</span></li>
-                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.assists }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/50">Asist.</span></li>
-                <li><b class="block text-2xl font-black tabular-nums">{{ Math.round(mine.p.minutesPlayed) }}'</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/50">Minutos</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.goals }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Goles</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.assists }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Asist.</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ Math.round(mine.p.minutesPlayed) }}'</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Minutos</span></li>
             </ul>
             <button type="button" class="btn btn-primary btn-sm rounded-xl self-start sm:self-center" @click="emit('see', myId)">Ver tu partido</button>
         </div>

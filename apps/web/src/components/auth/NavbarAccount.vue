@@ -146,7 +146,7 @@ onUnmounted(() => {
 
           <!-- Historial: las últimas leídas, en gris -->
           <template v-if="bellHistory.length">
-            <p class="bell-item px-2 pt-3 pb-1 text-[0.65rem] uppercase tracking-widest font-black text-base-content/50" :style="{ '--i': bellItems.length + 1 }">Leídas</p>
+            <p class="bell-item px-2 pt-3 pb-1 text-[0.65rem] uppercase tracking-widest font-black text-base-content/65" :style="{ '--i': bellItems.length + 1 }">Leídas</p>
             <TransitionGroup tag="ul" name="bell-list" class="relative flex flex-col gap-1" aria-label="Notificaciones leídas">
               <li v-for="(it, i) in bellHistory" :key="it.id" class="bell-item" :style="{ '--i': bellItems.length + i + 2 }">
                 <BellItem :item="it" @navigate="closeDropdown" />

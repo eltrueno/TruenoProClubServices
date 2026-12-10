@@ -1,21 +1,27 @@
 ---
 /**
- * Fondo decorativo de la portada (solo de la portada): manchas de luz del color del club que se
- * mueven despacio, las líneas de un campo que se desplazan con el scroll y un punteado fino.
- * Envuelve el contenido: <HomeBackdrop> ... </HomeBackdrop>. Todo es aria-hidden y sin eventos.
+ * Fondo decorativo de todas las páginas (lo pone Layout.astro): manchas de luz del color del club,
+ * las líneas de un campo que bajan despacio con el scroll y un punteado fino. Así todas las páginas
+ * se ven de la misma web.
+ * - `home` (portada): cuatro manchas que se mueven despacio a lo largo de toda la página.
+ * - `subtle` (el resto): dos manchas quietas y el campo más tenue, para no competir con los datos.
+ * Envuelve el contenido: <PageBackdrop> ... </PageBackdrop>. Todo es aria-hidden y sin eventos.
  * Con prefers-reduced-motion se queda quieto.
  * Ocupa todo el ancho de la ventana aunque el contenido vaya en <main> con ancho máximo: la capa
  * sale del contenedor, centrada, con el ancho de la ventana menos la barra de scroll (--sbw, que
  * mide el script de abajo), así que no desborda ni abre scroll horizontal.
+ * El script también mueve el foco de las tarjetas .spot (global.css).
  */
+interface Props {
+	variant?: "home" | "subtle";
+}
+const { variant = "subtle" } = Astro.props;
+const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 ---
 
 <div class="relative isolate">
-	<div aria-hidden="true" class="home-backdrop pointer-events-none absolute inset-y-0 -z-10 overflow-hidden">
-		<div class="glow glow-1"></div>
-		<div class="glow glow-2"></div>
-		<div class="glow glow-3"></div>
-		<div class="glow glow-4"></div>
+	<div aria-hidden="true" class:list={["page-backdrop pointer-events-none absolute inset-y-0 -z-10 overflow-hidden", variant]}>
+		{glows.map((n) => <div class={`glow glow-${n}`}></div>)}
 
 		<svg class="pitch absolute left-1/2 w-[150%] max-w-[1900px] text-primary" viewBox="0 0 1050 680" fill="none" stroke="currentColor" stroke-width="2">
 			<rect x="5" y="5" width="1040" height="670" rx="6" />
@@ -36,19 +42,37 @@
 </div>
 
 <script>
-	// Ancho de la barra de scroll vertical (0 en móvil y con barras superpuestas), para .home-backdrop
+	// Ancho de la barra de scroll vertical (0 en móvil y con barras superpuestas), para .page-backdrop y .full-bleed
 	function measureScrollbar() {
 		document.documentElement.style.setProperty("--sbw", `${window.innerWidth - document.documentElement.clientWidth}px`);
 	}
 	measureScrollbar();
 	window.addEventListener("resize", measureScrollbar, { passive: true });
 	document.addEventListener("astro:after-swap", measureScrollbar);
+
+	// Foco de las tarjetas .spot (global.css): un solo listener para toda la web, que coloca el
+	// brillo donde está el ratón dentro de la tarjeta que tiene debajo
+	document.addEventListener("pointermove", (e) => {
+		if (e.pointerType !== "mouse") return;
+		const el = (e.target as Element | null)?.closest<HTMLElement>(".spot");
+		if (!el) return;
+		const r = el.getBoundingClientRect();
+		el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+		el.style.setProperty("--my", `${e.clientY - r.top}px`);
+	}, { passive: true });
 </script>
 
 <style>
+	/* Las bandas a todo el ancho (.full-bleed) y lo que entra de lado (reveal-sides) no abren scroll
+	   horizontal. clip y no hidden: hidden haría de <body> un contenedor de scroll y pararía los
+	   position: sticky y las animaciones de scroll */
+	:global(body:has(.page-backdrop)) {
+		overflow-x: clip;
+	}
+
 	/* A todo el ancho de la ventana, no solo del contenedor. 100vw incluye la barra de scroll vertical:
 	   se le resta para no desbordar (main va centrado en ese mismo ancho, así que left 50% cuadra) */
-	.home-backdrop {
+	.page-backdrop {
 		left: 50%;
 		width: calc(100vw - var(--sbw, 0px));
 		translate: -50% 0;
@@ -63,15 +87,23 @@
 		filter: blur(40px);
 		opacity: 0.85;
 	}
-	.glow-1 { top: -10rem; left: -16rem; animation: drift-a 22s ease-in-out infinite alternate; }
-	.glow-2 { top: 28%; right: -18rem; animation: drift-b 26s ease-in-out infinite alternate; }
-	.glow-3 { top: 55%; left: -18rem; opacity: 0.6; animation: drift-b 30s ease-in-out infinite alternate-reverse; }
-	.glow-4 { top: 82%; right: -14rem; opacity: 0.7; animation: drift-a 24s ease-in-out infinite alternate-reverse; }
+	.home .glow-1 { top: -10rem; left: -16rem; animation: drift-a 22s ease-in-out infinite alternate; }
+	.home .glow-2 { top: 28%; right: -18rem; animation: drift-b 26s ease-in-out infinite alternate; }
+	.home .glow-3 { top: 55%; left: -18rem; opacity: 0.6; animation: drift-b 30s ease-in-out infinite alternate-reverse; }
+	.home .glow-4 { top: 82%; right: -14rem; opacity: 0.7; animation: drift-a 24s ease-in-out infinite alternate-reverse; }
+	/* En el resto de páginas: quietas (no hace falta repintar nada) y más suaves, arriba */
+	.subtle .glow { opacity: 0.45; }
+	.subtle .glow-1 { top: -18rem; left: -20rem; }
+	.subtle .glow-2 { top: 18rem; right: -24rem; opacity: 0.3; }
 
 	.pitch {
 		top: 24rem;
 		translate: -50% 0;
 		opacity: 0.1;
+	}
+	.subtle .pitch {
+		top: 6rem;
+		opacity: 0.05;
 	}
 
 	.dots {
@@ -79,6 +111,10 @@
 		background-size: 22px 22px;
 		mask-image: linear-gradient(to bottom, transparent, black 8%, black 92%, transparent);
 		opacity: 0.5;
+	}
+	.subtle .dots {
+		opacity: 0.3;
+		mask-image: linear-gradient(to bottom, transparent, black 5%, black 40%, transparent 75%);
 	}
 
 	@keyframes drift-a { to { transform: translate(10rem, 6rem) scale(1.1); } }

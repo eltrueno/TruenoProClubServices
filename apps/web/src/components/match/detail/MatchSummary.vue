@@ -154,7 +154,7 @@ const highlights = computed(() => {
                             <span v-else class="size-full grid place-items-center font-black text-lg text-(--them)" aria-hidden="true">{{ h.who.p.playerName.slice(0, 2).toUpperCase() }}</span>
                         </span>
                         <span class="flex flex-col min-w-0">
-                            <span class="flex items-center gap-1 text-base-content/50 uppercase text-[0.65rem] sm:text-xs font-black tracking-widest">
+                            <span class="flex items-center gap-1 text-base-content/65 uppercase text-[0.65rem] sm:text-xs font-black tracking-widest">
                                 <MvpIcon v-if="h.mvp" class="size-3.5" />
                                 {{ h.label }}
                             </span>
@@ -186,12 +186,12 @@ const highlights = computed(() => {
                 </div>
                 <dl class="flex flex-col gap-3">
                     <div v-for="r in comparison" :key="r.key" class="grid grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)_3.25rem] sm:grid-cols-[3.75rem_minmax(0,1fr)_9rem_minmax(0,1fr)_3.75rem] items-center gap-x-2 gap-y-1">
-                        <dd class="text-right tabular-nums" :class="r.usBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.us) }}{{ r.pct ? "%" : "" }}<span v-if="r.usFrac" class="block text-[0.65rem] font-medium text-base-content/45 leading-none">{{ r.usFrac }}</span></dd>
+                        <dd class="text-right tabular-nums" :class="r.usBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.us) }}{{ r.pct ? "%" : "" }}<span v-if="r.usFrac" class="block text-[0.65rem] font-medium text-base-content/60 leading-none">{{ r.usFrac }}</span></dd>
                         <div class="flex justify-end"><span class="h-3 rounded-l-full bg-(--us) grow-bar origin-right" :class="!r.usBetter && 'opacity-50'" :style="{ width: `${r.usW}%` }"></span></div>
                         <!-- En móvil, la etiqueta encima de las barras (en medio no les dejaba sitio) -->
                         <dt class="col-span-4 sm:col-span-1 order-first sm:order-none text-center text-xs uppercase tracking-wider text-base-content/60 font-bold">{{ r.label }}</dt>
                         <div><span class="block h-3 rounded-r-full bg-(--them) grow-bar origin-left" :class="!r.themBetter && 'opacity-50'" :style="{ width: `${r.themW}%` }"></span></div>
-                        <dd class="tabular-nums" :class="r.themBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.them) }}{{ r.pct ? "%" : "" }}<span v-if="r.themFrac" class="block text-[0.65rem] font-medium text-base-content/45 leading-none">{{ r.themFrac }}</span></dd>
+                        <dd class="tabular-nums" :class="r.themBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.them) }}{{ r.pct ? "%" : "" }}<span v-if="r.themFrac" class="block text-[0.65rem] font-medium text-base-content/60 leading-none">{{ r.themFrac }}</span></dd>
                     </div>
                 </dl>
             </SectionCard>
@@ -203,9 +203,9 @@ const highlights = computed(() => {
                 </div>
                 <template v-else-if="h2h.played > 1">
                     <div class="grid grid-cols-3 gap-2">
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-success tabular-nums">{{ h2h.wins }}</p><p class="text-[0.65rem] text-base-content/50 uppercase font-black tracking-widest">Victorias</p></div>
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black tabular-nums">{{ h2h.ties }}</p><p class="text-[0.65rem] text-base-content/50 uppercase font-black tracking-widest">Empates</p></div>
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-error tabular-nums">{{ h2h.losses }}</p><p class="text-[0.65rem] text-base-content/50 uppercase font-black tracking-widest">Derrotas</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-success tabular-nums">{{ h2h.wins }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Victorias</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black tabular-nums">{{ h2h.ties }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Empates</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-error tabular-nums">{{ h2h.losses }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Derrotas</p></div>
                     </div>
                     <div class="flex h-2 rounded-full overflow-hidden gap-0.5" role="img" :aria-label="`${h2h.wins} victorias, ${h2h.ties} empates y ${h2h.losses} derrotas`">
                         <span class="bg-success" :style="{ flex: h2h.wins }"></span><span class="bg-base-content/30" :style="{ flex: h2h.ties }"></span><span class="bg-error" :style="{ flex: h2h.losses }"></span>

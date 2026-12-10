@@ -210,7 +210,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
             <!-- Ordenar: siempre a la vista -->
             <div class="flex items-center gap-1 order-first sm:order-none w-full sm:w-auto">
                 <label class="select select-sm rounded-xl bg-base-100 border-base-content/10 flex-1 sm:flex-none sm:w-60 focus-within:border-primary">
-                    <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">Ordenar por</span>
+                    <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">Ordenar por</span>
                     <span class="w-1 h-4 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
                     <select v-model="sortKey" aria-label="Ordenar por" class="font-black text-primary">
                         <option v-for="o in SQUAD_SORTS" :key="o.key" :value="o.key" class="text-base-content active:bg-primary! active:text-primary-content! active:shadow-none!">{{ o.label }}</option>
@@ -331,7 +331,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
             <div class="modal-box flex flex-col gap-5">
                 <h2 id="squad-filters-title" class="font-black text-lg">Filtros</h2>
                 <div>
-                    <p class="text-xs uppercase font-black tracking-widest text-base-content/50 mb-2">Posición</p>
+                    <p class="text-xs uppercase font-black tracking-widest text-base-content/65 mb-2">Posición</p>
                     <div role="group" aria-label="Posición (puedes marcar varias)" class="flex flex-wrap gap-2">
                         <button v-for="p in POSITIONS" :key="p.value" type="button" :aria-pressed="positions.includes(p.value)"
                             class="pos-chip btn rounded-full font-bold gap-1" :class="positions.includes(p.value) ? 'btn-primary' : 'btn-ghost bg-base-200'"
@@ -343,7 +343,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                     <p class="text-xs text-base-content/50 mt-1.5">Puedes marcar varias; sin ninguna salen todas.</p>
                 </div>
                 <div>
-                    <p class="text-xs uppercase font-black tracking-widest text-base-content/50 mb-2">Partidos</p>
+                    <p class="text-xs uppercase font-black tracking-widest text-base-content/65 mb-2">Partidos</p>
                     <OptionToggle v-model="scope" :options="MATCH_SCOPE_OPTIONS" size="md" block />
                 </div>
                 <label class="flex items-center justify-between gap-3 font-semibold cursor-pointer">

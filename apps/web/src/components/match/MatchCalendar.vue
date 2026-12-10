@@ -80,11 +80,11 @@ const DAY_LABELS = ["L", "", "X", "", "V", "", "D"]
                 <div class="grid grid-cols-[auto_1fr] gap-x-2 w-max mx-auto">
                     <!-- Meses -->
                     <span></span>
-                    <div class="relative h-5 text-[0.65rem] font-black uppercase tracking-wider text-base-content/50" aria-hidden="true">
+                    <div class="relative h-5 text-[0.65rem] font-black uppercase tracking-wider text-base-content/65" aria-hidden="true">
                         <span v-for="m in cal.months" :key="`${m.col}-${m.label}`" class="absolute top-0" :style="{ left: `calc(${m.col} * (var(--cell) + var(--gap)))` }">{{ m.label }}</span>
                     </div>
                     <!-- Días de la semana -->
-                    <div class="days grid text-[0.6rem] font-bold text-base-content/50" aria-hidden="true">
+                    <div class="days grid text-[0.6rem] font-bold text-base-content/60" aria-hidden="true">
                         <span v-for="(l, i) in DAY_LABELS" :key="i" class="leading-none flex items-center">{{ l }}</span>
                     </div>
                     <!-- Rejilla: columnas = semanas, filas = lunes…domingo -->
