@@ -130,8 +130,10 @@ function goToPage(p: number) {
 // ── Resumen de lo filtrado ──
 const record = computed(() => recordOf(filtered.value))
 const streak = computed(() => currentStreak(filtered.value))
-const winPct = computed(() => (record.value.games ? Math.round((record.value.wins / record.value.games) * 100) : 0))
 const STREAK_WORD = { win: ["victoria", "victorias"], tie: ["empate", "empates"], loose: ["derrota", "derrotas"] } as const
+const STREAK_TINT = { win: "text-success bg-success/10!", tie: "", loose: "text-error bg-error/10!" } as const
+/** Porcentaje entero sobre los partidos que cuentan */
+const pct = (n: number) => (record.value.games ? Math.round((n / record.value.games) * 100) : 0)
 const playerNames = computed(() => players.value.map((id) => members.value.find((m) => m.playerId === id)?.playerName ?? "?"))
 const withPlayers = computed(() => {
     const n = playerNames.value
@@ -192,7 +194,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                 <input v-model="query" type="search" placeholder="Buscar rival o id del partido" aria-label="Buscar rival o id del partido" />
             </label>
             <label class="select select-sm rounded-xl bg-base-100 border-base-content/10 w-auto focus-within:border-primary">
-                <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 hidden lg:inline">Orden</span>
+                <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/65 hidden lg:inline">Orden</span>
                 <span class="w-1 h-4 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
                 <select v-model="sort" aria-label="Ordenar partidos" class="font-black text-primary">
                     <option v-for="o in MATCH_SORTS" :key="o.key" :value="o.key" class="text-base-content active:bg-primary! active:text-primary-content! active:shadow-none!">{{ o.label }}</option>
@@ -260,7 +262,13 @@ const hasError = computed(() => !loading.value && status.value !== 200)
 
         <!-- Cargando -->
         <div v-if="loading" class="flex flex-col gap-3" aria-busy="true">
-            <div class="skeleton h-24 w-full rounded-2xl"></div>
+            <!-- Mismo alto que el resumen en bento -->
+            <div class="h-8"></div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="skeleton col-span-2 h-36 rounded-2xl"></div>
+                <div class="skeleton h-28 lg:h-36 rounded-2xl"></div>
+                <div class="skeleton h-28 lg:h-36 rounded-2xl"></div>
+            </div>
             <div v-for="n in 6" :key="n" class="skeleton h-20 w-full rounded-2xl"></div>
         </div>
 
@@ -269,45 +277,57 @@ const hasError = computed(() => !loading.value && status.value !== 200)
         <EmptyState v-else-if="!matches.length" illustration="/illustrations/soccer1.svg" title="Todavía no hay partidos" text="Se añaden solos en cuanto el club juega. ¡Vuelve pronto!" />
 
         <template v-else>
-            <!-- Resumen de lo que se está viendo -->
-            <section class="summary rounded-2xl bg-base-100 dark:bg-base-200 ring-1 ring-base-content/10 dark:ring-base-content/5 shadow-sm dark:shadow-none p-4 sm:p-5" aria-label="Resumen de los partidos filtrados">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <p class="text-xs text-base-content/60">
+            <!-- Resumen de lo que se está viendo: en bento (como el de la portada), con la barra del balance
+                 y el % de cada parte para verlo de un vistazo -->
+            <section class="summary flex flex-col gap-3" aria-label="Resumen de los partidos filtrados">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs sm:text-sm text-base-content/65">
                         <b class="text-base-content">{{ filtered.length }}</b> {{ filtered.length === 1 ? "partido" : "partidos" }}<template v-if="withPlayers"> {{ withPlayers }}</template><template v-if="filtered.length !== record.games"> · {{ filtered.length - record.games }} nulos, que no cuentan</template>
                     </p>
                     <OptionToggle v-model="view" :options="VIEW_OPTIONS" size="xs" label="Vista" />
                 </div>
-                <div v-if="record.games" class="grid grid-cols-2 sm:grid-cols-4 gap-4 items-end">
-                    <div class="col-span-2">
-                        <p class="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 mb-1">
-                            <svg class="size-4 text-primary" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS.games"></svg>Balance
+                <div v-if="record.games" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Balance: V / E / D y la barra con el porcentaje de cada uno -->
+                    <div class="tile spot col-span-2 p-4 sm:p-5">
+                        <p class="tile-label"><svg class="size-4 text-primary" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS.games"></svg>Balance</p>
+                        <p class="flex items-baseline gap-4 font-black tabular-nums mt-1">
+                            <span class="text-4xl text-success">{{ record.wins }}<span class="text-xs ml-0.5">V</span></span>
+                            <span class="text-4xl">{{ record.ties }}<span class="text-xs ml-0.5 text-base-content/65">E</span></span>
+                            <span class="text-4xl text-error">{{ record.losses }}<span class="text-xs ml-0.5">D</span></span>
                         </p>
-                        <p class="flex items-baseline gap-3 font-black tabular-nums">
-                            <span class="text-3xl text-success">{{ record.wins }}<span class="text-xs ml-0.5">V</span></span>
-                            <span class="text-3xl">{{ record.ties }}<span class="text-xs ml-0.5 text-base-content/60">E</span></span>
-                            <span class="text-3xl text-error">{{ record.losses }}<span class="text-xs ml-0.5">D</span></span>
-                        </p>
-                        <div class="flex h-2 mt-2 rounded-full overflow-hidden bg-base-content/8" aria-hidden="true">
+                        <div class="flex h-3 mt-3 gap-0.5 rounded-full overflow-hidden bg-base-content/8" role="img"
+                            :aria-label="`${pct(record.wins)}% victorias, ${pct(record.ties)}% empates, ${pct(record.losses)}% derrotas`">
                             <span class="bar bg-success" :style="{ width: `${(record.wins / record.games) * 100}%` }"></span>
                             <span class="bar bg-base-content/35" :style="{ width: `${(record.ties / record.games) * 100}%` }"></span>
                             <span class="bar bg-error" :style="{ width: `${(record.losses / record.games) * 100}%` }"></span>
                         </div>
+                        <div class="flex mt-1.5 text-[0.7rem] font-bold tabular-nums" aria-hidden="true">
+                            <span class="text-success" :style="{ width: `${(record.wins / record.games) * 100}%` }">{{ record.wins ? `${pct(record.wins)}%` : "" }}</span>
+                            <span class="text-base-content/65 text-center" :style="{ width: `${(record.ties / record.games) * 100}%` }">{{ record.ties / record.games >= 0.12 ? `${pct(record.ties)}%` : "" }}</span>
+                            <span class="text-error text-right flex-1">{{ record.losses ? `${pct(record.losses)}%` : "" }}</span>
+                        </div>
                     </div>
-                    <div>
-                        <p class="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-widest font-black text-base-content/50"><GoalIcon class="size-4 text-primary" />Goles</p>
-                        <p class="text-xl font-black tabular-nums">{{ record.goalsFor }}<span class="text-base-content/30 mx-1">–</span>{{ record.goalsAgainst }}</p>
-                        <p class="text-xs text-base-content/60 tabular-nums">{{ (record.goalsFor / record.games).toLocaleString("es-ES", { maximumFractionDigits: 1 }) }} por partido</p>
+
+                    <!-- Goles: a favor y en contra, por partido y la diferencia -->
+                    <div class="tile spot p-4 sm:p-5">
+                        <p class="tile-label"><GoalIcon class="size-4 text-primary" />Goles</p>
+                        <p class="text-3xl font-black tabular-nums mt-1">{{ record.goalsFor }}<span class="text-base-content/30 mx-1">–</span>{{ record.goalsAgainst }}</p>
+                        <p class="text-xs text-base-content/65 tabular-nums">
+                            {{ (record.goalsFor / record.games).toLocaleString("es-ES", { maximumFractionDigits: 1 }) }} por partido ·
+                            <b :class="record.goalsFor >= record.goalsAgainst ? 'text-success' : 'text-error'">{{ record.goalsFor - record.goalsAgainst > 0 ? "+" : "" }}{{ record.goalsFor - record.goalsAgainst }}</b>
+                        </p>
                     </div>
-                    <div>
-                        <p class="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">
-                            <svg class="size-4 text-primary" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS.wins"></svg>Victorias
+
+                    <!-- Racha con la que acaba lo filtrado -->
+                    <div class="tile spot p-4 sm:p-5" :class="streak && STREAK_TINT[streak.result]">
+                        <p class="tile-label">
+                            <svg class="size-4" :class="streak ? 'text-current' : 'text-primary'" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 0 1 1.925-3.546 3.75 3.75 0 0 1 3.255 3.718Z" clip-rule="evenodd" /></svg>Racha
                         </p>
-                        <p class="text-xl font-black tabular-nums">{{ winPct }}%</p>
-                        <p v-if="streak && streak.count > 1" class="flex items-center gap-1 text-xs font-bold" :class="streak.result === 'win' ? 'text-success' : streak.result === 'loose' ? 'text-error' : 'text-base-content/60'">
-                            <svg class="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 0 1 1.925-3.546 3.75 3.75 0 0 1 3.255 3.718Z" clip-rule="evenodd" /></svg>
-                            Racha: {{ streak.count }} {{ STREAK_WORD[streak.result][1] }}
-                        </p>
-                        <p v-else-if="streak" class="text-xs text-base-content/60">Último: {{ STREAK_WORD[streak.result][0] }}</p>
+                        <template v-if="streak">
+                            <p class="text-3xl font-black tabular-nums mt-1">{{ streak.count }}</p>
+                            <p class="text-xs font-bold">{{ streak.count > 1 ? `${STREAK_WORD[streak.result][1]} seguid${streak.result === "tie" ? "os" : "as"}` : `Último: ${STREAK_WORD[streak.result][0]}` }}</p>
+                        </template>
+                        <p v-else class="text-3xl font-black mt-1">—</p>
                     </div>
                 </div>
             </section>
@@ -408,6 +428,23 @@ const hasError = computed(() => !loading.value && status.value !== 200)
 .more[open] .more-icon { rotate: 135deg; }
 @media (prefers-reduced-motion: reduce) { .current-month, .more-icon { transition: none; } }
 .bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+/* Casillas del resumen (bento) */
+.tile {
+    border-radius: 1rem;
+    background: var(--color-base-100);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+[data-theme="dark"] .tile { background: var(--color-base-200); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 6%, transparent); }
+.tile-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.68rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+}
 @media (prefers-reduced-motion: no-preference) {
     .summary { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .row-in { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 30ms); }

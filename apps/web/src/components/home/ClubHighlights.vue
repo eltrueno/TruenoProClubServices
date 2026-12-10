@@ -43,9 +43,9 @@ const items = computed(() => {
             v-else
             v-for="item in items"
             :key="item.label"
-            class="rounded-xl bg-base-200 p-4 transition-transform duration-300 hover:-translate-y-1"
+            class="spot rounded-xl bg-base-200 p-4 transition-transform duration-300 hover:-translate-y-1"
         >
-            <p class="text-[11px] uppercase tracking-widest font-black text-base-content/50">{{ item.label }}</p>
+            <p class="text-[11px] uppercase tracking-widest font-black text-base-content/65">{{ item.label }}</p>
             <AnimatedNumber class="text-2xl lg:text-3xl font-black tracking-tight mt-1 block" :value="item.value" :suffix="item.suffix ?? ''" />
         </div>
     </div>

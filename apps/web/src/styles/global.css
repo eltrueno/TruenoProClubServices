@@ -168,9 +168,88 @@
 /* Vuelo de la foto plantilla -> ficha (lib/playerPhotoTransition.ts): más largo que el fundido por
    defecto de Astro (250ms, muy corto para ver viajar la foto) y frenando suave al llegar */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(.player-photo) {
+  ::view-transition-group(.player-photo),
+  ::view-transition-group(.match-score),
+  ::view-transition-group(totw-card) {
     animation-duration: 450ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Cambio de página (Layout.astro, pageSlide): un desplazamiento corto con desenfoque. Con movimiento
+   reducido, Astro ya quita las animaciones de la transición */
+@keyframes page-out-up { to { opacity: 0; translate: 0 -0.75rem; filter: blur(6px); } }
+@keyframes page-in-up { from { opacity: 0; translate: 0 1.25rem; filter: blur(8px); } }
+@keyframes page-out-down { to { opacity: 0; translate: 0 0.75rem; filter: blur(6px); } }
+@keyframes page-in-down { from { opacity: 0; translate: 0 -1.25rem; filter: blur(8px); } }
+
+/* Tarjeta de cristal sobre el fondo de la web (marcador de la portada, cabeceras de las fichas) */
+.glass-card {
+  background: color-mix(in oklab, var(--color-base-100) 85%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 10%, transparent), 0 25px 50px -12px rgb(0 0 0 / 0.2);
+}
+[data-theme="dark"] .glass-card {
+  background: color-mix(in oklab, var(--color-base-200) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 10%, transparent), 0 25px 50px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Tarjeta de cristal oscuro sobre una banda del color del club (récords de la portada) */
+.glass-on-color {
+  background-color: rgb(0 0 0 / 0.22);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 18px 40px -20px rgb(0 0 0 / 0.6);
+  color: #fff;
+}
+
+/* A todo el ancho de la ventana desde dentro de un contenedor centrado (bandas de la portada).
+   --sbw es el ancho de la barra de scroll (lo mide PageBackdrop): 100vw la incluye */
+.full-bleed {
+  width: calc(100vw - var(--sbw, 0px));
+  margin-inline: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+}
+
+/* Foco que sigue al cursor (tarjetas de la portada): el borde se ilumina con el color del club donde
+   está el ratón y un brillo muy suave cruza el fondo. --mx/--my los pone PageBackdrop (un solo
+   listener para toda la página). Solo con ratón: en táctil no hay nada que seguir */
+.spot {
+  position: relative;
+  isolation: isolate;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spot::before,
+  .spot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 1;
+  }
+  .spot::before {
+    padding: 1px;
+    background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--color-primary) 85%, transparent), transparent 65%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .spot::after {
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--color-base-content) 5%, transparent), transparent 60%);
+  }
+  .spot:hover::before,
+  .spot:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Entrada al cargar (lo que se ve sin hacer scroll, como el hero): sube con un fundido, en cascada
+   con --d (retraso). Las de scroll (.reveal*) no sirven ahí: ya está en pantalla desde el principio */
+@keyframes load-in {
+  from { opacity: 0; translate: 0 1.25rem; filter: blur(6px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .load-in {
+    animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both;
   }
 }
 

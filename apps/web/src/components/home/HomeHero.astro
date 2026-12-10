@@ -1,0 +1,114 @@
+---
+/**
+ * Hero de la portada: el escudo enorme y translúcido detrás (se inclina en 3D siguiendo al ratón y
+ * se aleja despacio al bajar), el nombre del club con un brillo del color del club que lo cruza de vez
+ * en cuando, el marcador del último partido (HeroScoreboard) y las dos llamadas.
+ * Todo entra en cascada al cargar (.load-in). Con prefers-reduced-motion, quieto.
+ */
+import { CLUB } from "@/config/club";
+import HeroScoreboard from "./HeroScoreboard.vue";
+---
+
+<header class="home-hero relative isolate text-center pt-2 lg:pt-8">
+	<!-- Escudo de fondo. Los de un solo color (SVG) van con el color del club como máscara -->
+	<div aria-hidden="true" class="hero-crest-wrap pointer-events-none absolute left-1/2 top-0 -z-10">
+		{CLUB.logoMono
+			? <span class="hero-crest hero-crest-mono block size-full bg-primary" style={`--logo:url(${CLUB.logo})`}></span>
+			: <img class="hero-crest block size-full object-contain" src={CLUB.logo} alt="" decoding="async" />}
+	</div>
+
+	<p class="load-in text-xs lg:text-sm uppercase tracking-[0.3em] font-black text-primary">Web oficial · Clubes Pro</p>
+	<h1 class="load-in hero-title mt-3 text-5xl sm:text-6xl lg:text-8xl font-black tracking-tighter leading-[0.9]" style="--d: 80ms">{CLUB.name}</h1>
+	<p class="load-in mt-5 text-base lg:text-lg text-base-content/70 max-w-2xl mx-auto leading-relaxed" style="--d: 160ms">
+		El club de Clubes Pro de la comunidad de Mr Casemuro. Plantilla, partidos, estadísticas y logros,
+		al día después de cada partido.
+	</p>
+
+	<div class="load-in mt-8 lg:mt-10" style="--d: 260ms">
+		<HeroScoreboard client:only="vue">
+			<!-- Mientras carga el island: el mismo alto que el marcador, para que no salte la página -->
+			<div slot="fallback" class="w-full max-w-3xl mx-auto h-72 sm:h-80 rounded-3xl bg-base-200/70 ring-1 ring-base-content/10"></div>
+		</HeroScoreboard>
+	</div>
+
+	<div class="load-in mt-8 flex flex-wrap gap-3 justify-center items-center" style="--d: 380ms">
+		<!-- aura: el anillo giratorio de DaisyUI 5, solo en la llamada principal -->
+		<span class="aura aura-dual text-primary">
+			<a href="/plantilla" class="btn btn-primary btn-lg rounded-2xl font-bold">Ver plantilla</a>
+		</span>
+		<a href="/partidos" class="btn btn-outline btn-lg rounded-2xl font-bold">Todos los partidos</a>
+	</div>
+</header>
+
+<script>
+	// El escudo de fondo se inclina hacia el ratón (solo con ratón y sin reduced-motion). Se engancha
+	// en cada carga de la portada (ClientRouter): el listener es del documento y busca el escudo cada vez
+	const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let frame = 0;
+	document.addEventListener("pointermove", (e) => {
+		if (e.pointerType !== "mouse" || reduced()) return;
+		const crest = document.querySelector<HTMLElement>(".hero-crest");
+		if (!crest) return;
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() => {
+			const x = e.clientX / window.innerWidth - 0.5;
+			const y = e.clientY / window.innerHeight - 0.5;
+			crest.style.setProperty("--ry", `${x * 26}deg`);
+			crest.style.setProperty("--rx", `${-y * 26}deg`);
+		});
+	}, { passive: true });
+</script>
+
+<style>
+	.hero-crest-wrap {
+		width: min(78vw, 44rem);
+		aspect-ratio: 1;
+		translate: -50% -8%;
+		perspective: 1100px;
+	}
+	.hero-crest {
+		opacity: 0.13;
+		filter: drop-shadow(0 0 4rem color-mix(in oklab, var(--color-primary) 70%, transparent));
+		transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+		transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	:global([data-theme="light"]) .hero-crest {
+		opacity: 0.09;
+	}
+	.hero-crest-mono {
+		mask: var(--logo) center / contain no-repeat;
+		filter: none;
+	}
+
+	/* Nombre: el color del texto con un brillo del color del club que lo cruza cada pocos segundos */
+	.hero-title {
+		background: linear-gradient(100deg, var(--color-base-content) 42%, var(--color-primary) 50%, var(--color-base-content) 58%) 100% 0 / 260% 100%;
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		padding-bottom: 0.06em;
+	}
+	@keyframes hero-shine {
+		0%, 55% { background-position: 100% 0; }
+		85%, 100% { background-position: 0% 0; }
+	}
+	/* Al bajar, el escudo se aleja y se desvanece */
+	@keyframes hero-crest-away {
+		to { translate: -50% 10%; scale: 0.85; opacity: 0; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.hero-title {
+			animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both, hero-shine 7s ease-in-out 1.2s infinite;
+		}
+		@supports (animation-timeline: scroll()) {
+			.hero-crest-wrap {
+				animation: hero-crest-away linear both;
+				animation-timeline: scroll(root block);
+				animation-range: 0 80vh;
+			}
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hero-crest { transition: none; }
+	}
+</style>

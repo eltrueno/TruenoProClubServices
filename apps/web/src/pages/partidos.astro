@@ -31,7 +31,13 @@ const crumbs = [{ name: "Partidos", path: "/partidos" }];
 				<!-- Mientras carga el componente: el mismo hueco que la lista -->
 				<div slot="fallback" class="flex flex-col gap-3" aria-busy="true">
 					<div class="skeleton h-14 w-full rounded-2xl"></div>
-					<div class="skeleton h-24 w-full rounded-2xl"></div>
+					<!-- El resumen en bento: la línea de arriba y las casillas, con su alto -->
+					<div class="h-8"></div>
+					<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+						<div class="skeleton col-span-2 h-36 rounded-2xl"></div>
+						<div class="skeleton h-28 lg:h-36 rounded-2xl"></div>
+						<div class="skeleton h-28 lg:h-36 rounded-2xl"></div>
+					</div>
 					{Array.from({ length: 6 }, () => <div class="skeleton h-20 w-full rounded-2xl"></div>)}
 				</div>
 			</MatchesContainer>

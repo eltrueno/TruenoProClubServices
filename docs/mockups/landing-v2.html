@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Portada v2 · Casemuro City</title>
+<style>
+:root{
+  --p:#c80d0d; --p2:#ff3b3b; --bg:#12141a; --b2:#1a1d25; --b3:#232733; --tx:#e9eaee; --mu:#9aa0ad;
+  --crest:url(https://city.casemuro.stream/club/city/logo.webp);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1200px;margin:auto;padding:0 20px}
+.kicker{font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:900;color:var(--p2)}
+.note{position:fixed;bottom:12px;right:12px;z-index:50;background:#000c;border:1px solid #fff2;border-radius:12px;padding:10px 12px;font-size:12px;max-width:260px;color:var(--mu)}
+.note b{color:var(--tx)}
+.tag{display:inline-block;font:700 10px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;background:#fff1;border:1px solid #fff2;border-radius:6px;padding:4px 6px;color:var(--mu);margin-bottom:8px}
+
+/* ── Navbar falsa ── */
+nav{position:sticky;top:0;z-index:20;background:var(--p);display:flex;gap:18px;align-items:center;padding:10px 20px;font-weight:700;font-size:14px}
+nav img{width:34px}
+
+/* ── 2 · Hero con escudo gigante 3D ── */
+.hero{position:relative;min-height:92vh;display:grid;place-items:center;padding:60px 0 40px;overflow:hidden;isolation:isolate;perspective:1200px}
+/* Fondo de antes (HomeBackdrop): manchas del color del club, el campito que baja con el scroll y el punteado */
+.bd{position:absolute;inset:0;z-index:-5;overflow:hidden;pointer-events:none}
+.bd .glow{position:absolute;width:min(52rem,120vw);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in oklab,var(--p) 38%,transparent),transparent 65%);filter:blur(40px);opacity:.85}
+.bd .g1{top:-10rem;left:-16rem;animation:drift-a 22s ease-in-out infinite alternate}
+.bd .g2{top:28%;right:-18rem;animation:drift-b 26s ease-in-out infinite alternate}
+.bd .g3{top:55%;left:-18rem;opacity:.6;animation:drift-b 30s ease-in-out infinite alternate-reverse}
+.bd .g4{top:82%;right:-14rem;opacity:.7;animation:drift-a 24s ease-in-out infinite alternate-reverse}
+.bd .pitch{position:absolute;left:50%;top:24rem;width:150%;max-width:1900px;color:var(--p);opacity:.1;translate:-50% 0}
+.bd .dots{position:absolute;inset:0;opacity:.5;background-image:radial-gradient(#e9eaee24 1px,transparent 1px);background-size:22px 22px;
+  mask-image:linear-gradient(to bottom,transparent,black 8%,black 92%,transparent)}
+@keyframes drift-a{to{transform:translate(10rem,6rem) scale(1.1)}}
+@keyframes drift-b{to{transform:translate(-8rem,-5rem) scale(.95)}}
+@keyframes pitch-drift{from{translate:-50% 0;rotate:-4deg}to{translate:-50% 140vh;rotate:6deg}}
+@supports (animation-timeline:scroll()){.bd .pitch{animation:pitch-drift linear both;animation-timeline:scroll(root block)}}
+.page{position:relative;isolation:isolate}
+.crest-big{position:absolute;z-index:-1;width:min(70vw,680px);aspect-ratio:1;background:var(--crest) center/contain no-repeat;
+  opacity:.16;filter:drop-shadow(0 0 60px var(--p));transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s ease-out}
+.hero h1{font-size:clamp(48px,10vw,128px);font-weight:900;letter-spacing:-.04em;line-height:.9;text-align:center;
+  background:linear-gradient(100deg,#fff 20%,var(--p2) 40%,#fff 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+.hero .center{text-align:center}
+
+/* ── 1 · Marcador de estadio ── */
+.board{margin:34px auto 0;width:min(760px,92vw);background:linear-gradient(#0b0c10,#15171e);border:1px solid #ffffff1a;border-radius:22px;
+  padding:18px 22px 16px;box-shadow:0 30px 80px -20px #000,0 0 0 1px #000,inset 0 1px 0 #ffffff14}
+.board .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.15em;font-weight:800}
+.live{color:#fff;background:var(--p);border-radius:999px;padding:3px 10px;display:inline-flex;gap:6px;align-items:center}
+.live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.2}}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin:14px 0}
+.team{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:900;text-transform:uppercase;font-size:clamp(12px,2vw,16px);text-align:center}
+.team .logo{width:clamp(56px,9vw,84px);aspect-ratio:1;background:var(--crest) center/contain no-repeat}
+.team .logo.rival{background:#2a2e3a;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--mu)}
+.digits{font:900 clamp(56px,11vw,110px)/1 ui-monospace,Consolas,monospace;letter-spacing:-.04em;display:flex;gap:10px;align-items:center}
+.digits span{background:#000;border:1px solid #ffffff14;border-radius:12px;padding:4px 14px;text-shadow:0 0 18px #ff3b3b88;color:#ffd7d7}
+.digits b{color:var(--mu);font-size:.6em}
+.scorers{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px;color:var(--mu)}
+.scorers div:last-child{text-align:right}
+.form{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.form span{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:800 12px system-ui}
+.W{background:#16a34a}.L{background:#b91c1c}.D{background:#64748b}
+.cta{display:flex;gap:12px;justify-content:center;margin-top:26px}
+.btn{padding:12px 20px;border-radius:12px;font-weight:800;text-decoration:none;border:1px solid #ffffff30}
+.btn.pr{background:var(--p);border-color:var(--p);box-shadow:0 0 0 4px #c80d0d33,0 10px 30px -8px var(--p)}
+
+/* ── 3 · Cinta LED ── */
+.ticker{background:#050608;border-block:1px solid #ffffff14;overflow:hidden;white-space:nowrap;font:700 14px ui-monospace,Consolas,monospace;
+  color:#ffb4b4;text-shadow:0 0 8px #ff3b3baa;padding:10px 0;
+  background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:4px 4px}
+.ticker .run{display:inline-flex;gap:48px;padding-left:48px;animation:run 40s linear infinite}
+.ticker:hover .run{animation-play-state:paused}
+@keyframes run{to{transform:translateX(-50%)}}
+.ticker em{font-style:normal;color:#fff}
+
+/* ── 7 · Títulos de sección con número ── */
+section{position:relative;padding:90px 0}
+.st{position:relative;text-align:center;margin-bottom:44px}
+.st .n{position:absolute;inset:auto 0 50% 0;translate:0 50%;font:900 clamp(110px,18vw,220px)/1 system-ui;letter-spacing:-.06em;
+  color:transparent;-webkit-text-stroke:2px #ffffff12;z-index:-1;user-select:none}
+.st h2{font-size:clamp(30px,5vw,52px);font-weight:900;letter-spacing:-.03em}
+
+/* ── 13 · Foco que sigue al cursor ── */
+.card{position:relative;background:color-mix(in oklab,var(--b2) 88%,transparent);backdrop-filter:blur(2px);border-radius:18px;padding:20px;border:1px solid #ffffff10;overflow:hidden}
+.spot::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:radial-gradient(260px circle at var(--mx,-999px) var(--my,-999px),var(--p2),transparent 60%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.spot::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(400px circle at var(--mx,-999px) var(--my,-999px),#ffffff0b,transparent 60%)}
+.lbl{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:800;color:var(--mu)}
+.big{font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+
+/* ── 6 · Bento ── */
+.bento{display:grid;gap:14px;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(130px,auto)}
+.bento .a{grid-column:span 2;grid-row:span 2;background:radial-gradient(120% 90% at 0 0,#c80d0d55,transparent 60%),var(--b2)}
+.bento .a .big{font-size:110px}
+.bento .w{grid-column:span 2}
+@media (max-width:760px){.bento{grid-template-columns:1fr 1fr}.bento .a,.bento .w{grid-column:span 2}}
+
+/* ── 10 · Barras que crecen ── */
+.bars{display:grid;gap:12px;margin-top:12px}
+.bar{display:grid;grid-template-columns:120px 1fr 70px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:12px;background:#ffffff0c;border-radius:99px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:var(--v);background:linear-gradient(90deg,var(--p),var(--p2));border-radius:inherit;transform-origin:left}
+@supports (animation-timeline:view()){
+  .bar .t i{animation:grow linear both;animation-timeline:view();animation-range:entry 10% cover 35%}
+  .bar:nth-child(2) .t i{animation-range:entry 20% cover 42%}
+  .bar:nth-child(3) .t i{animation-range:entry 30% cover 48%}
+  .bar:nth-child(4) .t i{animation-range:entry 40% cover 54%}
+}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* ── 5 · Banda a sangre ── */
+.band{background:
+   repeating-linear-gradient(-55deg,#ffffff0a 0 18px,transparent 18px 44px),
+   linear-gradient(160deg,#8f0808,var(--p) 45%,#6d0606);
+  clip-path:polygon(0 4vw,100% 0,100% calc(100% - 4vw),0 100%);padding:130px 0}
+.band .st .n{-webkit-text-stroke-color:#ffffff22}
+.band .lbl{color:#ffd0d0}
+
+/* ── 12 · Holográfico ── */
+.recs{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}
+@media (max-width:860px){.recs{grid-template-columns:1fr 1fr}}
+.holo{position:relative;border-radius:18px;padding:22px;background:#140405cc;border:1px solid #ffffff30;overflow:hidden;
+  transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s ease-out;min-height:170px}
+.holo::before{content:"";position:absolute;inset:0;mix-blend-mode:soft-light;opacity:calc(var(--o,0) * .35);transition:opacity .3s;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,#ffd6f0 42%,#d6e4ff 50%,#d6fff0 58%,transparent 70%) var(--hx,50%) var(--hy,50%)/250% 250%}
+.holo::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--o,0);
+  background:radial-gradient(circle at var(--px,50%) var(--py,50%),#ffffff14,transparent 50%)}
+.holo .big{font-size:52px}
+
+/* ── 11 · Historia fija ── */
+.story{position:relative;height:340vh}
+.story .pin{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px}
+@media (max-width:760px){.story .pin{grid-template-columns:1fr}}
+.story .year{font:900 clamp(70px,13vw,170px)/1 system-ui;letter-spacing:-.05em;color:var(--p2);position:relative;height:1em}
+.chap{position:absolute;inset:0;opacity:0;transform:translateY(30px);transition:.5s}
+.chap.on{opacity:1;transform:none}
+.steps{position:relative;height:260px}
+.steps .chap h3{font-size:34px;font-weight:900;margin:8px 0}
+.steps .chap p{color:var(--mu);font-size:18px;max-width:46ch}
+.prog{display:flex;gap:8px;margin-top:22px}
+.prog i{height:4px;flex:1;background:#ffffff18;border-radius:9px}
+.prog i.on{background:var(--p2)}
+
+/* ── 14 · Cartas: las de /plantilla (SquadCard.vue) ── */
+.players{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.sq{position:relative;display:block;aspect-ratio:3/4;border-radius:16px;overflow:hidden;cursor:pointer;color:#fff;text-decoration:none;
+  outline:1px solid #ffffff1a;transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.22,1,.36,1),outline-color .2s;
+  background:radial-gradient(120% 80% at 50% 0%,color-mix(in oklab,var(--p) 55%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in oklab,var(--p) 35%,#1d2029),#1d2029)}
+.sq:hover{outline-color:#ff3b3b99}
+.sq .bign{position:absolute;top:4px;right:12px;display:flex;flex-direction:column;align-items:flex-end;line-height:1;z-index:0}
+.sq .bign b{font-size:60px;font-weight:900;letter-spacing:-.05em;color:#ffffff40}
+.sq .bign small{font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:#ffffff73;margin-top:-4px}
+.sq .rk{position:absolute;top:8px;left:12px;z-index:3;font-size:34px;font-weight:900;letter-spacing:-.05em;line-height:1;
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #0008);background-size:250% 100%;background-position:100% 0;animation:medal 4.5s ease-in-out .8s infinite}
+@keyframes medal{0%,60%{background-position:100% 0}85%,100%{background-position:0 0}}
+.gold{background-image:linear-gradient(160deg,#fff7cc,#fcd34d 35%,#d97706 70%,#fde68a)}
+.silver{background-image:linear-gradient(160deg,#fff,#e2e8f0 35%,#94a3b8 70%,#f1f5f9)}
+.bronze{background-image:linear-gradient(160deg,#ffedd5,#fdba74 35%,#b45309 70%,#fed7aa)}
+.sq .rk.plain{font-size:11px;letter-spacing:.15em;color:#ffffffb3;background:none;filter:none;animation:none;top:12px}
+.sq img{position:absolute;inset:auto 0 0 0;z-index:1;width:100%;height:92%;object-fit:cover;object-position:top;scale:1.1;transform-origin:top;transition:scale .5s cubic-bezier(.22,1,.36,1)}
+.sq:hover img{scale:1.15}
+.sq .info{position:absolute;inset:auto 0 0 0;z-index:2;padding:40px 12px 12px;background:linear-gradient(to top,#000000eb,#000000b3 60%,transparent);transition:padding .3s cubic-bezier(.22,1,.36,1)}
+.sq .nm{display:flex;gap:6px;align-items:center;font-weight:900;white-space:nowrap;overflow:hidden}
+.pos{font:700 10px/1 system-ui;background:var(--p);border-radius:6px;padding:3px 6px}
+.sq .st4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin-top:6px}
+.sq .st4 b{display:block;font-size:14px}.sq .st4 small{display:block;font-size:9.5px;text-transform:uppercase;color:#ffffff99}
+.sq .more{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.22,1,.36,1),opacity .25s}
+.sq .more>span{min-height:0;overflow:hidden}
+.sq .more .row{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff26}
+.sq .more .hint{display:block;text-align:center;margin-top:8px;font-size:9.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#ffffff8c}
+.sq:hover .info{padding-top:56px}.sq:hover .more{grid-template-rows:1fr;opacity:1}
+.sheet{position:fixed;inset:0;z-index:40;background:#000b;display:none;place-items:center;padding:20px}
+.sheet.open{display:grid}
+.sheet .in{width:min(720px,100%);background:var(--b2);border-radius:22px;overflow:hidden;border:1px solid #ffffff18}
+.sheet .head{display:flex;gap:20px;align-items:end;padding:26px;background:linear-gradient(120deg,var(--p),#400);min-height:220px}
+.sheet .head img{width:170px}
+.sheet .head h3{font-size:40px;font-weight:900;line-height:1}
+.sheet .body{padding:22px;color:var(--mu)}
+::view-transition-group(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+
+/* Reveal genérico (scroll-driven) */
+@supports (animation-timeline:view()){
+  .rv{animation:rv linear both;animation-timeline:view();animation-range:entry 0% cover 25%}
+}
+@keyframes rv{from{opacity:0;transform:translateY(40px) scale(.97)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .ticker{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="note"><b>Mockup rápido · portada v2</b><br>Datos del City (los goleadores del marcador y algún %, inventados). Mueve el ratón sobre las tarjetas y el hero; pulsa un jugador. Cada bloque lleva su nº de idea.</div>
+
+<div class="page"><div class="bd" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="glow g4"></div>
+<svg class="pitch" viewBox="0 0 1050 680" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="1040" height="670" rx="6"/><line x1="525" y1="5" x2="525" y2="675"/><circle cx="525" cy="340" r="92"/><circle cx="525" cy="340" r="4" fill="currentColor"/><rect x="5" y="138" width="165" height="404"/><rect x="5" y="248" width="55" height="184"/><rect x="880" y="138" width="165" height="404"/><rect x="990" y="248" width="55" height="184"/><path d="M170 272a92 92 0 0 1 0 136M880 272a92 92 0 0 0 0 136"/></svg>
+<div class="dots"></div></div>
+<nav><img src="https://city.casemuro.stream/club/city/logo.webp" alt=""> INICIO · PLANTILLA · PARTIDOS · TOTW</nav>
+
+<!-- 1 + 2 -->
+<header class="hero" id="hero">
+  <div class="crest-big" id="crest"></div>
+  <div class="center">
+    <span class="tag">ideas 1 + 2</span>
+    <p class="kicker">Web oficial · Clubes Pro</p>
+    <h1>Casemuro<br>City</h1>
+
+    <div class="board">
+      <div class="top">
+        <span>Último partido · Amistoso · 9 dic, 20:10</span>
+        <span class="live"><i></i>En directo</span>
+      </div>
+      <div class="score">
+        <div class="team"><div class="logo"></div>Casemuro City</div>
+        <div class="digits"><span>2</span><b>:</b><span>3</span></div>
+        <div class="team"><div class="logo rival">J</div>Juncazo</div>
+      </div>
+      <div class="scorers">
+        <div>⚽ AlbertoSG_97 12'<br>⚽ IBlythen 64'</div>
+        <div>⚽ 23' · 51' · 88'<br>MVP: xBeckenbauer5_</div>
+      </div>
+      <div class="form"><span class="L">D</span><span class="L">D</span><span class="L">D</span><span class="W">V</span><span class="L">D</span></div>
+    </div>
+
+    <div class="cta"><a class="btn pr" href="#">Ver plantilla</a><a class="btn" href="#">Todos los partidos</a></div>
+  </div>
+</header>
+
+<!-- 3 -->
+<div class="ticker" aria-label="Últimas noticias del club"><span class="tag" style="position:absolute;margin:-30px 0 0 12px">idea 3</span>
+  <div class="run">
+    <span>● FINAL <em>CITY 2 – 3 JUNCAZO</em></span><span>🏆 LOGRO <em>merino__11</em> · Muro infranqueable</span><span>⚽ <em>AlbertoSG_97</em> llega a 52 goles</span><span>🔥 RÉCORD · Mayor goleada <em>10–1</em> vs Bellatores Dei</span><span>🧤 <em>Mr_Casemuro</em> · 16 porterías a cero</span><span>📅 Se juega sobre las <em>20:00</em></span>
+    <span>● FINAL <em>CITY 2 – 3 JUNCAZO</em></span><span>🏆 LOGRO <em>merino__11</em> · Muro infranqueable</span><span>⚽ <em>AlbertoSG_97</em> llega a 52 goles</span><span>🔥 RÉCORD · Mayor goleada <em>10–1</em> vs Bellatores Dei</span><span>🧤 <em>Mr_Casemuro</em> · 16 porterías a cero</span><span>📅 Se juega sobre las <em>20:00</em></span>
+  </div>
+</div>
+
+<!-- 6 + 7 + 10 + 13 -->
+<section>
+  <div class="wrap">
+    <div class="st"><span class="n">01</span><span class="tag">ideas 6 + 7 + 10 + 13</span><h2>El club en cifras</h2></div>
+    <div class="bento">
+      <div class="card spot a rv"><p class="lbl">Partidos oficiales</p><p class="big">98</p><p style="color:var(--mu)">146 jugadores han vestido la camiseta · 2,6 goles por partido</p></div>
+      <div class="card spot rv"><p class="lbl">Puntería</p><p class="big">31%</p><p class="lbl" style="text-transform:none;letter-spacing:0">tiros que acaban en gol</p></div>
+      <div class="card spot rv"><p class="lbl">Pases buenos</p><p class="big">78%</p><p class="lbl" style="text-transform:none;letter-spacing:0">de 20.510 pases</p></div>
+      <div class="card spot w rv"><p class="lbl">¿Quién marca los goles?</p>
+        <div class="bars">
+          <div class="bar"><span>Delantero</span><span class="t"><i style="--v:100%"></i></span><b>222</b></div>
+          <div class="bar"><span>Centrocampista</span><span class="t"><i style="--v:56%"></i></span><b>124</b></div>
+          <div class="bar"><span>Defensa</span><span class="t"><i style="--v:9%"></i></span><b>19</b></div>
+          <div class="bar"><span>Portero</span><span class="t"><i style="--v:1.5%"></i></span><b>1</b></div>
+        </div>
+      </div>
+      <div class="card spot w rv"><p class="lbl">Para la hemeroteca</p><p class="big">12 <small style="font-size:18px;color:var(--mu);font-weight:600">goles en un partido vs UDDLO FC</small></p></div>
+      <div class="card spot w rv"><p class="lbl">Racha actual</p><p class="big">1 <small style="font-size:18px;color:var(--mu);font-weight:600">derrota seguida</small></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 + 12 -->
+<section class="band">
+  <div class="wrap">
+    <div class="st"><span class="n">02</span><span class="tag">ideas 5 + 12</span><h2>Récords del club</h2></div>
+    <div class="recs">
+      <div class="holo"><p class="lbl">Mayor goleada</p><p class="big">10 : 1</p><p>vs Bellatores Dei · oct 2026</p></div>
+      <div class="holo"><p class="lbl">Máximo goleador</p><p class="big">52</p><p>AlbertoSG_97 · 0,62 por partido</p></div>
+      <div class="holo"><p class="lbl">Mejor partido</p><p class="big">9.2</p><p>media del equipo · vs GBS FC</p></div>
+      <div class="holo"><p class="lbl">Más MVP</p><p class="big">9</p><p>IBlythen · 21% de sus partidos</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="story" id="story">
+  <div class="wrap pin">
+    <div>
+      <div class="st" style="text-align:left;margin:0"><span class="tag">idea 11</span><h2>Nuestra historia</h2></div>
+      <div class="year">
+        <span class="chap on" data-i="0">FIFA 22</span>
+        <span class="chap" data-i="1">Wrexham</span>
+        <span class="chap" data-i="2">Hoy</span>
+        <span class="chap" data-i="3">Próximo</span>
+      </div>
+    </div>
+    <div>
+      <div class="steps">
+        <div class="chap on" data-i="0"><p class="kicker">El inicio</p><h3>Nace el Casemuro City</h3><p>Un club de Clubes Pro para la comunidad de Mr Casemuro, en directo desde el primer partido.</p></div>
+        <div class="chap" data-i="1"><p class="kicker">Identidad</p><h3>Wrexham AFC</h3><p>Aquella mítica camiseta azul con el patrocinio de TikTok, que nos acompaña en cada directo.</p></div>
+        <div class="chap" data-i="2"><p class="kicker">Hoy</p><h3>98 partidos oficiales</h3><p>146 jugadores han vestido la camiseta. Clubes Pro de verdad, con buen ambiente y nivel.</p></div>
+        <div class="chap" data-i="3"><p class="kicker">Próxima parada</p><h3>El estadio del Wrexham</h3><p>Queremos estar allí, en las gradas. ¿Lo conseguiremos? Estamos convencidos de que sí.</p></div>
+      </div>
+      <div class="prog"><i class="on"></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section>
+  <div class="wrap">
+    <div class="st"><span class="n">03</span><span class="tag">idea 14</span><h2>Los mejores en cada cosa</h2></div>
+    <div class="players">
+      <div class="sq" data-n="AlbertoSG_97" data-r="DEL · 52 goles">
+        <span class="bign" aria-hidden="true"><b>52</b><small>goles</small></span><span class="rk gold">#1</span>
+        <img src="https://city.casemuro.stream/players/placeholder_top_transp.png" alt="">
+        <span class="info"><span class="nm"><span class="pos">DEL</span>AlbertoSG_97</span>
+          <span class="st4"><span><b>84</b><small>PJ</small></span><span><b>52</b><small>Goles</small></span><span><b>41</b><small>Asist.</small></span><span><b>61%</b><small>Vict.</small></span></span>
+          <span class="more"><span><span class="row"><span><b>1,1</b><small style="display:block;font-size:9.5px;color:#fff9">G+A / P</small></span><span><b>0,6</b><small style="display:block;font-size:9.5px;color:#fff9">GOLES / P</small></span></span><span class="hint">Clic para ver su perfil →</span></span></span>
+        </span>
+      </div>
+      <div class="sq" data-n="IBlythen" data-r="MED · 9 MVP">
+        <span class="bign" aria-hidden="true"><b>9</b><small>MVP</small></span><span class="rk silver">#2</span>
+        <img src="https://city.casemuro.stream/players/placeholder_top_transp.png" alt="">
+        <span class="info"><span class="nm"><span class="pos">MED</span>IBlythen</span>
+          <span class="st4"><span><b>43</b><small>PJ</small></span><span><b>18</b><small>Goles</small></span><span><b>22</b><small>Asist.</small></span><span><b>63%</b><small>Vict.</small></span></span>
+          <span class="more"><span><span class="row"><span><b>0,9</b><small style="display:block;font-size:9.5px;color:#fff9">G+A / P</small></span><span><b>0,4</b><small style="display:block;font-size:9.5px;color:#fff9">GOLES / P</small></span></span><span class="hint">Clic para ver su perfil →</span></span></span>
+        </span>
+      </div>
+      <div class="sq" data-n="merino__11" data-r="DEF · 8.36 media">
+        <span class="bign" aria-hidden="true"><b>8.36</b><small>media</small></span><span class="rk bronze">#3</span>
+        <img src="https://city.casemuro.stream/players/placeholder_top_transp.png" alt="">
+        <span class="info"><span class="nm"><span class="pos">DEF</span>merino__11</span>
+          <span class="st4"><span><b>71</b><small>PJ</small></span><span><b>4</b><small>Goles</small></span><span><b>9</b><small>Asist.</small></span><span><b>66%</b><small>Vict.</small></span></span>
+          <span class="more"><span><span class="row"><span><b>0,2</b><small style="display:block;font-size:9.5px;color:#fff9">G+A / P</small></span><span><b>0,1</b><small style="display:block;font-size:9.5px;color:#fff9">GOLES / P</small></span></span><span class="hint">Clic para ver su perfil →</span></span></span>
+        </span>
+      </div>
+      <div class="sq" data-n="Mr_Casemuro" data-r="POR · 16 a cero">
+        <span class="bign" aria-hidden="true"><b>16</b><small>a cero</small></span><span class="rk plain">#4</span>
+        <img src="https://city.casemuro.stream/players/placeholder_top_transp.png" alt="">
+        <span class="info"><span class="nm"><span class="pos">POR</span>Mr_Casemuro</span>
+          <span class="st4"><span><b>99</b><small>PJ</small></span><span><b>0</b><small>Goles</small></span><span><b>1</b><small>Asist.</small></span><span><b>64%</b><small>Vict.</small></span></span>
+          <span class="more"><span><span class="row"><span><b>0,0</b><small style="display:block;font-size:9.5px;color:#fff9">G+A / P</small></span><span><b>0,0</b><small style="display:block;font-size:9.5px;color:#fff9">GOLES / P</small></span></span><span class="hint">Clic para ver su perfil →</span></span></span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="sheet" id="sheet"><div class="in">
+  <div class="head"><img id="sImg" alt=""><div><p class="kicker" style="color:#fff">Ficha</p><h3 id="sName"></h3><p id="sRole"></p></div></div>
+  <div class="body">En la web real esto sería la página del jugador: la foto «vuela» desde la tarjeta a la cabecera con las View Transitions de Astro (<code>transition:name</code>). Pulsa fuera para cerrar.</div>
+</div></div>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 2 · escudo que sigue al ratón
+const hero = document.getElementById('hero'), crest = document.getElementById('crest')
+hero.addEventListener('pointermove', e => {
+  if (reduce) return
+  const r = hero.getBoundingClientRect()
+  crest.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 30 + 'deg')
+  crest.style.setProperty('--rx', -((e.clientY - r.top) / r.height - .5) * 30 + 'deg')
+})
+
+// 13 · foco
+document.querySelectorAll('.spot').forEach(el => el.addEventListener('pointermove', e => {
+  const r = el.getBoundingClientRect()
+  el.style.setProperty('--mx', e.clientX - r.left + 'px'); el.style.setProperty('--my', e.clientY - r.top + 'px')
+}))
+
+// 12 · holográfico
+document.querySelectorAll('.holo').forEach(el => {
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--o', 1); el.style.setProperty('--px', x * 100 + '%'); el.style.setProperty('--py', y * 100 + '%')
+    el.style.setProperty('--hx', x * 100 + '%'); el.style.setProperty('--hy', y * 100 + '%')
+    if (!reduce) { el.style.setProperty('--ry', (x - .5) * 6 + 'deg'); el.style.setProperty('--rx', -(y - .5) * 6 + 'deg') }
+  })
+  el.addEventListener('pointerleave', () => { el.style.setProperty('--o', 0); el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg') })
+})
+
+// 11 · historia fija
+const story = document.getElementById('story'), chaps = story.querySelectorAll('.chap'), bars = story.querySelectorAll('.prog i')
+addEventListener('scroll', () => {
+  const r = story.getBoundingClientRect(), p = Math.min(.999, Math.max(0, -r.top / (r.height - innerHeight)))
+  const i = Math.floor(p * 4)
+  chaps.forEach(c => c.classList.toggle('on', +c.dataset.i === i))
+  bars.forEach((b, k) => b.classList.toggle('on', k <= i))
+}, { passive: true })
+
+// 14 · inclinación suave, como Atropos en /plantilla
+document.querySelectorAll('.sq').forEach(el => {
+  el.addEventListener('pointermove', e => { if (reduce || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 12 + 'deg'); el.style.setProperty('--rx', -((e.clientY - r.top) / r.height - .5) * 12 + 'deg') })
+  el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg') })
+})
+// 14 · transición carta → ficha
+const sheet = document.getElementById('sheet'), sImg = document.getElementById('sImg')
+const vt = fn => document.startViewTransition && !reduce ? document.startViewTransition(fn) : fn()
+document.querySelectorAll('.sq').forEach(pl => pl.addEventListener('click', () => {
+  const img = pl.querySelector('img')
+  img.style.viewTransitionName = 'foto'
+  vt(() => {
+    img.style.viewTransitionName = ''
+    sImg.src = img.src; sImg.style.viewTransitionName = 'foto'
+    document.getElementById('sName').textContent = pl.dataset.n
+    document.getElementById('sRole').textContent = pl.dataset.r
+    sheet.classList.add('open'); sheet._from = img
+  })
+}))
+sheet.addEventListener('click', e => {
+  if (e.target.closest('.in')) return
+  vt(() => { sImg.style.viewTransitionName = ''; sheet._from.style.viewTransitionName = 'foto'; sheet.classList.remove('open') })
+    ?.finished?.then(() => { sheet._from.style.viewTransitionName = '' })
+})
+</script>
+</body>
+</html>

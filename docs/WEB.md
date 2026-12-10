@@ -54,8 +54,19 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 ### Portada
 
 - El escudo grande de la cabecera vuela hasta el disco de la navbar al bajar (animación ligada al scroll; el script de `Mainheader` mide el origen y el destino).
-- **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale).
-- La parte baja (`components/home/`: `ClubNumbers`, `ClubStory`, `JoinClubCta`) va sobre un fondo animado propio (`HomeBackdrop`) y se anima con el scroll (`animation-timeline`, sin JS; quieta con `prefers-reduced-motion`).
+- **Hero** (`HomeHero`): escudo enorme detrás que se inclina con el ratón, nombre con brillo y **marcador de estadio** del último partido (`HeroScoreboard`: goleadores de los dos lados, MVP y forma).
+- **Cinta LED** (`ClubTicker`) a todo el ancho: últimos resultados, racha, goleador, MVP y récords. Se para al pasar el ratón.
+- **Secciones numeradas** (`SectionTitle num="01"`) en este orden:
+  1. Datos, no opiniones.
+  2. Todos los números.
+  3. El club en cifras: bento con el jugador del momento (`ClubPulse`).
+  4. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido o a `/partidos` filtrado.
+  5. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
+  6. Nuestra historia.
+- **Fotos que vuelan a la ficha**: desde el jugador del momento y las cartas; el marcador del hero vuela al partido. El nombre de la transición se pone al pulsar (`flyPhotoOnClick`), porque un jugador puede salir varias veces.
+- **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale). Desde `md` se queda fija mientras se baja y los pasos se encienden uno a uno.
+- Todo va sobre el fondo animado de la web (`PageBackdrop` en `Layout`: luces y campo; en la portada, más vivo). Las tarjetas `.spot` iluminan el borde bajo el ratón.
+- Las animaciones van ligadas al scroll (`animation-timeline`, sin JS) y se quedan quietas con `prefers-reduced-motion`.
 - Imágenes en `src/assets`, servidas en AVIF/WebP con `<Picture>`.
 - Al final, un bloque «Hecho por» con los botones de estrella y fork del repositorio.
 
@@ -79,9 +90,11 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - en «+»: resultado, solo con prórroga, solo a penaltis y el mínimo de jugadores nuestros;
   - en móvil, todo eso va en un panel;
   - pegada, lleva debajo el mes por el que vas y su balance.
-- **Resumen de lo filtrado**: balance, goles, % de victorias y racha.
+- **Resumen de lo filtrado**, en bento (casillas `.spot`):
+  - balance V / E / D con su barra y el % de cada parte;
+  - goles (por partido y diferencia) y racha (teñida de verde o rojo).
 - **Lista**: agrupada por mes (cada uno con su balance) cuando se ordena por fecha. Cada fila (`MatchRow.vue`) lleva:
-  - la letra del resultado, el rival, el tipo con su icono y «Derbi»;
+  - la letra del resultado, el marcador (vuela a la cabecera del partido al pulsar), el rival, el tipo con su icono y «Derbi»;
   - goleadores, asistentes y MVP;
   - «Jugaste» si estuviste, y avisos de nulo, penaltis, desconexión o prórroga.
 - **Calendario** (`?vista=calendario`, [`MatchCalendar.vue`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/components/match/MatchCalendar.vue), lógica en `src/lib/matchCalendar.ts`):
@@ -91,7 +104,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 ### Ficha de jugador
 
-`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera con la foto, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar.
+`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera como una carta de la plantilla en grande: banda del color del club (oscura en los dos temas), la foto sin marco y su valoración media gigante al fondo; debajo, en cristal, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
 
 - **Estadísticas** (`PlayerDetailStats.vue`):
   - periodo (histórico, últimos 5 o 10) y referencia (la media de su posición, la del club o su otro periodo);
@@ -114,14 +127,15 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 `/partido`, en [`components/match/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/match/detail). Lo que sale del historial se calcula en `src/lib/matchInsights.ts` (tests en `test/matchInsights.test.ts`).
 
-- **Cabecera**: el marcador (escudos solo en el derbi), KPIs y anterior / siguiente.
+- **Cabecera**: marcador sencillo (`ScoreDigits` en `plain`: números grandes, sin casillas) con el chip del resultado; escudos solo en el derbi (City–United), en el resto los nombres a los lados. Goleadores de cada lado, KPIs y anterior / siguiente.
+- **Pestañas**: control segmentado (`SegmentedTabs`); pegadas, enseñan el marcador en pequeño.
 - **Resumen**: momentos del partido (rachas, récords e hitos como debuts, partido N o primer gol), cara a cara de equipo, historial contra ese rival y destacados.
 - **Equipo**: ranking de notas de los dos equipos y quién llevó el peso.
 - **Jugadores**: campo y lista de los dos equipos; por jugador, su forma en los últimos 5 partidos y sus números comparados con su media, la de su posición o el equipo ese día.
 
 ### TOTW
 
-El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamente» del **TOTW del derbi** (el once de la semana contando solo los partidos City vs United). El componente anterior (`components/totw/TotwContainer.vue`) sigue en el código para recuperarlo.
+El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamente» del **TOTW del derbi** (el once de la semana contando solo los partidos City vs United). El componente anterior (`components/totw/TotwContainer.vue`) sigue en el código para recuperarlo; al pulsar un jugador del campo, su carta crece hasta el modal (`lib/flyWithin.ts`).
 
 ### Navbar, piezas comunes y directo
 
@@ -133,10 +147,20 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `Navbar.astro` pone `data-nav-hidden` en `<html>` y mide su alto en `--nav-h`.
   - Las barras pegadas debajo (pestañas, filtros) usan `--nav-top` en CSS, o [`src/lib/navOffset.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/navOffset.ts) en JS.
 - **Piezas comunes** (`components/ui/`):
+  - `ScoreDigits`: el marcador en casillas de videomarcador (brillo según el resultado) o sencillo (`plain`);
+  - `ClubCrest`: escudo de un club de la comunidad o disco con las iniciales del rival;
+  - `SegmentedTabs`: pestañas de las fichas;
   - `OptionToggle`: el selector de opciones de toda la web, con icono o SVG y teclado;
   - `SectionCard`: tarjeta con título, pista, icono y acciones;
   - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
+- **Fondo de toda la web**: `components/layout/PageBackdrop.astro`, lo pone `Layout`. Luces del color del club, el campo que baja con el scroll y un punteado; en la portada más vivo, en el resto quieto y tenue.
+- **Clases comunes** (`global.css`): `.spot` (borde que se ilumina bajo el ratón), `.glass-card` (cristal sobre el fondo), `.glass-on-color` (cristal oscuro sobre bandas de color), `.full-bleed`, `.load-in` y las `.reveal*`.
+- **Cambio de página**: el contenido sale hacia arriba y entra desde abajo con un desenfoque corto, igual en toda la web (al volver atrás, al revés). La navbar tiene nombre propio y no se anima: no parpadea.
+- **Vuelos entre páginas** ([`src/lib/vtHandoff.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/vtHandoff.ts)):
+  - la foto del jugador a su ficha (plantilla y portada) y el marcador al partido (lista, hero de la portada); en el derbi, también el escudo del rival;
+  - aterrizan en el esqueleto, que mide igual que la página final; el nombre de la transición se pone al pulsar.
+- **Contraste**: las etiquetas pequeñas en mayúsculas van al 60–65 % del color del texto (no al 50 %).
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
 - **Accesibilidad**: cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.

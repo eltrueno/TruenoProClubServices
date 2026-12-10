@@ -246,7 +246,7 @@
                     <div class="flex flex-col gap-3 pt-4 border-t border-base-content/5">
                         <!-- Form circles -->
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-base-content/50 uppercase tracking-wider">Racha Reciente</span>
+                            <span class="text-xs font-bold text-base-content/65 uppercase tracking-wider">Racha Reciente</span>
                             <div class="flex gap-1.5">
                                 <div v-for="(res, idx) in recentResults" :key="idx"
                                      class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform hover:scale-110"
@@ -291,16 +291,16 @@
                                 <svg v-if="typeof h.icon === 'string'" class="size-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="h.icon"></svg>
                                 <component :is="h.icon" v-else class="size-5" />
                             </span>
-                            <span class="text-base-content/50 uppercase text-[0.65rem] lg:text-[0.7rem] font-black tracking-widest leading-tight">{{ h.label }}</span>
+                            <span class="text-base-content/65 uppercase text-[0.65rem] lg:text-[0.7rem] font-black tracking-widest leading-tight">{{ h.label }}</span>
                             <AnimatedNumber class="text-lg font-black mt-0.5" :value="h.value" :decimals="h.decimals ?? 0" />
                             
                             <span v-if="h.matchId" class="tooltip tooltip-top w-full before:text-[10px]" data-tip="Ir al partido">
                                 <a :href="routes.match(h.matchId, playerId)"
-                                   class="text-[0.6rem] lg:text-[0.65rem] text-base-content/40 font-medium truncate max-w-full hover:underline hover:text-primary transition-colors after:absolute after:inset-0 after:content-[''] block w-full">
+                                   class="text-[0.6rem] lg:text-[0.65rem] text-base-content/60 font-medium truncate max-w-full hover:underline hover:text-primary transition-colors after:absolute after:inset-0 after:content-[''] block w-full">
                                     {{ h.sub }}
                                 </a>
                             </span>
-                            <span v-else-if="h.sub" class="text-[0.6rem] lg:text-[0.65rem] text-base-content/40 font-medium truncate max-w-full" :title="h.sub">
+                            <span v-else-if="h.sub" class="text-[0.6rem] lg:text-[0.65rem] text-base-content/60 font-medium truncate max-w-full" :title="h.sub">
                                 {{ h.sub }}
                             </span>
                         </div>
@@ -382,7 +382,7 @@
 
                 <!-- Selector de orden (visible SOLO en móvil, ya que desktop ordena por cabecera) -->
                 <div class="md:hidden flex items-center gap-2 mb-4">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-base-content/40 shrink-0">Ordenar:</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-base-content/65 shrink-0">Ordenar:</span>
                     <select
                         v-model="matchSortKey"
                         class="select select-xs select-bordered dark:bg-base-100 bg-base-300 font-bold uppercase text-[11px] tracking-wide rounded-lg flex-1"
@@ -407,7 +407,7 @@
                 <div v-else class="hidden md:block overflow-x-auto lg:overflow-visible">
                     <table class="table table-sm w-full">
                         <thead>
-                            <tr class="text-xs uppercase text-base-content/40 tracking-widest border-b border-base-content/10">
+                            <tr class="text-xs uppercase text-base-content/65 tracking-widest border-b border-base-content/10">
                                 <th class="font-black w-10"></th>
                                 <th class="font-black">Rival</th>
                                 <th class="font-black text-center cursor-pointer select-none hover:text-primary transition-colors" @click="toggleSort('date')">
@@ -468,7 +468,7 @@
                                     <td class="text-center tabular-nums py-3">{{ row.assists }}</td>
                                     <td class="text-center tabular-nums py-3 text-base-content/60">{{ row.minutes }}'</td>
                                 </template>
-                                <td v-else colspan="4" class="text-center py-3 text-xs font-bold uppercase tracking-wider text-base-content/40">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</td>
+                                <td v-else colspan="4" class="text-center py-3 text-xs font-bold uppercase tracking-wider text-base-content/65">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -499,7 +499,7 @@
                                     <MvpIcon v-if="row.manOfTheMatch" class="size-4" label="MVP del partido" />
                                     <span class="font-bold text-sm truncate">{{ row.rivalName }}</span>
                                 </div>
-                                <span class="text-[10px] text-base-content/40 font-medium tabular-nums shrink-0">{{ row.date }}</span>
+                                <span class="text-[10px] text-base-content/60 font-medium tabular-nums shrink-0">{{ row.date }}</span>
                             </div>
 
                             <div class="flex items-center gap-1.5 mb-2.5">
@@ -507,7 +507,7 @@
                                 <span class="badge badge-xs badge-outline font-bold uppercase px-2 py-2 rounded-full">{{ translatePosition(row.position) }}</span>
                             </div>
 
-                            <div v-if="!row.played" class="text-xs font-bold uppercase tracking-wider text-base-content/40 italic">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</div>
+                            <div v-if="!row.played" class="text-xs font-bold uppercase tracking-wider text-base-content/65 italic">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</div>
                             <div v-else class="grid grid-cols-4 gap-2 text-center">
                                 <div>
                                     <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Val</div>

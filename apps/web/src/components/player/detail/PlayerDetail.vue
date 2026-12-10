@@ -8,75 +8,83 @@
                 <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
             </ul>
         </nav>
-        <!-- Hero Section -->
-        <section class="relative bg-base-200 rounded-2xl shadow-md">
-            <!-- Jugador sin cuenta vinculada: invitación discreta a vincularla, solo a quien aún no tiene
-                 jugador (o no ha entrado). Arriba a la derecha y en absoluto: no mueve nada al aparecer -->
-            <a v-if="showClaimHint" :href="claimHref"
-                class="claim-hint absolute top-3 right-3 z-10 hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-base-100/70 text-base-content/70 ring-1 ring-base-content/10 hover:text-primary hover:ring-primary/50 hover:bg-primary/10 transition-colors">
-                <LinkIcon class="size-3.5" />
-                ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
-            </a>
-            <div class=" mx-auto px-4 py-6 lg:py-10">
-                <div class="flex flex-row items-end gap-4 lg:gap-8">
-                    <!-- Avatar/Player Photo -->
-                    <div :style="`view-transition-name: player-photo-${playerProfile.member.playerId}`" class="relative shrink-0 w-24 lg:w-40 aspect-8/9 dark:bg-base-100 bg-base-300 rounded-2xl lg:rounded-3xl overflow-hidden shadow-sm">
+        <!-- Cabecera como una carta de la plantilla en grande: banda con el color del club (oscura en los
+             dos temas), la foto sin marco apoyada abajo y su valoración media gigante al fondo. Debajo, en
+             la tarjeta de cristal, el filtro y los KPIs. PlayerDetailSkeleton reproduce la banda al píxel:
+             la foto que vuela desde la plantilla aterriza en su hueco (lib/playerPhotoTransition.ts) -->
+        <section class="glass-card relative rounded-3xl overflow-hidden">
+            <div class="player-banner relative isolate overflow-hidden text-white">
+                <!-- Jugador sin cuenta vinculada: invitación discreta a vincularla, solo a quien aún no tiene
+                     jugador (o no ha entrado). Arriba a la derecha y en absoluto: no mueve nada al aparecer -->
+                <a v-if="showClaimHint" :href="claimHref"
+                    class="claim-hint absolute top-3 right-3 z-20 hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/35 backdrop-blur-sm text-white/80 ring-1 ring-white/15 hover:text-white hover:ring-white/50 transition-colors">
+                    <LinkIcon class="size-3.5" />
+                    ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
+                </a>
+                <!-- La valoración media, gigante al fondo (como la cifra de las cartas) -->
+                <span v-if="bannerRating" class="banner-big absolute right-3 lg:right-8 -bottom-4 lg:-bottom-8 -z-10 font-black tracking-tighter leading-none tabular-nums select-none" aria-hidden="true">{{ bannerRating }}</span>
+
+                <div class="px-4 sm:px-6 lg:px-10 pt-6 lg:pt-8 flex flex-row items-end gap-4 lg:gap-8">
+                    <!-- Foto: sin marco, apoyada en el borde de abajo -->
+                    <div :style="{ viewTransitionName: staticVtName(playerPhotoName(playerProfile.member.playerId)) }" class="relative shrink-0 w-28 sm:w-36 lg:w-52 aspect-8/9 overflow-hidden">
                         <img
                             :src="playerImage"
                             :alt="playerProfile.member.playerName"
-                            class="w-full h-full object-contain object-top scale-[1.55] origin-top"
+                            class="w-full h-full object-contain object-top scale-[1.9] origin-[50%_6%] drop-shadow-2xl"
                             @error="handleImageError"
                         />
                     </div>
 
                     <!-- Info -->
-                    <div class="flex-1 min-w-0 text-left pb-1">
+                    <div class="flex-1 min-w-0 text-left pb-5 lg:pb-8">
                         <!-- Cuenta vinculada (Twitch), solo si la hay. El nombre/avatar pueden estar ocultos por privacidad -->
-                        <div v-if="linkedUser" class="mb-1.5 inline-flex items-center gap-2 rounded-full bg-base-100/60 pl-1 pr-3 py-1 text-xs lg:text-sm">
+                        <div v-if="linkedUser" class="mb-1.5 inline-flex items-center gap-2 rounded-full bg-black/30 pl-1 pr-3 py-1 text-xs lg:text-sm">
                             <div v-if="linkedUser.image" class="avatar">
                                 <div class="w-6 rounded-full"><img :src="linkedUser.image" :alt="linkedUser.name ?? 'Usuario Anónimo'" /></div>
                             </div>
-                            <LinkIcon v-else class="size-4 ml-1.5 text-primary" />
+                            <LinkIcon v-else class="size-4 ml-1.5 text-white/80" />
                             <span class="font-semibold">{{ linkedUser.name ?? "Usuario Anónimo" }}</span>
                         </div>
                         <div class="mb-2 lg:mb-4">
-                            <h1 class="text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words">{{ playerProfile.member.playerName }}</h1>
+                            <h1 class="text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
                         </div>
 
-                        <!-- Posiciones: como en PlayerCard, la principal en rojo y el resto en gris. Clic = filtrar por esa posición -->
+                        <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. Clic = filtrar por esa posición -->
                         <div class="flex flex-wrap items-center gap-2 mb-2 lg:mb-3">
                             <button v-for="(pos, i) in topPositions" :key="pos.name" type="button"
-                                class="badge badge-sm lg:badge-lg uppercase font-bold py-2 lg:py-3 cursor-pointer select-none transition-all rounded-full"
+                                class="badge badge-sm lg:badge-lg border-0 uppercase font-bold py-2 lg:py-3 cursor-pointer select-none transition-all rounded-full"
                                 :class="[
-                                    i === 0 ? 'badge-primary' : 'badge-soft badge-primary',
-                                    posFilter === null ? '' : posFilter === Position[pos.name] ? 'ring-2 ring-base-content/70 ring-offset-2 ring-offset-base-200' : 'opacity-40 hover:opacity-70'
+                                    i === 0 ? 'bg-white text-neutral' : 'bg-black/35 text-white',
+                                    posFilter === null ? '' : posFilter === Position[pos.name] ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : 'opacity-40 hover:opacity-70'
                                 ]"
                                 :aria-pressed="posFilter === Position[pos.name]"
                                 :title="posFilter === Position[pos.name] ? 'Quitar el filtro' : `Ver solo sus partidos de ${translatePosition(pos.name).toLowerCase()}`"
                                 @click="handlePosFilter(Position[pos.name])">
                                 {{ translatePosition(pos.name) }}
-                                <span class="ml-1.5 font-semibold italic text-[0.95em] opacity-90">{{ pos.percentage }}%</span>
+                                <span class="ml-1.5 font-semibold italic text-[0.95em] opacity-80">{{ pos.percentage }}%</span>
                             </button>
-                            <span v-if="posFilter === null && topPositions.length > 1" class="hidden sm:inline-flex items-center gap-1 text-xs text-base-content/40">
+                            <span v-if="posFilter === null && topPositions.length > 1" class="hidden sm:inline-flex items-center gap-1 text-xs text-white/60">
                                 <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18l-7 8.25V19l-4 1.5v-7.75L3 4.5Z" />
                                 </svg>
                                 Pulsa una para filtrar
                             </span>
                         </div>
-                        <p v-if="memberSince || lastSeen" class="text-base-content/60 text-sm lg:text-base">
+                        <p v-if="memberSince || lastSeen" class="text-white/70 text-sm lg:text-base">
                             <span v-if="memberSince">Desde {{ memberSince }}</span>
                             <span v-if="memberSince && lastSeen"> · </span>
-                            <span v-if="lastSeen" class="text-base-content/80" :title="lastSeen.exact">Jugó {{ lastSeen.relative }}</span>
+                            <span v-if="lastSeen" class="text-white/90" :title="lastSeen.exact">Jugó {{ lastSeen.relative }}</span>
                             <!-- Cuántos están viendo esta ficha (solo si hay alguien más) -->
                             <LiveViewers :sep="!!(memberSince || lastSeen)" :topic="playerId ? `player:${playerId}` : null" :label="playerProfile?.member.playerName" />
                         </p>
-                        <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-base-content/50">
+                        <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-white/60">
                             Antes: {{ playerProfile.member.nameHistory.filter(n => n !== playerProfile.member.playerName).join(", ") }}
                         </p>
                     </div>
                 </div>
+            </div>
 
+            <div class="mx-auto px-4 pb-6 lg:pb-10">
                 <!-- Global Filter (+ el de posición, si hay) -->
                 <div class="mt-6 flex flex-wrap justify-center items-center gap-3">
                     <OptionToggle v-model="filterMode" :options="MATCH_SCOPE_OPTIONS" size="md" />
@@ -104,7 +112,7 @@
                             <div class="bg-base-content/30" :style="{ flexGrow: kpi.record.ties }"></div>
                             <div class="bg-error" :style="{ flexGrow: kpi.record.losses }"></div>
                         </div>
-                        <span v-if="kpi.sub" class="text-[0.65rem] sm:text-xs text-base-content/45 font-medium mt-1 tabular-nums">{{ kpi.sub }}</span>
+                        <span v-if="kpi.sub" class="text-[0.65rem] sm:text-xs text-base-content/60 font-medium mt-1 tabular-nums">{{ kpi.sub }}</span>
                     </div>
                 </div>
                 <!-- En el móvil, los cuatro en una sola fila compacta (icono, número y nombre corto, sin el
@@ -120,11 +128,11 @@
                             <span v-else-if="kpi.icon === 'red'" class="w-3.5 h-5 sm:w-4 sm:h-6 shrink-0 rounded-[3px] bg-error mx-1" aria-hidden="true"></span>
                             <svg v-else class="size-5 sm:size-6 shrink-0 text-base-content/45" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
                             <span class="min-w-0 leading-tight flex flex-col-reverse sm:flex-col">
-                                <span class="block text-base-content/50 uppercase text-[0.6rem] sm:text-[0.65rem] font-black tracking-wider sm:tracking-widest truncate">
+                                <span class="block text-base-content/65 uppercase text-[0.6rem] sm:text-[0.65rem] font-black tracking-wider sm:tracking-widest truncate">
                                     <span class="sm:hidden" aria-hidden="true">{{ kpi.short ?? kpi.label }}</span><span class="sr-only sm:not-sr-only">{{ kpi.label }}</span>
                                 </span>
                                 <AnimatedNumber class="block text-lg sm:text-xl font-black" :value="kpi.value" />
-                                <span v-if="kpi.sub" class="hidden sm:block text-[0.65rem] text-base-content/45 font-medium tabular-nums">{{ kpi.sub }}</span>
+                                <span v-if="kpi.sub" class="hidden sm:block text-[0.65rem] text-base-content/60 font-medium tabular-nums">{{ kpi.sub }}</span>
                             </span>
                         </div>
                     </div>
@@ -161,25 +169,7 @@
                     </span>
                 </button>
 
-                <div class="flex flex-1 justify-around gap-2">
-                    <button v-for="tab in TABS" :key="tab.key" type="button"
-                        @click="selectTab(tab.key)"
-                        :aria-pressed="activeTab === tab.key"
-                        :aria-label="tab.label"
-                        class="flex-1 flex items-center justify-center rounded-2xl transition-all duration-300 relative overflow-hidden group border cursor-pointer"
-                        :class="[
-                            tabsStuck ? 'flex-row gap-2 py-2' : 'flex-col gap-1.5 py-4',
-                            activeTab === tab.key
-                                ? 'bg-primary text-primary-content shadow-xl z-10 border-primary' + (tabsStuck ? '' : ' scale-[1.02]')
-                                : 'bg-base-100 text-base-content/70 shadow-sm border-base-content/10 hover:border-primary/40 hover:text-base-content hover:-translate-y-0.5'
-                        ]">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform duration-300" :class="activeTab === tab.key ? 'scale-110' : 'group-hover:scale-110 opacity-80'" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="tab.icon" />
-                        </svg>
-                        <span class="text-xs font-bold hidden lg:block tracking-wide uppercase">{{ tab.label }}</span>
-                        <div v-if="activeTab === tab.key && !tabsStuck" class="absolute bottom-1 w-6 h-1 bg-primary-content/30 rounded-full blur-[1px]"></div>
-                    </button>
-                </div>
+                <SegmentedTabs class="flex-1" :tabs="TABS" :model-value="activeTab" :compact="tabsStuck" labels="lg" @select="selectTab" />
 
                 <!-- Filtro (solo pegada y con sitio) -->
                 <div v-if="tabsStuck" class="hidden xl:block shrink-0">
@@ -254,6 +244,9 @@
     import { Position, translatePosition } from "@/i18n/translations";
     import { getQueryParam, setQueryParams } from "@/lib/query";
     import { playerImage as memberImage, onPlayerImageError } from "@/lib/playerImage";
+    import SegmentedTabs from "@/components/ui/SegmentedTabs.vue";
+    import { staticVtName } from "@/lib/vtHandoff";
+    import { playerPhotoName } from "@/lib/playerPhotoTransition";
     import { useMembers } from "@/composables/useMembers";
     import { onLiveEvent } from "@/composables/useLiveEvents";
     import { spreadLoad } from "@/composables/cachedResource";
@@ -528,6 +521,11 @@
     }
     /** Color de la valoración media: verde si es buena, rojo si es floja */
     const ratingClass = (r: number) => (r >= 8 ? "text-success" : r > 0 && r < 6.5 ? "text-error" : "")
+    /** La valoración media para el fondo de la cabecera ("7,4"); nada si no ha jugado */
+    const bannerRating = computed(() => {
+        const s = activeStats.value
+        return s.gamesPlayed ? (s.ratingAve ?? 0).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : ""
+    })
 
     interface MainKpi {
         label: string
@@ -575,6 +573,21 @@
 </script>
 
 <style scoped>
+    /* Banda de la cabecera: el fondo de las cartas de la plantilla, pero oscura en los dos temas
+       (el texto va en blanco) */
+    .player-banner {
+        background:
+            radial-gradient(90% 120% at 15% 0%, color-mix(in oklab, var(--color-primary) 70%, transparent), transparent 70%),
+            linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 55%, #0b0c10), color-mix(in oklab, var(--color-primary) 18%, #0b0c10));
+    }
+    .banner-big {
+        font-size: clamp(7rem, 22vw, 15rem);
+        color: transparent;
+        -webkit-text-stroke: 2px rgb(255 255 255 / 0.16);
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 85%);
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
     .tab-active {
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }

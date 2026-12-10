@@ -243,7 +243,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                             <span v-if="player.playerId === myId" class="absolute -top-2 -left-2 badge badge-xs badge-primary font-black tracking-widest shadow">TÚ</span>
                         </span>
                         <div class="flex-1 min-w-0">
-                            <p class="text-[0.6rem] sm:text-xs uppercase tracking-wider sm:tracking-widest font-black text-base-content/50">{{ translatePosition(player.position) }} · {{ Math.round(player.minutesPlayed) }}'</p>
+                            <p class="text-[0.6rem] sm:text-xs uppercase tracking-wider sm:tracking-widest font-black text-base-content/65">{{ translatePosition(player.position) }} · {{ Math.round(player.minutesPlayed) }}'</p>
                             <h3 class="text-base sm:text-2xl font-black leading-tight wrap-anywhere line-clamp-2">{{ player.playerName }}</h3>
                             <a v-if="isMember(player.playerId)" :href="routes.player(player.playerId)" class="link link-hover text-xs sm:text-sm font-bold text-primary">Ver su perfil →</a>
                         </div>
@@ -284,7 +284,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
 
                     <!-- Sus números, por bloques -->
                     <div class="numbers">
-                        <p class="text-xs uppercase tracking-widest font-black text-base-content/50 mb-2">Sus números</p>
+                        <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Sus números</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
                             <section v-for="g in groups" :key="g.key" class="min-w-0">
                                 <h4 class="flex items-center gap-1.5 text-[0.7rem] uppercase tracking-widest font-black text-primary mb-1">
@@ -310,7 +310,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
 
                     <!-- Forma: sus últimas notas, cada una con su color; la de hoy, marcada -->
                     <div v-if="ours">
-                        <p class="text-xs uppercase tracking-widest font-black text-base-content/50 mb-2">Sus últimos partidos</p>
+                        <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Sus últimos partidos</p>
                         <div v-if="!history" class="skeleton h-14 w-full"></div>
                         <ol v-else-if="lastGames" class="flex items-end gap-1.5 sm:gap-2 h-28" :aria-label="`Notas en sus últimos partidos: ${lastGames.map((g) => fmt(g.rating, 1)).join(', ')}`">
                             <li v-for="(g, i) in lastGames" :key="g.matchId" class="flex-1 h-full flex flex-col justify-end items-center gap-1">
@@ -327,7 +327,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                     <!-- Comparación -->
                     <div>
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                            <p class="text-xs uppercase tracking-widest font-black text-base-content/50">Comparado con</p>
+                            <p class="text-xs uppercase tracking-widest font-black text-base-content/65">Comparado con</p>
                             <OptionToggle v-model="reference" :options="REFS.map((r) => ({ value: r.key, label: r.label, disabled: r.disabled }))" size="xs" label="Comparar con" />
                         </div>
                         <dl class="flex flex-col gap-3 sm:gap-2.5">

@@ -88,7 +88,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
             <div :key="side" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div v-for="m in shares" :key="`${side}-${m.key}`" class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 sm:p-4">
                     <p class="flex items-baseline justify-between mb-3">
-                        <span class="text-base-content/50 uppercase text-xs font-black tracking-widest">{{ m.label }}</span>
+                        <span class="text-base-content/65 uppercase text-xs font-black tracking-widest">{{ m.label }}</span>
                         <span class="text-2xl font-black tabular-nums leading-none">{{ m.total }}</span>
                     </p>
                     <ul v-if="m.total" class="flex flex-col gap-2">

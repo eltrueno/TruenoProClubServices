@@ -13,7 +13,7 @@
             >
                     {{ resultText }}
                 </span>
-                <span class="text-[10px] text-base-content/40 font-medium tabular-nums ml-auto">
+                <span class="text-[10px] text-base-content/60 font-medium tabular-nums ml-auto">
                     {{ date }}
                 </span>
             </div>
@@ -34,7 +34,7 @@
             <!-- Stat + comparación con media (sin recuadro) -->
             <div class="flex flex-col gap-1 py-1 border-t border-b border-base-content/10">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black uppercase tracking-wide text-base-content/50">{{ metricLabel }}</span>
+                    <span class="text-[10px] font-black uppercase tracking-wide text-base-content/65">{{ metricLabel }}</span>
                     <span class="text-base font-black tabular-nums">{{ formattedValue }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">

@@ -42,7 +42,7 @@
                     <!-- Los ocho ejes: al pasar por una fila se marca en el radar, y al revés -->
                     <table class="w-full text-sm" aria-label="Valores del radar">
                         <thead>
-                            <tr class="text-[0.65rem] uppercase tracking-wider text-base-content/50">
+                            <tr class="text-[0.65rem] uppercase tracking-wider text-base-content/65">
                                 <th class="text-left font-black pb-1.5"></th>
                                 <th class="text-right font-black pb-1.5">{{ periodLabel }}</th>
                                 <th class="text-right font-black pb-1.5 truncate max-w-28">{{ refShort }}</th>

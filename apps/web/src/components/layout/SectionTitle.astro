@@ -3,17 +3,46 @@
  * Título de sección de la landing. En los clubes con cabecera sobre el fondo del tema
  * (headerStyle "base") lleva debajo una línea corta del color del club: sin la navbar
  * de color, son estas líneas las que dan el toque de marca.
+ * Con `num` ("01", "02"…) lleva detrás ese número enorme, solo el contorno: marca el ritmo de la
+ * portada sin competir con el título (toma el color del texto, así que vale también sobre la banda
+ * de color de los récords). Al hacer scroll se desliza un poco más despacio que el título.
  */
 import Separator from "./Separator.astro";
 import { CLUB } from "@/config/club";
 
 interface Props {
     id?: string;
+    num?: string;
 }
-const { id } = Astro.props;
+const { id, num } = Astro.props;
 ---
 
-<div class="mb-6 flex flex-col items-center gap-3 reveal">
-    <h2 id={id} class="text-2xl lg:text-4xl font-black tracking-tighter text-center"><slot /></h2>
+<div class="relative isolate mb-6 lg:mb-10 flex flex-col items-center gap-3 reveal">
+    {num && <span aria-hidden="true" class="section-num absolute left-1/2 top-1/2 -z-10 select-none font-black leading-none tracking-tighter">{num}</span>}
+    <h2 id={id} class="text-3xl lg:text-5xl font-black tracking-tighter text-center"><slot /></h2>
     {CLUB.headerStyle === "base" && <div class="w-24 lg:w-32"><Separator height="h-[3px]" /></div>}
 </div>
+
+<style>
+    .section-num {
+        translate: -50% -50%;
+        font-size: clamp(6.5rem, 16vw, 13rem);
+        /* Solo el contorno: el relleno transparente con text-fill-color (y no con color, que dejaría
+           también el contorno sin color: currentColor sería transparente) */
+        -webkit-text-fill-color: transparent;
+        -webkit-text-stroke: 1.5px color-mix(in oklab, currentColor 16%, transparent);
+    }
+    @keyframes section-num-drift {
+        from { translate: -50% -20%; }
+        to { translate: -50% -80%; }
+    }
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            .section-num {
+                animation: section-num-drift linear both;
+                animation-timeline: view();
+                animation-range: cover 0% cover 100%;
+            }
+        }
+    }
+</style>
