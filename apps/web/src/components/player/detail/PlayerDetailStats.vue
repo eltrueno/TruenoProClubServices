@@ -135,7 +135,7 @@
         </div>
 
         <!-- Con quién encaja mejor y peor (lib/chemistry.ts) -->
-        <PlayerChemistry :player-id="profile.member.playerId" :matches="matches" :current-filter="currentFilter" />
+        <PlayerChemistry :player-id="profile.member.playerId" :player-name="profile.member.playerName" :matches="matches" :current-filter="currentFilter" />
     </div>
 </template>
 

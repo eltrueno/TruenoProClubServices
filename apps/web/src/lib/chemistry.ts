@@ -44,6 +44,11 @@ export interface Chemistry {
     games: number
     best: Mate[]
     worst: Mate[]
+    /** todos los que llegan al mínimo, de mejor a peor química */
+    all: Mate[]
+    /** su % de victorias y su nota media en todos sus partidos */
+    winRate: number
+    rating: number
     /** compañeros que llegan al mínimo de partidos juntos */
     eligible: number
 }
@@ -96,5 +101,5 @@ export function chemistry(matches: readonly ChemistryMatch[], playerId: string, 
     const sorted = [...mates].sort((a, b) => b.score - a.score || b.games - a.games)
     const best = sorted.filter((m) => m.score > 0).slice(0, limit)
     const worst = sorted.filter((m) => m.score < 0 && !best.includes(m)).reverse().slice(0, limit)
-    return { games, best, worst, eligible: mates.length }
+    return { games, best, worst, all: sorted, eligible: mates.length, winRate: avg(wins, games) * 100, rating: avg(ratingSum, games) }
 }
