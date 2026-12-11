@@ -30,7 +30,7 @@
                         <img
                             :src="playerImage"
                             :alt="playerProfile.member.playerName"
-                            class="w-full h-full object-contain object-top scale-[2.5] origin-[50%_5%] drop-shadow-2xl"
+                            class="w-full h-full object-contain object-top scale-[2.2] origin-top drop-shadow-2xl"
                             @error="handleImageError"
                         />
                     </div>

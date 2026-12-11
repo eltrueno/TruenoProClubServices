@@ -111,10 +111,11 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
   - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
   - al final, **Química** (`PlayerChemistry.vue`, lógica en `src/lib/chemistry.ts`, tests en `test/chemistry.test.ts`):
-    - los 3 compañeros con los que más encaja y los 3 con los que le cuesta más;
-    - por cada uno: partidos juntos, % de victorias y su nota media juntos, y la diferencia con cuando ese compañero no juega;
+    - arriba, dos tarjetas destacadas: «Su mejor socio» y «Con quien más le cuesta», con las caras de los dos, la diferencia de % de victorias en grande y tres frases (juntos, sin él y su nota);
+    - debajo, la química con cada compañero en barras que salen del centro (verde: encaja; roja: le cuesta), y «¿Cómo se calcula?» en un desplegable;
     - solo compañeros con 5+ partidos juntos; para ordenar, la diferencia pesa menos cuantos menos partidos juntos haya;
-    - respeta el filtro de oficiales / amistosos y cada compañero lleva al Comparador con él.
+    - respeta el filtro de oficiales / amistosos y cada compañero lleva al Comparador con él;
+    - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
 - **Forma**: su evolución partido a partido.
 - **Logros**: los suyos por apartado. Los ocultos solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); los admins pueden verlos todos con «Ver ocultos».
 - **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
