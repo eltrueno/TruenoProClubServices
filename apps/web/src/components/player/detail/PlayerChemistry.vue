@@ -145,17 +145,17 @@ const barWidth = (m: Mate) => `${(Math.abs(m.score) / maxScore.value) * 50}%`
                     <p class="text-xs text-base-content/60 tabular-nums">En todos sus partidos: {{ fmt(result.winRate) }} % de victorias · nota {{ fmt(result.rating, 1) }}</p>
                 </div>
                 <!-- Leyenda del eje -->
-                <div class="grid grid-cols-[minmax(0,10rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] gap-3 text-[0.65rem] font-black uppercase tracking-widest mb-1.5" aria-hidden="true">
+                <div class="grid grid-cols-[minmax(0,7rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] gap-3 text-[0.65rem] font-black uppercase tracking-widest mb-1.5" aria-hidden="true">
                     <span></span>
-                    <span class="flex justify-between"><span class="text-error">← Le cuesta</span><span class="text-success">Encaja →</span></span>
+                    <span class="flex justify-between whitespace-nowrap"><span class="text-error">← <span class="hidden sm:inline">Le </span>cuesta</span><span class="text-success">Encaja →</span></span>
                     <span class="hidden sm:block"></span>
                 </div>
                 <ol class="flex flex-col gap-1">
                     <li v-for="(m, i) in rows" :key="m.playerId">
                         <a :href="compareHref(m)" :title="`${m.playerName}: ${m.games} juntos. ${winLine(m)} ${withoutLine(m)}`"
-                            class="grid grid-cols-[minmax(0,10rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-base-content/5 transition-colors">
+                            class="grid grid-cols-[minmax(0,7rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-base-content/5 transition-colors">
                             <span class="flex items-center gap-2 min-w-0">
-                                <span class="size-8 shrink-0 rounded-lg overflow-hidden bg-base-300 dark:bg-base-100">
+                                <span class="hidden sm:block size-8 shrink-0 rounded-lg overflow-hidden bg-base-300 dark:bg-base-100">
                                     <img :src="imageFor(m.playerId)" alt="" loading="lazy" class="w-full h-full object-contain object-top scale-[1.55] origin-top" @error="onPlayerImageError" />
                                 </span>
                                 <span class="min-w-0 leading-tight">
