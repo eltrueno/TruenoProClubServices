@@ -16,7 +16,7 @@
                          del jugador (ver lib/playerPhotoTransition.ts): en el esqueleto estático la pone el
                          cambio de página y en el del island se recoge aquí -->
                     <div data-vt-photo class="relative shrink-0 w-28 sm:w-36 lg:w-52 aspect-8/9 overflow-hidden" :class="{ 'skeleton bg-white/10 rounded-2xl': !photo }">
-                        <img :src="photo ?? undefined" :hidden="!photo" alt="" class="w-full h-full object-contain object-top scale-[1.9] origin-[50%_6%] drop-shadow-2xl" />
+                        <img :src="photo ?? undefined" :hidden="!photo" alt="" class="w-full h-full object-contain object-top scale-[2.5] origin-[50%_5%] drop-shadow-2xl" />
                     </div>
 
                     <!-- Info: misma estructura y márgenes que la ficha (nombre, posiciones, fechas) -->
