@@ -110,13 +110,15 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - periodo (histórico, últimos 5 o 10) y referencia (la media de su posición, la del club o su otro periodo);
   - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
   - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
-  - al final, **Química** (`PlayerChemistry.vue`, lógica en `src/lib/chemistry.ts`, tests en `test/chemistry.test.ts`):
-    - arriba, dos tarjetas destacadas: «Su mejor socio» y «Con quien más le cuesta», con las caras de los dos, la diferencia de % de victorias en grande y tres frases (juntos, sin él y su nota);
-    - debajo, la química con cada compañero en barras que salen del centro (verde: encaja; roja: le cuesta), y «¿Cómo se calcula?» en un desplegable;
-    - solo compañeros con 5+ partidos juntos; para ordenar, la diferencia pesa menos cuantos menos partidos juntos haya;
-    - respeta el filtro de oficiales / amistosos y cada compañero lleva al Comparador con él;
-    - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
 - **Forma**: su evolución partido a partido.
+- **Química** (`?tab=chemistry`, `PlayerChemistry.vue` + `ChemistryDuo.vue`, lógica en `src/lib/chemistry.ts`, tests en `test/chemistry.test.ts`):
+  - arriba, «Su mejor socio» y «Con quien más le cuesta»: las caras de los dos con un corazón (o un corazón roto), un anillo con el % de victorias juntos y la diferencia en % frente a cuando ese compañero no juega, con tres frases (juntos, sin él y su nota);
+  - «Su química con…»: un selector para verla con cualquier compañero con el que haya coincidido (con menos de 5 partidos juntos avisa de que es poco fiable);
+  - «Con cada compañero»: barras que salen del centro (verde: encaja; roja: le cuesta); al pulsar una se ve arriba;
+  - «¿Cómo se calcula?» en un desplegable;
+  - el ranking solo cuenta compañeros con 5+ partidos juntos y la diferencia pesa menos cuantos menos partidos haya;
+  - respeta el filtro de oficiales / amistosos; cada tarjeta lleva al Comparador con ese compañero;
+  - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
 - **Logros**: los suyos por apartado. Los ocultos solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); los admins pueden verlos todos con «Ver ocultos».
 - **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
