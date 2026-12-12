@@ -102,10 +102,12 @@
                     </button>
                 </div>
 
+                <!-- Entran al cargar (load-in), no con el scroll: en móvil quedan abajo de la pantalla y la
+                     entrada ligada al scroll se quedaba a medias si no bajabas -->
                 <!-- KPIs: planos, con un icono relleno cada uno (sin tarjeta), como en la ficha de partido:
                      los tres principales grandes y el resto en una fila más discreta -->
-                <div class="grid grid-cols-3 divide-x divide-base-content/10 mt-6 lg:mt-10 reveal-stagger">
-                    <div v-for="kpi in mainKpis" :key="kpi.label" class="flex flex-col items-center text-center px-2 py-1">
+                <div class="grid grid-cols-3 divide-x divide-base-content/10 mt-6 lg:mt-10">
+                    <div v-for="(kpi, i) in mainKpis" :key="kpi.label" class="load-in flex flex-col items-center text-center px-2 py-1" :style="{ '--d': `${150 + i * 80}ms` }">
                         <svg class="size-7 sm:size-9 text-primary mb-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
                         <AnimatedNumber class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-none" :class="kpi.class"
                             :value="kpi.value" :decimals="kpi.decimals ?? 0" :suffix="kpi.suffix ?? ''" />
@@ -121,8 +123,8 @@
                 </div>
                 <!-- En el móvil, los cuatro en una sola fila compacta (icono, número y nombre corto, sin el
                      "por partido", que está en Estadísticas); desde sm, en fila con todo el detalle -->
-                <div class="grid grid-cols-4 sm:flex sm:justify-evenly mt-5 pt-4 sm:mt-6 sm:pt-5 border-t border-base-content/10 reveal-stagger">
-                    <div v-for="kpi in secondaryKpis" :key="kpi.label" class="flex justify-center px-1 sm:px-2 min-w-0">
+                <div class="grid grid-cols-4 sm:flex sm:justify-evenly mt-5 pt-4 sm:mt-6 sm:pt-5 border-t border-base-content/10">
+                    <div v-for="(kpi, i) in secondaryKpis" :key="kpi.label" class="load-in flex justify-center px-1 sm:px-2 min-w-0" :style="{ '--d': `${390 + i * 70}ms` }">
                         <!-- Contenido alineado a la izquierda pero centrado en su hueco: así la fila se ve centrada -->
                         <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 min-w-0 text-center sm:text-left">
                             <MvpIcon v-if="kpi.icon === 'mvp'" class="size-5 sm:size-6" />

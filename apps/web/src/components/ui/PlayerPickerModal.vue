@@ -158,7 +158,7 @@ defineExpose({ open, close })
 
     <!-- `close` salta también con Esc y con el fondo: ahí se desmonta la lista -->
     <dialog ref="dialog" class="modal modal-bottom sm:modal-middle" @close="isOpen = false">
-        <div class="modal-box bg-base-200 border border-base-300 shadow-2xl w-full sm:w-11/12 max-w-none sm:max-w-5xl p-0 flex flex-col h-[85dvh] sm:h-[min(90dvh,48rem)] max-h-[85dvh] sm:max-h-[90dvh]">
+        <div class="picker-box modal-box bg-base-200 border border-base-300 shadow-2xl w-full sm:w-11/12 max-w-none sm:max-w-5xl p-0 flex flex-col h-[85dvh] sm:h-[min(90dvh,48rem)] max-h-[85dvh] sm:max-h-[90dvh]">
             <div class="px-5 py-4 border-b border-base-300 shrink-0 flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-bold text-lg">{{ title }}</h3>
@@ -240,3 +240,11 @@ defineExpose({ open, close })
         <form method="dialog" class="modal-backdrop"><button>close</button></form>
     </dialog>
 </template>
+
+<style scoped>
+/* DaisyUI sube la hoja desde abajo y a la vez la funde (de 0 a 1): mientras sube, la parte de arriba
+   se ve transparente sobre lo que haya detrás (con una tarjeta de color, canta mucho). Sube ya opaca */
+.picker-box {
+    opacity: 1;
+}
+</style>
