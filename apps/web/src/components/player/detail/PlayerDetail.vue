@@ -201,6 +201,7 @@
                         :currentFilter="filterMode"
                         :positionFilter="posFilter"
                     />
+                    <PlayerChemistry v-else-if="activeTab === 'chemistry'" key="chemistry" :player-id="playerProfile.member.playerId" :player-name="playerProfile.member.playerName" :matches="playerMatches" :current-filter="filterMode" />
                     <PlayerDetailAchievements v-else-if="activeTab === 'achievements'" key="achievements" :profile="playerProfile" />
                     <PlayerDetailCompare v-else key="compare" :profile="playerProfile" :matches="playerMatches" :current-filter="filterMode" />
                 </Transition>
@@ -262,6 +263,7 @@
     // Segunda barra pegada debajo (controles de Estadísticas, "vs" del Comparador): la de pestañas se une a ella
     import { subBarActive } from "@/composables/useStickySubBar";
     import PlayerDetailAchievements from "./PlayerDetailAchievements.vue";
+    import PlayerChemistry from "./PlayerChemistry.vue"
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
     import { navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
@@ -289,7 +291,7 @@
     if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search)
         const t = params.get('tab')
-        if (t && ['stats', 'form', 'achievements', 'compare'].includes(t)) {
+        if (t && ['stats', 'form', 'chemistry', 'achievements', 'compare'].includes(t)) {
             defaultTab = t
         }
     }
@@ -298,6 +300,7 @@
     const TABS = [
         { key: 'stats', label: 'Estadísticas', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
         { key: 'form', label: 'Forma', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
+        { key: 'chemistry', label: 'Química', icon: 'M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5' },
         { key: 'achievements', label: 'Logros', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
         { key: 'compare', label: 'Comparador', icon: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4' },
     ] as const

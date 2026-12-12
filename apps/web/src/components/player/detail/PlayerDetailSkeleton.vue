@@ -84,7 +84,7 @@
 import { playerPhotoFor } from "@/lib/playerPhotoTransition"
 import SegmentedTabs from "@/components/ui/SegmentedTabs.vue"
 
-const SKELETON_TABS = ["Estadísticas", "Forma", "Logros", "Comparador"].map((label, i) => ({ key: i ? label : "stats", label, icon: "" }))
+const SKELETON_TABS = ["Estadísticas", "Forma", "Química", "Logros", "Comparador"].map((label, i) => ({ key: i ? label : "stats", label, icon: "" }))
 
 // Solo en cliente: en el HTML estático no hay foto (la pone el cambio de página si procede)
 const photo = typeof window === "undefined" ? null : playerPhotoFor(new URLSearchParams(location.search).get("id"))

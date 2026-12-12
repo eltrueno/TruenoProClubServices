@@ -135,7 +135,6 @@
         </div>
 
         <!-- Con quién encaja mejor y peor (lib/chemistry.ts) -->
-        <PlayerChemistry :player-id="profile.member.playerId" :player-name="profile.member.playerName" :matches="matches" :current-filter="currentFilter" />
     </div>
 </template>
 
@@ -169,7 +168,6 @@ import { useLinkedTooltip } from "@/composables/useLinkedTooltip"
 import { radarAxisMax, radarNorm, type RadarScale } from "@/lib/radarScale"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 import InfoDot from "@/components/ui/InfoDot.vue"
-import PlayerChemistry from "./PlayerChemistry.vue"
 import { shownDiff, signedText, smartDecimals } from "@/lib/statCompare"
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController)
