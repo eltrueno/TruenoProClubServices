@@ -189,6 +189,18 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ---
 
+### Rendimiento en móvil
+
+Lo caro en móvil es repintar cada frame, no la carga. Reglas:
+
+- **Sin `backdrop-filter` en móvil** (táctil o menos de 1024 px): `.glass-card`, `.glass-on-color`, los `backdrop-blur-*` de Tailwind y la navbar pegada pasan a fondo casi opaco (`global.css`, sin `@layer` para ganar a las utilidades). Los paneles de la portada solo se desenfocan en escritorio.
+- **Fondo (`PageBackdrop`)**: manchas hechas solo con degradados, sin `filter: blur()`. Solo se mueven en escritorio con ratón.
+- **Nada infinito que repinte en móvil**: sin el brillo del título del hero ni el giro del `aura` del botón (animan `background-position` y una propiedad registrada: repintan en cada frame).
+- **Atropos** solo con ratón (en táctil montaría capas 3D en cada carta sin usarlas). Las cartas del TOTW sí giran con el dedo.
+- **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
+- **Cambio de página** sin desenfoque en táctil.
+- **Datos**: `createCachedResource` guarda con `shallowRef` (se sustituyen enteros al cargar). Con `ref()` cada partido (~17 KB de stats) se volvía proxies anidados.
+
 ## Accounts
 
 `accounts.casemuro.stream`, común a todos los clubes. Se presenta como **Casemuro** a secas (el dominio se queda: los avisos push y la app instalada van atados a él).

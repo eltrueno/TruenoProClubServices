@@ -47,7 +47,10 @@ const TWITCH = "M11.64 5.93h1.43v4.28h-1.43m3.93-4.28H17v4.28h-1.43M7 2 3.43 5.5
 <style>
 	.cta {
 		background: color-mix(in oklab, var(--color-base-200) 90%, transparent);
-		backdrop-filter: blur(6px);
+	}
+	/* El desenfoque solo en escritorio: en móvil es caro y con el fondo al 90 % ni se nota */
+	@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+		.cta { backdrop-filter: blur(6px); }
 	}
 	.cta-button {
 		transition: translate 0.2s, box-shadow 0.2s;

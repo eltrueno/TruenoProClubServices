@@ -59,7 +59,8 @@ const perGame = (n: number) => (s.value.gamesPlayed ? n / s.value.gamesPlayed : 
 const root = ref<HTMLElement | null>(null)
 let atropos: { destroy: () => void } | null = null
 onMounted(async () => {
-    if (!root.value || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    // Solo con ratón: en táctil no gira (rotateTouch: false) y aun así montaría capas 3D en cada carta
+    if (!root.value || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return
     const { default: Atropos } = await import("atropos")
     if (!root.value) return
     atropos = Atropos({ el: root.value, rotateXMax: 6, rotateYMax: 6, activeOffset: 12, shadow: false, highlight: true, rotateTouch: false, duration: 500 })

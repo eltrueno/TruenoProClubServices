@@ -179,8 +179,11 @@ const DIVISIONS = Array.from({ length: 10 }, (_, i) => 10 - i)
 .panel {
     border-radius: 1rem;
     background: color-mix(in oklab, var(--color-base-200) 90%, transparent);
-    backdrop-filter: blur(6px);
     border: 1px solid color-mix(in oklab, var(--color-base-content) 5%, transparent);
+}
+/* El desenfoque solo en escritorio: en móvil es caro y con el fondo al 90 % ni se nota */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+    .panel { backdrop-filter: blur(6px); }
 }
 .kicker {
     font-size: 0.75rem;

@@ -3,7 +3,8 @@
  * Fondo decorativo de todas las páginas (lo pone Layout.astro): manchas de luz del color del club,
  * las líneas de un campo que bajan despacio con el scroll y un punteado fino. Así todas las páginas
  * se ven de la misma web.
- * - `home` (portada): cuatro manchas que se mueven despacio a lo largo de toda la página.
+ * - `home` (portada): cuatro manchas a lo largo de toda la página, que se mueven despacio solo en
+ *   escritorio con ratón (en móvil quietas: moverlas obliga a recalcular cada frame todo el cristal de encima).
  * - `subtle` (el resto): dos manchas quietas y el campo más tenue, para no competir con los datos.
  * Envuelve el contenido: <PageBackdrop> ... </PageBackdrop>. Todo es aria-hidden y sin eventos.
  * Con prefers-reduced-motion se queda quieto.
@@ -73,6 +74,7 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 	/* A todo el ancho de la ventana, no solo del contenedor. 100vw incluye la barra de scroll vertical:
 	   se le resta para no desbordar (main va centrado en ese mismo ancho, así que left 50% cuadra) */
 	.page-backdrop {
+		contain: layout paint;
 		left: 50%;
 		width: calc(100vw - var(--sbw, 0px));
 		translate: -50% 0;
@@ -83,14 +85,27 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 		width: min(52rem, 120vw);
 		aspect-ratio: 1;
 		border-radius: 9999px;
-		background: radial-gradient(circle, color-mix(in oklab, var(--color-primary) 38%, transparent), transparent 65%);
-		filter: blur(40px);
+		/* Sin filter: blur(): un degradado con varias paradas ya queda igual de difuso y no cuesta nada
+		   (el blur de 40px sobre una capa de 52rem que se mueve era de lo más caro de la portada) */
+		background: radial-gradient(circle,
+			color-mix(in oklab, var(--color-primary) 34%, transparent) 0%,
+			color-mix(in oklab, var(--color-primary) 22%, transparent) 25%,
+			color-mix(in oklab, var(--color-primary) 9%, transparent) 46%,
+			color-mix(in oklab, var(--color-primary) 2%, transparent) 60%,
+			transparent 70%);
 		opacity: 0.85;
 	}
-	.home .glow-1 { top: -10rem; left: -16rem; animation: drift-a 22s ease-in-out infinite alternate; }
-	.home .glow-2 { top: 28%; right: -18rem; animation: drift-b 26s ease-in-out infinite alternate; }
-	.home .glow-3 { top: 55%; left: -18rem; opacity: 0.6; animation: drift-b 30s ease-in-out infinite alternate-reverse; }
-	.home .glow-4 { top: 82%; right: -14rem; opacity: 0.7; animation: drift-a 24s ease-in-out infinite alternate-reverse; }
+	.home .glow-1 { top: -10rem; left: -16rem; }
+	.home .glow-2 { top: 28%; right: -18rem; }
+	.home .glow-3 { top: 55%; left: -18rem; opacity: 0.6; }
+	.home .glow-4 { top: 82%; right: -14rem; opacity: 0.7; }
+	@media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		.home .glow { will-change: transform; }
+		.home .glow-1 { animation: drift-a 22s ease-in-out infinite alternate; }
+		.home .glow-2 { animation: drift-b 26s ease-in-out infinite alternate; }
+		.home .glow-3 { animation: drift-b 30s ease-in-out infinite alternate-reverse; }
+		.home .glow-4 { animation: drift-a 24s ease-in-out infinite alternate-reverse; }
+	}
 	/* En el resto de páginas: quietas (no hace falta repintar nada) y más suaves, arriba */
 	.subtle .glow { opacity: 0.45; }
 	.subtle .glow-1 { top: -18rem; left: -20rem; }
@@ -134,7 +149,4 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.glow { animation: none; }
-	}
 </style>

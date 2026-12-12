@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from "vue"
+import { computed, ref, shallowRef, type Ref } from "vue"
 import { ApiError } from "@/lib/api"
 
 export interface CachedResource<T> {
@@ -42,7 +42,9 @@ export async function refreshLiveData(): Promise<void> {
  * las demás reutilizan la misma promesa / datos (también entre navegaciones con ClientRouter).
  */
 export function createCachedResource<T>(initial: T, loader: () => Promise<T>, opts: { live?: boolean } = {}): CachedResource<T> {
-    const data = ref(initial) as Ref<T>
+    // shallowRef: los datos se sustituyen enteros al cargar (nunca se mutan por dentro). Con ref() Vue
+    // convertiría cada partido (~17 KB de stats) en proxies anidados y todo lo que los recorre iría más lento
+    const data = shallowRef(initial) as Ref<T>
     const loading = ref(false)
     const status = ref(101)
     const error = ref("")

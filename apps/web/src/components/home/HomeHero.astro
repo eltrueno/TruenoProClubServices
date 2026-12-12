@@ -75,6 +75,10 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 	:global([data-theme="light"]) .hero-crest {
 		opacity: 0.09;
 	}
+	/* En móvil sin el halo (drop-shadow de 4rem sobre una imagen enorme, al 13 % casi ni se ve) */
+	@media (hover: none), (pointer: coarse), (max-width: 1023px) {
+		.hero-crest { filter: none; }
+	}
 	.hero-crest-mono {
 		mask: var(--logo) center / contain no-repeat;
 		filter: none;
@@ -98,7 +102,14 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.hero-title {
-			animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both, hero-shine 7s ease-in-out 1.2s infinite;
+			animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards, hero-shine 7s ease-in-out 1.2s infinite;
+		}
+		/* En móvil sin el brillo continuo (anima background-position: repinta el título en cada frame)
+		   ni el giro del aura del botón (DaisyUI gira un degradado con dos capas desenfocadas: también
+		   repinta en cada frame, para siempre) */
+		@media (hover: none), (pointer: coarse) {
+			.hero-title { animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
+			.aura, .aura::before, .aura::after { animation: none; }
 		}
 		@supports (animation-timeline: scroll()) {
 			.hero-crest-wrap {
