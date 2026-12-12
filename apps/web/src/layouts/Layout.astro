@@ -20,7 +20,7 @@ const pageSlide: TransitionDirectionalAnimations = {
 	backwards: anim("page-out-down", "page-in-down"),
 };
 import SeoHead from "../components/layout/SeoHead.astro";
-import { CLUB } from "../config/club";
+import { CLUB, smallLogo } from "../config/club";
 import type { BreadcrumbItem, JsonLd } from "../lib/structuredData";
 
 interface Props {
@@ -61,7 +61,7 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" type={CLUB.logo.endsWith(".svg") ? "image/svg+xml" : "image/webp"} href={CLUB.logo} />
+		<link rel="icon" type={CLUB.logo.endsWith(".svg") ? "image/svg+xml" : "image/webp"} href={smallLogo(CLUB)} />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="author" content="Raúl Jiménez 'el_trueno'" />
 		<title>{title}</title>

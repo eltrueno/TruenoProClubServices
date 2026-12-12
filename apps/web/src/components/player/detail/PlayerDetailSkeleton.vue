@@ -11,16 +11,16 @@
         <!-- Cabecera: misma banda y medidas que en la ficha (PlayerDetail.vue) -->
         <section class="glass-card relative rounded-3xl overflow-hidden">
             <div class="player-banner relative isolate overflow-hidden">
-                <div class="px-4 sm:px-6 lg:px-10 pt-6 lg:pt-8 flex flex-row items-end gap-4 lg:gap-8">
-                    <!-- Hueco de la foto, igual que en la ficha. Si se llega desde la plantilla trae ya la foto
-                         del jugador (ver lib/playerPhotoTransition.ts): en el esqueleto estático la pone el
-                         cambio de página y en el del island se recoge aquí -->
-                    <div data-vt-photo class="relative shrink-0 w-28 sm:w-36 lg:w-52 aspect-8/9 overflow-hidden" :class="{ 'skeleton bg-white/10 rounded-2xl': !photo }">
-                        <img :src="photo ?? undefined" :hidden="!photo" alt="" class="w-full h-full object-contain object-top scale-[2.2] origin-top drop-shadow-2xl" />
-                    </div>
+                <!-- Hueco de la foto, igual que en la ficha. Si se llega desde la plantilla trae ya la foto
+                     del jugador (ver lib/playerPhotoTransition.ts): en el esqueleto estático la pone el
+                     cambio de página y en el del island se recoge aquí -->
+                <div data-vt-photo class="banner-photo absolute bottom-0 left-0 -z-10" :class="{ 'skeleton bg-white/10 rounded-tr-3xl': !photo }">
+                    <img :src="photo ?? undefined" :hidden="!photo" alt="" class="w-full h-full object-cover object-top" />
+                </div>
 
-                    <!-- Info: misma estructura y márgenes que la ficha (nombre, posiciones, fechas) -->
-                    <div class="flex-1 min-w-0 text-left pb-5 lg:pb-8">
+                <!-- Info: misma estructura y márgenes que la ficha (nombre, posiciones, fechas) -->
+                <div class="banner-body relative flex flex-col justify-end">
+                    <div class="banner-info min-w-0 text-left px-4 sm:px-6 lg:px-10 pt-16 pb-5 lg:pb-8">
                         <div class="mb-2 lg:mb-4">
                             <div class="skeleton bg-white/15 w-44 lg:w-80 h-6 lg:h-12"></div>
                         </div>

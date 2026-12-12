@@ -446,7 +446,7 @@ const radarData = computed(() => ({
 const radarOptions = computed<ChartOptions<"radar">>(() => ({
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 600, easing: "easeOutQuart" as const },
+    animation: (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 600, easing: "easeOutQuart" as const }),
     interaction: { mode: "index" as const, intersect: false },
     onHover: (_e, els) => { const i = els[0]?.index ?? null; if (hovered.value !== i) hovered.value = i },
     scales: {

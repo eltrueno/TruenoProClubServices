@@ -11,6 +11,7 @@
 import { Picture } from "astro:assets";
 import type { ClubStory } from "@/config/club";
 import stadium from "@/assets/home/stadium.png";
+import { CLUB, smallLogo } from "@/config/club";
 
 interface Props {
 	story: ClubStory;
@@ -50,19 +51,38 @@ const steps = [...story.steps, today];
 	</div>
 	</div>
 
-	<!-- Objetivo: banner con el estadio -->
-	<div class="story-goal relative mt-14 overflow-hidden rounded-3xl min-h-80 lg:min-h-[26rem] flex items-end reveal-zoom">
+	<!-- Objetivo: el estadio a lo grande, con el viaje de nuestro escudo hasta allí (el avión avanza al bajar) -->
+	<div class="story-goal relative mt-14 overflow-hidden rounded-3xl min-h-[30rem] lg:min-h-[36rem] flex flex-col justify-between reveal-zoom text-white">
 		<Picture src={stadium} formats={["avif", "webp"]} widths={[640, 960, 1280, 1600]} sizes="(min-width: 1600px) 1500px, 100vw"
-			alt="" loading="lazy" decoding="async" class="story-photo absolute inset-0 size-full object-cover" />
-		<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/10"></div>
-		<div class="absolute inset-0 bg-gradient-to-r from-primary/45 to-transparent mix-blend-multiply"></div>
-		<div class="story-goal-text relative p-6 lg:p-12 max-w-3xl text-white">
-			<span class="flex items-center gap-3 text-xs uppercase font-black tracking-[0.3em] text-white/75">
-				<span class="story-goal-rule h-px w-10 bg-white/60 origin-left"></span>
+			alt="" loading="lazy" decoding="async" class="story-photo absolute inset-0 -z-10 size-full object-cover" />
+		<!-- Oscuro abajo para el texto y el color del club entrando desde la esquina -->
+		<div aria-hidden="true" class="story-shade absolute inset-0 -z-10"></div>
+
+		<!-- Arriba: la etiqueta y el viaje -->
+		<div class="relative p-5 lg:p-8 flex flex-col gap-6">
+			<span class="self-start inline-flex items-center gap-2 rounded-full bg-black/40 ring-1 ring-white/20 px-3.5 py-1.5 text-[0.7rem] uppercase font-black tracking-[0.25em]">
+				<svg class="size-4 story-pin-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="m11.54 22.351.07.04.028.016a.76.76 0 0 0 .723 0l.028-.015.071-.041a16.975 16.975 0 0 0 1.144-.742 19.58 19.58 0 0 0 2.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 0 0-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 0 0 2.682 2.282 16.975 16.975 0 0 0 1.145.742ZM12 13.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd" /></svg>
 				{story.goal.kicker}
 			</span>
-			<h3 class="mt-3 text-3xl lg:text-5xl font-black tracking-tighter">{story.goal.title}</h3>
-			<p class="mt-4 text-sm lg:text-base text-white/80 leading-relaxed">{story.goal.text}</p>
+			<div aria-hidden="true" class="story-route relative hidden sm:flex items-center gap-3 max-w-xl">
+				<img src={smallLogo(CLUB)} alt="" class="size-10 object-contain drop-shadow-lg shrink-0" loading="lazy" />
+				<span class="relative flex-1 h-px border-t-2 border-dashed border-white/40">
+					<span class="story-plane absolute inset-x-0 -top-[0.8rem] block"><svg class="size-6 -ml-3 text-white drop-shadow" fill="currentColor" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" transform="rotate(90 12 12)" /></svg></span>
+				</span>
+				<span class="size-10 rounded-full bg-primary grid place-items-center ring-4 ring-primary/30 shrink-0">
+					<svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-5h6v5" /></svg>
+				</span>
+			</div>
+		</div>
+
+		<!-- Abajo: el objetivo en grande -->
+		<div class="story-goal-text relative p-6 lg:p-12 max-w-4xl">
+			<span class="flex items-center gap-3 text-xs uppercase font-black tracking-[0.3em] text-white/75">
+				<span class="story-goal-rule h-px w-10 bg-primary origin-left"></span>
+				Nuestro objetivo
+			</span>
+			<h3 class="story-goal-title mt-3 text-4xl sm:text-5xl lg:text-7xl font-black tracking-tighter leading-[0.95]">{story.goal.title}</h3>
+			<p class="mt-5 text-base lg:text-lg text-white/85 leading-relaxed max-w-2xl">{story.goal.text}</p>
 		</div>
 	</div>
 </div>
@@ -110,6 +130,22 @@ const steps = [...story.steps, today];
 	@keyframes story-photo-pan {
 		from { translate: 0 -7%; }
 		to { translate: 0 7%; }
+	}
+	/* Estadio: oscuro abajo (texto), casi limpio arriba, y el color del club desde la esquina */
+	.story-goal { isolation: isolate; }
+	.story-shade {
+		background:
+			linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.55) 40%, rgb(0 0 0 / 0.1) 75%, rgb(0 0 0 / 0.35)),
+			radial-gradient(70% 90% at 0% 100%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 70%);
+	}
+	/* El color del club, aclarado para leerse sobre oscuro */
+	.story-pin-icon { color: color-mix(in oklab, var(--color-primary) 65%, white); }
+	.story-goal-title { text-shadow: 0 6px 30px rgb(0 0 0 / 0.5); }
+	/* La pista ocupa toda la línea: moverla su propio ancho lleva el avión de punta a punta (translate,
+	   sin recalcular la maquetación en cada frame) */
+	@keyframes story-plane-fly {
+		from { translate: 0 0; }
+		to { translate: 100% 0; }
 	}
 	@keyframes story-rule-grow {
 		from { scale: 0 1; }
@@ -180,6 +216,12 @@ const steps = [...story.steps, today];
 				animation: story-photo-pan linear both;
 				animation-timeline: --story-goal;
 				animation-range: cover 0% cover 100%;
+			}
+			/* El avión cruza del escudo al estadio mientras el banner pasa por la pantalla */
+			.story-plane {
+				animation: story-plane-fly linear both;
+				animation-timeline: --story-goal;
+				animation-range: entry 40% cover 70%;
 			}
 			.story-goal-rule {
 				animation: story-rule-grow linear both;

@@ -19,8 +19,9 @@ import EmptyState from "@/components/ui/EmptyState.vue"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 
-const { latest, loading, hasError, load } = useMatches()
-onBeforeMount(load)
+// Solo los últimos partidos (pocos KB): el marcador sale sin esperar a la lista completa
+const { recent: latest, recentLoading: loading, recentHasError: hasError, loadRecent } = useMatches()
+onBeforeMount(loadRecent)
 
 const match = computed<ClubMatchEntity | undefined>(() => latest.value[0])
 // La forma solo con los que cuentan (los nulos no)

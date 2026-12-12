@@ -33,6 +33,9 @@ export interface ClubData {
      *  la URL canónica del build actual sigue saliendo de PUBLIC_SITE_URL (siteUrl). */
     webUrl: string;
     logo: string;
+    /** Escudo en pequeño (navbar, footer, favicon, marcadores). Para no bajar el grande (el de
+     *  City pesa 111 KB) donde se ve a 40 px. Sin él se usa `logo` (p. ej. los SVG ya son ligeros) */
+    logoSmall?: string;
     /** Escudo de un solo color (SVG): en el disco de la navbar va en blanco sobre el color
      *  principal en vez de a color sobre blanco (se pinta usando el SVG como máscara) */
     logoMono?: boolean;
@@ -89,6 +92,7 @@ const clubs: Record<ClubId, ClubData> = {
         apiUrl: "/api",
         webUrl: "https://city.casemuro.stream",
         logo: "/club/city/logo.webp",
+        logoSmall: "/club/city/logo-sm.webp",
         themeColor: "#C80D0D",
         colors: {
             primary: "#c80d0d",
@@ -171,3 +175,5 @@ export const ALL_CLUBS: ClubData[] = Object.values(clubs);
 
 /** Los demás clubes de la comunidad, para que cada web enlace a las otras */
 export const OTHER_CLUBS: ClubData[] = ALL_CLUBS.filter((c) => c.id !== clubId);
+/** El escudo en pequeño si lo hay (ver `logoSmall`) */
+export const smallLogo = (club: Pick<ClubData, "logo" | "logoSmall">) => club.logoSmall ?? club.logo

@@ -380,3 +380,57 @@
  */
 :root { --nav-top: var(--nav-h, 4rem); }
 :root[data-nav-hidden] { --nav-top: 0px; }
+
+/* ── Cabecera de la ficha de jugador (PlayerDetail y su esqueleto, iguales al píxel) ──
+   Como el jugador del momento de la portada: banda del color del club oscura en los dos temas */
+.player-banner {
+    background:
+        radial-gradient(90% 120% at 15% 0%, color-mix(in oklab, var(--color-primary) 70%, transparent), transparent 70%),
+        linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 55%, #0b0c10), color-mix(in oklab, var(--color-primary) 18%, #0b0c10));
+}
+/* La media enorme, como la del jugador del momento de la portada */
+.banner-big {
+    font-size: clamp(5.5rem, 22vw, 10rem);
+    color: rgb(255 255 255 / 0.2);
+}
+/* Banda con alto mínimo fijo (el esqueleto usa el mismo, para que la foto que vuela aterrice en su
+   sitio). Igual en todos los anchos: la foto grande a la izquierda y el texto abajo, encima, sobre un
+   degradado oscuro translúcido. Desde sm la banda es más ancha que alta: la foto se recorta a lo
+   ancho (cara y hombros) y el degradado también entra un poco desde la izquierda */
+.banner-body { min-height: 22rem; }
+.banner-photo { height: 92%; width: 66%; }
+.banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 60%, transparent); }
+@media (min-width: 640px) {
+  .banner-body { min-height: 18rem; }
+  /* El borde derecho de la foto se funde con la banda */
+  .banner-photo { height: 100%; width: 50%; mask-image: linear-gradient(to right, #000 65%, transparent); }
+  .banner-photo img { object-position: 50% 0; }
+  .banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 55%, transparent); }
+}
+@media (min-width: 1024px) {
+  .banner-body { min-height: 21rem; }
+  .banner-photo { width: 40%; }
+}
+
+/* ── Accesibilidad: «reducir movimiento» del sistema / navegador ──
+   Red de seguridad para toda la web: cada componente ya quita sus animaciones con
+   prefers-reduced-motion, pero esto para cualquiera que se escape (lo que parpadea, gira, late o
+   se desliza). Las animaciones acaban al instante en su estado final (así nada se queda invisible
+   esperando una entrada), nada se repite y no hay transiciones ni scroll suave. Las animaciones
+   ligadas al scroll (reveal, parallax) ya van dentro de no-preference. Las de JS (contadores,
+   gráficas, Atropos, scroll a un elemento) lo miran cada una con matchMedia */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

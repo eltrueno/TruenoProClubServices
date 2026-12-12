@@ -5,7 +5,7 @@ import UsersIcon from "@/icons/usersgroup.svg";
 import CalendarIcon from "@/icons/calendar.svg";
 import AwardIcon from "@/icons/award.svg";
 import Separator from "./Separator.astro";
-import { CLUB, OTHER_CLUBS } from "@/config/club";
+import { CLUB, OTHER_CLUBS, smallLogo } from "@/config/club";
 
 interface Props {
     isindex?: boolean;
@@ -48,13 +48,13 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
             <a href="/" class="club-disc" class:list={[{ "club-disc-mono": CLUB.logoMono }]} aria-label="Volver al inicio de la página">
                 {CLUB.logoMono
                     ? <span class="crest-mask h-10 w-8" style={`--crest: url('${CLUB.logo}')`} role="img" aria-label={`Escudo de ${CLUB.name}`}></span>
-                    : <img src={CLUB.logo} class="h-10 w-auto" alt={`Escudo de ${CLUB.name}`} />}
+                    : <img src={smallLogo(CLUB)} class="h-10 w-auto" alt={`Escudo de ${CLUB.name}`} />}
             </a>
         </div>
         {otherClub && (
             <div class="club-switch tooltip tooltip-bottom tooltip-start" data-tip={`Ir a la web de ${otherClub.name}`}>
                 <a href={otherClub.webUrl} class="club-switch-link" class:list={[{ "club-switch-mono": CLUB.logoMono }]} aria-label={`Ir a la web de ${otherClub.name}`}>
-                    <img src={otherClub.logo} alt="" class="h-[18px] w-auto" />
+                    <img src={smallLogo(otherClub)} alt="" class="h-[18px] w-auto" />
                 </a>
             </div>
         )}

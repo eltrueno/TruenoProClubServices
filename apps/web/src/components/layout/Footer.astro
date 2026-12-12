@@ -7,7 +7,7 @@ import YoutubeIcon from "@/icons/youtube.svg";
 import TwitterIcon from "@/icons/x.svg";
 import GithubIcon from "@/icons/github.svg";
 import HeartIcon from "@/icons/heart.svg";
-import { CLUB, OTHER_CLUBS } from "@/config/club";
+import { CLUB, OTHER_CLUBS, smallLogo } from "@/config/club";
 import { accountsUrl, legalUrl, licensesUrl, privacyUrl } from "@/lib/accounts";
 import { DEVELOPER, REPO } from "@/config/developer";
 import GithubRepoButtons from "@/components/ui/GithubRepoButtons.vue";
@@ -58,7 +58,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
                         <span class="text-[11px] uppercase tracking-widest font-black opacity-50">También en la comunidad</span>
                         {OTHER_CLUBS.map((club) => (
                             <a href={club.webUrl} class="group inline-flex w-fit items-center gap-2 text-sm font-semibold opacity-70 transition hover:text-primary hover:opacity-100">
-                                <img src={club.logo} alt="" class="h-5 w-auto" loading="lazy" />
+                                <img src={smallLogo(club)} alt="" class="h-5 w-auto" loading="lazy" />
                                 {club.name}
                                 <span aria-hidden="true" class="transition-transform group-hover:translate-x-0.5">→</span>
                             </a>

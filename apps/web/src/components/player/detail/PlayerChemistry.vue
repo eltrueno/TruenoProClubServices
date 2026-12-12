@@ -80,7 +80,7 @@ const rows = computed(() => (showAll.value ? result.value.all : result.value.all
 const maxScore = computed(() => Math.max(1, ...result.value.all.map((m) => Math.abs(m.score))))
 /** Ancho de la barra: hasta la mitad del carril (sale del centro) */
 const barWidth = (m: Mate) => `${(Math.abs(m.score) / maxScore.value) * 50}%`
-const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById("quimica-con")?.scrollIntoView({ behavior: "smooth", block: "start" }) }
+const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById("quimica-con")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }) }
 </script>
 
 <template>

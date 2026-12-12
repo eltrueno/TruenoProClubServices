@@ -14,7 +14,13 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 	<div aria-hidden="true" class="hero-crest-wrap pointer-events-none absolute left-1/2 top-0 -z-10">
 		{CLUB.logoMono
 			? <span class="hero-crest hero-crest-mono block size-full bg-primary" style={`--logo:url(${CLUB.logo})`}></span>
-			: <img class="hero-crest block size-full object-contain" src={CLUB.logo} alt="" decoding="async" />}
+			: (
+				// En móvil el pequeño: va de fondo al 13 % y no hace falta bajar el grande
+				<picture>
+					{CLUB.logoSmall && <source media="(max-width: 1023px)" srcset={CLUB.logoSmall} />}
+					<img class="hero-crest block size-full object-contain" src={CLUB.logo} alt="" decoding="async" />
+				</picture>
+			)}
 	</div>
 
 	<p class="load-in text-xs lg:text-sm uppercase tracking-[0.3em] font-black text-primary">Web oficial · Clubes Pro</p>

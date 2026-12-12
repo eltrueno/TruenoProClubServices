@@ -8,4 +8,6 @@ import { Chart } from "chart.js"
 export function useSiteFontInCharts() {
     if (typeof document === "undefined") return
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily
+    // Con «reducir movimiento» del sistema, las gráficas salen ya dibujadas
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false
 }

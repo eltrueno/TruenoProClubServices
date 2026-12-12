@@ -64,11 +64,12 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   5. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
   6. Nuestra historia.
 - **Fotos que vuelan a la ficha**: desde el jugador del momento y las cartas; el marcador del hero vuela al partido. El nombre de la transición se pone al pulsar (`flyPhotoOnClick`), porque un jugador puede salir varias veces.
-- **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale). Desde `md` se queda fija mientras se baja y los pasos se encienden uno a uno.
+- **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale). Desde `md` se queda fija mientras se baja y los pasos se encienden uno a uno. El objetivo va en grande sobre la foto del estadio, con el viaje de nuestro escudo hasta allí (un avión que cruza al bajar; desde `sm`).
 - Todo va sobre el fondo animado de la web (`PageBackdrop` en `Layout`: luces y campo; en la portada, más vivo). Las tarjetas `.spot` iluminan el borde bajo el ratón.
 - Las animaciones van ligadas al scroll (`animation-timeline`, sin JS) y se quedan quietas con `prefers-reduced-motion`.
 - Imágenes en `src/assets`, servidas en AVIF/WebP con `<Picture>`.
-- Al final, un bloque «Hecho por» con los botones de estrella y fork del repositorio.
+- **«¿Juegas en el club?»** (`JoinClubCta`): banda oscura con el color del club, las tres ventajas en tarjetas de cristal, el botón en morado de Twitch y (desde `md`) una ficha de muestra con un «logro desbloqueado».
+- Al final, **«Hecho por»** (`MadeByCard`): el desarrollador (foto con aro del color del club, redes, estrella y fork) y una ventanita de terminal con el clon del repositorio, sus piezas y con qué está hecho.
 
 ### Plantilla
 
@@ -104,7 +105,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 ### Ficha de jugador
 
-`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera como una carta de la plantilla en grande: banda del color del club (oscura en los dos temas), la foto sin marco y su valoración media gigante al fondo; debajo, en cristal, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
+`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera como el «jugador del momento» de la portada: banda del color del club (oscura en los dos temas), la foto recortada en grande a la izquierda, su media enorme arriba a la derecha y el nombre abajo, encima de la foto, sobre un degradado oscuro translúcido. Desde tablet la banda es más ancha que alta: la foto se recorta en cara y hombros y su borde derecho se funde con la banda. Los estilos de la banda (`.player-banner`, `.banner-*`) están en `global.css` porque el esqueleto los usa iguales; debajo, en cristal, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
 
 - **Estadísticas** (`PlayerDetailStats.vue`):
   - periodo (histórico, últimos 5 o 10) y referencia (la media de su posición, la del club o su otro periodo);
@@ -189,6 +190,12 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 
 ---
 
+### Accesibilidad: reducir movimiento
+
+Con «reducir movimiento» activado en el sistema o el navegador (`prefers-reduced-motion: reduce`):
+- cada componente quita sus animaciones, y al final de `global.css` hay una red de seguridad para toda la web: las animaciones acaban al instante en su estado final, nada se repite, sin transiciones ni scroll suave, y el cambio de página sin animación;
+- lo que va por JS también lo mira: contadores (`AnimatedNumber`), gráficas de Chart.js (`useSiteFontInCharts` y el Comparador), Atropos y los scrolls a un elemento.
+
 ### Rendimiento en móvil
 
 Lo caro en móvil es repintar cada frame, no la carga. Reglas:
@@ -199,6 +206,8 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
 - **Atropos** solo con ratón (en táctil montaría capas 3D en cada carta sin usarlas). Las cartas del TOTW sí giran con el dedo.
 - **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
 - **Cambio de página** sin desenfoque en táctil.
+- **Escudo pequeño** (`logoSmall` en `config/club.ts`, `smallLogo()`): navbar, footer, favicon, escudos de los marcadores y el escudo de fondo del hero en móvil. El de City baja de 111 KB a 19 KB.
+- **Marcador de la portada**: sale de `/matches/ordered?limit=10` (`useMatches().recent`), sin esperar a la lista completa (~1,8 MB). El resto de la portada sí la necesita; aligerarla requiere una versión resumida en el API.
 - **Datos**: `createCachedResource` guarda con `shallowRef` (se sustituyen enteros al cargar). Con `ref()` cada partido (~17 KB de stats) se volvía proxies anidados.
 
 ## Accounts

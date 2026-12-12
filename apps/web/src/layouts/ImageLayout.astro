@@ -1,7 +1,7 @@
 ---
 // Página mínima que captura el imagerenderer con puppeteer (#to_image). Siempre en tema oscuro.
 import "../styles/global.css";
-import { CLUB } from "../config/club";
+import { CLUB, smallLogo } from "../config/club";
 ---
 
 <!doctype html>
@@ -10,7 +10,7 @@ import { CLUB } from "../config/club";
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="robots" content="noindex, nofollow" />
-		<link rel="icon" type={CLUB.logo.endsWith(".svg") ? "image/svg+xml" : "image/webp"} href={CLUB.logo} />
+		<link rel="icon" type={CLUB.logo.endsWith(".svg") ? "image/svg+xml" : "image/webp"} href={smallLogo(CLUB)} />
 		<meta name="generator" content={Astro.generator} />
 		<title>{CLUB.name}</title>
 	</head>

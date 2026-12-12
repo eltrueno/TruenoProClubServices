@@ -8,6 +8,11 @@ const toEntities = (list: Awaited<ReturnType<typeof tpcsApi.matches.getAll>>) =>
 // Todos los partidos del club (lista de /partidos, últimos partidos del index…)
 const all = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(await tpcsApi.matches.getAll()))
 
+// Los últimos partidos (/matches/ordered?limit): pocos KB. Para lo de arriba de la portada (el marcador),
+// que así no espera a la lista completa (~1,8 MB con las stats de cada jugador)
+const RECENT = 10
+const recent = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(await tpcsApi.matches.getLatest(RECENT)))
+
 // Un partido ya jugado no cambia con uno nuevo: no se recarga en directo
 const byId = createCachedResourceMap<ClubMatchEntity | undefined>(undefined, async (id) => new ClubMatchEntity(await tpcsApi.matches.getById(id)), { live: false })
 
@@ -22,6 +27,8 @@ const byPlayer = createCachedResourceMap<ClubMatchEntity[]>([], async (key) => {
  * - `matches` + `load()`: lista completa.
  * - `match(id)`: un partido; si la lista ya está cargada se resuelve de ahí sin ir al api.
  * - `playerMatches(playerId)`: partidos de un jugador.
+ * - `recent` + `loadRecent()`: los últimos 10, del más nuevo al más viejo (si la lista completa ya
+ *   está, sale de ella). Para lo que solo necesita lo último y quiere salir cuanto antes.
  */
 export function useMatches() {
     const match = (id: string | number): CachedResource<ClubMatchEntity | undefined> => {
@@ -42,7 +49,14 @@ export function useMatches() {
 
     const latest = computed(() => [...all.data.value].sort((a, b) => b.timestamp - a.timestamp))
 
+    const recentList = computed(() => (all.loaded.value ? latest.value.slice(0, RECENT) : [...recent.data.value].sort((a, b) => b.timestamp - a.timestamp)))
+    const loadRecent = () => (all.loaded.value ? Promise.resolve() : recent.load())
+
     return {
+        recent: recentList,
+        recentLoading: computed(() => !all.loaded.value && recent.loading.value),
+        recentHasError: computed(() => !all.loaded.value && recent.hasError.value),
+        loadRecent,
         matches: all.data,
         latest,
         loading: all.loading,

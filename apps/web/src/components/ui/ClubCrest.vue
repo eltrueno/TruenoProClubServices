@@ -6,7 +6,7 @@
  * dos temas. Tamaño con `class` (size-16…). `vtName`: nombre de la View Transition (vuela al partido).
  */
 import { computed } from "vue"
-import type { ClubData } from "@/config/club"
+import { smallLogo, type ClubData } from "@/config/club"
 
 const props = defineProps<{
     /** el club, si es de la comunidad */
@@ -24,7 +24,7 @@ const style = computed(() => (props.vtName ? { viewTransitionName: props.vtName 
 <template>
     <!-- La máscara va en línea (no en el CSS del componente): así la copia que vuela al partido se ve igual -->
     <span v-if="club?.logoMono" class="block shrink-0 bg-base-content" :style="[{ mask: `url(${club.logo}) center / contain no-repeat` }, style]" role="img" :aria-label="`Escudo de ${name}`"></span>
-    <img v-else-if="club" :src="club.logo" :alt="`Escudo de ${name}`" class="block shrink-0 object-contain drop-shadow-lg" :style="style" />
+    <img v-else-if="club" :src="smallLogo(club)" :alt="`Escudo de ${name}`" class="block shrink-0 object-contain drop-shadow-lg" :style="style" />
     <span v-else class="shrink-0 rounded-full bg-base-content/10 ring-1 ring-base-content/15 grid place-items-center font-black text-base-content/65 crest-initials" :style="style" aria-hidden="true"><span>{{ initials }}</span></span>
 </template>
 

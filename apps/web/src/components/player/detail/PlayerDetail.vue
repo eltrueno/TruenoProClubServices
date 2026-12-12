@@ -21,22 +21,26 @@
                     <LinkIcon class="size-3.5" />
                     ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
                 </a>
-                <!-- La valoración media, gigante al fondo (como la cifra de las cartas) -->
-                <span v-if="bannerRating" class="banner-big absolute right-3 lg:right-8 -bottom-4 lg:-bottom-8 -z-10 font-black tracking-tighter leading-none tabular-nums select-none" aria-hidden="true">{{ bannerRating }}</span>
+                <!-- La valoración media, enorme arriba a la derecha (como el jugador del momento de la portada) -->
+                <span v-if="bannerRating" aria-hidden="true" class="absolute right-4 lg:right-8 flex flex-col items-end leading-none select-none -z-10"
+                    :class="showClaimHint ? 'top-3 sm:top-12' : 'top-3 lg:top-5'">
+                    <span class="banner-big font-black tracking-tighter tabular-nums">{{ bannerRating }}</span>
+                    <span class="-mt-1 lg:-mt-3 text-[0.65rem] lg:text-xs uppercase font-black tracking-[0.25em] text-white/50">de media</span>
+                </span>
 
-                <div class="px-4 sm:px-6 lg:px-10 pt-6 lg:pt-8 flex flex-row items-end gap-4 lg:gap-8">
-                    <!-- Foto: sin marco, apoyada en el borde de abajo -->
-                    <div :style="{ viewTransitionName: staticVtName(playerPhotoName(playerProfile.member.playerId)) }" class="relative shrink-0 w-28 sm:w-36 lg:w-52 aspect-8/9 overflow-hidden">
-                        <img
-                            :src="playerImage"
-                            :alt="playerProfile.member.playerName"
-                            class="w-full h-full object-contain object-top scale-[2.2] origin-top drop-shadow-2xl"
-                            @error="handleImageError"
-                        />
-                    </div>
+                <!-- Foto recortada, grande, apoyada abajo a la izquierda: la cara arriba y el cuerpo bajo el texto -->
+                <div :style="{ viewTransitionName: staticVtName(playerPhotoName(playerProfile.member.playerId)) }" class="banner-photo absolute bottom-0 left-0 -z-10">
+                    <img
+                        :src="playerImage"
+                        :alt="playerProfile.member.playerName"
+                        class="w-full h-full object-cover object-top"
+                        @error="handleImageError"
+                    />
+                </div>
 
-                    <!-- Info -->
-                    <div class="flex-1 min-w-0 text-left pb-5 lg:pb-8">
+                <div class="banner-body relative flex flex-col justify-end">
+                    <!-- Info: abajo, sobre un degradado oscuro (en móvil a todo el ancho; desde sm, a la derecha de la foto) -->
+                    <div class="banner-info min-w-0 text-left px-4 sm:px-6 lg:px-10 pt-16 pb-5 lg:pb-8">
                         <!-- Cuenta vinculada (Twitch), solo si la hay. El nombre/avatar pueden estar ocultos por privacidad -->
                         <div v-if="linkedUser" class="mb-1.5 inline-flex items-center gap-2 rounded-full bg-black/30 pl-1 pr-3 py-1 text-xs lg:text-sm">
                             <div v-if="linkedUser.image" class="avatar">
@@ -578,19 +582,6 @@
 <style scoped>
     /* Banda de la cabecera: el fondo de las cartas de la plantilla, pero oscura en los dos temas
        (el texto va en blanco) */
-    .player-banner {
-        background:
-            radial-gradient(90% 120% at 15% 0%, color-mix(in oklab, var(--color-primary) 70%, transparent), transparent 70%),
-            linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 55%, #0b0c10), color-mix(in oklab, var(--color-primary) 18%, #0b0c10));
-    }
-    .banner-big {
-        font-size: clamp(7rem, 22vw, 15rem);
-        color: transparent;
-        -webkit-text-stroke: 2px rgb(255 255 255 / 0.16);
-        background: linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 85%);
-        -webkit-background-clip: text;
-        background-clip: text;
-    }
     .tab-active {
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
