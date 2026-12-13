@@ -2,7 +2,7 @@
 
 Referencia de los dos servicios HTTP del monorepo:
 
-- **REST API** (`apps/api`) — `https://api.casemuro.stream`
+- **REST API** (`apps/api`) — una por club: `https://api-city.casemuro.stream`, `https://api-united.casemuro.stream` (y en `/api` de cada web)
 - **Auth service** (`apps/auth`) — `https://auth.casemuro.stream`
 
 Los tipos de todas las respuestas están en `packages/shared` (`IClubMember`, `IMatch`, `IPlayerStats`, `ITOTW`, `IAchievementUnlocked`, `IPlayerProfile`, `ApiResponse<T>`…).
@@ -158,15 +158,16 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 
 ### Compartir (vistas previas de fichas y partidos)
 
-La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. El botón «Compartir» de la web usa estos enlaces del api. Código en `routes/share.ts` y `services/shareImage.service.ts`.
+La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. Estas páginas del api las usan el botón «Compartir» de la web y el Worker `apps/share-preview`, que se las da a los bots cuando piden la URL normal (`/jugador?id=…`). Código en `routes/share.ts` y `services/shareImage.service.ts`.
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/share/jugador/:playerId` | HTML mínimo con las etiquetas og/twitter de la ficha (nombre, posición y números) que lleva a `WEB_URL/jugador?id=…`. Si el jugador no existe, redirige sin más. |
 | `GET` | `/share/partido/:matchId` | Lo mismo para un partido (marcador, tipo, fecha, goleadores y MVP), hacia `WEB_URL/partido?id=…`. |
-| `GET` | `/og/jugador/:playerId.png` | La imagen de la ficha (1200×630): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. |
-| `GET` | `/og/partido/:matchId.png` | La del partido: escudos (el del rival solo en el derbi; si no, uno genérico con sus iniciales), marcador, resultado y goleadores. |
+| `GET` | `/og/jugador/:playerId.jpg` | La imagen de la ficha (1200×630, JPEG: en PNG pasaba de 500 KB, el límite de WhatsApp): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. `.png` sigue valiendo para enlaces viejos. |
+| `GET` | `/og/partido/:matchId.jpg` | La del partido: escudos (el del rival solo en el derbi; si no, uno genérico con sus iniciales), marcador, resultado y goleadores. |
 
+- **`?url=`** en `/share/…`: la URL normal de la web, que va como `og:url` y canónica (solo si empieza por `WEB_URL`). La manda el Worker.
 - **Datos del club**: nombre, color y escudos salen del `/club.json` que publica la web en su build (desde `config/club.ts`); se leen de `WEB_URL` y se guardan una hora.
 - **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; última edición del partido. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
 - **Escudos de un solo color** (United) salen en blanco, como en las imágenes de la web.

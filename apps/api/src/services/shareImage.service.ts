@@ -134,10 +134,11 @@ const FOOTER_Y = OG_HEIGHT - 50
 const footer = (path: string) =>
     `<text x="${OG_WIDTH - MARGIN}" y="${FOOTER_Y}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="700" fill="#fff" fill-opacity="0.55">${escapeXml(`${host()}/${path}`)}</text>`
 
-const toPng = (layers: Overlay[]) =>
-    sharp({ create: { width: OG_WIDTH, height: OG_HEIGHT, channels: 4, background: BASE } })
+/** JPEG y no PNG: con la foto, el PNG pasaba de 500 KB y WhatsApp no enseña vistas previas tan pesadas */
+const toJpeg = (layers: Overlay[]) =>
+    sharp({ create: { width: OG_WIDTH, height: OG_HEIGHT, channels: 3, background: BASE } })
         .composite(layers)
-        .png({ compressionLevel: 9 })
+        .jpeg({ quality: 84, mozjpeg: true, chromaSubsampling: "4:4:4" })
         .toBuffer()
 
 /** Números con coma decimal, como en la web */
@@ -248,7 +249,7 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary): 
     if (photo) layers.push({ input: photo, left: 0, top: 0 })
     if (logo) layers.push({ input: logo.data, left: textX, top: LOGO_TOP })
     layers.push({ input: text, left: 0, top: 0 })
-    return toPng(layers)
+    return toJpeg(layers)
 }
 
 // ── Partido ──
@@ -342,5 +343,5 @@ export async function renderMatchImage(m: IMatch): Promise<Buffer> {
     if (ourCrest) layers.push({ input: ourCrest.data, left: Math.round(LEFT - ourCrest.info.width / 2), top: CREST_TOP })
     if (rivalCrest) layers.push({ input: rivalCrest.data, left: Math.round(RIGHT - rivalCrest.info.width / 2), top: CREST_TOP })
     layers.push({ input: text, left: 0, top: 0 })
-    return toPng(layers)
+    return toJpeg(layers)
 }

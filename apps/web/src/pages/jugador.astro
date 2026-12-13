@@ -11,7 +11,9 @@ import { CLUB } from "@/config/club";
 	isindex={false}
 	description={`Perfil de un jugador de ${CLUB.name}: estadísticas, forma, logros y partidos en Clubes Pro de EA SPORTS FC.`}
 >
-	<meta slot="metadata" name="robots" content="noindex, nofollow" />
+	<!-- noindex (una sola URL para todos: la página la pinta el navegador), pero follow: los enlaces a
+	     fichas, partidos y plantilla sí cuentan -->
+	<meta slot="metadata" name="robots" content="noindex, follow" />
 
 	<section>
 		<container class="flex px-2 py-4 justify-center items-center text-center">

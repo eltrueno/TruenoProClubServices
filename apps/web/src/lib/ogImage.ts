@@ -143,6 +143,25 @@ const render = async (opts: { kicker: string; title: string; subtitle: string; f
         .toBuffer()
 }
 
+/**
+ * Iconos del escudo en PNG: el favicon (transparente, en su color) y el de iOS (180 px, opaco: iOS
+ * pinta de negro lo transparente), sobre el fondo oscuro de las imágenes, y en blanco si es de un color
+ */
+export async function renderIcon(size: number, opaque: boolean): Promise<Buffer> {
+    const pad = opaque ? Math.round(size * 0.14) : 0
+    const inner = size - pad * 2
+    const file = sharp(path.join(process.cwd(), "public", CLUB.logo)).resize({ width: inner, height: inner, fit: "inside" })
+    if (!opaque) {
+        return file.png().toBuffer().then((buf) =>
+            sharp(buf).resize({ width: size, height: size, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png({ compressionLevel: 9 }).toBuffer())
+    }
+    const { data } = await logo(inner)
+    return sharp({ create: { width: size, height: size, channels: 4, background: BASE } })
+        .composite([{ input: data, gravity: "center" }])
+        .png({ compressionLevel: 9 })
+        .toBuffer()
+}
+
 /** La general: el club en grande */
 export const renderClubOgImage = () =>
     render({ kicker: "Clubes Pro · EA SPORTS FC", title: CLUB.name, subtitle: "Web oficial: partidos, plantilla y estadísticas", footer: host() })

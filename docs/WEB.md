@@ -39,8 +39,11 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
 - **Imágenes para compartir**, generadas en el build ([`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)), al estilo de la web: banda oscura con luces del color del club, el escudo con halo a la izquierda y el texto a la derecha, con el dominio abajo.
   - `/og.png`: el nombre del club en grande. Un escudo de un solo color (`logoMono`, United) sale en blanco, que en su color se perdía.
   - `/og/<página>.png` para plantilla, partidos y TOTW: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
-  - Las fichas y los partidos (`?id=`) tienen las suyas en el api: el botón **Compartir** (junto a las migas de pan) comparte el enlace `/share/…` del api, que trae la vista previa propia y lleva a la página (ver «Compartir» en [API](API)). En el móvil abre el menú de compartir; si no, copia el enlace.
+  - Las fichas y los partidos (`?id=`) tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
+    - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*` y `/partido*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
+    - **el botón Compartir** (junto a las migas de pan) comparte el enlace `/share/…` del api, que funciona aunque no esté el Worker. En el móvil abre el menú de compartir; si no, copia el enlace.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
+- **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
 - URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`, y las fichas de jugador y de partido en `noindex`.
 
 ### Rutas

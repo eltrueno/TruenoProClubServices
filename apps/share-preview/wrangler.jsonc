@@ -1,0 +1,18 @@
+// Vistas previas propias para /jugador y /partido en las webs de los clubes (ver src/index.js).
+// Va por delante de GitHub Pages en las rutas de abajo (las webs ya pasan por Cloudflare).
+// Publicar (una vez, y cuando cambie): npx wrangler deploy --config apps/share-preview/wrangler.jsonc
+{
+  "name": "casemuro-share-preview",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "routes": [
+    { "pattern": "city.casemuro.stream/jugador*", "zone_name": "casemuro.stream" },
+    { "pattern": "city.casemuro.stream/partido*", "zone_name": "casemuro.stream" },
+    { "pattern": "united.casemuro.stream/jugador*", "zone_name": "casemuro.stream" },
+    { "pattern": "united.casemuro.stream/partido*", "zone_name": "casemuro.stream" }
+  ],
+  "vars": {
+    // El api de cada web (el directo, no el /api de la propia web: así no depende de cómo esté enrutado)
+    "API_BY_HOST": "{\"city.casemuro.stream\":\"https://api-city.casemuro.stream\",\"united.casemuro.stream\":\"https://api-united.casemuro.stream\"}"
+  }
+}

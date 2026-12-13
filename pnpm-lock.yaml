@@ -291,6 +291,8 @@ importers:
         specifier: ^5.5.3
         version: 5.9.3
 
+  apps/share-preview: {}
+
   apps/web:
     dependencies:
       '@astrojs/vue':

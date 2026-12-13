@@ -1,0 +1,51 @@
+/**
+ * Vistas previas propias para las URLs normales de la web (/jugador?id=… y /partido?id=…).
+ *
+ * La web es estática (GitHub Pages detrás de Cloudflare): /jugador es la misma página para todos y
+ * la ficha la pinta el navegador. Los bots de las vistas previas (WhatsApp, Discord, Twitter…) no
+ * ejecutan JS, así que veían la imagen general del club. Este Worker va en esas dos rutas:
+ * - si lo pide uno de esos bots, le da la página de compartir del api (/share/…), con el título, la
+ *   descripción y la imagen de esa ficha o ese partido, y la URL normal como og:url;
+ * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
+ * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
+ *
+ * El api de cada club sale de API_BY_HOST (wrangler.jsonc). Ver docs/WEB.md («Compartir»).
+ */
+
+// Bots de vistas previas de enlaces. Google no: noindex, y darle otra cosa sería cloaking. Solo
+// nombres de bots, no de apps: el navegador integrado de algunas (LINE, Snapchat…) lleva su nombre en
+// el user-agent, y a esa persona la página de compartir la mandaría a la web y el Worker otra vez a
+// la de compartir (un bucle)
+const PREVIEW_BOTS =
+    /facebookexternalhit|facebot|twitterbot|whatsapp\/|discordbot|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|pinterestbot|embedly|vkshare|mastodon|bluesky|iframely|opengraph|metainspector|google-pagerenderer|microsoftpreview/i
+
+const PAGES = { "/jugador": "jugador", "/partido": "partido" }
+
+export default {
+    async fetch(request, env) {
+        const url = new URL(request.url)
+        const kind = PAGES[url.pathname.replace(/\/+$/, "").replace(/\.html$/, "")]
+        const id = url.searchParams.get("id")
+        const agent = request.headers.get("user-agent") || ""
+        const api = JSON.parse(env.API_BY_HOST || "{}")[url.hostname]
+
+        // Sec-Fetch-Mode solo lo mandan los navegadores de verdad: una persona pasa siempre a la web
+        const browser = request.headers.has("sec-fetch-mode")
+        if (!kind || !id || !/^\d+$/.test(id) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
+
+        try {
+            const share = new URL(`${api}/share/${kind}/${id}`)
+            // La URL normal (sin otros parámetros) como og:url y canónica
+            share.searchParams.set("url", `${url.origin}${url.pathname}?id=${id}`)
+            const res = await fetch(share, { headers: { "user-agent": agent }, cf: { cacheTtl: 300 } })
+            if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+                return new Response(res.body, {
+                    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-share-preview": "1" },
+                })
+            }
+        } catch {
+            /* la web normal */
+        }
+        return fetch(request)
+    },
+}

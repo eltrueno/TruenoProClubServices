@@ -1,0 +1,10 @@
+{
+  "name": "@trueno-proclub-services/share-preview",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker: vistas previas propias para /jugador y /partido de las webs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx wrangler deploy --config wrangler.jsonc"
+  }
+}

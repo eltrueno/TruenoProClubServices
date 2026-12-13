@@ -11,7 +11,10 @@ import * as Share from "../services/shareImage.service.js"
  * enseñaba la imagen general del club. Estos enlaces viven en el api:
  *   /share/jugador/:playerId y /share/partido/:matchId → HTML mínimo con las etiquetas og/twitter
  *     (título, descripción e imagen propios) que manda a la persona a la página de la web;
- *   /og/jugador/:playerId.png y /og/partido/:matchId.png → la imagen (ver shareImage.service).
+ *   /og/jugador/:playerId.jpg y /og/partido/:matchId.jpg → la imagen (ver shareImage.service; .png
+ *     sigue valiendo para enlaces viejos, pero es JPEG).
+ * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
+ * bot pide la página normal): va como og:url y canónica, si es de WEB_URL.
  * Las imágenes se guardan en memoria por versión de los datos (partidos jugados del jugador,
  * última edición del partido), así que solo se vuelven a dibujar si algo cambia.
  */
@@ -40,14 +43,20 @@ const publicBase = (req: Request) => {
 }
 
 /** Página para compartir: etiquetas para el bot y, para la persona, salto a la web */
-function sharePage(opts: { title: string; description: string; image: string; imageAlt: string; url: string; target: string; siteName: string }) {
-    const { title, description, image, imageAlt, url, target, siteName } = opts
+function sharePage(opts: { title: string; description: string; image: string; imageAlt: string; url: string; target: string; siteName: string; color: string }) {
+    const { title, description, image, imageAlt, url, target, siteName, color } = opts
+    const web = Share.webUrl()
     const t = escapeHtml(title), d = escapeHtml(description), tg = escapeHtml(target)
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title>
+<link rel="canonical" href="${escapeHtml(url)}">
+<meta name="theme-color" content="${escapeHtml(color)}">
+<link rel="icon" type="image/png" href="${escapeHtml(web)}/favicon.png">
+<link rel="apple-touch-icon" href="${escapeHtml(web)}/apple-touch-icon.png">
 <meta name="description" content="${d}">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
@@ -57,7 +66,7 @@ function sharePage(opts: { title: string; description: string; image: string; im
 <meta property="og:description" content="${d}">
 <meta property="og:url" content="${escapeHtml(url)}">
 <meta property="og:image" content="${escapeHtml(image)}">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="${Share.OG_WIDTH}">
 <meta property="og:image:height" content="${Share.OG_HEIGHT}">
 <meta property="og:image:alt" content="${escapeHtml(imageAlt)}">
@@ -68,7 +77,7 @@ function sharePage(opts: { title: string; description: string; image: string; im
 <meta http-equiv="refresh" content="0; url=${tg}">
 <script>location.replace(${JSON.stringify(target)})</script>
 </head>
-<body><a href="${tg}">${t}</a></body>
+<body><h1><a href="${tg}">${t}</a></h1><p>${d}</p></body>
 </html>`
 }
 
@@ -78,8 +87,15 @@ const sendHtml = (res: Response, html: string) => {
     res.send(html)
 }
 
-const sendPng = (res: Response, png: Buffer, maxAge: number) => {
-    res.set("Content-Type", "image/png")
+/** La URL de la página: la de la web que manda el Worker (`?url=`), si es de este club; si no, esta */
+const pageUrl = (req: Request) => {
+    const fromWeb = typeof req.query.url === "string" ? req.query.url : ""
+    if (fromWeb.startsWith(`${Share.webUrl()}/`)) return fromWeb
+    return `${publicBase(req)}${req.originalUrl.split("?")[0]}`
+}
+
+const sendImage = (res: Response, png: Buffer, maxAge: number) => {
+    res.set("Content-Type", "image/jpeg")
     res.set("Cache-Control", `public, max-age=${maxAge}`)
     res.send(png)
 }
@@ -105,11 +121,12 @@ router.get("/share/jugador/:playerId", async (req: Request, res: Response, next:
             title: `${data.summary.name} · ${club.name}`,
             description: Share.describePlayer(data.summary),
             // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
-            image: `${base}/og/jugador/${playerId}.png?v=${data.summary.games}`,
+            image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}`,
             imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
-            url: `${base}${req.originalUrl.split("?")[0]}`,
+            url: pageUrl(req),
             target,
             siteName: club.name,
+            color: club.primary,
         }))
     } catch (err) {
         console.error(err)
@@ -119,13 +136,13 @@ router.get("/share/jugador/:playerId", async (req: Request, res: Response, next:
 
 router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const playerId = String(req.params.file).replace(/\.png$/, "")
+        const playerId = String(req.params.file).replace(/\.(png|jpe?g)$/, "")
         if (!/^\d+$/.test(playerId)) return next(new Error("ERROR_BAD_REQUEST"))
         const data = await loadPlayer(playerId)
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
         const key = `jugador:${playerId}:${data.summary.games}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
         const png = cache.get(key) ?? remember(key, await Share.renderPlayerImage(data.member, data.summary))
-        sendPng(res, png, 600)
+        sendImage(res, png, 600)
     } catch (err) {
         console.error(err)
         next(new Error("ERROR_GETTING_MEMBER"))
@@ -153,11 +170,12 @@ router.get("/share/partido/:matchId", async (req: Request, res: Response, next: 
         sendHtml(res, sharePage({
             title: `${Share.matchTitle(match)} · ${club.name}`,
             description: Share.describeMatch(match),
-            image: `${base}/og/partido/${match.matchId}.png?v=${version}`,
+            image: `${base}/og/partido/${match.matchId}.jpg?v=${version}`,
             imageAlt: Share.matchTitle(match),
-            url: `${base}${req.originalUrl.split("?")[0]}`,
+            url: pageUrl(req),
             target,
             siteName: club.name,
+            color: club.primary,
         }))
     } catch (err) {
         console.error(err)
@@ -167,11 +185,11 @@ router.get("/share/partido/:matchId", async (req: Request, res: Response, next: 
 
 router.get("/og/partido/:file", async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const match = await loadMatch(String(req.params.file).replace(/\.png$/, ""))
+        const match = await loadMatch(String(req.params.file).replace(/\.(png|jpe?g)$/, ""))
         if (!match) return next(new Error("ERROR_NOT_FOUND"))
         const key = `partido:${match.matchId}:${match.updatedAt ? new Date(match.updatedAt).getTime() : 0}:${match.voided ? 1 : 0}`
         const png = cache.get(key) ?? remember(key, await Share.renderMatchImage(match))
-        sendPng(res, png, 86400)
+        sendImage(res, png, 86400)
     } catch (err) {
         console.error(err)
         next(new Error("ERROR_GETTING_MATCHES"))

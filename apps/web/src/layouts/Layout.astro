@@ -61,7 +61,11 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- PNG para Google (no enseña favicons SVG) y el de siempre para los navegadores; el de iOS, opaco
+		     (generados en el build: pages/favicon.png.ts y apple-touch-icon.png.ts) -->
+		<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
 		<link rel="icon" type={CLUB.logo.endsWith(".svg") ? "image/svg+xml" : "image/webp"} href={smallLogo(CLUB)} />
+		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="author" content="Raúl Jiménez 'el_trueno'" />
 		<title>{title}</title>

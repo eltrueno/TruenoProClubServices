@@ -19,7 +19,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Servicio | URL | Código |
 |---|---|---|
 | Web (GitHub Pages, estática) | https://city.casemuro.stream | `apps/web` |
-| REST API | https://api.casemuro.stream | `apps/api` |
+| REST API (una por club) | https://api-city.casemuro.stream, https://api-united.casemuro.stream (y `/api` en cada web) | `apps/api` |
 | Auth | https://auth.casemuro.stream | `apps/auth` |
 | Ingest (pregunta a EA y guarda los partidos; replicable) | — | `apps/ingest` |
 | Worker (procesa los partidos: stats, logros, TOTW) | — | `apps/worker` |
@@ -27,6 +27,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Renderizado de imágenes | — | `apps/imagerenderer` |
 | Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
 | Cuenta y panel admin (Cloudflare, estática) | https://accounts.casemuro.stream | `apps/accounts-front` |
+| Vistas previas de fichas y partidos (Cloudflare Worker) | `/jugador*` y `/partido*` de cada web | `apps/share-preview` |
 
 Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/image-renderer-client`.
 
