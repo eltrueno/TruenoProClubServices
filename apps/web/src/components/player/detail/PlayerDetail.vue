@@ -1,16 +1,13 @@
 <template>
     <div class="w-full min-h-screen pb-2 rounded-xl" v-if="!isloading && !hasError && playerProfile">
-        <!-- Breadcrumbs y Compartir (btn-xs: la fila no cambia de alto, y la foto sigue cuadrando con el esqueleto) -->
-        <div class="flex items-center justify-between gap-2">
-            <nav class="breadcrumbs text-sm text-base-content/60 min-w-0" aria-label="Migas de pan">
-                <ul>
-                    <li><a href="/" class="hover:text-primary">Inicio</a></li>
-                    <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
-                    <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
-                </ul>
-            </nav>
-            <ShareButton v-if="playerId" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
-        </div>
+        <!-- Breadcrumbs -->
+        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+            <ul>
+                <li><a href="/" class="hover:text-primary">Inicio</a></li>
+                <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
+                <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
+            </ul>
+        </nav>
         <!-- Cabecera como una carta de la plantilla en grande: banda con el color del club (oscura en los
              dos temas), la foto sin marco apoyada abajo y su valoración media gigante al fondo. Debajo, en
              la tarjeta de cristal, el filtro y los KPIs. PlayerDetailSkeleton reproduce la banda al píxel:
@@ -52,8 +49,10 @@
                             <LinkIcon v-else class="size-4 ml-1.5 text-white/80" />
                             <span class="font-semibold">{{ linkedUser.name ?? "Usuario Anónimo" }}</span>
                         </div>
-                        <div class="mb-2 lg:mb-4">
-                            <h1 class="text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
+                        <!-- Nombre y, al lado, Compartir -->
+                        <div class="mb-2 lg:mb-4 flex items-center gap-3">
+                            <h1 class="min-w-0 text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
+                            <ShareButton v-if="playerId" variant="glass" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
                         </div>
 
                         <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. Clic = filtrar por esa posición -->

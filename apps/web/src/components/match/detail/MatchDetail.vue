@@ -286,17 +286,13 @@ async function setVoided(voided: boolean | null) {
 
     <div v-else class="w-full pb-2 [--us:var(--color-primary)] [--them:#2f6fd6] dark:[--them:#5b8def]"
         :class="rivalConfig && 'derby'" :style="rivalConfig ? { '--rival': rivalConfig.colors.primary } : undefined">
-        <!-- Migas de pan y Compartir (btn-xs: la fila no cambia de alto) -->
-        <div class="flex items-center justify-between gap-2">
-            <nav class="breadcrumbs text-sm text-base-content/60 min-w-0" aria-label="Migas de pan">
-                <ul>
-                    <li><a href="/" class="hover:text-primary">Inicio</a></li>
-                    <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
-                    <li><span aria-current="page" class="text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
-                </ul>
-            </nav>
-            <ShareButton :url="shareUrls.match(match.matchId)" :title="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
-        </div>
+        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+            <ul>
+                <li><a href="/" class="hover:text-primary">Inicio</a></li>
+                <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
+                <li><span aria-current="page" class="text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
+            </ul>
+        </nav>
 
         <!-- ── Cabecera: marcador y KPIs ── -->
         <!-- Mismo marcador que el hero de la portada (ScoreDigits + ClubCrest). El marcador y el escudo del
@@ -333,6 +329,10 @@ async function setVoided(voided: boolean | null) {
                         :class="match.voided ? 'bg-base-content/15 text-base-content/70' : RESULT_CHIP[match.result]">
                         {{ match.voided ? "Nulo" : translateMatchResult(match.result) }}
                     </span>
+                    <!-- Compartir, a la altura del resultado y a la derecha (h-6: la fila no cambia de alto) -->
+                    <div class="col-start-3 row-start-1 justify-self-end h-6 flex items-center">
+                        <ShareButton :url="shareUrls.match(match.matchId)" :title="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
+                    </div>
 
                     <div class="col-start-1 min-h-16 sm:min-h-24 min-w-0 flex items-center" :class="rivalConfig ? 'justify-center' : 'justify-end'">
                         <ClubCrest v-if="rivalConfig" :club="CLUB" :name="us.name" class="size-16 sm:size-24" />
