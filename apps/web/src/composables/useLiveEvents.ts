@@ -17,6 +17,9 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  * - el notifier manda un `ping` cada 25 s; si pasan 70 s sin nada, se da por muerta y se reconecta;
  * - al volver a la pestaña (o recuperar la red) se comprueba y, si hace falta, se reconecta ya;
  * - si el navegador se rinde (conexión cerrada), se reintenta cada vez más espaciado (hasta 1 min);
+ * - cada minuto se le dice al notifier que se sigue aquí (`POST /alive`): si un móvil se duerme, el
+ *   proxy puede dejar la conexión colgada y el notifier la corta al ver que ya no llega. Si contesta que
+ *   no conoce la conexión (404), se reconecta;
  * - al reconectar se pide lo perdido (`lastEventId`, del mismo arranque y de la última hora) y, si se
  *   ha estado fuera más de 2 min o el notifier dice que no ha podido reponerlo todo (`missed`: se ha
  *   reiniciado, o era demasiado), se avisa (`onLiveResync`) para que lo cargado se ponga al día.
@@ -50,6 +53,7 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null
 let disabled = false
 let watching = false
 const STALE_MS = 70_000
+const ALIVE_MS = 60_000
 const RESYNC_AFTER_MS = 120_000
 const resyncHandlers = new Set<() => void>()
 const connectHandlers = new Set<(info: { user: boolean }) => void>()
@@ -61,6 +65,8 @@ export const liveEnabled = !!NOTIFIER_URL
 let topic: string | null = null
 let topicLabel: string | null = null
 let clientId: string | null = null
+/** El notifier entiende `POST /alive` (lo dice en el `ready`; uno viejo no, y no se le manda) */
+let aliveOn = false
 let sentKey: string | undefined
 let sendTimer: ReturnType<typeof setTimeout> | null = null
 const watchers = ref(0)
@@ -92,7 +98,8 @@ function dispatch(event: LiveEvent, id: string) {
 }
 
 function open() {
-    const q = new URLSearchParams({ clubs: CLUB.id })
+    // alive=1: se dirá cada minuto que se sigue aquí (si no, el notifier corta la conexión)
+    const q = new URLSearchParams({ clubs: CLUB.id, alive: "1" })
     // Al reconectar a mano (EventSource nuevo) el navegador no manda Last-Event-ID: va en la URL
     if (lastId) q.set("lastEventId", lastId)
     // Con la cookie de sesión: así llegan también las notificaciones de la cuenta
@@ -108,7 +115,7 @@ function open() {
     source.addEventListener("ready", (m) => {
         lastSeen = Date.now()
         retryMs = 5_000
-        let data: { clientId?: string; missed?: boolean; user?: boolean } = {}
+        let data: { clientId?: string; missed?: boolean; user?: boolean; alive?: boolean } = {}
         try { data = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
         // Lo cargado puede estar viejo si se ha estado fuera un buen rato o si el notifier dice que no ha
         // podido reponer todo lo perdido (se ha reiniciado, o era demasiado): se vuelve a pedir
@@ -116,6 +123,7 @@ function open() {
         downSince = 0
         for (const fn of connectHandlers) { try { fn({ user: !!data.user }) } catch { /* nada */ } }
         clientId = data.clientId ?? null
+        aliveOn = !!data.alive
         sentKey = undefined
         if (topic) sendTopic()
     })
@@ -169,6 +177,16 @@ function scheduleRetry() {
     retryMs = Math.min(retryMs * 2, 60_000)
 }
 
+/** Que se sigue aquí (petición simple: sin preflight). 404: el notifier ya no tiene la conexión */
+function sendAlive() {
+    const id = clientId
+    if (!id || !source || !aliveOn) return
+    // Solo si sigue siendo la misma conexión (no una nueva abierta mientras tanto)
+    fetch(`${NOTIFIER_URL}/alive?client=${encodeURIComponent(id)}`, { method: "POST", keepalive: true })
+        .then((r) => { if (r.status === 404 && clientId === id) reconnect() })
+        .catch(() => {})
+}
+
 const isStale = () => !source || source.readyState === EventSource.CLOSED || Date.now() - lastSeen > STALE_MS
 
 /** Vigila la conexión: cada 15 s, al volver a la pestaña y al recuperar la red */
@@ -177,7 +195,8 @@ function watchConnection() {
     watching = true
     const check = () => { if (source || downSince) { if (isStale()) reconnect() } }
     setInterval(check, 15_000)
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check() })
+    setInterval(sendAlive, ALIVE_MS)
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { check(); sendAlive() } })
     window.addEventListener("online", () => reconnect())
     window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) reconnect() })
 }

@@ -130,6 +130,7 @@ Sobre los logros:
 - `/events`: público (partidos, TOTW, logros, aviso de la web).
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
 - `/presence`: quién está viendo cada ficha.
+- `/alive`: la web sigue ahí; las conexiones colgadas se cortan.
 - **Notificaciones de cada cuenta**: logros, tu partido, tus rachas y las del equipo, el TOTW y tu cuenta.
   - Se guardan (`/notifications`, la campana) y van por **push** (por el auth), según lo que tenga encendido cada uno.
   - Lo leído se sincroniza al momento en todas tus pestañas y dispositivos.
@@ -555,6 +556,7 @@ About achievements:
   - Listens to **every club's** RabbitMQ and forwards it to browsers over **SSE**.
   - `/events` is public; `/events/admin` is for admins only.
   - `/presence`: who is watching each page.
+  - `/alive`: the web is still there; stuck connections get dropped.
   - **Per-account notifications**: achievements, your match, your and your team's streaks, the TOTW and your account.
     - Stored (`/notifications`, the bell) and sent as **push** (through auth), as each user chose.
     - Read state syncs live across your tabs and devices.

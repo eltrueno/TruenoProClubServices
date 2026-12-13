@@ -15,6 +15,10 @@ import type { Audience } from "./mapEvent.js"
  *   (`schedule`) para no mandar uno por cada cliente que entra o sale. La web manda también cómo
  *   se llama lo que mira (`label`: «City 4-1 Rival», «AlbertoSG_97»), solo para el panel.
  * - **En directo ahora** (`stats`): cuántos hay en cada web y qué miran, para los admins.
+ * - **Conexiones fantasma** (`touch`, `sweep`): si un móvil se duerme o cambia de red, Cloudflare puede
+ *   dejar abierta la conexión con el notifier sin que se cierre nunca (y el contador solo subía). Las webs
+ *   que conectan con `alive` dicen cada minuto que siguen ahí (`POST /alive`); las que llevan un rato sin
+ *   decirlo se cortan. Las que no lo piden (webs viejas, otros clientes) no se cortan.
  * - **De una cuenta** (`sendToUser`): las notificaciones de una cuenta solo a sus conexiones (las que
  *   llegaron con sesión), sin guardarlas: la web vuelve a pedir la lista al conectar.
  */
@@ -27,10 +31,14 @@ export interface Client {
     userId?: string | null
     /** id sin id: un evento que no se guarda (presence) y no mueve el Last-Event-ID del navegador */
     send: (id: string | null, event: LiveEvent) => void
+    /** Dice cada poco que sigue ahí (`touch`): si deja de hacerlo, `sweep` la corta */
+    alive?: boolean
+    /** Corta la conexión (la de una web que ya no dice que sigue ahí) */
+    end?: () => void
 }
 
 interface Stored { seq: number; at: number; event: LiveEvent; audience: Audience }
-interface Entry { client: Client; id: string; topic: string | null; label: string | null }
+interface Entry { client: Client; id: string; topic: string | null; label: string | null; seenAt: number; remove: () => void }
 
 /** Lo que manda la web como nombre de lo que mira: texto corto y sin caracteres de control */
 export const cleanLabel = (v: unknown): string | null => {
@@ -74,21 +82,44 @@ export class Hub {
     }
 
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */
-    add(c: Client, lastEventId?: string | null): { id: string; complete: boolean; remove: () => void } {
-        const entry: Entry = { client: c, id: randomBytes(12).toString("hex"), topic: null, label: null }
-        this.clients.set(c, entry)
-        this.byId.set(entry.id, entry)
-        const complete = this.replay(c, lastEventId)
-        return {
-            id: entry.id,
-            /** se ha repuesto todo lo perdido (ver replay) */
-            complete,
+    add(c: Client, lastEventId?: string | null, now = Date.now()): { id: string; complete: boolean; remove: () => void } {
+        const entry: Entry = {
+            client: c, id: randomBytes(12).toString("hex"), topic: null, label: null, seenAt: now,
+            // Se puede llamar más de una vez (al cortarla `sweep` y luego al cerrarse)
             remove: () => {
                 this.leave(entry)
                 this.clients.delete(c)
                 this.byId.delete(entry.id)
             },
         }
+        this.clients.set(c, entry)
+        this.byId.set(entry.id, entry)
+        const complete = this.replay(c, lastEventId)
+        /** complete: se ha repuesto todo lo perdido (ver replay) */
+        return { id: entry.id, complete, remove: entry.remove }
+    }
+
+    /** La web dice que sigue ahí. false: esa conexión ya no existe (la web debe reconectar) */
+    touch(clientId: string, now = Date.now()): boolean {
+        const entry = this.byId.get(clientId)
+        if (!entry) return false
+        entry.seenAt = now
+        return true
+    }
+
+    /**
+     * Corta las conexiones con `alive` que llevan más de `maxIdleMs` sin decir que siguen ahí (las que
+     * se han quedado colgadas en el proxy). Devuelve cuántas
+     */
+    sweep(maxIdleMs: number, now = Date.now()): number {
+        let n = 0
+        for (const entry of [...this.clients.values()]) {
+            if (!entry.client.alive || now - entry.seenAt <= maxIdleMs) continue
+            entry.remove()
+            try { entry.client.end?.() } catch { /* ya estaba rota */ }
+            n++
+        }
+        return n
     }
 
     /** Un evento nuevo: a los que lo quieren y al buffer. Devuelve a cuántos ha llegado */
@@ -116,6 +147,7 @@ export class Hub {
     setTopic(clientId: string, topic: string | null, label?: unknown): boolean {
         const entry = this.byId.get(clientId)
         if (!entry || entry.client.admin || entry.client.clubs.size !== 1) return false
+        entry.seenAt = Date.now()
         if (topic !== null && !PRESENCE_TOPIC_RE.test(topic)) return false
         entry.label = topic ? cleanLabel(label) : null
         if (entry.topic === topic) return true

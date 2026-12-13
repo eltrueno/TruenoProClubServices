@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+﻿import { describe, expect, it } from "vitest"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
 import { mapEvent } from "../src/mapEvent.js"
 import { Hub, type Client } from "../src/hub.js"
@@ -131,6 +131,25 @@ describe("Hub", () => {
         flush()
         expect(hub.watchers("city", "match:7")).toBe(0)
         expect(a.counts.at(-1)).toBe("null:player:42=1")
+    })
+
+    it("conexiones fantasma: corta las webs con alive que dejan de decir que siguen ahí", () => {
+        const hub = new Hub({ schedule: () => {} })
+        const t = Date.now()
+        let ended = 0
+        const web = (alive: boolean) => hub.add({ clubs: new Set(["city"]), admin: false, alive, send: () => {}, end: () => { ended++ } }, null, t)
+        const live = web(true), ghost = web(true), old = web(false)
+        hub.setTopic(ghost.id, "totw")
+        expect(hub.touch(live.id, t + 200_000)).toBe(true)
+        expect(hub.sweep(210_000, t + 250_000)).toBe(1)
+        expect(ended).toBe(1)
+        // La fantasma ya no cuenta ni está mirando; la vieja (sin alive) sigue
+        expect(hub.stats().clubs.city.clients).toBe(2)
+        expect(hub.watchers("city", "totw")).toBe(0)
+        expect(hub.touch(ghost.id)).toBe(false)
+        ghost.remove() // al cerrarse después: no rompe nada
+        expect(hub.size).toBe(2)
+        expect(old.id).toBeTruthy()
     })
 })
 
