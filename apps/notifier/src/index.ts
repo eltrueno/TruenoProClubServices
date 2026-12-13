@@ -24,6 +24,7 @@ dotenv.config()
  *   clubes, y «En directo ahora» (`live.stats`). Con sesión de admin (la cookie de .casemuro.stream,
  *   validada contra el auth).
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
+ * - `POST /alive`: la web sigue ahí (cada minuto); las que dejan de decirlo se cortan (ver hub.ts).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
  * - `POST /inbox/market`: lo de tus anuncios del mercado, del bot del mercado (con `MARKET_INBOX_TOKEN`).
@@ -47,6 +48,8 @@ const MAX_CLIENTS = Number(process.env.MAX_CLIENTS) || 2000
 const HEARTBEAT_MS = 25_000
 /** Cada cuánto se mira si ha cambiado «En directo ahora» (solo se manda si hay paneles y ha cambiado) */
 const STATS_MS = 5_000
+/** Sin `POST /alive` en este tiempo, la conexión de una web se da por muerta y se corta (la web lo manda cada minuto) */
+const ALIVE_TIMEOUT_MS = 210_000
 /** Push: token de API del auth (creado en el panel con nombre «notifier»); sin él no se manda ninguno */
 const AUTH_API_TOKEN = process.env.AUTH_API_TOKEN || ""
 const PUSH_URLS: PushUrls = {
@@ -177,7 +180,9 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     // Sin id: no se guarda ni mueve el Last-Event-ID del navegador (los de presencia)
     const send = (id: string | null, event: LiveEvent) => { res.write(`${id ? `id: ${id}\n` : ""}event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`) }
     const lastEventId = (req.headers["last-event-id"] as string | undefined) ?? (typeof req.query.lastEventId === "string" ? req.query.lastEventId : null)
-    const { id: clientId, complete, remove } = hub.add({ ...client, send }, lastEventId)
+    // end: la corta `sweep` si la web deja de decir que sigue ahí (destroy: la conexión puede estar colgada)
+    const end = () => { res.end(); res.destroy() }
+    const { id: clientId, complete, remove } = hub.add({ ...client, send, end }, lastEventId)
     // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión.
     // missed: no se ha podido reponer todo lo perdido desde lastEventId: la web debe volver a cargar lo que enseña
     // user: llegan las notificaciones de la cuenta (conexión con sesión)
@@ -203,7 +208,8 @@ app.get("/events", async (req, res) => {
     const known = new Set(CLUBS.map((c) => c.id))
     const asked = typeof req.query.clubs === "string" ? parseList(req.query.clubs.toLowerCase()).filter((c) => known.has(c)) : []
     const userId = inboxOn && hasSession(req) ? (await sessionUser(req).catch(() => null))?.id ?? null : null
-    openStream(req, res, { clubs: new Set(asked), admin: false, userId })
+    // alive=1: la web dirá cada minuto que sigue ahí (POST /alive); si deja de hacerlo, se corta
+    openStream(req, res, { clubs: new Set(asked), admin: false, userId, alive: req.query.alive === "1" })
 })
 
 /** La sesión del navegador (cookie), validada contra el auth como hace el api */
@@ -309,6 +315,21 @@ app.post("/presence", (req, res) => {
     // label: cómo se llama lo que mira («City 4-1 Rival»), solo para «En directo ahora» del panel
     res.sendStatus(hub.setTopic(client, topic, req.query.label) ? 204 : 400)
 })
+
+/**
+ * POST /alive?client=<id>: la web sigue ahí (cada minuto, petición simple). 404: esa conexión ya no
+ * existe (se ha cortado o el notifier se ha reiniciado) y la web reconecta
+ */
+app.post("/alive", (req, res) => {
+    const client = typeof req.query.client === "string" ? req.query.client : ""
+    res.sendStatus(hub.touch(client) ? 204 : 404)
+})
+
+// Las conexiones de webs que ya no dicen que siguen ahí (colgadas en el proxy): fuera
+setInterval(() => {
+    const n = hub.sweep(ALIVE_TIMEOUT_MS)
+    if (n) console.info(`[Notifier] ${n} conexión(es) sin señal cortada(s)`)
+}, 30_000).unref()
 
 // ── Notificaciones de la cuenta (con sesión) ──
 const clubParam = (v: unknown): string | null => {
