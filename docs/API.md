@@ -156,9 +156,24 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 | `POST` | `/admin/bot/test` | `{ "channelId": string }` | El bot manda un mensaje de prueba a ese canal. `{ channelName }`; 409 `BOT_CANNOT_SEND` (no lo encuentra o le faltan permisos, con el motivo en `message`), 503 `BOT_UNAVAILABLE` / `BOT_TIMEOUT`. Queda en el registro (`bot.test`). |
 | `PUT` | `/admin/matches/:matchId/voided` | `{ "voided": true \| false \| null }` | Marca (`true`) o desmarca (`false`) el partido como nulo a mano (`voidedBy: "admin"`); `null` lo devuelve al criterio automático. Avisa al worker por RabbitMQ (`stats.recalculate`) y este recalcula stats, logros y medias al momento. Devuelve `{ match, recalculation: "queued" \| "unavailable" }` (`unavailable`: RabbitMQ no respondió o falta `RABBITMQ_URL`; el cambio queda guardado, pero sin recalcular). 404 si no existe. |
 
+### Compartir (vistas previas de fichas y partidos)
+
+La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. El botón «Compartir» de la web usa estos enlaces del api. Código en `routes/share.ts` y `services/shareImage.service.ts`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/share/jugador/:playerId` | HTML mínimo con las etiquetas og/twitter de la ficha (nombre, posición y números) que lleva a `WEB_URL/jugador?id=…`. Si el jugador no existe, redirige sin más. |
+| `GET` | `/share/partido/:matchId` | Lo mismo para un partido (marcador, tipo, fecha, goleadores y MVP), hacia `WEB_URL/partido?id=…`. |
+| `GET` | `/og/jugador/:playerId.png` | La imagen de la ficha (1200×630): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. |
+| `GET` | `/og/partido/:matchId.png` | La del partido: escudos (el del rival solo en el derbi; si no, uno genérico con sus iniciales), marcador, resultado y goleadores. |
+
+- **Datos del club**: nombre, color y escudos salen del `/club.json` que publica la web en su build (desde `config/club.ts`); se leen de `WEB_URL` y se guardan una hora.
+- **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; última edición del partido. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
+- **Escudos de un solo color** (United) salen en blanco, como en las imágenes de la web.
+
 ### Variables de entorno
 
-Ver [`apps/api/.env.example`](../apps/api/.env.example).
+Ver [`apps/api/.env.example`](../apps/api/.env.example). `WEB_URL` es la web del club (por defecto `https://city.casemuro.stream`; con `DEVMODE`, `http://localhost:4321`): a dónde llevan los enlaces para compartir y de dónde sale `/club.json`.
 
 ---
 

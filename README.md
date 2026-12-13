@@ -285,6 +285,7 @@ Las más importantes:
 | `ALLOWED_ORIGINS` | api, auth | Orígenes permitidos (CORS / trustedOrigins), separados por coma. Tienen que incluir `https://accounts.casemuro.stream`: en el auth para que el login de Twitch pueda volver allí, y en el api de cada club para que accounts pueda consultar el jugador y pedir la vinculación |
 | `AUTH_URL` | api | URL del auth service para validar sesiones en rutas protegidas |
 | `IDENTITY_CLEANUP_HOURS` | api | Cada cuántas horas se liberan los jugadores vinculados a cuentas borradas (24) |
+| `WEB_URL` | api | Web del club: a dónde llevan los enlaces para compartir y de dónde se lee `/club.json` (`https://city.casemuro.stream`) |
 | `DEVMODE` | api, auth | CORS abierto y cookies sin dominio, solo para desarrollo |
 | `RABBITMQ_URL` | ingest, worker, discordbot, api | Conexión a RabbitMQ: el vhost **del club**, el mismo en los tres (eventos y RPC) |
 | `CLUBS` | notifier | El RabbitMQ de cada club: `id=url` separados por `;` (`city=amqp://…;united=amqp://…`) |
@@ -670,6 +671,7 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `ALLOWED_ORIGINS` | api, auth | Comma-separated allowed origins (CORS / trustedOrigins). Must include `https://accounts.casemuro.stream`: in auth so the Twitch login can return there, and in every club api so accounts can read the player and request the link |
 | `AUTH_URL` | api | Auth service URL used to validate sessions on protected routes |
 | `IDENTITY_CLEANUP_HOURS` | api | How often (hours) players linked to deleted accounts are released (24) |
+| `WEB_URL` | api | The club website: where share links lead and where `/club.json` is read from (`https://city.casemuro.stream`) |
 | `DEVMODE` | api, auth | Open CORS and host-only cookies, development only |
 | `RABBITMQ_URL` | ingest, worker, discordbot, api | RabbitMQ connection: the **club's** vhost, the same for all three (events and RPC) |
 | `CLUBS` | notifier | Each club's RabbitMQ: `id=url` separated by `;` (`city=amqp://…;united=amqp://…`) |

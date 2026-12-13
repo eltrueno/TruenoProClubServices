@@ -13,7 +13,7 @@ import { useAuth } from "@/composables/useAuth"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import AverageStatsEntity from "@/model/AverageStatsEntity"
 import { translateMatchResult, translateMatchType } from "@/i18n/translations"
-import { getQueryParam, routes, setQueryParams } from "@/lib/query"
+import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
 import { ApiError, tpcsApi } from "@/lib/api"
 import { neighbours } from "@/lib/matchInsights"
 import { matchPhrase } from "@/lib/matchPhrases"
@@ -34,6 +34,7 @@ import MatchDetailSkeleton from "./MatchDetailSkeleton.vue"
 import { navTop, navTopFor } from "@/lib/navOffset"
 import EmptyState from "@/components/ui/EmptyState.vue"
 import LiveViewers from "@/components/ui/LiveViewers.vue"
+import ShareButton from "@/components/ui/ShareButton.vue"
 
 const matchId = Number(getQueryParam("id"))
 const initialPlayer = getQueryParam("player")
@@ -285,13 +286,17 @@ async function setVoided(voided: boolean | null) {
 
     <div v-else class="w-full pb-2 [--us:var(--color-primary)] [--them:#2f6fd6] dark:[--them:#5b8def]"
         :class="rivalConfig && 'derby'" :style="rivalConfig ? { '--rival': rivalConfig.colors.primary } : undefined">
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
-            <ul>
-                <li><a href="/" class="hover:text-primary">Inicio</a></li>
-                <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
-                <li><span aria-current="page" class="text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
-            </ul>
-        </nav>
+        <!-- Migas de pan y Compartir (btn-xs: la fila no cambia de alto) -->
+        <div class="flex items-center justify-between gap-2">
+            <nav class="breadcrumbs text-sm text-base-content/60 min-w-0" aria-label="Migas de pan">
+                <ul>
+                    <li><a href="/" class="hover:text-primary">Inicio</a></li>
+                    <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
+                    <li><span aria-current="page" class="text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
+                </ul>
+            </nav>
+            <ShareButton :url="shareUrls.match(match.matchId)" :title="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
+        </div>
 
         <!-- ── Cabecera: marcador y KPIs ── -->
         <!-- Mismo marcador que el hero de la portada (ScoreDigits + ClubCrest). El marcador y el escudo del

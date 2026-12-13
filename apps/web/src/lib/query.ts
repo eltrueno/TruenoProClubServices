@@ -27,6 +27,19 @@ export function setQueryParams(params: Record<string, string | null | undefined>
     else window.history.pushState(window.history.state, "", next)
 }
 
+import { CLUB } from "@/config/club"
+
+/**
+ * Enlaces para compartir (del api, no de la web): traen la vista previa propia de la ficha o del
+ * partido y llevan a la página (ver apps/api/src/routes/share.ts). Solo en el navegador: si el api
+ * es una ruta relativa, se completa con el origen.
+ */
+const apiBase = () => (CLUB.apiUrl.startsWith("http") ? CLUB.apiUrl : `${window.location.origin}${CLUB.apiUrl}`)
+export const shareUrls = {
+    player: (playerId: string) => `${apiBase()}/share/jugador/${encodeURIComponent(playerId)}`,
+    match: (matchId: number | string) => `${apiBase()}/share/partido/${matchId}`,
+}
+
 /** Rutas de la web: un único sitio donde construir enlaces a entidades */
 export const routes = {
     player: (playerId: string, tab?: string) => `/jugador?id=${encodeURIComponent(playerId)}${tab ? `&tab=${tab}` : ""}`,

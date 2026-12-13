@@ -6,13 +6,15 @@ import { renderPageOgImage } from "@/lib/ogImage"
  * página la usa con `ogImage="/og/<página>.png"` en el Layout.
  */
 export const OG_PAGES = {
-    plantilla: "Plantilla",
-    partidos: "Partidos",
-    totw: "TOTW del derbi",
+    plantilla: { title: "Plantilla", subtitle: "Todos los jugadores y sus números" },
+    partidos: { title: "Partidos", subtitle: "Resultados, goleadores y estadísticas de cada partido" },
+    totw: { title: "TOTW del derbi", subtitle: "El once de la semana del derbi" },
 } as const
 
 export const getStaticPaths = (() =>
-    Object.entries(OG_PAGES).map(([page, title]) => ({ params: { page }, props: { title } }))) satisfies GetStaticPaths
+    Object.entries(OG_PAGES).map(([page, meta]) => ({ params: { page }, props: meta }))) satisfies GetStaticPaths
 
-export const GET: APIRoute = async ({ props }) =>
-    new Response(new Uint8Array(await renderPageOgImage(props.title as string)), { headers: { "Content-Type": "image/png" } })
+export const GET: APIRoute = async ({ params, props }) =>
+    new Response(new Uint8Array(await renderPageOgImage(params.page as string, props.title as string, props.subtitle as string)), {
+        headers: { "Content-Type": "image/png" },
+    })

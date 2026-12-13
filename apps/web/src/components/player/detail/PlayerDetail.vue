@@ -1,13 +1,16 @@
 <template>
     <div class="w-full min-h-screen pb-2 rounded-xl" v-if="!isloading && !hasError && playerProfile">
-        <!-- Breadcrumbs -->
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
-            <ul>
-                <li><a href="/" class="hover:text-primary">Inicio</a></li>
-                <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
-                <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
-            </ul>
-        </nav>
+        <!-- Breadcrumbs y Compartir (btn-xs: la fila no cambia de alto, y la foto sigue cuadrando con el esqueleto) -->
+        <div class="flex items-center justify-between gap-2">
+            <nav class="breadcrumbs text-sm text-base-content/60 min-w-0" aria-label="Migas de pan">
+                <ul>
+                    <li><a href="/" class="hover:text-primary">Inicio</a></li>
+                    <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
+                    <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
+                </ul>
+            </nav>
+            <ShareButton v-if="playerId" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
+        </div>
         <!-- Cabecera como una carta de la plantilla en grande: banda con el color del club (oscura en los
              dos temas), la foto sin marco apoyada abajo y su valoración media gigante al fondo. Debajo, en
              la tarjeta de cristal, el filtro y los KPIs. PlayerDetailSkeleton reproduce la banda al píxel:
@@ -249,7 +252,7 @@
     import { accountsUrl } from "@/lib/accounts";
     import { MATCH_SCOPE_OPTIONS, type MatchScope } from "@/lib/matchScope";
     import { Position, translatePosition } from "@/i18n/translations";
-    import { getQueryParam, setQueryParams } from "@/lib/query";
+    import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query";
     import { playerImage as memberImage, onPlayerImageError } from "@/lib/playerImage";
     import SegmentedTabs from "@/components/ui/SegmentedTabs.vue";
     import { staticVtName } from "@/lib/vtHandoff";
@@ -273,6 +276,7 @@
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
     import { navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
+    import ShareButton from "@/components/ui/ShareButton.vue"
 
     // /jugador?id=<playerId>&tab=stats|form|achievements|compare
     const playerId = getQueryParam("id")

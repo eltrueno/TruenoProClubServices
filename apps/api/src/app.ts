@@ -50,6 +50,10 @@ app.get("/settings/public", getPublicSettings)
 import matchesRouter from "./routes/matches.js"
 app.use("/matches", matchesRouter)
 
+// Enlaces para compartir fichas y partidos con vista previa (/share/…) y sus imágenes (/og/…)
+import shareRouter from "./routes/share.js"
+app.use(shareRouter)
+
 /* Error middlewere after all routers */
 app.use(errorHandler)
 

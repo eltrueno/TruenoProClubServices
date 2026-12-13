@@ -1,0 +1,181 @@
+import { Router, type Request, type Response, type NextFunction } from "express"
+import type { IMatch, IPlayerStats } from "@trueno-proclub-services/shared"
+import * as ClubMemberService from "../services/clubMember.service.js"
+import * as PlayerStatsService from "../services/playerStats.service.js"
+import { getById as getMatchById } from "../services/match.service.js"
+import * as Share from "../services/shareImage.service.js"
+
+/**
+ * Enlaces para compartir fichas y partidos con vista previa. La web es estática y los bots de las
+ * vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS, así que una ficha compartida
+ * enseñaba la imagen general del club. Estos enlaces viven en el api:
+ *   /share/jugador/:playerId y /share/partido/:matchId → HTML mínimo con las etiquetas og/twitter
+ *     (título, descripción e imagen propios) que manda a la persona a la página de la web;
+ *   /og/jugador/:playerId.png y /og/partido/:matchId.png → la imagen (ver shareImage.service).
+ * Las imágenes se guardan en memoria por versión de los datos (partidos jugados del jugador,
+ * última edición del partido), así que solo se vuelven a dibujar si algo cambia.
+ */
+
+const router = Router()
+
+// ── Caché de imágenes ──
+
+const MAX_CACHED = 200
+const cache = new Map<string, Buffer>()
+const remember = (key: string, png: Buffer) => {
+    if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!)
+    cache.set(key, png)
+    return png
+}
+
+// ── Utilidades ──
+
+const escapeHtml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/** URL pública del api tal como la ha pedido el bot (detrás del proxy: X-Forwarded-*) */
+const publicBase = (req: Request) => {
+    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol).split(",")[0].trim()
+    const host = String(req.headers["x-forwarded-host"] ?? req.get("host") ?? "").split(",")[0].trim()
+    return `${proto}://${host}`
+}
+
+/** Página para compartir: etiquetas para el bot y, para la persona, salto a la web */
+function sharePage(opts: { title: string; description: string; image: string; imageAlt: string; url: string; target: string; siteName: string }) {
+    const { title, description, image, imageAlt, url, target, siteName } = opts
+    const t = escapeHtml(title), d = escapeHtml(description), tg = escapeHtml(target)
+    return `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>${t}</title>
+<meta name="description" content="${d}">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="${escapeHtml(siteName)}">
+<meta property="og:title" content="${t}">
+<meta property="og:description" content="${d}">
+<meta property="og:url" content="${escapeHtml(url)}">
+<meta property="og:image" content="${escapeHtml(image)}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="${Share.OG_WIDTH}">
+<meta property="og:image:height" content="${Share.OG_HEIGHT}">
+<meta property="og:image:alt" content="${escapeHtml(imageAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${t}">
+<meta name="twitter:description" content="${d}">
+<meta name="twitter:image" content="${escapeHtml(image)}">
+<meta http-equiv="refresh" content="0; url=${tg}">
+<script>location.replace(${JSON.stringify(target)})</script>
+</head>
+<body><a href="${tg}">${t}</a></body>
+</html>`
+}
+
+const sendHtml = (res: Response, html: string) => {
+    res.set("Content-Type", "text/html; charset=utf-8")
+    res.set("Cache-Control", "public, max-age=300")
+    res.send(html)
+}
+
+const sendPng = (res: Response, png: Buffer, maxAge: number) => {
+    res.set("Content-Type", "image/png")
+    res.set("Cache-Control", `public, max-age=${maxAge}`)
+    res.send(png)
+}
+
+// ── Jugador ──
+
+const loadPlayer = async (playerId: string) => {
+    const [member, stats] = await Promise.all([ClubMemberService.getMerged(playerId), PlayerStatsService.getByPlayerId(playerId)])
+    if (!member) return null
+    // Sin `type` devuelve los dos grupos (documentos de mongoose: se leen igual que los objetos)
+    return { member, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
+}
+
+router.get("/share/jugador/:playerId", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId)
+        const target = `${Share.webUrl()}/jugador?id=${encodeURIComponent(playerId)}`
+        const data = /^\d+$/.test(playerId) ? await loadPlayer(playerId) : null
+        if (!data) return res.redirect(302, target)
+        const club = await Share.getClub()
+        const base = publicBase(req)
+        sendHtml(res, sharePage({
+            title: `${data.summary.name} · ${club.name}`,
+            description: Share.describePlayer(data.summary),
+            // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
+            image: `${base}/og/jugador/${playerId}.png?v=${data.summary.games}`,
+            imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
+            url: `${base}${req.originalUrl.split("?")[0]}`,
+            target,
+            siteName: club.name,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.file).replace(/\.png$/, "")
+        if (!/^\d+$/.test(playerId)) return next(new Error("ERROR_BAD_REQUEST"))
+        const data = await loadPlayer(playerId)
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const key = `jugador:${playerId}:${data.summary.games}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
+        const png = cache.get(key) ?? remember(key, await Share.renderPlayerImage(data.member, data.summary))
+        sendPng(res, png, 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+// ── Partido ──
+
+const loadMatch = async (raw: string) => {
+    const id = Number(raw)
+    if (!Number.isInteger(id) || id <= 0) return null
+    const doc = await getMatchById(id)
+    return doc ? (doc.toObject() as IMatch & { updatedAt?: Date }) : null
+}
+
+router.get("/share/partido/:matchId", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const matchId = String(req.params.matchId)
+        const target = `${Share.webUrl()}/partido?id=${encodeURIComponent(matchId)}`
+        const match = await loadMatch(matchId)
+        if (!match) return res.redirect(302, target)
+        const club = await Share.getClub()
+        const base = publicBase(req)
+        const version = match.updatedAt ? new Date(match.updatedAt).getTime() : 0
+        sendHtml(res, sharePage({
+            title: `${Share.matchTitle(match)} · ${club.name}`,
+            description: Share.describeMatch(match),
+            image: `${base}/og/partido/${match.matchId}.png?v=${version}`,
+            imageAlt: Share.matchTitle(match),
+            url: `${base}${req.originalUrl.split("?")[0]}`,
+            target,
+            siteName: club.name,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MATCHES"))
+    }
+})
+
+router.get("/og/partido/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const match = await loadMatch(String(req.params.file).replace(/\.png$/, ""))
+        if (!match) return next(new Error("ERROR_NOT_FOUND"))
+        const key = `partido:${match.matchId}:${match.updatedAt ? new Date(match.updatedAt).getTime() : 0}:${match.voided ? 1 : 0}`
+        const png = cache.get(key) ?? remember(key, await Share.renderMatchImage(match))
+        sendPng(res, png, 86400)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MATCHES"))
+    }
+})
+
+export default router

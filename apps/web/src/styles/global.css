@@ -398,13 +398,21 @@
    degradado oscuro translúcido. Desde sm la banda es más ancha que alta: la foto se recorta a lo
    ancho (cara y hombros) y el degradado también entra un poco desde la izquierda */
 .banner-body { min-height: 22rem; }
-.banner-photo { height: 92%; width: 66%; }
+/* En móvil, la foto acercada a la cara (las fotos son de medio cuerpo y muchas vienen cortadas por la
+   derecha): más grande desde arriba, recortada en su caja, y con el borde derecho fundido */
+.banner-photo {
+  height: 100%;
+  width: 72%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 55%, transparent 95%);
+}
+.banner-photo img { scale: 1.9; transform-origin: 45% 0; }
 .banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 60%, transparent); }
 @media (min-width: 640px) {
   .banner-body { min-height: 18rem; }
   /* El borde derecho de la foto se funde con la banda */
   .banner-photo { height: 100%; width: 50%; mask-image: linear-gradient(to right, #000 65%, transparent); }
-  .banner-photo img { object-position: 50% 0; }
+  .banner-photo img { object-position: 50% 0; scale: none; }
   .banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 55%, transparent); }
 }
 @media (min-width: 1024px) {
