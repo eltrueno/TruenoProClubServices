@@ -186,7 +186,8 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     // clientId: para decir qué se está viendo (POST /presence); cambia en cada conexión.
     // missed: no se ha podido reponer todo lo perdido desde lastEventId: la web debe volver a cargar lo que enseña
     // user: llegan las notificaciones de la cuenta (conexión con sesión)
-    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete, user: !!client.userId })}\n\n`)
+    // alive: esta conexión se corta si la web no dice cada minuto que sigue ahí (POST /alive)
+    res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete, user: !!client.userId, alive: !!client.alive })}\n\n`)
     onOpen?.(send)
     // Latido: un evento `ping` sin id (no un comentario, que el navegador no enseña): así la web sabe que
     // la conexión sigue viva y, si deja de llegar, reconecta. Las webs antiguas lo ignoran

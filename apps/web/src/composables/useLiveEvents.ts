@@ -65,6 +65,8 @@ export const liveEnabled = !!NOTIFIER_URL
 let topic: string | null = null
 let topicLabel: string | null = null
 let clientId: string | null = null
+/** El notifier entiende `POST /alive` (lo dice en el `ready`; uno viejo no, y no se le manda) */
+let aliveOn = false
 let sentKey: string | undefined
 let sendTimer: ReturnType<typeof setTimeout> | null = null
 const watchers = ref(0)
@@ -113,7 +115,7 @@ function open() {
     source.addEventListener("ready", (m) => {
         lastSeen = Date.now()
         retryMs = 5_000
-        let data: { clientId?: string; missed?: boolean; user?: boolean } = {}
+        let data: { clientId?: string; missed?: boolean; user?: boolean; alive?: boolean } = {}
         try { data = JSON.parse((m as MessageEvent<string>).data) } catch { /* nada */ }
         // Lo cargado puede estar viejo si se ha estado fuera un buen rato o si el notifier dice que no ha
         // podido reponer todo lo perdido (se ha reiniciado, o era demasiado): se vuelve a pedir
@@ -121,6 +123,7 @@ function open() {
         downSince = 0
         for (const fn of connectHandlers) { try { fn({ user: !!data.user }) } catch { /* nada */ } }
         clientId = data.clientId ?? null
+        aliveOn = !!data.alive
         sentKey = undefined
         if (topic) sendTopic()
     })
@@ -177,7 +180,7 @@ function scheduleRetry() {
 /** Que se sigue aquí (petición simple: sin preflight). 404: el notifier ya no tiene la conexión */
 function sendAlive() {
     const id = clientId
-    if (!id || !source) return
+    if (!id || !source || !aliveOn) return
     // Solo si sigue siendo la misma conexión (no una nueva abierta mientras tanto)
     fetch(`${NOTIFIER_URL}/alive?client=${encodeURIComponent(id)}`, { method: "POST", keepalive: true })
         .then((r) => { if (r.status === 404 && clientId === id) reconnect() })
