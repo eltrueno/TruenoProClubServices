@@ -297,6 +297,7 @@ sequenceDiagram
 | `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
 | `POST /presence?client=<id>&topic=<tema>&label=<nombre>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totw`; sin `topic`, nada. `label` («City 4-1 Rival»), solo para el panel. Sin cuerpo: no hay preflight |
 | `POST /alive?client=<id>` | La web (si conectó con `alive=1`), cada minuto | Sigue ahí. Las conexiones con `alive=1` que pasan 3,5 min sin decirlo se cortan: son las que se quedan colgadas en Cloudflare cuando un móvil se duerme o cambia de red (si no, «En directo ahora» solo subía). `404`: esa conexión ya no existe, la web reconecta. La web solo lo manda si el `ready` trae `alive: true` (un notifier viejo no lo trae) |
+| `GET /clients` | Admins (cookie de sesión) | Las conexiones a las webs, una a una (`ILiveClient`): cuenta, IP (`CF-Connecting-IP`), navegador, sistema, qué mira y desde cuándo. En memoria: ni se guarda ni sale en los logs |
 | `POST /broadcast` `{ clubs?, text, url? }` | Admins (cookie de sesión) | Aviso puntual a quien esté ahora en la web de esos clubes (sin `clubs`, todos): texto hasta 140, enlace solo `https://`. Uno cada 5 s como mucho; contesta a cuántos ha llegado |
 | `GET /notifications?club=city&before=<ISO>` | Con sesión | Las notificaciones de la cuenta (de ese club o de todas): las sin leer, de 30 en 30, y las últimas 10 leídas: `{ items, history, unread, more }` |
 | `POST /notifications/read` `{ ids }` \| `{ all: true, club? }` | Con sesión | Las marca como leídas (también en las demás pestañas y dispositivos, en directo). Devuelve `{ unread }` |
@@ -317,7 +318,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | `broadcast` | público | Aviso puntual del panel. Sin `id`: no se guarda ni le llega a quien conecte después |
 | `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | admin | Ha terminado una sincronización |
-| `live.stats` | admin | «En directo ahora»: conectados por web y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
+| `live.stats` | admin | «En directo ahora»: conectados por web (los robots, aparte en `bots`) y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
 | `notification` | esa cuenta | Una notificación nueva (`item`) y la que pisa (`replaces`). Sin `id`: la web pide la lista en cada conexión |
 | `notification.read` | esa cuenta | Ha marcado como leídas unas (`ids`) o todas (`ids: null`) de `club` (`"*"`: de todos) |
 | `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTW. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
@@ -349,6 +350,8 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
   - **Los avisos puntuales** del panel (`broadcast`) salen como aviso emergente, con su enlace, 15 s.
   - **Interruptores** (ajustes del club › `web.live`, desde «Bot y avisos»): el directo entero (apagado, la web ni conecta y a quien esté se le corta), «N viendo» y el aviso de partido nuevo. La web los lee de `/settings/public` antes de conectar (`lib/publicSettings.ts`, una petición por visita compartida con el aviso) y le llegan en directo con `notice`.
 - **Panel (accounts) › Sistema › En directo ahora** (`AdminLiveNow.vue`): conectados en cada web y qué miran, y el formulario del aviso puntual.
+  - **Robots** (Googlebot, navegadores sin ventana, scripts…): se reconocen por el User-Agent (`clientInfo.ts`) y no cuentan como gente.
+  - **«Ver conexiones»**: cuenta, IP y navegador de cada una. Oculto por defecto; hasta que no se pulsa, no se pide. Está contado en la política de privacidad.
 - **Panel (accounts)**: la pestaña Sistema escucha `/events/admin` (insignia «En directo»). Sin notifier, sigue consultando cada 2 s.
 - Sin `PUBLIC_NOTIFIER_URL`, las webs van igual, solo que sin directo.
 

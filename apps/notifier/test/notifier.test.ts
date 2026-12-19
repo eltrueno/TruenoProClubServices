@@ -1,4 +1,5 @@
-﻿import { describe, expect, it } from "vitest"
+﻿import { parseUserAgent } from "../src/clientInfo.js"
+import { describe, expect, it } from "vitest"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
 import { mapEvent } from "../src/mapEvent.js"
 import { Hub, type Client } from "../src/hub.js"
@@ -192,12 +193,37 @@ describe("En directo ahora y avisos puntuales", () => {
         hub.setTopic(c.id, "player:42", "Fulano\n\u0007<b>")
         const s = hub.stats()
         expect(s.admins).toBe(1)
-        expect(s.clubs.united).toEqual({ clients: 1, watching: [] })
+        expect(s.clubs.united).toEqual({ clients: 1, bots: 0, watching: [] })
         expect(s.clubs.city.clients).toBe(3)
         expect(s.clubs.city.watching).toEqual([
             { topic: "match:7", label: "City 4-1 Rival", count: 2 },
             { topic: "player:42", label: "Fulano <b>", count: 1 },
         ])
+    })
+
+    it("robots: aparte, sin contar como gente ni como mirando; list: cada conexión con lo suyo", () => {
+        const hub = new Hub({ schedule: () => {} })
+        const info = { account: { id: "u1", name: "Fulano" }, ip: "203.0.113.7", browser: "Chrome 142", os: "Android", bot: false }
+        const person = { ...client(["city"]).c, info }, robot = { ...client(["city"]).c, info: { ...info, account: null, bot: true } }
+        const p = hub.add(person, null, 1000), r = hub.add(robot, null, 2000)
+        hub.add(client([], true).c)
+        hub.setTopic(p.id, "totw")
+        hub.setTopic(r.id, "totw")
+        expect(hub.stats().clubs.city).toEqual({ clients: 1, bots: 1, watching: [{ topic: "totw", label: null, count: 1 }] })
+        expect(hub.sendNow({ type: "broadcast", club: "city", text: "x", url: null }, "public", { webOnly: true })).toBe(1)
+        const list = hub.list()
+        expect(list).toHaveLength(2) // sin el panel
+        expect(list[1]).toEqual({ ...info, id: p.id.slice(0, 8), club: "city", topic: "totw", label: null, since: new Date(1000).toISOString() })
+    })
+
+    it("parseUserAgent: navegador, sistema y robots", () => {
+        const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+        expect(parseUserAgent(chrome)).toEqual({ browser: "Chrome 142", os: "Windows", bot: false })
+        expect(parseUserAgent(`${chrome} Edg/142.0.0.0`).browser).toBe("Edge 142")
+        expect(parseUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1")).toEqual({ browser: "Safari 19.1", os: "iPhone", bot: false })
+        expect(parseUserAgent("Mozilla/5.0 (Linux; Android 13; CUBOT X70) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36").bot).toBe(false)
+        for (const ua of [undefined, "curl/8.5.0", "node", chrome.replace("Chrome", "HeadlessChrome"), "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Mozilla/5.0 (compatible; bingbot/2.0)", "Mozilla/5.0 (compatible; YandexRenderResourcesBot/1.0)"])
+            expect(parseUserAgent(ua).bot, String(ua)).toBe(true)
     })
 
     it("sendNow: a quien toca, sin id y sin guardarse (no se repite al reconectar)", () => {

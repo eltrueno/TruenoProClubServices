@@ -4,12 +4,15 @@
  * qué está mirando (fichas de partido, de jugador y el TOTW, con su nombre), y un **aviso puntual**:
  * un mensaje que sale una vez como aviso emergente a quien esté en la web en ese momento.
  *
+ * **Conexiones**: una a una, con su cuenta, IP, navegador y sistema. Oculto por defecto: solo se piden al
+ * notifier (`GET /clients`, admins) al pulsar «Ver conexiones», y al ocultarlas se olvidan.
+ *
  * Los datos llegan por la conexión de admin de AdminSystem (`live.stats`, cada vez que cambian; como
  * mucho cada 5 s). El aviso va directo al notifier (`POST /broadcast`, con la sesión de admin): no se
  * guarda en ningún sitio ni le llega a quien entre después.
  */
-import { computed, ref } from "vue"
-import { MAX_BROADCAST_LENGTH, type ILiveClubStats } from "@trueno-proclub-services/shared"
+import { computed, ref, watch } from "vue"
+import { MAX_BROADCAST_LENGTH, type ILiveClient, type ILiveClubStats } from "@trueno-proclub-services/shared"
 import { CLUBS, NOTIFIER_URL } from "@/config/site"
 import { relativeTime } from "@/lib/format"
 import { toast } from "@/lib/toast"
@@ -26,7 +29,7 @@ const emit = defineEmits<{ sent: [] }>()
 
 const rows = computed(() => CLUBS.map((c) => {
     const s = props.stats?.clubs[c.id]
-    return { club: c, clients: s?.clients ?? 0, watching: s?.watching ?? [] }
+    return { club: c, clients: s?.clients ?? 0, bots: s?.bots ?? 0, watching: s?.watching ?? [] }
 }))
 const total = computed(() => rows.value.reduce((n, r) => n + r.clients, 0))
 
@@ -39,6 +42,32 @@ function topicLink(webUrl: string, topic: string): string {
 }
 const TOPIC_KIND: Record<string, string> = { match: "Partido", player: "Jugador", totw: "TOTW" }
 const topicKind = (topic: string) => TOPIC_KIND[topic.split(":")[0]] ?? "Página"
+
+// ── Conexiones (oculto por defecto) ──
+const showClients = ref(false)
+const clients = ref<ILiveClient[] | null>(null)
+const clientsError = ref("")
+const clubOf = (id: string) => CLUBS.find((c) => c.id === id)
+async function loadClients() {
+    try {
+        const r = await fetch(`${NOTIFIER_URL}/clients`, { credentials: "include", cache: "no-store" })
+        if (!r.ok) throw new Error(r.status === 404 ? "el notifier desplegado aún no lo tiene" : r.status === 401 ? "la sesión ha caducado" : `HTTP ${r.status}`)
+        const body = (await r.json()) as { response: ILiveClient[] }
+        if (!showClients.value) return // se han ocultado mientras llegaban
+        clients.value = body.response
+        clientsError.value = ""
+    } catch (e) {
+        clientsError.value = `No se han podido cargar las conexiones (${e instanceof Error ? e.message : "error"})`
+    }
+}
+function toggleClients() {
+    showClients.value = !showClients.value
+    clients.value = null
+    clientsError.value = ""
+    if (showClients.value) void loadClients()
+}
+// Abiertas, se ponen al día cuando cambia quién hay
+watch(() => props.stats?.at, () => { if (showClients.value) void loadClients() })
 
 // ── Aviso puntual ──
 const text = ref("")
@@ -100,7 +129,7 @@ async function send() {
                     <ClubCrest :club="r.club" class="size-8" />
                     <div class="flex-1 min-w-0">
                         <p class="font-black truncate">{{ r.club.name }}</p>
-                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW</p>
+                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
                     </div>
                     <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/40'">{{ r.clients }}</span>
                 </header>
@@ -115,6 +144,36 @@ async function send() {
                     </li>
                 </ol>
             </article>
+        </div>
+
+        <!-- Conexiones, una a una: oculto por defecto (lleva cuentas e IP) -->
+        <div v-if="connected && stats" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="font-black">Conexiones</p>
+                    <p class="text-sm text-base-content/70">Cuenta, IP y navegador de cada una. Cada pestaña abierta es una conexión. No se guarda.</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" :aria-expanded="showClients" aria-controls="live-clients" @click="toggleClients">{{ showClients ? "Ocultar" : "Ver conexiones" }}</button>
+            </div>
+            <div v-if="showClients" id="live-clients">
+                <p v-if="clientsError" class="text-sm text-error" role="alert">{{ clientsError }}</p>
+                <p v-else-if="!clients" class="text-sm text-base-content/60">Cargando…</p>
+                <p v-else-if="!clients.length" class="text-sm text-base-content/60">Nadie conectado ahora mismo.</p>
+                <ul v-else class="flex flex-col divide-y divide-base-content/10 text-sm max-h-96 overflow-y-auto">
+                    <li v-for="c in clients" :key="c.id" class="flex items-start gap-3 py-2">
+                        <ClubCrest v-if="clubOf(c.club)" :club="clubOf(c.club)!" class="size-5 mt-0.5 shrink-0" />
+                        <div class="flex-1 min-w-0">
+                            <p class="flex flex-wrap items-center gap-x-2">
+                                <span class="font-semibold truncate" :class="{ 'text-base-content/60': !c.account }">{{ c.account?.name ?? "Sin sesión" }}</span>
+                                <span v-if="c.bot" class="badge badge-warning badge-xs font-bold">Robot</span>
+                                <span class="font-mono text-xs text-base-content/70 break-all">{{ c.ip ?? "IP desconocida" }}</span>
+                            </p>
+                            <p class="text-xs text-base-content/60 break-words">{{ c.browser ?? "Navegador desconocido" }}<template v-if="c.os"> · {{ c.os }}</template><template v-if="c.topic"> · {{ topicKind(c.topic) }}<template v-if="c.label">: {{ c.label }}</template></template></p>
+                        </div>
+                        <span class="text-xs text-base-content/60 shrink-0">{{ relativeTime(c.since) }}</span>
+                    </li>
+                </ul>
+            </div>
         </div>
 
         <!-- Aviso puntual -->
