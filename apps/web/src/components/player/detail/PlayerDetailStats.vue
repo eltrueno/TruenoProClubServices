@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-4 sm:gap-6 py-2 text-left">
         <!-- Controles: periodo y con qué se compara. Al bajar se pegan justo bajo la barra de pestañas y se
              acoplan a ella (mismo fondo, mismo ancho, sin esquinas arriba): parecen su segunda fila -->
-        <div ref="controls" class="stats-controls sm:sticky z-30 -mx-2 -mt-4 border-t border-base-content/10 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:py-3 transition-[border-radius,box-shadow,background-color] duration-300
+        <div ref="controls" class="stats-controls sm:sticky z-30 sm:-mx-2 -mt-4 border-t border-base-content/10 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:py-3 transition-[border-radius,box-shadow,background-color] duration-300
                 [--ctl-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))]
                 dark:[--ctl-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]"
             :class="controlsStuck

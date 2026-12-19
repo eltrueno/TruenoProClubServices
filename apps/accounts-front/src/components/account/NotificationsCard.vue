@@ -100,14 +100,14 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md p-6" aria-labelledby="notificaciones">
+    <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="notificaciones">
         <h2 id="notificaciones" class="scroll-mt-24 text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Notificaciones</h2>
         <p class="text-xs text-base-content/75 mb-4 leading-relaxed">
             Qué te avisa y dónde. Se guarda al momento y vale para todos los clubes.
         </p>
 
         <!-- Qué y dónde -->
-        <div v-if="prefsError" class="flex items-center justify-between gap-3 rounded-box bg-base-100 p-4 text-sm mb-3">
+        <div v-if="prefsError" class="flex items-center justify-between gap-3 rounded-box bg-base-100 p-3 sm:p-4 text-sm mb-3">
             <span>No se han podido cargar tus preferencias.</span>
             <button class="btn btn-sm" @click="loadPrefs()">Reintentar</button>
         </div>
@@ -155,7 +155,7 @@ onMounted(() => {
         </p>
 
         <!-- Tarjetas emergentes (solo web) -->
-        <label class="flex items-center justify-between gap-4 cursor-pointer rounded-box bg-base-100 p-4 mt-4">
+        <label class="flex items-center justify-between gap-4 cursor-pointer rounded-box bg-base-100 p-3 sm:p-4 mt-4">
             <span>
                 <span class="block text-sm font-medium">Tarjetas emergentes en la web</span>
                 <span class="block text-xs text-base-content/70">La que sale abajo con un partido nuevo, el TOTW o un logro tuyo. Los avisos que manda el club salen igual.</span>
@@ -168,7 +168,7 @@ onMounted(() => {
         <div class="mt-6">
             <h3 id="push" class="scroll-mt-24 text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Push en tus dispositivos</h3>
 
-            <div v-if="support === 'ios-install'" class="rounded-box bg-base-100 p-4 text-sm leading-relaxed">
+            <div v-if="support === 'ios-install'" class="rounded-box bg-base-100 p-3 sm:p-4 text-sm leading-relaxed">
                 <p class="font-bold mb-1">En iPhone y iPad, primero instálala</p>
                 <ol class="list-decimal ml-5 text-xs text-base-content/80 space-y-0.5">
                     <li>Toca <span class="font-semibold">Compartir</span> (el cuadrado con la flecha) en Safari.</li>
@@ -177,15 +177,15 @@ onMounted(() => {
                 </ol>
                 <p class="text-xs text-base-content/70 mt-2">Hace falta iOS 16.4 o más nuevo.</p>
             </div>
-            <p v-else-if="support === 'unsupported'" class="rounded-box bg-base-100 p-4 text-sm text-base-content/80">
+            <p v-else-if="support === 'unsupported'" class="rounded-box bg-base-100 p-3 sm:p-4 text-sm text-base-content/80">
                 Este navegador no admite notificaciones push. Prueba con Chrome, Edge, Firefox o Safari actualizados.
             </p>
-            <div v-else-if="pushError" class="flex items-center justify-between gap-3 rounded-box bg-base-100 p-4 text-sm">
+            <div v-else-if="pushError" class="flex items-center justify-between gap-3 rounded-box bg-base-100 p-3 sm:p-4 text-sm">
                 <span>No se ha podido cargar.</span>
                 <button class="btn btn-sm" @click="loadPush()">Reintentar</button>
             </div>
             <div v-else-if="!pushState" class="skeleton h-16 w-full" aria-busy="true"></div>
-            <p v-else-if="!pushState.enabled" class="rounded-box bg-base-100 p-4 text-sm text-base-content/80">
+            <p v-else-if="!pushState.enabled" class="rounded-box bg-base-100 p-3 sm:p-4 text-sm text-base-content/80">
                 Las notificaciones push no están disponibles ahora mismo.
             </p>
             <PushDevices v-else :support="support" :state="pushState" @changed="loadPush" />

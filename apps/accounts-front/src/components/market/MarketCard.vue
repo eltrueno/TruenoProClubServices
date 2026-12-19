@@ -79,7 +79,7 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
         <span class="absolute inset-x-0 top-0 h-1" aria-hidden="true"
             :class="l.verified ? 'bg-success' : l.kind === 'player' ? 'bg-brand' : 'bg-sky-500'"></span>
 
-        <div class="p-5 flex flex-col gap-4 flex-1">
+        <div class="p-4 sm:p-5 flex flex-col gap-4 flex-1">
             <header class="flex items-start gap-3">
                 <span class="relative shrink-0">
                     <img v-if="l.avatarUrl && !avatarFailed" :src="l.avatarUrl" alt="" class="size-14 rounded-2xl object-cover bg-base-300 ring-2 ring-base-100" loading="lazy" @error="avatarFailed = true" />
@@ -173,7 +173,7 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
         </div>
 
         <!-- Pie: reputación, interesados y Discord -->
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 bg-base-300/30 px-5 py-3">
+        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 bg-base-300/30 px-4 sm:px-5 py-3">
             <span class="flex items-center gap-3 text-xs text-base-content/70 tabular-nums">
                 <span class="inline-flex items-center gap-1" :title="`${l.reputation.up} a favor en el Discord`">
                     <svg class="size-4 text-success" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path :d="THUMB" /></svg>

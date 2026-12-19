@@ -1,9 +1,9 @@
 <template>
-    <div class="flex flex-col gap-8 mt-1">
+    <div class="flex flex-col gap-4 sm:gap-8 mt-1">
 
         <!-- ═══ EVOLUCIÓN (Line Chart) ═══ -->
         <div ref="chartCard" class="reveal card bg-base-200 shadow-md relative">
-            <div class="card-body p-4 sm:p-6">
+            <div class="card-body px-3 py-4 sm:p-6">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4">Evolución</h2>
 
@@ -207,11 +207,11 @@
         </div>
 
         <!-- ═══ FORMA RECIENTE + MEJORES REGISTROS (Side-by-side on desktop) ═══ -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 reveal-sides">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 reveal-sides">
 
             <!-- Forma Reciente -->
             <div ref="formCard" class="card bg-base-200 shadow-md relative">
-                <div class="card-body p-6 flex flex-col justify-between gap-5">
+                <div class="card-body px-3 py-4 sm:p-6 flex flex-col justify-between gap-5">
                     <div>
                         <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 tracking-widest">
                             Forma Reciente · Últimos {{ recentCount }}
@@ -224,7 +224,7 @@
 
                         <div class="grid gap-3 grid-cols-1 reveal-stagger">
                             <!-- Delta de valoración (siempre visible) -->
-                            <div class="dark:bg-base-100 bg-base-300 rounded-2xl p-5 flex flex-col justify-center border-l-4"
+                            <div class="dark:bg-base-100 bg-base-300 rounded-2xl p-4 sm:p-5 flex flex-col justify-center border-l-4"
                                 :class="recentDelta >= 0 ? 'border-green-500' : 'border-red-500'">
                                 <AnimatedNumber class="text-3xl font-black block" :class="recentDelta >= 0 ? 'text-green-500' : 'text-red-500'"
                                     :value="recentDelta" :decimals="2" :prefix="recentDelta >= 0 ? '+' : ''" />
@@ -233,7 +233,7 @@
 
                             <!-- Delta de la métrica elegida en "Evolución" -->
                             <div v-if="evolutionMetric !== 'rating'"
-                                class="dark:bg-base-100 bg-base-300 rounded-2xl p-5 flex flex-col justify-center border-l-4"
+                                class="dark:bg-base-100 bg-base-300 rounded-2xl p-4 sm:p-5 flex flex-col justify-center border-l-4"
                                 :class="selectedMetricDelta >= 0 ? 'border-green-500' : 'border-red-500'">
                                 <AnimatedNumber class="text-3xl font-black block" :class="selectedMetricDelta >= 0 ? 'text-green-500' : 'text-red-500'"
                                     :value="selectedMetricDelta" :decimals="currentMetricMeta.decimals" :prefix="selectedMetricDelta >= 0 ? '+' : ''" :suffix="currentMetricMeta.suffix" />
@@ -278,7 +278,7 @@
 
             <!-- Mejores Registros -->
             <div class="card bg-base-200 shadow-md relative">
-                <div class="card-body p-6">
+                <div class="card-body px-3 py-4 sm:p-6">
                     <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 tracking-widest">
                         Mejores Registros
                     </h2>
@@ -313,7 +313,7 @@
 
         <!-- ═══ PARTIDOS ═══ -->
         <div class="reveal card bg-base-200 shadow-md relative">
-            <div class="card-body p-6">
+            <div class="card-body px-3 py-4 sm:p-6">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                     <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4">Partidos</h2>
 
@@ -478,7 +478,7 @@
                     
                         <a v-for="row in visibleMatches" :key="row.matchId"
                         :href="routes.match(row.matchId, playerId)"
-                        class="flex items-center gap-3 dark:bg-base-100 bg-base-300 rounded-2xl p-4 border border-base-content/5 active:scale-[0.98] transition-transform"
+                        class="flex items-center gap-3 dark:bg-base-100 bg-base-300 rounded-2xl p-3 border border-base-content/5 active:scale-[0.98] transition-transform"
                         :class="{ 'opacity-50': !row.played }">
                         <!-- Badge de resultado -->
                         <span

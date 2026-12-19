@@ -46,7 +46,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md p-6 border border-error/20" aria-labelledby="peligro">
+    <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6 border border-error/20" aria-labelledby="peligro">
         <h2 id="peligro" class="text-xs font-black text-error/80 mb-5 uppercase tracking-widest">Zona de peligro</h2>
         <div class="flex flex-col sm:flex-row items-start justify-between gap-6">
             <div>

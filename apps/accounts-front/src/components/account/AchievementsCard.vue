@@ -81,7 +81,7 @@ const clubPoints = computed(() =>
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md p-6" aria-labelledby="mis-logros">
+    <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="mis-logros">
         <div class="flex items-center justify-between gap-3 mb-5">
             <h2 id="mis-logros" class="text-xs font-black text-base-content/75 uppercase tracking-widest">Mis logros</h2>
             <button v-if="!loading && !failed && mine?.playerId" class="btn btn-sm btn-ghost" @click="showAll = !showAll">

@@ -77,7 +77,7 @@ watch(isLoggedIn, (logged) => { if (logged) scrollToHash() }, { immediate: true 
     <div v-else class="space-y-5" aria-busy="true">
         <div class="rounded-box bg-base-200 shadow-md overflow-hidden">
             <div class="h-24 skeleton rounded-none"></div>
-            <div class="p-6 flex items-center gap-4">
+            <div class="p-4 sm:p-6 flex items-center gap-4">
                 <div class="skeleton size-20 rounded-full -mt-14 shrink-0"></div>
                 <div class="flex-1 space-y-2">
                     <div class="skeleton h-5 w-40"></div>
@@ -85,7 +85,7 @@ watch(isLoggedIn, (logged) => { if (logged) scrollToHash() }, { immediate: true 
                 </div>
             </div>
         </div>
-        <div v-for="i in 3" :key="i" class="rounded-box bg-base-200 shadow-md p-6 space-y-3">
+        <div v-for="i in 3" :key="i" class="rounded-box bg-base-200 shadow-md p-4 sm:p-6 space-y-3">
             <div class="skeleton h-3 w-24"></div>
             <div class="skeleton h-10 w-full"></div>
         </div>

@@ -18,7 +18,7 @@ const TWITCH = "M11.64 5.93h1.43v4.28h-1.43m3.93-4.28H17v4.28h-1.43M7 2 3.43 5.5
 const TROPHY = benefits[2].icon;
 ---
 
-<div class="cta reveal-zoom relative isolate overflow-hidden rounded-3xl text-white grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-10 p-6 sm:p-8 lg:p-12">
+<div class="cta reveal-zoom relative isolate overflow-hidden rounded-3xl text-white grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-10 px-4 py-6 sm:p-8 lg:p-12">
 	<!-- El logo de Twitch, enorme y de fondo, girando apenas con el scroll -->
 	<svg aria-hidden="true" class="cta-mark absolute -right-16 -bottom-20 -z-10 size-96 opacity-[0.07]" viewBox="0 0 24 24" fill="currentColor"><path d={TWITCH} /></svg>
 
@@ -29,7 +29,7 @@ const TROPHY = benefits[2].icon;
 
 		<ul class="mt-7 grid gap-3 sm:grid-cols-3 reveal-stagger">
 			{benefits.map((b) => (
-				<li class="benefit rounded-2xl p-4 flex flex-col gap-2">
+				<li class="benefit rounded-2xl p-3 sm:p-4 flex flex-col gap-2">
 					<span class="size-11 rounded-xl grid place-items-center benefit-icon">
 						<svg class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
 							<path stroke-linecap="round" stroke-linejoin="round" d={b.icon} />

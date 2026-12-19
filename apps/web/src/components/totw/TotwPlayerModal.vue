@@ -67,12 +67,12 @@
         </div>
         
         <!-- Sección flexible inferior: Crece automáticamente con el contenido detallado -->
-        <div v-if="player" class="relative w-full z-10 px-6 pb-8 pt-2 flex flex-col gap-4 bg-[#020d1f]">
+        <div v-if="player" class="relative w-full z-10 px-3 sm:px-6 pb-8 pt-2 flex flex-col gap-4 bg-[#020d1f]">
            
            <h3 class="text-xs uppercase tracking-widest font-black text-[#FFD700]/70 w-full text-center mt-2 mb-1">
              Rendimiento Detallado
            </h3>
-           <div class="w-full rounded-xl bg-black/40 border border-white/5 py-4 px-5 shadow-inner flex flex-col gap-4 backdrop-blur-md">
+           <div class="w-full rounded-xl bg-black/40 border border-white/5 py-4 px-3 sm:px-5 shadow-inner flex flex-col gap-4 backdrop-blur-md">
               <div class="w-full">
                 <div class="flex justify-between items-end mb-1.5">
                   <span class="text-[10px] font-bold text-white/50 tracking-wider">EFECTIVIDAD DE PASE</span>

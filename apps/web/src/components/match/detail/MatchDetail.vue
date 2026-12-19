@@ -444,7 +444,9 @@ async function setVoided(voided: boolean | null) {
         </section>
 
         <!-- ── Pestañas + contenido (como en la ficha de jugador) ── -->
-        <section class="w-full px-1 pt-8">
+        <!-- En móvil, el bloque no tiene margen a los lados: las tarjetas van de borde a borde (cada capa con su
+             margen dejaba el texto a 56 px del borde) -->
+        <section class="w-full sm:px-1 pt-8">
             <div ref="tabSentinel" class="h-px -mb-px" aria-hidden="true"></div>
             <div ref="tabsBar" class="tabs-bar sticky z-40 flex flex-col p-2 transition-[border-radius,background-color,box-shadow] duration-300
                     [--tabs-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))]
@@ -468,7 +470,7 @@ async function setVoided(voided: boolean | null) {
                 <SegmentedTabs :tabs="TABS" :model-value="activeTab" :compact="tabsStuck" @select="selectTab" />
             </div>
 
-            <div ref="tabBody" class="tab-body rounded-b-2xl bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))] dark:bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))] p-2 sm:p-3 overflow-x-clip">
+            <div ref="tabBody" class="tab-body rounded-b-2xl bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))] dark:bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))] py-2 sm:p-3 overflow-x-clip">
                 <!-- El alto se fija mientras una pestaña sale y entra la otra: si no, entre medias el contenedor
                      se queda vacío, la página encoge y el scroll pega un salto -->
                 <Transition name="tab-slide" mode="out-in" @before-leave="lockTabBody" @after-enter="unlockTabBody" @enter-cancelled="unlockTabBody">

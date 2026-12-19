@@ -77,7 +77,7 @@ const login = async () => {
     <div class="min-h-[60vh] flex items-center justify-center">
         <div class="w-full max-w-sm rounded-box bg-base-200 shadow-xl border border-base-300 overflow-hidden">
             <div class="h-1 bg-brand"></div>
-            <div class="p-6 sm:p-8 text-center">
+            <div class="px-4 py-5 sm:p-8 text-center">
                 <!-- Comprobando sesión / volviendo -->
                 <div v-if="isPending || (isLoggedIn && leaving)" class="flex flex-col items-center gap-4 py-8">
                     <span class="loading loading-spinner loading-lg text-primary"></span>

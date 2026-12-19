@@ -34,7 +34,7 @@ const assets = [
 ---
 
 <Layout title="Créditos y licencias · Casemuro" description="Librerías y recursos de terceros que usan las webs de la comunidad Casemuro, con sus licencias.">
-	<article class="rounded-box bg-base-200 shadow-md p-6 sm:p-8 prose dark:prose-invert prose-sm max-w-none">
+	<article class="rounded-box bg-base-200 shadow-md px-4 py-5 sm:p-8 prose dark:prose-invert prose-sm max-w-none">
 		<h1 class="text-brand">Créditos y licencias</h1>
 		<p>
 			Las webs, la cuenta y los servicios de la comunidad se apoyan en software libre y en recursos de terceros.
@@ -48,7 +48,7 @@ const assets = [
 		<h2>Iconos e ilustraciones</h2>
 		<ul class="not-prose grid gap-2 sm:grid-cols-2">
 			{assets.map((a) => (
-				<li class="rounded-xl bg-base-100 p-4">
+				<li class="rounded-xl bg-base-100 p-3 sm:p-4">
 					<div class="flex items-baseline justify-between gap-3">
 						<a href={a.url} class="font-bold link link-hover">{a.name}</a>
 						<span class="badge badge-sm badge-soft badge-primary shrink-0">{a.license}</span>

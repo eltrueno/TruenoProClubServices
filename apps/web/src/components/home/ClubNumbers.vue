@@ -14,7 +14,7 @@
 
         <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <!-- Balance -->
-            <div class="panel p-6 lg:p-8 flex flex-col gap-6 reveal-left">
+            <div class="panel p-4 sm:p-6 lg:p-8 flex flex-col gap-6 reveal-left">
                 <span class="kicker">Balance oficial</span>
                 <div class="flex flex-col sm:flex-row items-center gap-6 lg:gap-8">
                     <div class="relative size-44 shrink-0">
@@ -71,7 +71,7 @@
                     </div>
                 </div>
 
-                <div class="panel p-5 lg:p-6 flex-1 flex flex-col reveal">
+                <div class="panel p-4 sm:p-5 lg:p-6 flex-1 flex flex-col reveal">
                     <div class="flex items-baseline justify-between mb-4 gap-3">
                         <span class="kicker">Mejor división</span>
                         <span class="text-xl font-black">{{ s.bestDivisionName }}</span>

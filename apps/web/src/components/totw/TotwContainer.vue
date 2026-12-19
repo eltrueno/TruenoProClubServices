@@ -55,7 +55,7 @@
                 </div>
             </div>
             <!-- Cards Skeleton -->
-            <div class="w-full px-4 pb-8">
+            <div class="w-full px-2 sm:px-4 pb-8">
                 <div class="flex flex-wrap justify-center gap-6">
                     <div v-for="i in 11" :key="i" class="skeleton dark:bg-base-100 skeletondark w-[188px] rounded-xl shrink-0" style="aspect-ratio: 8/9;"></div>
                 </div>
@@ -69,7 +69,7 @@
             </div>
         </div>
         <EmptyState v-else-if="!selectedTotw" illustration="/illustrations/podium.svg" title="Todavía no hay equipo de la semana" text="El primero se calcula automáticamente cuando haya partidos suficientes. ¡Vuelve pronto!" />
-        <div v-else role="container" class="w-full p-4">
+        <div v-else role="container" class="w-full px-2 py-4 sm:p-4">
             <TotwItem :totw="selectedTotw" v-model:isBest="isBestValue" />
         </div>
     </div>

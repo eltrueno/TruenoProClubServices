@@ -143,7 +143,7 @@ function onLeave(e: PointerEvent) {
                 <div v-for="i in 4" :key="i" class="rounded-3xl bg-black/20 h-44"></div>
             </template>
             <a v-for="r in loading ? [] : records" :key="r.label" :href="r.href" @pointermove="onMove" @pointerleave="onLeave"
-                class="record glass-on-color group relative overflow-hidden rounded-3xl p-5 lg:p-6 min-h-44 flex flex-col text-white
+                class="record glass-on-color group relative overflow-hidden rounded-3xl p-4 sm:p-5 lg:p-6 min-h-44 flex flex-col text-white
                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 <span class="text-[11px] uppercase tracking-widest font-black text-white/70">{{ r.label }}</span>
                 <AnimatedNumber class="mt-2 block text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :value="r.value" :decimals="r.decimals ?? 0" />

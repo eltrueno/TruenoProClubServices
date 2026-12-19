@@ -69,7 +69,7 @@
         </section>
 
         <!-- Pestañas: el mismo control segmentado (apagado) dentro de la barra, con el mismo alto -->
-        <section class="mx-auto px-1 pt-8">
+        <section class="mx-auto sm:px-1 pt-8">
             <div class="p-2 rounded-t-3xl bg-base-content/6">
                 <SegmentedTabs class="opacity-50 pointer-events-none" :tabs="SKELETON_TABS" model-value="stats" labels="lg" inert />
             </div>

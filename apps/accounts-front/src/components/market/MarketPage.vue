@@ -173,7 +173,7 @@ onMounted(load)
 <template>
     <div class="flex flex-col gap-6">
         <!-- Cabecera: fondo de marca, qué es y cifras -->
-        <header class="market-hero relative overflow-hidden rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-6 sm:p-8">
+        <header class="market-hero relative overflow-hidden rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 px-4 py-5 sm:p-8">
             <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div class="max-w-2xl">
                     <p class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.25em]">

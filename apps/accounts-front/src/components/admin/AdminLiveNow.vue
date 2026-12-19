@@ -120,11 +120,11 @@ async function send() {
             <span v-if="stats" class="text-xs text-base-content/60">Actualizado {{ relativeTime(stats.at) }}</span>
         </div>
 
-        <p v-if="!NOTIFIER_URL" class="rounded-box bg-base-200 p-5 text-sm text-base-content/70">Sin notifier (falta <code>PUBLIC_NOTIFIER_URL</code>): no se sabe quién hay en las webs.</p>
-        <p v-else-if="!connected || !stats" class="rounded-box bg-base-200 p-5 text-sm text-base-content/70">Conectando con el notifier…</p>
+        <p v-if="!NOTIFIER_URL" class="rounded-box bg-base-200 p-4 sm:p-5 text-sm text-base-content/70">Sin notifier (falta <code>PUBLIC_NOTIFIER_URL</code>): no se sabe quién hay en las webs.</p>
+        <p v-else-if="!connected || !stats" class="rounded-box bg-base-200 p-4 sm:p-5 text-sm text-base-content/70">Conectando con el notifier…</p>
 
         <div v-else class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <article v-for="r in rows" :key="r.club.id" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+            <article v-for="r in rows" :key="r.club.id" class="rounded-box bg-base-200 p-4 sm:p-5 flex flex-col gap-3">
                 <header class="flex items-center gap-3">
                     <ClubCrest :club="r.club" class="size-8" />
                     <div class="flex-1 min-w-0">
@@ -147,7 +147,7 @@ async function send() {
         </div>
 
         <!-- Conexiones, una a una: oculto por defecto (lleva cuentas e IP) -->
-        <div v-if="connected && stats" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+        <div v-if="connected && stats" class="rounded-box bg-base-200 p-4 sm:p-5 flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="font-black">Conexiones</p>
@@ -178,7 +178,7 @@ async function send() {
         </div>
 
         <!-- Aviso puntual -->
-        <form class="rounded-box bg-base-200 p-5 flex flex-col gap-3" @submit.prevent="send">
+        <form class="rounded-box bg-base-200 p-4 sm:p-5 flex flex-col gap-3" @submit.prevent="send">
             <div>
                 <p class="font-black">Mandar un aviso ahora</p>
                 <p class="text-sm text-base-content/70">Sale una vez, como aviso emergente, a quien esté en la web en este momento (no a quien entre después). Por ejemplo, «¡Empieza el directo en Twitch!».</p>

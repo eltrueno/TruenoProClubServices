@@ -161,7 +161,7 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
             </span>
             <img data-fly-photo :src="playerImage(playerOfTheMoment.member)" alt="" loading="lazy" decoding="async" @error="onPlayerImageError"
                 class="moment-photo absolute bottom-0 left-0 h-[92%] w-[70%] sm:w-[58%] object-cover object-top" />
-            <span class="moment-info relative z-10 p-5 lg:p-7">
+            <span class="moment-info relative z-10 p-4 sm:p-5 lg:p-7">
                 <span class="text-[0.7rem] uppercase tracking-[0.25em] font-black text-white/70">Jugador del momento</span>
                 <span class="mt-1 flex items-center gap-2 min-w-0">
                     <span v-if="positionsOf(playerOfTheMoment.playerId)[0]" class="badge badge-sm badge-primary font-bold shrink-0">{{ POSITION_SHORT[positionsOf(playerOfTheMoment.playerId)[0]!] }}</span>
@@ -184,32 +184,32 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
         </div>
 
         <!-- Racha actual: con el color del resultado -->
-        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl p-5" :class="currentStreak ? STREAK_TILE[currentStreak.result] : 'bg-base-200'">
+        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl p-4 sm:p-5" :class="currentStreak ? STREAK_TILE[currentStreak.result] : 'bg-base-200'">
             <p class="text-[11px] uppercase tracking-widest font-black text-base-content/65">Racha actual</p>
             <AnimatedNumber v-if="currentStreak" class="block mt-2 text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :class="STREAK_CLASS[currentStreak.result]" :value="currentStreak.count" />
             <p class="mt-1 text-xs text-base-content/55">{{ currentStreak?.label ?? "—" }}</p>
         </div>
 
-        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-5">
+        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-4 sm:p-5">
             <p class="text-[11px] uppercase tracking-widest font-black text-base-content/65">Puntería</p>
             <AnimatedNumber class="block mt-2 text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :value="accuracy.shotRate" :decimals="0" suffix="%" />
             <p class="mt-1 text-xs text-base-content/55">de los tiros acaban en gol</p>
         </div>
 
-        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-5">
+        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-4 sm:p-5">
             <p class="text-[11px] uppercase tracking-widest font-black text-base-content/65">Pases buenos</p>
             <AnimatedNumber class="block mt-2 text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :value="accuracy.passRate" :decimals="0" suffix="%" />
             <p class="mt-1 text-xs text-base-content/55">de {{ accuracy.passes.toLocaleString("es-ES") }} pases</p>
         </div>
 
-        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-5">
+        <div class="spot flex flex-col justify-between min-h-36 rounded-3xl bg-base-200 p-4 sm:p-5">
             <p class="text-[11px] uppercase tracking-widest font-black text-base-content/65">Entradas ganadas</p>
             <AnimatedNumber class="block mt-2 text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :value="accuracy.tackleRate" :decimals="0" suffix="%" />
             <p class="mt-1 text-xs text-base-content/55">de todas las disputas</p>
         </div>
 
         <!-- Quién marca los goles -->
-        <div ref="goalsCard" class="spot col-span-2 rounded-3xl bg-base-200 p-5 lg:p-6">
+        <div ref="goalsCard" class="spot col-span-2 rounded-3xl bg-base-200 p-4 sm:p-5 lg:p-6">
             <h3 class="text-[11px] uppercase tracking-widest font-black text-base-content/65 mb-4">¿Quién marca los goles?</h3>
             <EmptyState v-if="goalsByPosition.length === 0" compact icon="ball" title="Todavía no hay goles registrados" />
             <div v-else class="flex flex-col gap-3">
@@ -228,7 +228,7 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
         </div>
 
         <!-- Curiosidades sueltas -->
-        <div class="spot col-span-2 rounded-3xl bg-base-200 p-5 lg:p-6 flex flex-col gap-4">
+        <div class="spot col-span-2 rounded-3xl bg-base-200 p-4 sm:p-5 lg:p-6 flex flex-col gap-4">
             <h3 class="text-[11px] uppercase tracking-widest font-black text-base-content/65">Para la hemeroteca</h3>
 
             <a v-if="wildestMatch" :href="routes.match(wildestMatch.match.matchId)" class="group flex items-baseline gap-3 hover:text-primary transition-colors">

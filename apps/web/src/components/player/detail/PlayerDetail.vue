@@ -149,7 +149,8 @@
         </section>
 
         <!-- Tab Navigation + Content (integrated block) -->
-        <section class="mx-auto px-1 pt-8">
+        <!-- En móvil, sin margen a los lados (como en el partido): las tarjetas van de borde a borde -->
+        <section class="mx-auto sm:px-1 pt-8">
             <!-- Al bajar, la barra de pestañas se queda arriba (bajo el menú) con el jugador en pequeño -->
             <div ref="tabSentinel" class="h-px -mb-px" aria-hidden="true"></div>
             <!-- Mismo esquema que la barra de controles de la plantilla: la barra (--tabs-bg) un tono más marcado que
@@ -188,7 +189,7 @@
             <!-- Tab Content (rounded bottom only, no gap) -->
             <!-- Alto mínimo de una pantalla: al cambiar de pestaña con la barra pegada, la página no encoge
                  mientras sale la anterior (si no, el navegador recorta el scroll y la barra se despega) -->
-            <div class="tab-body rounded-b-2xl bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))] dark:bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))] p-2 overflow-x-clip">
+            <div class="tab-body rounded-b-2xl bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))] dark:bg-[color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))] py-2 sm:p-2 overflow-x-clip">
                 <!-- La pestaña saliente se va a un lado y la entrante llega del otro -->
                 <Transition name="tab-slide" mode="out-in">
                     <PlayerDetailStats
