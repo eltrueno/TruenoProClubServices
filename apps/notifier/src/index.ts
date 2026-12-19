@@ -8,6 +8,7 @@ import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
 import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
 import { parseBroadcast } from "./broadcast.js"
+import { parseUserAgent } from "./clientInfo.js"
 import { authSender, PushQueue } from "./push.js"
 import { draftsFor, INBOX_KEYS, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
 import { authDiscordAccounts } from "./accounts.js"
@@ -25,6 +26,7 @@ dotenv.config()
  *   validada contra el auth).
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
  * - `POST /alive`: la web sigue ahí (cada minuto); las que dejan de decirlo se cortan (ver hub.ts).
+ * - `GET /clients`: las conexiones a las webs, con su cuenta, IP y navegador (solo admins; no se guarda).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
  * - `POST /inbox/market`: lo de tus anuncios del mercado, del bot del mercado (con `MARKET_INBOX_TOKEN`).
@@ -198,6 +200,12 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     })
 }
 
+/** La IP de quien conecta: todo entra por Cloudflare, que la pone en esta cabecera */
+const clientIp = (req: Request): string | null => {
+    const cf = req.headers["cf-connecting-ip"]
+    return (typeof cf === "string" && cf) || req.socket.remoteAddress || null
+}
+
 /** Trae la cookie de sesión del auth (sin ella no se le pregunta) */
 const hasSession = (req: Request) => /session_token=/.test(req.headers.cookie ?? "")
 
@@ -208,9 +216,10 @@ const hasSession = (req: Request) => /session_token=/.test(req.headers.cookie ??
 app.get("/events", async (req, res) => {
     const known = new Set(CLUBS.map((c) => c.id))
     const asked = typeof req.query.clubs === "string" ? parseList(req.query.clubs.toLowerCase()).filter((c) => known.has(c)) : []
-    const userId = inboxOn && hasSession(req) ? (await sessionUser(req).catch(() => null))?.id ?? null : null
+    const user = hasSession(req) ? await sessionUser(req).catch(() => null) : null
+    const info = { account: user ? { id: user.id, name: user.name } : null, ip: clientIp(req), ...parseUserAgent(req.headers["user-agent"]) }
     // alive=1: la web dirá cada minuto que sigue ahí (POST /alive); si deja de hacerlo, se corta
-    openStream(req, res, { clubs: new Set(asked), admin: false, userId, alive: req.query.alive === "1" })
+    openStream(req, res, { clubs: new Set(asked), admin: false, userId: inboxOn ? user?.id ?? null : null, alive: req.query.alive === "1", info })
 })
 
 /** La sesión del navegador (cookie), validada contra el auth como hace el api */
@@ -258,6 +267,13 @@ setInterval(() => {
     lastStats = key
     hub.sendNow(ev, "admin")
 }, STATS_MS).unref()
+
+/** GET /clients: las conexiones a las webs, una a una (solo admins). Solo cuando se pide; no se guarda ni se registra */
+app.get("/clients", async (req, res) => {
+    if (!(await requireAdmin(req, res))) return
+    res.setHeader("Cache-Control", "no-store")
+    res.json({ status: { code: 200, message: "Ok" }, response: hub.list() })
+})
 
 /** GET /events/admin: todo, de todos los clubes, y «En directo ahora» (solo admins) */
 app.get("/events/admin", async (req, res) => {

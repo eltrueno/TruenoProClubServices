@@ -54,8 +54,28 @@ export type LiveEventType = LiveEvent["type"]
 
 /** Una web en «En directo ahora»: conectados y lo que se está mirando (de más a menos gente) */
 export interface ILiveClubStats {
+    /** gente: sin los robots */
     clients: number
+    /** robots y programas conectados (por su User-Agent); no cuentan en `clients` ni en `watching` */
+    bots: number
     watching: { topic: string; label: string | null; count: number }[]
+}
+
+/** Una conexión a la web de un club (`GET /clients` del notifier, solo admins). No se guarda en ningún sitio */
+export interface ILiveClient {
+    id: string
+    club: string
+    /** la cuenta con la que se ha entrado (null: sin sesión) */
+    account: { id: string; name: string } | null
+    ip: string | null
+    /** «Chrome 142», «Safari 19.1»… (null: no se reconoce) */
+    browser: string | null
+    os: string | null
+    bot: boolean
+    topic: string | null
+    label: string | null
+    /** desde cuándo está conectada (ISO); al reconectar empieza de nuevo */
+    since: string
 }
 
 /** Aviso puntual del panel: texto como mucho */

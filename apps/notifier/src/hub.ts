@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { MAX_PRESENCE_LABEL, PRESENCE_TOPIC_RE, type ILiveClubStats, type LiveEvent } from "@trueno-proclub-services/shared"
+import { MAX_PRESENCE_LABEL, PRESENCE_TOPIC_RE, type ILiveClient, type ILiveClubStats, type LiveEvent } from "@trueno-proclub-services/shared"
 import type { Audience } from "./mapEvent.js"
 
 /**
@@ -19,9 +19,13 @@ import type { Audience } from "./mapEvent.js"
  *   dejar abierta la conexión con el notifier sin que se cierre nunca (y el contador solo subía). Las webs
  *   que conectan con `alive` dicen cada minuto que siguen ahí (`POST /alive`); las que llevan un rato sin
  *   decirlo se cortan. Las que no lo piden (webs viejas, otros clientes) no se cortan.
+ *   Los robots (`info.bot`) van aparte y no cuentan. `list`: cada conexión, con su cuenta, IP y
+ *   navegador, solo cuando un admin lo pide; vive en memoria mientras dura la conexión.
  * - **De una cuenta** (`sendToUser`): las notificaciones de una cuenta solo a sus conexiones (las que
  *   llegaron con sesión), sin guardarlas: la web vuelve a pedir la lista al conectar.
  */
+
+export type ClientInfo = Pick<ILiveClient, "account" | "ip" | "browser" | "os" | "bot">
 
 export interface Client {
     /** clubes de los que quiere los eventos públicos (vacío: todos) */
@@ -33,12 +37,14 @@ export interface Client {
     send: (id: string | null, event: LiveEvent) => void
     /** Dice cada poco que sigue ahí (`touch`): si deja de hacerlo, `sweep` la corta */
     alive?: boolean
+    /** Quién es, para el panel (solo en memoria) */
+    info?: ClientInfo
     /** Corta la conexión (la de una web que ya no dice que sigue ahí) */
     end?: () => void
 }
 
 interface Stored { seq: number; at: number; event: LiveEvent; audience: Audience }
-interface Entry { client: Client; id: string; topic: string | null; label: string | null; seenAt: number; remove: () => void }
+interface Entry { client: Client; id: string; topic: string | null; label: string | null; seenAt: number; since: number; remove: () => void }
 
 /** Lo que manda la web como nombre de lo que mira: texto corto y sin caracteres de control */
 export const cleanLabel = (v: unknown): string | null => {
@@ -84,7 +90,7 @@ export class Hub {
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */
     add(c: Client, lastEventId?: string | null, now = Date.now()): { id: string; complete: boolean; remove: () => void } {
         const entry: Entry = {
-            client: c, id: randomBytes(12).toString("hex"), topic: null, label: null, seenAt: now,
+            client: c, id: randomBytes(12).toString("hex"), topic: null, label: null, seenAt: now, since: now,
             // Se puede llamar más de una vez (al cortarla `sweep` y luego al cerrarse)
             remove: () => {
                 this.leave(entry)
@@ -148,6 +154,7 @@ export class Hub {
         const entry = this.byId.get(clientId)
         if (!entry || entry.client.admin || entry.client.clubs.size !== 1) return false
         entry.seenAt = Date.now()
+        if (entry.client.info?.bot) return true // un robot no cuenta como alguien mirando
         if (topic !== null && !PRESENCE_TOPIC_RE.test(topic)) return false
         entry.label = topic ? cleanLabel(label) : null
         if (entry.topic === topic) return true
@@ -174,28 +181,46 @@ export class Hub {
             if (e.client.admin) { admins++; continue }
             if (e.client.clubs.size !== 1) continue
             const club = [...e.client.clubs][0]
-            ;(clubs[club] ??= { clients: 0, watching: [] }).clients++
+            const s = (clubs[club] ??= { clients: 0, bots: 0, watching: [] })
+            if (e.client.info?.bot) s.bots++
+            else s.clients++
         }
         for (const [key, set] of this.watching) {
             const i = key.indexOf(":")
             const club = key.slice(0, i)
             // El nombre, el que mande alguno de los que miran (todos dicen lo mismo)
             const label = [...set].find((e) => e.label)?.label ?? null
-            ;(clubs[club] ??= { clients: 0, watching: [] }).watching.push({ topic: key.slice(i + 1), label, count: set.size })
+            ;(clubs[club] ??= { clients: 0, bots: 0, watching: [] }).watching.push({ topic: key.slice(i + 1), label, count: set.size })
         }
         for (const c of Object.values(clubs)) c.watching.sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic))
         return { clubs, admins }
     }
 
+    /** Cada conexión a las webs (las de un club), de la más nueva a la más vieja: solo para admins */
+    list(): ILiveClient[] {
+        return [...this.clients.values()]
+            .filter((e) => !e.client.admin && e.client.clubs.size === 1)
+            .sort((a, b) => b.since - a.since)
+            .map((e) => ({
+                // Recortado: el id entero sirve para hablar en nombre de esa conexión
+                id: e.id.slice(0, 8),
+                club: [...e.client.clubs][0]!,
+                account: null, ip: null, browser: null, os: null, bot: false,
+                ...e.client.info,
+                topic: e.topic, label: e.label,
+                since: new Date(e.since).toISOString(),
+            }))
+    }
+
     /**
      * A los que lo quieren ahora, sin guardarlo ni darle id: no se repite al reconectar (el estado
      * de ahora para los paneles, o un aviso puntual que no tiene sentido recibir tarde). `webOnly`:
-     * sin los paneles (el aviso puntual es para las webs, y así cuenta solo a quien lo ve)
+     * sin los paneles ni los robots (el aviso puntual es para las webs, y así cuenta solo a quien lo ve)
      */
     sendNow(event: LiveEvent, audience: Audience, opts: { webOnly?: boolean } = {}): number {
         let n = 0
         for (const c of this.clients.keys()) {
-            if (!Hub.wants(c, event, audience) || (opts.webOnly && c.admin)) continue
+            if (!Hub.wants(c, event, audience) || (opts.webOnly && (c.admin || c.info?.bot))) continue
             try { c.send(null, event); n++ } catch { /* la quita su cierre */ }
         }
         return n
