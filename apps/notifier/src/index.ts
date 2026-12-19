@@ -25,7 +25,8 @@ dotenv.config()
  *   clubes, y «En directo ahora» (`live.stats`). Con sesión de admin (la cookie de .casemuro.stream,
  *   validada contra el auth).
  * - `POST /presence`: qué está mirando cada navegador (para «N viendo» y el panel).
- * - `POST /alive`: la web sigue ahí (cada minuto); las que dejan de decirlo se cortan (ver hub.ts).
+ * - `POST /leave`: la web se despide (se cierra o abre otra conexión).
+ * - `POST /alive`: la web sigue ahí, y si está en segundo plano (cada minuto); las que dejan de decirlo se cortan (ver hub.ts).
  * - `GET /clients`: las conexiones a las webs, con su cuenta, IP y navegador (solo admins; no se guarda).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
@@ -333,13 +334,22 @@ app.post("/presence", (req, res) => {
     res.sendStatus(hub.setTopic(client, topic, req.query.label) ? 204 : 400)
 })
 
+/** POST /leave?client=<id>: la web se cierra o abre otra conexión (sendBeacon). Cloudflare puede tardar en cerrar la vieja */
+app.post("/leave", (req, res) => {
+    if (typeof req.query.client === "string") hub.disconnect(req.query.client)
+    res.sendStatus(204)
+})
+
 /**
- * POST /alive?client=<id>: la web sigue ahí (cada minuto, petición simple). 404: esa conexión ya no
+ * POST /alive?client=<id>&hidden=1: la web sigue ahí (cada minuto, y al pasar a segundo plano o volver:
+ * `hidden`; petición simple). 404: esa conexión ya no
  * existe (se ha cortado o el notifier se ha reiniciado) y la web reconecta
  */
 app.post("/alive", (req, res) => {
     const client = typeof req.query.client === "string" ? req.query.client : ""
-    res.sendStatus(hub.touch(client) ? 204 : 404)
+    const known = hub.touch(client)
+    if (known) hub.setHidden(client, req.query.hidden === "1")
+    res.sendStatus(known ? 204 : 404)
 })
 
 // Las conexiones de webs que ya no dicen que siguen ahí (colgadas en el proxy): fuera

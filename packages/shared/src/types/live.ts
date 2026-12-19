@@ -54,8 +54,10 @@ export type LiveEventType = LiveEvent["type"]
 
 /** Una web en «En directo ahora»: conectados y lo que se está mirando (de más a menos gente) */
 export interface ILiveClubStats {
-    /** gente: sin los robots */
+    /** gente con la web a la vista: sin los robots ni las pestañas en segundo plano */
     clients: number
+    /** conectados con la web en segundo plano (otra pestaña delante, el móvil bloqueado…) */
+    background: number
     /** robots y programas conectados (por su User-Agent); no cuentan en `clients` ni en `watching` */
     bots: number
     watching: { topic: string; label: string | null; count: number }[]
@@ -72,6 +74,8 @@ export interface ILiveClient {
     browser: string | null
     os: string | null
     bot: boolean
+    /** en segundo plano */
+    hidden: boolean
     topic: string | null
     label: string | null
     /** desde cuándo está conectada (ISO); al reconectar empieza de nuevo */

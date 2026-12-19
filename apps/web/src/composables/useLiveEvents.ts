@@ -19,7 +19,9 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  * - si el navegador se rinde (conexión cerrada), se reintenta cada vez más espaciado (hasta 1 min);
  * - cada minuto se le dice al notifier que se sigue aquí (`POST /alive`): si un móvil se duerme, el
  *   proxy puede dejar la conexión colgada y el notifier la corta al ver que ya no llega. Si contesta que
- *   no conoce la conexión (404), se reconecta;
+ *   no conoce la conexión (404), se reconecta. También se le dice si la web pasa a segundo plano;
+ * - al cerrar la web o cambiar de conexión, se despide de la vieja (`POST /leave`): Cloudflare puede
+ *   tardar en avisar y mientras tanto saldría repetida;
  * - al reconectar se pide lo perdido (`lastEventId`, del mismo arranque y de la última hora) y, si se
  *   ha estado fuera más de 2 min o el notifier dice que no ha podido reponerlo todo (`missed`: se ha
  *   reiniciado, o era demasiado), se avisa (`onLiveResync`) para que lo cargado se ponga al día.
@@ -67,6 +69,9 @@ let topicLabel: string | null = null
 let clientId: string | null = null
 /** El notifier entiende `POST /alive` (lo dice en el `ready`; uno viejo no, y no se le manda) */
 let aliveOn = false
+/** La conexión lleva la sesión de la cuenta (null: aún no se sabe) y si hace falta que la lleve */
+let withSession: boolean | null = null
+let needSession = false
 let sentKey: string | undefined
 let sendTimer: ReturnType<typeof setTimeout> | null = null
 const watchers = ref(0)
@@ -122,8 +127,16 @@ function open() {
         if ((downSince && Date.now() - downSince > RESYNC_AFTER_MS) || data.missed) for (const fn of resyncHandlers) { try { fn() } catch { /* nada */ } }
         downSince = 0
         for (const fn of connectHandlers) { try { fn({ user: !!data.user }) } catch { /* nada */ } }
+        // El navegador ha reconectado solo: la anterior, fuera
+        if (clientId && clientId !== data.clientId) sayBye(clientId)
         clientId = data.clientId ?? null
         aliveOn = !!data.alive
+        withSession = !!data.user
+        if (needSession) {
+            needSession = false // una sola vez: si tampoco la lleva la siguiente, no se insiste
+            if (!withSession) return reconnect()
+        }
+        if (document.visibilityState === "hidden") sendAlive()
         sentKey = undefined
         if (topic) sendTopic()
     })
@@ -155,10 +168,17 @@ function open() {
     }
 }
 
+/** Se despide de una conexión (sendBeacon: llega aunque la página se esté cerrando) */
+function sayBye(id: string) {
+    navigator.sendBeacon?.(`${NOTIFIER_URL}/leave?client=${encodeURIComponent(id)}`)
+}
+
 function close() {
     source?.close()
+    if (clientId) sayBye(clientId)
     source = null
     clientId = null
+    withSession = null
     watchers.value = 0
 }
 
@@ -177,12 +197,12 @@ function scheduleRetry() {
     retryMs = Math.min(retryMs * 2, 60_000)
 }
 
-/** Que se sigue aquí (petición simple: sin preflight). 404: el notifier ya no tiene la conexión */
+/** Que se sigue aquí, y si es en segundo plano (petición simple: sin preflight). 404: el notifier ya no tiene la conexión */
 function sendAlive() {
     const id = clientId
     if (!id || !source || !aliveOn) return
     // Solo si sigue siendo la misma conexión (no una nueva abierta mientras tanto)
-    fetch(`${NOTIFIER_URL}/alive?client=${encodeURIComponent(id)}`, { method: "POST", keepalive: true })
+    fetch(`${NOTIFIER_URL}/alive?client=${encodeURIComponent(id)}&hidden=${document.visibilityState === "hidden" ? 1 : 0}`, { method: "POST", keepalive: true })
         .then((r) => { if (r.status === 404 && clientId === id) reconnect() })
         .catch(() => {})
 }
@@ -196,7 +216,9 @@ function watchConnection() {
     const check = () => { if (source || downSince) { if (isStale()) reconnect() } }
     setInterval(check, 15_000)
     setInterval(sendAlive, ALIVE_MS)
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { check(); sendAlive() } })
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); sendAlive() })
+    // Se cierra la web (o se guarda para «atrás»: pageshow la vuelve a conectar)
+    window.addEventListener("pagehide", close)
     window.addEventListener("online", () => reconnect())
     window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) reconnect() })
 }
@@ -230,7 +252,17 @@ export function onLiveConnect(fn: (info: { user: boolean }) => void): () => void
     return () => { connectHandlers.delete(fn) }
 }
 
-/** Vuelve a conectar si ya lo estaba (p. ej. al entrar o salir de la cuenta: cambia la sesión) */
+/**
+ * Ya se sabe que hay cuenta: la conexión tiene que llevar su sesión. Casi siempre la lleva (la cookie ya
+ * estaba al conectar) y no se hace nada; si no, se reconecta una vez
+ */
+export function ensureLiveSession() {
+    if (!source || withSession) return
+    if (withSession === false) reconnect()
+    else needSession = true
+}
+
+/** Vuelve a conectar si ya lo estaba (p. ej. al cambiar o salir de la cuenta: cambia la sesión) */
 export function reconnectLive() {
     if (source) reconnect()
 }

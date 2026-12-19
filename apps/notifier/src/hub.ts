@@ -17,8 +17,10 @@ import type { Audience } from "./mapEvent.js"
  * - **En directo ahora** (`stats`): cuántos hay en cada web y qué miran, para los admins.
  * - **Conexiones fantasma** (`touch`, `sweep`): si un móvil se duerme o cambia de red, Cloudflare puede
  *   dejar abierta la conexión con el notifier sin que se cierre nunca (y el contador solo subía). Las webs
- *   que conectan con `alive` dicen cada minuto que siguen ahí (`POST /alive`); las que llevan un rato sin
+ *   se despiden al cerrarse (`disconnect`), y las que conectan con `alive` dicen cada minuto que siguen ahí (`POST /alive`); las que llevan un rato sin
  *   decirlo se cortan. Las que no lo piden (webs viejas, otros clientes) no se cortan.
+ *   Las pestañas en segundo plano (`setHidden`) siguen recibiendo todo, pero se cuentan aparte y no salen
+ *   como mirando nada: es lo último que dice un móvil antes de cerrar o congelar la web.
  *   Los robots (`info.bot`) van aparte y no cuentan. `list`: cada conexión, con su cuenta, IP y
  *   navegador, solo cuando un admin lo pide; vive en memoria mientras dura la conexión.
  * - **De una cuenta** (`sendToUser`): las notificaciones de una cuenta solo a sus conexiones (las que
@@ -44,7 +46,7 @@ export interface Client {
 }
 
 interface Stored { seq: number; at: number; event: LiveEvent; audience: Audience }
-interface Entry { client: Client; id: string; topic: string | null; label: string | null; seenAt: number; since: number; remove: () => void }
+interface Entry { client: Client; id: string; topic: string | null; label: string | null; hidden: boolean; seenAt: number; since: number; remove: () => void }
 
 /** Lo que manda la web como nombre de lo que mira: texto corto y sin caracteres de control */
 export const cleanLabel = (v: unknown): string | null => {
@@ -90,10 +92,10 @@ export class Hub {
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */
     add(c: Client, lastEventId?: string | null, now = Date.now()): { id: string; complete: boolean; remove: () => void } {
         const entry: Entry = {
-            client: c, id: randomBytes(12).toString("hex"), topic: null, label: null, seenAt: now, since: now,
+            client: c, id: randomBytes(12).toString("hex"), topic: null, label: null, hidden: false, seenAt: now, since: now,
             // Se puede llamar más de una vez (al cortarla `sweep` y luego al cerrarse)
             remove: () => {
-                this.leave(entry)
+                this.setEntryTopic(entry, null)
                 this.clients.delete(c)
                 this.byId.delete(entry.id)
             },
@@ -111,6 +113,23 @@ export class Hub {
         if (!entry) return false
         entry.seenAt = now
         return true
+    }
+
+    /** La web pasa a segundo plano o vuelve: en segundo plano no cuenta como mirando lo que tenía */
+    setHidden(clientId: string, hidden: boolean) {
+        const entry = this.byId.get(clientId)
+        if (!entry || entry.hidden === hidden) return
+        if (hidden) this.leave(entry)
+        entry.hidden = hidden
+        if (!hidden) this.join(entry)
+    }
+
+    /** La web se despide (se cierra o abre otra conexión): fuera ya, sin esperar a que el proxy lo note */
+    disconnect(clientId: string) {
+        const entry = this.byId.get(clientId)
+        if (!entry) return
+        entry.remove()
+        try { entry.client.end?.() } catch { /* ya estaba rota */ }
     }
 
     /**
@@ -158,15 +177,7 @@ export class Hub {
         if (topic !== null && !PRESENCE_TOPIC_RE.test(topic)) return false
         entry.label = topic ? cleanLabel(label) : null
         if (entry.topic === topic) return true
-        this.leave(entry)
-        entry.topic = topic
-        if (topic) {
-            const key = this.key(entry, topic)
-            const set = this.watching.get(key) ?? new Set()
-            set.add(entry)
-            this.watching.set(key, set)
-            this.markDirty(key)
-        }
+        this.setEntryTopic(entry, topic)
         return true
     }
 
@@ -181,8 +192,9 @@ export class Hub {
             if (e.client.admin) { admins++; continue }
             if (e.client.clubs.size !== 1) continue
             const club = [...e.client.clubs][0]
-            const s = (clubs[club] ??= { clients: 0, bots: 0, watching: [] })
+            const s = (clubs[club] ??= { clients: 0, background: 0, bots: 0, watching: [] })
             if (e.client.info?.bot) s.bots++
+            else if (e.hidden) s.background++
             else s.clients++
         }
         for (const [key, set] of this.watching) {
@@ -190,7 +202,7 @@ export class Hub {
             const club = key.slice(0, i)
             // El nombre, el que mande alguno de los que miran (todos dicen lo mismo)
             const label = [...set].find((e) => e.label)?.label ?? null
-            ;(clubs[club] ??= { clients: 0, bots: 0, watching: [] }).watching.push({ topic: key.slice(i + 1), label, count: set.size })
+            ;(clubs[club] ??= { clients: 0, background: 0, bots: 0, watching: [] }).watching.push({ topic: key.slice(i + 1), label, count: set.size })
         }
         for (const c of Object.values(clubs)) c.watching.sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic))
         return { clubs, admins }
@@ -207,6 +219,7 @@ export class Hub {
                 club: [...e.client.clubs][0]!,
                 account: null, ip: null, browser: null, os: null, bot: false,
                 ...e.client.info,
+                hidden: e.hidden,
                 topic: e.topic, label: e.label,
                 since: new Date(e.since).toISOString(),
             }))
@@ -254,13 +267,29 @@ export class Hub {
         return `${[...entry.client.clubs][0]}:${topic}`
     }
 
+    private setEntryTopic(entry: Entry, topic: string | null) {
+        this.leave(entry)
+        entry.topic = topic
+        this.join(entry)
+    }
+
+    /** Entra en el grupo de los que miran lo suyo (si mira algo y está a la vista) */
+    private join(entry: Entry) {
+        if (!entry.topic || entry.hidden) return
+        const key = this.key(entry, entry.topic)
+        const set = this.watching.get(key) ?? new Set()
+        set.add(entry)
+        this.watching.set(key, set)
+        this.markDirty(key)
+    }
+
+    /** Sale del grupo (sigue recordando qué miraba) */
     private leave(entry: Entry) {
         if (!entry.topic) return
         const key = this.key(entry, entry.topic)
         const set = this.watching.get(key)
         set?.delete(entry)
         if (set && !set.size) this.watching.delete(key)
-        entry.topic = null
         this.markDirty(key)
     }
 

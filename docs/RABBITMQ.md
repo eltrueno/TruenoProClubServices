@@ -296,7 +296,8 @@ sequenceDiagram
 | `GET /events?clubs=city,united` | Cualquiera | Lo público de esos clubes (sin `clubs`, de todos). Con sesión (la cookie), además las notificaciones de la cuenta |
 | `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
 | `POST /presence?client=<id>&topic=<tema>&label=<nombre>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totw`; sin `topic`, nada. `label` («City 4-1 Rival»), solo para el panel. Sin cuerpo: no hay preflight |
-| `POST /alive?client=<id>` | La web (si conectó con `alive=1`), cada minuto | Sigue ahí. Las conexiones con `alive=1` que pasan 3,5 min sin decirlo se cortan: son las que se quedan colgadas en Cloudflare cuando un móvil se duerme o cambia de red (si no, «En directo ahora» solo subía). `404`: esa conexión ya no existe, la web reconecta. La web solo lo manda si el `ready` trae `alive: true` (un notifier viejo no lo trae) |
+| `POST /leave?client=<id>` | La web, al cerrarse o al cambiar de conexión | Fuera esa conexión ya (sin esto, Cloudflare tarda unos 25 s en avisar, y salía repetida) |
+| `POST /alive?client=<id>&hidden=0\|1` | La web (si conectó con `alive=1`), cada minuto | Sigue ahí, y si está en segundo plano (`hidden`; también al cambiar): entonces sigue recibiendo todo, pero no cuenta como gente ni como mirando. Las conexiones con `alive=1` que pasan 3,5 min sin decirlo se cortan: son las que se quedan colgadas en Cloudflare cuando un móvil se duerme o cambia de red (si no, «En directo ahora» solo subía). `404`: esa conexión ya no existe, la web reconecta. La web solo lo manda si el `ready` trae `alive: true` (un notifier viejo no lo trae) |
 | `GET /clients` | Admins (cookie de sesión) | Las conexiones a las webs, una a una (`ILiveClient`): cuenta, IP (`CF-Connecting-IP`), navegador, sistema, qué mira y desde cuándo. En memoria: ni se guarda ni sale en los logs |
 | `POST /broadcast` `{ clubs?, text, url? }` | Admins (cookie de sesión) | Aviso puntual a quien esté ahora en la web de esos clubes (sin `clubs`, todos): texto hasta 140, enlace solo `https://`. Uno cada 5 s como mucho; contesta a cuántos ha llegado |
 | `GET /notifications?club=city&before=<ISO>` | Con sesión | Las notificaciones de la cuenta (de ese club o de todas): las sin leer, de 30 en 30, y las últimas 10 leídas: `{ items, history, unread, more }` |
@@ -318,7 +319,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | `broadcast` | público | Aviso puntual del panel. Sin `id`: no se guarda ni le llega a quien conecte después |
 | `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | admin | Ha terminado una sincronización |
-| `live.stats` | admin | «En directo ahora»: conectados por web (los robots, aparte en `bots`) y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
+| `live.stats` | admin | «En directo ahora»: conectados por web (aparte, los de segundo plano en `background` y los robots en `bots`) y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
 | `notification` | esa cuenta | Una notificación nueva (`item`) y la que pisa (`replaces`). Sin `id`: la web pide la lista en cada conexión |
 | `notification.read` | esa cuenta | Ha marcado como leídas unas (`ids`) o todas (`ids: null`) de `club` (`"*"`: de todos) |
 | `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTW. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
