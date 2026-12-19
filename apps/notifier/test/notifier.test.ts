@@ -193,7 +193,7 @@ describe("En directo ahora y avisos puntuales", () => {
         hub.setTopic(c.id, "player:42", "Fulano\n\u0007<b>")
         const s = hub.stats()
         expect(s.admins).toBe(1)
-        expect(s.clubs.united).toEqual({ clients: 1, bots: 0, watching: [] })
+        expect(s.clubs.united).toEqual({ clients: 1, background: 0, bots: 0, watching: [] })
         expect(s.clubs.city.clients).toBe(3)
         expect(s.clubs.city.watching).toEqual([
             { topic: "match:7", label: "City 4-1 Rival", count: 2 },
@@ -209,11 +209,37 @@ describe("En directo ahora y avisos puntuales", () => {
         hub.add(client([], true).c)
         hub.setTopic(p.id, "totw")
         hub.setTopic(r.id, "totw")
-        expect(hub.stats().clubs.city).toEqual({ clients: 1, bots: 1, watching: [{ topic: "totw", label: null, count: 1 }] })
+        expect(hub.stats().clubs.city).toEqual({ clients: 1, background: 0, bots: 1, watching: [{ topic: "totw", label: null, count: 1 }] })
         expect(hub.sendNow({ type: "broadcast", club: "city", text: "x", url: null }, "public", { webOnly: true })).toBe(1)
         const list = hub.list()
         expect(list).toHaveLength(2) // sin el panel
-        expect(list[1]).toEqual({ ...info, id: p.id.slice(0, 8), club: "city", topic: "totw", label: null, since: new Date(1000).toISOString() })
+        expect(list[1]).toEqual({ ...info, id: p.id.slice(0, 8), club: "city", hidden: false, topic: "totw", label: null, since: new Date(1000).toISOString() })
+    })
+
+    it("segundo plano: cuenta aparte y no mira nada, y al volver sigue donde estaba", () => {
+        const hub = new Hub({ schedule: () => {} })
+        const a = client(["city"]), b = client(["city"])
+        const ia = hub.add(a.c), ib = hub.add(b.c)
+        hub.setTopic(ia.id, "match:7"); hub.setTopic(ib.id, "match:7")
+        hub.setHidden(ia.id, true); hub.setHidden(ia.id, true)
+        expect(hub.stats().clubs.city).toMatchObject({ clients: 1, background: 1 })
+        expect(hub.watchers("city", "match:7")).toBe(1)
+        // Le sigue llegando todo, y si cambia de página en segundo plano no entra en el grupo
+        expect(hub.publish({ type: "notice", club: "city", notice: null } as LiveEvent, "public")).toBe(2)
+        hub.setTopic(ia.id, "totw")
+        expect(hub.watchers("city", "totw")).toBe(0)
+        hub.setHidden(ia.id, false)
+        expect(hub.watchers("city", "totw")).toBe(1)
+        expect(hub.stats().clubs.city).toMatchObject({ clients: 2, background: 0 })
+    })
+
+    it("disconnect: la web se despide y deja de contar ya", () => {
+        const hub = new Hub({ schedule: () => {} })
+        let ended = 0
+        const { id } = hub.add({ ...client(["city"]).c, end: () => { ended++ } })
+        hub.setTopic(id, "totw")
+        hub.disconnect(id); hub.disconnect(id); hub.disconnect("nope")
+        expect([ended, hub.size, hub.watchers("city", "totw")]).toEqual([1, 0, 0])
     })
 
     it("parseUserAgent: navegador, sistema y robots", () => {

@@ -2,7 +2,7 @@ import { computed, ref, watch } from "vue"
 import { NOTIFICATIONS_HISTORY, NOTIFY_COMMUNITY, type INotification, type INotificationList, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { useAuth } from "./useAuth"
-import { notifierUrl, onLiveConnect, onLiveEvent, reconnectLive } from "./useLiveEvents"
+import { ensureLiveSession, notifierUrl, onLiveConnect, onLiveEvent, reconnectLive } from "./useLiveEvents"
 
 /**
  * La campana de la cuenta: tus notificaciones de este club y las de la comunidad (el mercado de
@@ -132,11 +132,16 @@ export function useNotifications() {
         history.value = []
         unread.value = 0
         loaded.value = false
-        if (!id) return
+        if (!id) {
+            if (prev) reconnectLive() // ha salido: la conexión ya no es de la cuenta
+            return
+        }
         start()
         void load()
-        // Ha cambiado la cuenta con la página abierta: la conexión del directo tiene que llevar la nueva
-        if (prev !== undefined) reconnectLive()
+        // La conexión del directo tiene que llevar esta cuenta: con otra, se cambia; si solo se acaba de saber
+        // quién es (lo normal al cargar), se mira si ya la lleva, para no conectar dos veces
+        if (prev) reconnectLive()
+        else ensureLiveSession()
     }, { immediate: true })
 
     return {

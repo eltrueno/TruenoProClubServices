@@ -29,7 +29,7 @@ const emit = defineEmits<{ sent: [] }>()
 
 const rows = computed(() => CLUBS.map((c) => {
     const s = props.stats?.clubs[c.id]
-    return { club: c, clients: s?.clients ?? 0, bots: s?.bots ?? 0, watching: s?.watching ?? [] }
+    return { club: c, clients: s?.clients ?? 0, background: s?.background ?? 0, bots: s?.bots ?? 0, watching: s?.watching ?? [] }
 }))
 const total = computed(() => rows.value.reduce((n, r) => n + r.clients, 0))
 
@@ -129,7 +129,7 @@ async function send() {
                     <ClubCrest :club="r.club" class="size-8" />
                     <div class="flex-1 min-w-0">
                         <p class="font-black truncate">{{ r.club.name }}</p>
-                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
+                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.background"> · {{ r.background }} en segundo plano</template><template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
                     </div>
                     <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/40'">{{ r.clients }}</span>
                 </header>
@@ -165,6 +165,7 @@ async function send() {
                         <div class="flex-1 min-w-0">
                             <p class="flex flex-wrap items-center gap-x-2">
                                 <span class="font-semibold truncate" :class="{ 'text-base-content/60': !c.account }">{{ c.account?.name ?? "Sin sesión" }}</span>
+                                <span v-if="c.hidden" class="badge badge-ghost badge-xs font-bold">En segundo plano</span>
                                 <span v-if="c.bot" class="badge badge-warning badge-xs font-bold">Robot</span>
                                 <span class="font-mono text-xs text-base-content/70 break-all">{{ c.ip ?? "IP desconocida" }}</span>
                             </p>
