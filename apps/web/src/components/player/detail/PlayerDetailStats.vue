@@ -24,6 +24,19 @@
 
         <!-- Perfil: radar frente a la referencia, y dónde destaca / flojea -->
         <SectionCard title="Su perfil" :hint="`${period === 'total' ? 'Todo su historial' : PERIODS.find((p) => p.key === period)?.label} contra ${refLong.toLowerCase()}.${scale === 'fit' ? ' Escala ajustada: cada eje llega hasta el mayor de los dos.' : ''}`">
+            <template #help>
+                <HelpTip label="Con qué se compara el radar">
+                    <p class="font-black mb-2">¿Con qué se compara?</p>
+                    <ul class="flex flex-col gap-1.5 text-base-content/75 list-disc pl-4">
+                        <li>El color es él; la línea discontinua, la referencia. Cuanto más hacia fuera, mejor.</li>
+                        <li v-if="profile.mostPlayedPosition === Position.goalkeeper">Al ser portero, se le compara con <b>la media de los porteros</b> del club: la general es casi toda de jugadores de campo.</li>
+                        <li v-else>Por defecto, todos sus partidos contra <b>la media del club</b>, sin mirar la posición.</li>
+                        <li>Si eliges una <b>posición</b> arriba, en su ficha, se comparan solo sus partidos en ella con la media de esa posición.</li>
+                        <li>En «Comparado con» puedes cambiar la referencia a mano.</li>
+                        <li>Escala <b>ajustada</b>: cada eje llega hasta el mayor de los dos, y se ven mejor las diferencias. <b>Completa</b>: cada eje llega hasta su tope.</li>
+                    </ul>
+                </HelpTip>
+            </template>
             <template #actions>
                 <OptionToggle v-model="scale" :options="SCALE_OPTIONS" size="sm" />
             </template>
@@ -167,6 +180,7 @@ import { useStickySubBar } from "@/composables/useStickySubBar"
 import { useLinkedTooltip } from "@/composables/useLinkedTooltip"
 import { radarAxisMax, radarNorm, type RadarScale } from "@/lib/radarScale"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
+import HelpTip from "@/components/ui/HelpTip.vue"
 import InfoDot from "@/components/ui/InfoDot.vue"
 import { shownDiff, signedText, smartDecimals } from "@/lib/statCompare"
 
@@ -190,11 +204,12 @@ const PERIODS: { key: Period; label: string }[] = [
 ]
 const period = ref<Period>("total")
 
-/** Sus stats en sus últimos N partidos jugados (con el filtro oficiales / amistosos de la ficha) */
+/** Sus stats en sus últimos N partidos jugados (con los filtros de la ficha: oficiales / amistosos y posición) */
 function aggregate(count: number): PlayerStatsEntity {
     const id = props.profile.member.playerId
     const list = (props.matches ?? []).filter((m) => {
-        if (!m.ourClub.players.find((p) => p.playerId === id)?.played) return false
+        const p = m.ourClub.players.find((x) => x.playerId === id)
+        if (!p?.played || (props.positionFilter !== null && p.position !== props.positionFilter)) return false
         const official = m.matchType === "league" || m.matchType === "playoff"
         return props.currentFilter === "official" ? official : props.currentFilter === "friendly" ? !official : true
     }).slice(0, count)
@@ -254,7 +269,15 @@ onUnmounted(() => { removeEventListener("scroll", checkStuck); removeEventListen
 
 // ── Referencia ──
 type RefKey = "position" | "club" | "other"
-const reference = ref<RefKey>("position")
+/**
+ * Por defecto, sus números de todas las posiciones contra la media del club. Al elegir una posición en la
+ * ficha, los de esa posición contra la media de esa posición (y al quitarla, otra vez el club). Si se está
+ * comparando con su otro periodo, se respeta.
+ * Un portero, siempre con los porteros: la media del club es casi toda de jugadores de campo.
+ */
+const defaultRef = (pos: string | null): RefKey => (pos !== null || props.profile.mostPlayedPosition === Position.goalkeeper ? "position" : "club")
+const reference = ref<RefKey>(defaultRef(props.positionFilter))
+watch(() => props.positionFilter, (pos) => { if (reference.value !== "other") reference.value = defaultRef(pos) })
 /** Medias por posición (y la `general`, la del club): se piden una vez y se reutilizan */
 let averagesCache: Promise<AverageStatsEntity[]> | null = null
 const averages = ref<AverageStatsEntity[]>([])
@@ -267,8 +290,8 @@ const isGK = computed(() => position.value === Position.goalkeeper)
 /** "Su otro periodo": con el histórico, sus últimos 5; con un periodo reciente, su histórico */
 const otherPeriod = computed<Period>(() => (period.value === "total" ? "last5" : "total"))
 const refOptions = computed(() => [
-    { key: "position" as const, label: "Su posición", disabled: false },
     { key: "club" as const, label: "El club", disabled: false },
+    { key: "position" as const, label: "Su posición", disabled: false },
     { key: "other" as const, label: otherPeriod.value === "total" ? "Su histórico" : "Sus últimos 5", disabled: false },
 ])
 /** Las stats de referencia: medias (por partido y porcentajes) o las suyas de otro periodo */

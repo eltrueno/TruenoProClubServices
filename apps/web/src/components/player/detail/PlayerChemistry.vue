@@ -18,6 +18,7 @@ import { useInView } from "@/composables/useInView"
 import { onPlayerImageError, PLAYER_PLACEHOLDER } from "@/lib/playerImage"
 import { getQueryParam, routes } from "@/lib/query"
 import SectionCard from "@/components/ui/SectionCard.vue"
+import HelpTip from "@/components/ui/HelpTip.vue"
 import PlayerPickerModal, { type PickerItem } from "@/components/ui/PlayerPickerModal.vue"
 import ChemistryDuo from "./ChemistryDuo.vue"
 
@@ -86,6 +87,19 @@ const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById
 <template>
     <div ref="target" class="flex flex-col gap-2 text-left" :class="inView && 'is-in'">
         <SectionCard title="Química" hint="Con quién rinde más y con quién le cuesta. Se compara cómo le va jugando con cada compañero contra cómo le va cuando ese compañero no está.">
+            <template v-if="everyone.length" #help>
+                <HelpTip label="Cómo se calcula la química">
+                    <p class="font-black mb-2">¿Cómo se calcula?</p>
+                    <ul class="flex flex-col gap-1.5 text-base-content/75 list-disc pl-4">
+                        <li>Para cada compañero se miran sus partidos <b>juntos</b> y sus partidos <b>sin ese compañero</b>, y se comparan el % de victorias y su nota media.</li>
+                        <li>El «+18 %» quiere decir que juntos gana 18 puntos de porcentaje más que sin él (por ejemplo, un 68 % frente a un 50 %).</li>
+                        <li>Así se compara consigo mismo: no sale mejor por ser buen jugador, sino porque <b>con ese compañero rinde más</b> que sin él.</li>
+                        <li>Para el ranking solo cuentan compañeros con <b>{{ MIN_GAMES }} partidos juntos</b> o más, y los partidos nulos no entran. Con «Su química con…» puedes ver cualquiera, aunque con pocos partidos el dato baila mucho.</li>
+                        <li>Para ordenar, la diferencia de victorias se suma a la de nota (medio punto de nota vale como 10 % de victorias) y <b>pesa menos cuantos menos partidos juntos haya</b>: 40 partidos con +15 % dicen más que 6 con +30 %.</li>
+                        <li>Sigue el filtro de arriba: oficiales, todos o amistosos.</li>
+                    </ul>
+                </HelpTip>
+            </template>
             <template #icon>
                 <svg class="size-6 text-primary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z" /></svg>
             </template>
@@ -163,19 +177,6 @@ const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById
                 {{ showAll ? "Ver menos" : `Ver los ${result.all.length}` }}
             </button>
         </SectionCard>
-
-        <!-- ── Cómo se calcula ── -->
-        <details v-if="everyone.length" class="rounded-2xl bg-base-100 dark:bg-base-200 px-4 py-3 text-sm">
-            <summary class="cursor-pointer font-bold select-none">¿Cómo se calcula?</summary>
-            <ul class="mt-2 flex flex-col gap-1.5 text-base-content/75 list-disc pl-5">
-                <li>Para cada compañero se miran sus partidos <b>juntos</b> y sus partidos <b>sin ese compañero</b>, y se comparan el % de victorias y su nota media.</li>
-                <li>El «+18 %» quiere decir que juntos gana 18 puntos de porcentaje más que sin él (por ejemplo, un 68 % frente a un 50 %).</li>
-                <li>Así se compara consigo mismo: no sale mejor por ser buen jugador, sino porque <b>con ese compañero rinde más</b> que sin él.</li>
-                <li>Para el ranking solo cuentan compañeros con <b>{{ MIN_GAMES }} partidos juntos</b> o más, y los partidos nulos no entran. Con «Su química con…» puedes ver cualquiera, aunque con pocos partidos el dato baila mucho.</li>
-                <li>Para ordenar, la diferencia de victorias se suma a la de nota (medio punto de nota vale como 10 % de victorias) y <b>pesa menos cuantos menos partidos juntos haya</b>: 40 partidos con +15 % dicen más que 6 con +30 %.</li>
-                <li>Sigue el filtro de arriba: oficiales, todos o amistosos.</li>
-            </ul>
-        </details>
     </div>
 </template>
 

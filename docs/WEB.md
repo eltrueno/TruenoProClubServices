@@ -115,7 +115,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 `/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera como el «jugador del momento» de la portada: banda del color del club (oscura en los dos temas), la foto recortada en grande a la izquierda, su media enorme arriba a la derecha y el nombre abajo, encima de la foto, sobre un degradado oscuro translúcido. En móvil la foto va acercada a la cara (muchas vienen cortadas por la derecha) y ese borde se funde. Desde tablet la banda es más ancha que alta: la foto se recorta en cara y hombros y su borde derecho se funde con la banda. Los estilos de la banda (`.player-banner`, `.banner-*`) están en `global.css` porque el esqueleto los usa iguales; debajo, en cristal, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
 
 - **Estadísticas** (`PlayerDetailStats.vue`):
-  - periodo (histórico, últimos 5 o 10) y referencia (la media de su posición, la del club o su otro periodo);
+  - periodo (histórico, últimos 5 o 10) y referencia (la media del club, la de su posición o su otro periodo). Por defecto, el club (un portero, los porteros); al elegir una posición en la ficha, la media de esa posición. Lo explica el «?» del título (`ui/HelpTip.vue`: al pasar el ratón o al tocarlo);
   - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
   - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
 - **Forma**: su evolución partido a partido.
@@ -123,7 +123,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - arriba, «Su mejor socio» y «Con quien más le cuesta»: las caras de los dos con un corazón (o un corazón roto), un anillo con el % de victorias juntos y la diferencia en % frente a cuando ese compañero no juega, con tres frases (juntos, sin él y su nota);
   - «Su química con…»: un selector para verla con cualquier compañero con el que haya coincidido (con menos de 5 partidos juntos avisa de que es poco fiable);
   - «Con cada compañero»: barras que salen del centro (verde: encaja; roja: le cuesta); al pulsar una se ve arriba;
-  - «¿Cómo se calcula?» en un desplegable;
+  - cómo se calcula, en el «?» del título (`HelpTip`);
   - el ranking solo cuenta compañeros con 5+ partidos juntos y la diferencia pesa menos cuantos menos partidos haya;
   - respeta el filtro de oficiales / amistosos; cada tarjeta lleva al Comparador con ese compañero;
   - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
