@@ -17,7 +17,7 @@
             <!-- Al bajar: barra compacta pegada bajo las pestañas con las caras y el tanto a tanto -->
             <!-- Envoltorio pegado de alto 0: la barra va por encima del contenido, así que aparecer no mueve nada -->
             <div class="vs-mini-anchor sticky z-30 h-0 -mb-4 sm:-mb-6">
-            <div class="vs-mini absolute inset-x-0 -mx-2 top-0 rounded-b-2xl border-t border-base-content/10 backdrop-blur-md shadow-lg shadow-black/25
+            <div class="vs-mini absolute inset-x-0 sm:-mx-2 top-0 rounded-b-2xl border-t border-base-content/10 backdrop-blur-md shadow-lg shadow-black/25
                     [--ctl-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))]
                     dark:[--ctl-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]
                     bg-[color-mix(in_oklab,var(--ctl-bg)_88%,transparent)]"
@@ -39,7 +39,7 @@
             </div>
 
             <!-- Cabecera: los dos frente a frente y el marcador de "ventajas" -->
-            <section ref="head" class="vs-head rounded-2xl bg-base-200 p-4 sm:p-6 shadow-md">
+            <section ref="head" class="vs-head rounded-2xl bg-base-200 px-3 py-4 sm:p-6 shadow-md">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
                     <div v-for="(side, si) in sides" :key="side.key" class="flex flex-col items-center gap-2 text-center min-w-0" :class="si === 1 && 'order-3'">
                         <span class="relative">

@@ -166,7 +166,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                 <p v-if="!draft.bot.enabled" class="text-sm text-warning -mt-2">Silenciado: no publica nada, aunque los avisos de abajo estén encendidos.</p>
 
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4" :class="!draft.bot.enabled && 'opacity-60'">
-                    <article v-for="t in TARGETS" :key="t.key" class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
+                    <article v-for="t in TARGETS" :key="t.key" class="rounded-box bg-base-200 p-4 sm:p-5 flex flex-col gap-3">
                         <header class="flex items-start gap-3">
                             <div class="flex-1 min-w-0">
                                 <h3 class="font-black">{{ t.title }}</h3>
@@ -207,7 +207,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
             <section class="flex flex-col gap-3" aria-labelledby="worker-title">
                 <h2 id="worker-title" class="text-lg font-black">Worker</h2>
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer">
+                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer">
                         <div class="flex-1">
                             <p class="font-black">Pausar la sincronización con EA</p>
                             <p class="text-sm text-base-content/70">Para cuando EA está caído o en el parón de temporada. «Sincronizar ahora» (pestaña Sistema) sigue funcionando.</p>
@@ -215,7 +215,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                         </div>
                         <input v-model="draft.worker.syncPaused" type="checkbox" class="toggle toggle-warning mt-1" />
                     </label>
-                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer">
+                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer">
                         <div class="flex-1">
                             <p class="font-black">TOTW automático</p>
                             <p class="text-sm text-base-content/70">El cálculo del equipo de la semana el domingo. Apagado, se puede hacer a mano desde Sistema › Herramientas.</p>
@@ -228,8 +228,8 @@ const RARITIES = ACHIEVEMENT_RARITIES
             <!-- ═══ Aviso en la web ═══ -->
             <section class="flex flex-col gap-3" aria-labelledby="web-title">
                 <h2 id="web-title" class="text-lg font-black">Aviso en la web</h2>
-                <div class="rounded-box bg-base-200 p-5 flex flex-col gap-3">
-                    <label class="label cursor-pointer justify-between gap-3">
+                <div class="rounded-box bg-base-200 p-4 sm:p-5 flex flex-col gap-3">
+                    <label class="label whitespace-normal cursor-pointer justify-between gap-3">
                         <span><span class="font-black block text-base-content">Enseñar un aviso en la web de {{ club.name }}</span>
                             <span class="text-sm text-base-content/70 block">Sale en una barra fija abajo, en todas las páginas, mientras esté puesto.</span>
                             <span class="text-sm text-base-content/70">Por ejemplo, «EA no da datos desde el martes: los partidos llegarán con retraso».</span></span>
@@ -255,7 +255,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
             <section class="flex flex-col gap-3" aria-labelledby="live-title">
                 <h2 id="live-title" class="text-lg font-black">Directo en la web</h2>
                 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer">
+                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer">
                         <div class="flex-1">
                             <p class="font-black">Directo</p>
                             <p class="text-sm text-base-content/70">Todo lo que va al momento en la web de {{ club.name }}: que la página se ponga al día con cada partido, los avisos, la campana y «N viendo».</p>
@@ -263,14 +263,14 @@ const RARITIES = ACHIEVEMENT_RARITIES
                         </div>
                         <input v-model="draft.web.live.enabled" type="checkbox" class="toggle toggle-success mt-1" />
                     </label>
-                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
+                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
                         <div class="flex-1">
                             <p class="font-black">«N viendo ahora»</p>
                             <p class="text-sm text-base-content/70">En la ficha de un partido, de un jugador y en el TOTW, cuando hay alguien más mirando. Apagado, «En directo ahora» (Sistema) sigue sabiendo qué se mira.</p>
                         </div>
                         <input v-model="draft.web.live.viewers" type="checkbox" class="toggle toggle-primary mt-1" :disabled="!draft.web.live.enabled" />
                     </label>
-                    <label class="rounded-box bg-base-200 p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
+                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
                         <div class="flex-1">
                             <p class="font-black">Aviso de partido nuevo</p>
                             <p class="text-sm text-base-content/70">La tarjeta «¡Victoria! 3–1 contra…» abajo a la derecha. Apagado, la página se pone al día igual, sin avisar.</p>

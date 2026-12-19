@@ -178,14 +178,14 @@ const hasError = computed(() => !loading.value && status.value !== 200)
 
 <template>
     <!-- Todo sobre un bloque con fondo, la barra de filtros un tono más marcado (como la plantilla) -->
-    <div class="w-full flex flex-col gap-5 rounded-3xl bg-(--list-bg) px-3 pb-4 lg:px-5 lg:pb-6
+    <div class="w-full flex flex-col gap-5 rounded-3xl bg-(--list-bg) px-2 sm:px-3 pb-4 lg:px-5 lg:pb-6
         [--list-bg:color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))]
         dark:[--list-bg:color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))]
         [--toolbar-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))] dark:[--toolbar-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]">
         <div ref="sentinel" aria-hidden="true" class="h-0 -mb-5"></div>
         <!-- Barra de filtros (pegada al bajar). En móvil: buscador y "Filtros" (el resto en un panel) -->
         <div role="toolbar" aria-label="Filtrar partidos"
-            class="sticky top-(--nav-top) z-30 -mx-3 lg:-mx-5 px-3 lg:px-5 py-3 flex flex-wrap items-center gap-2 transition-[top,border-radius,background-color,box-shadow] duration-300"
+            class="sticky top-(--nav-top) z-30 -mx-2 sm:-mx-3 lg:-mx-5 px-2 sm:px-3 lg:px-5 py-3 flex flex-wrap items-center gap-2 transition-[top,border-radius,background-color,box-shadow] duration-300"
             :class="stuck
                 ? (currentMonth ? 'rounded-none' : 'rounded-b-2xl shadow-lg shadow-black/25') + ' bg-[color-mix(in_oklab,var(--toolbar-bg)_95%,transparent)] backdrop-blur-md'
                 : 'rounded-t-3xl bg-(--toolbar-bg)'">
@@ -288,7 +288,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                 </div>
                 <div v-if="record.games" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <!-- Balance: V / E / D y la barra con el porcentaje de cada uno -->
-                    <div class="tile spot col-span-2 p-4 sm:p-5">
+                    <div class="tile spot col-span-2 p-3 sm:p-5">
                         <p class="tile-label"><svg class="size-4 text-primary" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS.games"></svg>Balance</p>
                         <p class="flex items-baseline gap-4 font-black tabular-nums mt-1">
                             <span class="text-4xl text-success">{{ record.wins }}<span class="text-xs ml-0.5">V</span></span>
@@ -309,7 +309,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     </div>
 
                     <!-- Goles: a favor y en contra, por partido y la diferencia -->
-                    <div class="tile spot p-4 sm:p-5">
+                    <div class="tile spot p-3 sm:p-5">
                         <p class="tile-label"><GoalIcon class="size-4 text-primary" />Goles</p>
                         <p class="text-3xl font-black tabular-nums mt-1">{{ record.goalsFor }}<span class="text-base-content/30 mx-1">–</span>{{ record.goalsAgainst }}</p>
                         <p class="text-xs text-base-content/65 tabular-nums">
@@ -319,7 +319,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     </div>
 
                     <!-- Racha con la que acaba lo filtrado -->
-                    <div class="tile spot p-4 sm:p-5" :class="streak && STREAK_TINT[streak.result]">
+                    <div class="tile spot p-3 sm:p-5" :class="streak && STREAK_TINT[streak.result]">
                         <p class="tile-label">
                             <svg class="size-4" :class="streak ? 'text-current' : 'text-primary'" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 0 1 1.925-3.546 3.75 3.75 0 0 1 3.255 3.718Z" clip-rule="evenodd" /></svg>Racha
                         </p>

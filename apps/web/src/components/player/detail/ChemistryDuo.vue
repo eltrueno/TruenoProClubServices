@@ -55,7 +55,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 
 <template>
     <a :href="href" :title="`Compararle con ${mate.playerName}`"
-        class="duo group relative isolate overflow-hidden rounded-3xl p-5 sm:p-6 text-white text-left flex flex-col gap-5" :class="kind">
+        class="duo group relative isolate overflow-hidden rounded-3xl p-4 sm:p-6 text-white text-left flex flex-col gap-5" :class="kind">
         <div class="flex items-center justify-between gap-3">
             <span class="rounded-full px-3 py-1 text-[0.65rem] font-black uppercase tracking-[0.18em] bg-black/30 backdrop-blur-sm ring-1 ring-white/15">{{ label }}</span>
             <span v-if="few" class="text-[0.65rem] font-bold text-white/70" title="Con tan pocos partidos el dato cambia mucho de un partido a otro">Pocos partidos: tómalo con pinzas</span>

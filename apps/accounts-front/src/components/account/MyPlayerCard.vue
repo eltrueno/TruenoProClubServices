@@ -168,7 +168,7 @@ onMounted(load)
 </script>
 
 <template>
-    <section id="mi-jugador" tabindex="-1" class="focus:outline-none rounded-box bg-base-200 shadow-md p-6 scroll-mt-20 sm:scroll-mt-6" aria-labelledby="mi-jugador-title">
+    <section id="mi-jugador" tabindex="-1" class="focus:outline-none rounded-box bg-base-200 shadow-md p-4 sm:p-6 scroll-mt-20 sm:scroll-mt-6" aria-labelledby="mi-jugador-title">
         <h2 id="mi-jugador-title" class="text-xs font-black text-base-content/75 mb-5 uppercase tracking-widest">Mi jugador</h2>
 
         <div v-if="loading" class="flex items-center gap-3">

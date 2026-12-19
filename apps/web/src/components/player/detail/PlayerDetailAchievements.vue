@@ -1,8 +1,8 @@
 <template>
-    <div class="flex flex-col gap-8 mt-1 text-left">
+    <div class="flex flex-col gap-4 sm:gap-8 mt-1 text-left">
         <!-- ═══ RESUMEN ═══ -->
         <div class="card bg-base-200 shadow-md">
-            <div class="card-body p-6">
+            <div class="card-body px-3 py-4 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4">Logros</h2>
                     <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -52,7 +52,7 @@
         <!-- ═══ APARTADOS ═══ -->
         <!-- content-visibility: los apartados fuera de pantalla no se pintan (ni se animan sus halos) hasta acercarse -->
         <div v-for="group in groups" :key="group.key" class="achievement-group card bg-base-200 shadow-md">
-            <div class="card-body p-6">
+            <div class="card-body px-3 py-4 sm:p-6">
                 <div class="flex items-baseline justify-between gap-3 mb-3">
                     <h3 class="text-lg font-black uppercase border-l-4 pl-3" :class="'border-primary'">
                         {{ group.label }}

@@ -119,7 +119,7 @@ async function install() {
 <template>
     <div>
         <!-- Este dispositivo -->
-        <div class="rounded-box bg-base-100 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-box bg-base-100 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
                 <p class="text-sm font-bold flex items-center gap-2">
                     <span class="inline-block size-2 rounded-full" :class="here ? 'bg-success' : 'bg-base-content/30'" aria-hidden="true"></span>

@@ -227,9 +227,10 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
             <MatchPitch :key="side" :players="players" :selected="selectedId" :my-id="myId" :rival="!ours" @select="pick" class="side-in w-full max-w-xl mx-auto lg:max-w-[calc((100svh-var(--nav-h,4rem)-7.5rem)*68/80)] lg:sticky lg:top-[calc(var(--nav-h,4rem)+5.5rem)]" />
 
             <Transition name="card-swap" mode="out-in">
+                <!-- En móvil no es otra caja: sigue en la misma tarjeta, separada del campo por una raya -->
                 <article v-if="player" id="match-player-card" :key="`${side}-${player.playerId}`"
-                    class="scroll-mt-[calc(var(--nav-h,4rem)+6rem)] rounded-2xl p-3 sm:p-5 dark:bg-base-100 bg-base-300 shadow-sm flex flex-col gap-4 sm:gap-5"
-                    :class="player.playerId === myId && 'ring-2 ring-primary/60'">
+                    class="scroll-mt-[calc(var(--nav-h,4rem)+6rem)] max-sm:border-t border-base-content/10 max-sm:pt-4 sm:rounded-2xl sm:p-5 sm:bg-base-300 sm:dark:bg-base-100 sm:shadow-sm flex flex-col gap-4 sm:gap-5"
+                    :class="player.playerId === myId && 'sm:ring-2 sm:ring-primary/60'">
                     <!-- Cabecera: cara, nombre y la nota con su color -->
                     <header class="flex items-center gap-3 sm:gap-4">
                         <!-- Cara; el MVP y el «TÚ» van encima (como en el campo) para dejar sitio al nombre -->

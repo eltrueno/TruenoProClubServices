@@ -29,7 +29,7 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 >
 	<!-- El fondo animado lo pone Layout (PageBackdrop, más vivo en la portada). Recorta en horizontal
 	     <body>: las bandas a todo el ancho (.full-bleed) y lo que entra de lado no abren scroll horizontal -->
-	<div class="w-full max-w-[100rem] mx-auto px-4 lg:px-8 flex flex-col gap-16 lg:gap-24 py-8 lg:py-12">
+	<div class="w-full max-w-[100rem] mx-auto px-3 sm:px-4 lg:px-8 flex flex-col gap-16 lg:gap-24 py-8 lg:py-12">
 		<!-- Hero: escudo, nombre y el marcador del último partido -->
 		<div class="flex flex-col gap-10 lg:gap-14">
 			<HomeHero />
@@ -59,7 +59,7 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 
 		<!-- Récords del club: banda a todo el ancho del color del club -->
 		<section class="records-band full-bleed relative isolate text-primary-content">
-			<div class="max-w-[100rem] mx-auto px-4 lg:px-8">
+			<div class="max-w-[100rem] mx-auto px-3 sm:px-4 lg:px-8">
 				<SectionTitle num="04">Récords del club</SectionTitle>
 				<TeamRecords client:only="vue" />
 			</div>

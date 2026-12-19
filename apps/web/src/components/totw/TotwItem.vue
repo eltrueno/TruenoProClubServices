@@ -19,7 +19,7 @@
 
     <div class="w-full mx-auto flex flex-col justify-center align-middle text-center dark:bg-base-200 bg-base-200 rounded-lg p-0 shadow-md mt-2">
       <div
-        class="bg-gradient-to-b to-transparent rounded-xl px-6 py-10 transition-all duration-500 overflow-hidden"
+        class="bg-gradient-to-b to-transparent rounded-xl px-3 py-6 sm:px-6 sm:py-10 transition-all duration-500 overflow-hidden"
         :class="{
           'from-orange-500/10': positions[currentPositionIndex] === 'goalkeeper',
           'from-yellow-500/10': positions[currentPositionIndex] === 'defender',

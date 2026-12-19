@@ -85,8 +85,9 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
                 <OptionToggle v-model="side" :options="sideOptions" tone="primary" size="sm" label="Equipo" />
             </template>
             <Transition name="side-swap" mode="out-in">
-            <div :key="side" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div v-for="m in shares" :key="`${side}-${m.key}`" class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 sm:p-4">
+            <div :key="side" class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-3">
+                <!-- En móvil, sin caja: bloques separados por una raya -->
+                <div v-for="m in shares" :key="`${side}-${m.key}`" class="border-base-content/10 max-sm:not-first:border-t max-sm:not-first:pt-4 sm:rounded-2xl sm:bg-base-300 sm:dark:bg-base-100 sm:p-4">
                     <p class="flex items-baseline justify-between mb-3">
                         <span class="text-base-content/65 uppercase text-xs font-black tracking-widest">{{ m.label }}</span>
                         <span class="text-2xl font-black tabular-nums leading-none">{{ m.total }}</span>

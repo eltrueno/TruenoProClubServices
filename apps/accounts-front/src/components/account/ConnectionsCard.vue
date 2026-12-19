@@ -70,7 +70,7 @@ async function disconnectDiscord() {
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md p-6" aria-labelledby="conexiones">
+    <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="conexiones">
         <h2 id="conexiones" class="text-xs font-black text-base-content/75 mb-5 uppercase tracking-widest">Conexiones</h2>
 
         <ul class="divide-y divide-base-content/10">

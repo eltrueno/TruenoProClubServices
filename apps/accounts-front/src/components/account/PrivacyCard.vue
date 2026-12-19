@@ -44,7 +44,7 @@ const save = async () => {
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md p-6" aria-labelledby="privacidad">
+    <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="privacidad">
         <h2 id="privacidad" class="text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Privacidad</h2>
         <p class="text-xs text-base-content/75 mb-4 leading-relaxed">
             Cuando tu cuenta aparece vinculada a tu jugador en la web de un club, elige qué se muestra públicamente.

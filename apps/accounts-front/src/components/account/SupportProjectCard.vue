@@ -38,7 +38,7 @@ const dismiss = () => {
 </script>
 
 <template>
-    <section v-if="isNewAccount && !dismissed" class="relative overflow-hidden rounded-box bg-base-200 shadow-md p-5 pl-6"
+    <section v-if="isNewAccount && !dismissed" class="relative overflow-hidden rounded-box bg-base-200 shadow-md p-4 pl-5 sm:p-5 sm:pl-6"
         aria-labelledby="apoya-el-proyecto">
         <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5 bg-brand"></span>
         <button type="button" class="btn btn-ghost btn-sm btn-circle absolute top-2 right-2 text-base-content/60" aria-label="Cerrar" @click="dismiss">

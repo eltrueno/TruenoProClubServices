@@ -203,6 +203,15 @@ Con «reducir movimiento» activado en el sistema o el navegador (`prefers-reduc
 - cada componente quita sus animaciones, y al final de `global.css` hay una red de seguridad para toda la web: las animaciones acaban al instante en su estado final, nada se repite, sin transiciones ni scroll suave, y el cambio de página sin animación;
 - lo que va por JS también lo mira: contadores (`AnimatedNumber`), gráficas de Chart.js (`useSiteFontInCharts` y el Comparador), Atropos y los scrolls a un elemento.
 
+### Márgenes en móvil
+
+En móvil (menos de 640 px), una sola caja entre el borde y el texto, que empieza a menos de 30 px:
+
+- **La página** deja 8 px a los lados (12 en la portada y en la web de la cuenta).
+- **Los bloques que envuelven tarjetas** (pestañas de partido y jugador, listas de partidos y plantilla) añaden 8 px como mucho.
+- **Las tarjetas**, entre 12 y 16 px por dentro (`px-3 py-4 sm:p-6` en `SectionCard`, `p-4 sm:p-6` en la cuenta). Los 24 px son solo de `sm` para arriba.
+- **Sin caja dentro de otra caja**: lo que en PC es un panel con fondo (la ficha del jugador en el partido, «Quién llevó el peso»), en móvil va suelto y separado por una raya. Se quedan con caja las cosas que se pulsan y las tarjetas de color.
+
 ### Rendimiento en móvil
 
 Lo caro en móvil es repintar cada frame, no la carga. Reglas:

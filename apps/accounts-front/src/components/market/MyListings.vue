@@ -22,7 +22,7 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-5 flex flex-col gap-4" aria-labelledby="my-listings-title">
+    <section class="rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-4 sm:p-5 flex flex-col gap-4" aria-labelledby="my-listings-title">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 id="my-listings-title" class="text-lg font-black">Tus anuncios</h2>
             <div v-if="me?.discordId && me.inGuild && missing.length" class="flex flex-wrap gap-2">
@@ -35,19 +35,19 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
 
         <!-- Qué falta para poder publicar desde aquí -->
         <div v-if="pending || meLoading" class="skeleton h-16 rounded-box"></div>
-        <div v-else-if="!loggedIn" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-4">
+        <div v-else-if="!loggedIn" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Entra con tu cuenta para publicar, editar y renovar tus anuncios desde aquí, y salir como <span class="text-success font-semibold">verificado</span>.</p>
             <a :href="loginHref" class="btn btn-sm btn-primary">Entrar con Twitch</a>
         </div>
-        <div v-else-if="!me" role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-warning/10 ring-1 ring-warning/30 p-4">
+        <div v-else-if="!me" role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-warning/10 ring-1 ring-warning/30 p-3 sm:p-4">
             <p class="text-sm">{{ meError ?? "No se han podido cargar tus anuncios." }}</p>
             <button type="button" class="btn btn-sm" @click="emit('retry')">Reintentar</button>
         </div>
-        <div v-else-if="!me.discordId" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-4">
+        <div v-else-if="!me.discordId" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Los anuncios son de tu usuario de Discord: conecta tu Discord a la cuenta para tenerlos aquí.</p>
             <a href="/#conexiones-card" class="btn btn-sm btn-primary">Conectar Discord</a>
         </div>
-        <div v-else-if="!me.inGuild" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-4">
+        <div v-else-if="!me.inGuild" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Para publicar tienes que estar en el Discord de la comunidad (allí es donde sale tu anuncio y te escriben).</p>
             <a v-if="me.discordInvite" :href="me.discordInvite" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Unirme al Discord</a>
         </div>
@@ -55,7 +55,7 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
         <!-- Los tuyos -->
         <p v-else-if="!me.listings.length" class="text-sm text-base-content/70">Aún no tienes ninguno. Publica el tuyo y saldrá en el Discord con tu usuario.</p>
         <ul v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <li v-for="l in me.listings" :key="l.id" class="rounded-field bg-base-100/60 dark:bg-base-300/50 p-4 flex flex-col gap-3">
+            <li v-for="l in me.listings" :key="l.id" class="rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4 flex flex-col gap-3">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/55">{{ l.kind === "player" ? "Jugador" : "Equipo" }} · {{ SECTION_LABEL[l.section] }}</p>

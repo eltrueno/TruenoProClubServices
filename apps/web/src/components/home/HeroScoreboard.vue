@@ -69,7 +69,7 @@ const when = computed(() => {
 <template>
     <div data-fly-root class="scoreboard glass-card w-full max-w-3xl mx-auto rounded-3xl text-left">
         <!-- Cargando: el mismo alto que el marcador, para que no salte -->
-        <div v-if="loading" class="p-5 sm:p-7 space-y-5" aria-busy="true">
+        <div v-if="loading" class="p-4 sm:p-7 space-y-5" aria-busy="true">
             <div class="skeleton h-4 w-52"></div>
             <div class="flex items-center justify-between gap-4">
                 <div class="skeleton size-16 sm:size-20 rounded-full"></div>
@@ -82,7 +82,7 @@ const when = computed(() => {
         <EmptyState v-else-if="hasError || !match" compact icon="ball" title="Todavía no hay partidos" text="El último saldrá aquí en cuanto se juegue." class="p-6" />
 
         <template v-else>
-            <div class="p-5 sm:p-7">
+            <div class="p-4 sm:p-7">
                 <!-- Cabecera: tipo, fecha y resultado -->
                 <div class="flex items-start sm:items-center justify-between gap-3 text-[0.68rem] sm:text-xs uppercase tracking-[0.18em] font-black text-base-content/65">
                     <span class="min-w-0">Último partido · {{ translateMatchType(match.matchType) }}<span class="hidden sm:inline"> · </span><span class="block sm:inline normal-case tracking-normal font-bold">{{ when }}</span></span>
@@ -130,7 +130,7 @@ const when = computed(() => {
             </div>
 
             <!-- Pie: MVP, forma y enlace al partido -->
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-base-content/10 px-5 sm:px-7 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-base-content/10 px-4 sm:px-7 py-4">
                 <div class="flex items-center gap-4 min-w-0">
                     <span v-if="mvp" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
                         <MvpIcon class="size-4 shrink-0 text-warning" />

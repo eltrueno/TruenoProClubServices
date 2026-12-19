@@ -66,11 +66,11 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 		<!-- Barra de marca: rojo del City → granate del United -->
 		<div class="h-1.5 bg-brand"></div>
 
-		<header class:list={["w-full mx-auto px-4 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-4", wide ? "max-w-6xl" : "max-w-3xl"]}>
+		<header class:list={["w-full mx-auto px-3 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-2 sm:gap-4", wide ? "max-w-6xl" : "max-w-3xl"]}>
 			<a href="/" class="flex items-center gap-2.5 group shrink-0" aria-label="Casemuro">
 				<!-- Logo: el escudo con el candado (logo.svg: el favicon recortado al escudo, para que cuadre con el texto) -->
 				<img src="/logo.svg" alt="" class="h-8 w-auto drop-shadow" width="27" height="32" />
-				<span class="text-2xl leading-none font-black tracking-tight uppercase text-brand">Casemuro</span>
+				<span class="text-xl min-[360px]:text-2xl leading-none font-black tracking-tight uppercase text-brand">Casemuro</span>
 			</a>
 			<div class="flex items-center gap-2">
 				<!-- Mi cuenta · Mercado · Clubes · Admin (en móvil, abajo) y «Volver a City» -->
@@ -79,7 +79,7 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 			</div>
 		</header>
 
-		<main class:list={["flex-1 w-full mx-auto px-4 sm:px-6 py-4 sm:py-6", wide ? "max-w-6xl" : "max-w-3xl"]}>
+		<main class:list={["flex-1 w-full mx-auto px-3 sm:px-6 py-4 sm:py-6", wide ? "max-w-6xl" : "max-w-3xl"]}>
 			<slot />
 		</main>
 

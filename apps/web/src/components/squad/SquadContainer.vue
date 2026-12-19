@@ -189,7 +189,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
 
 <template>
     <!-- Todo sobre un bloque con fondo (--squad-bg: el mismo que el de las pestañas de la ficha de jugador; la barra de controles, --toolbar-bg, un tono distinto para que se separe) -->
-    <div class="w-full flex flex-col gap-6 rounded-3xl bg-(--squad-bg) px-3 pb-4 lg:px-5 lg:pb-6
+    <div class="w-full flex flex-col gap-6 rounded-3xl bg-(--squad-bg) px-2 sm:px-3 pb-4 lg:px-5 lg:pb-6
         [--squad-bg:color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))]
         dark:[--squad-bg:color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-300))]
         [--toolbar-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))] dark:[--toolbar-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]">
@@ -198,7 +198,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
         <!-- Barra de filtros (fija al bajar). Sin pegar: parte del bloque. Pegada: lámina medio translúcida que se
              solapa sobre las cartas. En móvil: orden, buscador y "Filtros" (el resto en un panel) -->
         <div role="toolbar" aria-label="Filtrar y ordenar la plantilla"
-            class="sticky top-(--nav-top) z-30 -mx-3 lg:-mx-5 px-3 lg:px-5 py-3 flex flex-wrap items-center gap-2 transition-[top,border-radius,background-color,box-shadow] duration-300"
+            class="sticky top-(--nav-top) z-30 -mx-2 sm:-mx-3 lg:-mx-5 px-2 sm:px-3 lg:px-5 py-3 flex flex-wrap items-center gap-2 transition-[top,border-radius,background-color,box-shadow] duration-300"
             :class="toolbarStuck
                 ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--toolbar-bg)_88%,transparent)] backdrop-blur-md shadow-lg shadow-black/25'
                 : 'rounded-t-3xl bg-(--toolbar-bg)'">
@@ -237,7 +237,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                 </div>
                 <OptionToggle v-model="scope" :options="MATCH_SCOPE_OPTIONS" size="sm" />
                 <!-- Tooltip con el criterio (también con el foco del teclado); el lector de pantalla lo lee por aria-describedby -->
-                <label class="tooltip tooltip-bottom flex items-center gap-2 text-sm font-semibold px-2 cursor-pointer"
+                <label class="regulars tooltip tooltip-bottom flex items-center gap-2 text-sm font-semibold px-2 cursor-pointer"
                     :data-tip="`Jugadores con ${REGULAR_MIN_GAMES} partidos o más. El resto aparece abajo, en «Han pasado por el club»`">
                     <input v-model="onlyRegulars" type="checkbox" class="toggle toggle-sm toggle-primary" aria-describedby="regulars-tip" />
                     Solo habituales
@@ -360,6 +360,8 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
 </template>
 
 <style scoped>
+/* Está pegado al borde derecho: con su ancho normal (20rem) el globo se salía de la página */
+.regulars::before { max-width: 13rem; }
 /* Halos de plata y bronce (el oro es aura-gold de daisyUI), como aura-brand en los logros */
 :deep(.aura-silver) {
     background-image: conic-gradient(from var(--aura-angle), transparent 200deg, #e5e7eb 290deg, #94a3b8);

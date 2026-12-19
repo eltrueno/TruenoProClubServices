@@ -66,7 +66,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
             <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle at 20% 120%, white 0, transparent 45%), radial-gradient(circle at 90% -20%, white 0, transparent 40%)"></div>
         </div>
 
-        <div class="px-6 pb-6 relative">
+        <div class="px-4 pb-4 sm:px-6 sm:pb-6 relative">
             <div class="flex items-end justify-between gap-4">
                 <div class="-mt-12 size-24 rounded-full border-4 border-base-200 bg-base-300 overflow-hidden shadow-lg shrink-0">
                     <img v-if="user?.image" :src="user.image" :alt="user?.name ?? 'Avatar'" class="size-full object-cover" referrerpolicy="no-referrer" />

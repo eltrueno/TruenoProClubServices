@@ -59,11 +59,11 @@ const SKELETON_TABS = ["Resumen", "Equipo", "Jugadores"].map((label) => ({ key: 
             </div>
         </section>
 
-        <section class="w-full px-1 pt-8">
+        <section class="w-full sm:px-1 pt-8">
             <div class="p-2 rounded-t-3xl bg-base-content/6">
                 <SegmentedTabs class="opacity-50 pointer-events-none" :tabs="SKELETON_TABS" model-value="Resumen" inert />
             </div>
-            <div class="rounded-b-2xl bg-base-200/50 p-3 flex flex-col gap-4">
+            <div class="rounded-b-2xl bg-base-200/50 py-3 sm:p-3 flex flex-col gap-4">
                 <div class="skeleton h-40 w-full rounded-2xl"></div>
                 <div class="skeleton h-64 w-full rounded-2xl"></div>
             </div>
