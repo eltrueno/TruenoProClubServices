@@ -54,7 +54,11 @@ export default {
             if (page.has("tipo")) share.searchParams.set("tipo", scope)
             // La URL normal (sin otros parámetros) como og:url y canónica
             share.searchParams.set("url", `${url.origin}${url.pathname}?${page}`)
-            const res = await fetch(share, { headers: { "user-agent": agent }, cf: { cacheTtl: 300 } })
+            // Solo se guardan las buenas: con `cacheTtl` a secas también se quedaba 5 minutos un 502 del api
+            const res = await fetch(share, {
+                headers: { "user-agent": agent },
+                cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 300, "300-599": -1 } },
+            })
             if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
                 return new Response(res.body, {
                     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-share-preview": "1" },
