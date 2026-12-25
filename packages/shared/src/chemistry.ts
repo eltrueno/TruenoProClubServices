@@ -1,3 +1,6 @@
+import { countsForPlayerStats, countsForStats } from "./helpers.js"
+import type { IMatch } from "./types/match.js"
+
 /**
  * Química de un jugador con sus compañeros: con quién encaja mejor y con quién le cuesta más.
  * Sale de sus partidos (los que cuentan y en los que jugó): para cada compañero, cómo le va cuando
@@ -8,7 +11,12 @@
  * - solo entran compañeros con `minGames` partidos juntos o más;
  * - para ordenar, la diferencia se "encoge" hacia 0 según los pocos partidos que haya
  *   (peso = juntos / (juntos + prior)): uno de 40 partidos con +15 pesa más que uno de 6 con +30.
+ *
+ * La usan la pestaña Química de la ficha y la imagen para compartirla (api): así dicen lo mismo.
  */
+
+/** Partidos juntos para entrar en el ranking; con menos se avisa de que es poco fiable */
+export const CHEMISTRY_MIN_GAMES = 5
 
 export interface ChemistryMatch {
     counts: boolean
@@ -55,7 +63,8 @@ export interface Chemistry {
 
 const avg = (sum: number, n: number) => (n ? sum / n : 0)
 
-export function chemistry(matches: readonly ChemistryMatch[], playerId: string, { minGames = 5, prior = 8, limit = 3 } = {}): Chemistry {
+/** Los partidos, del más nuevo al más viejo (el nombre de cada compañero es el del primero que sale) */
+export function chemistry(matches: readonly ChemistryMatch[], playerId: string, { minGames = CHEMISTRY_MIN_GAMES, prior = 8, limit = 3 } = {}): Chemistry {
     let games = 0, wins = 0, ratingSum = 0
     const byMate = new Map<string, { name: string; games: number; wins: number; ties: number; losses: number; rating: number }>()
 
@@ -69,7 +78,6 @@ export function chemistry(matches: readonly ChemistryMatch[], playerId: string, 
         for (const p of m.ourClub.players) {
             if (p.playerId === playerId || !p.played || !p.playerId) continue
             const s = byMate.get(p.playerId) ?? { name: p.playerName, games: 0, wins: 0, ties: 0, losses: 0, rating: 0 }
-            s.name = p.playerName
             s.games++
             if (m.result === "win") s.wins++
             else if (m.result === "loose") s.losses++
@@ -103,3 +111,19 @@ export function chemistry(matches: readonly ChemistryMatch[], playerId: string, 
     const worst = sorted.filter((m) => m.score < 0 && !best.includes(m)).reverse().slice(0, limit)
     return { games, best, worst, all: sorted, eligible: mates.length, winRate: avg(wins, games) * 100, rating: avg(ratingSum, games) }
 }
+
+/** Partidos tal como los da el api, listos para `chemistry` (los nulos y los de menos de 15' no cuentan) */
+export const toChemistryMatches = (matches: readonly IMatch[]): ChemistryMatch[] => matches.map((m) => ({
+    counts: countsForStats(m),
+    result: m.result,
+    ourClub: {
+        players: ((m.localTeam ? m.localClub : m.awayClub).players ?? []).map((p) => ({
+            playerId: p.playerId, playerName: p.playerName, rating: p.rating, played: countsForPlayerStats(p),
+        })),
+    },
+}))
+
+/** Encajan, les cuesta o da igual (casi sin diferencia, o sin partidos sin ese compañero para comparar) */
+export type ChemistryKind = "good" | "bad" | "even"
+export const chemistryKind = (m: Pick<Mate, "winRateWithout" | "score">): ChemistryKind =>
+    m.winRateWithout === null || Math.abs(m.score) < 2 ? "even" : m.score > 0 ? "good" : "bad"

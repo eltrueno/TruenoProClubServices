@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Pestaña «Química» de la ficha: con quién encaja mejor y con quién le cuesta más.
- * El cálculo está en lib/chemistry.ts (juntos contra sin ese compañero).
+ * El cálculo está en shared (chemistry.ts: juntos contra sin ese compañero), el mismo de la imagen que
+ * sale al compartir una pareja. `&con=<playerId>` en la URL abre la de ese compañero.
  * - Arriba, su mejor socio y con quien más le cuesta (ChemistryDuo: caras, corazón o corazón roto,
  *   anillo con el % de victorias juntos y las frases que lo explican).
  * - «Con cualquiera»: un selector para ver la química con el compañero que quieras, aunque hayan
@@ -10,13 +11,13 @@
  * - Cómo se calcula, en desplegable.
  * Respeta el filtro de oficiales / amistosos de la ficha. Cada compañero lleva al Comparador con él.
  */
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
-import { chemistry, type Mate } from "@/lib/chemistry"
+import { chemistry, CHEMISTRY_MIN_GAMES, type Mate } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
 import { useInView } from "@/composables/useInView"
 import { onPlayerImageError, PLAYER_PLACEHOLDER } from "@/lib/playerImage"
-import { getQueryParam, routes } from "@/lib/query"
+import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
 import SectionCard from "@/components/ui/SectionCard.vue"
 import HelpTip from "@/components/ui/HelpTip.vue"
 import PlayerPickerModal, { type PickerItem } from "@/components/ui/PlayerPickerModal.vue"
@@ -24,7 +25,7 @@ import ChemistryDuo from "./ChemistryDuo.vue"
 
 /** Mínimo de partidos juntos para el ranking. En desarrollo, ?quimicamin=2 lo baja para probar con pocos partidos */
 const devMin = import.meta.env.DEV ? Number(getQueryParam("quimicamin")) : NaN
-const MIN_GAMES = Number.isFinite(devMin) && devMin > 0 ? devMin : 5
+const MIN_GAMES = Number.isFinite(devMin) && devMin > 0 ? devMin : CHEMISTRY_MIN_GAMES
 const SHOWN = 8
 
 const props = defineProps<{
@@ -41,10 +42,11 @@ const filtered = computed(() => (props.matches ?? []).filter((m) => {
     const official = m.matchType === "league" || m.matchType === "playoff"
     return props.currentFilter === "official" ? official : props.currentFilter === "friendly" ? !official : true
 }))
+const newestFirst = computed(() => [...filtered.value].sort((a, b) => b.timestamp - a.timestamp))
 /** Ranking: solo los que llegan al mínimo */
-const result = computed(() => chemistry(filtered.value, props.playerId, { minGames: MIN_GAMES }))
+const result = computed(() => chemistry(newestFirst.value, props.playerId, { minGames: MIN_GAMES }))
 /** Todos con los que ha coincidido alguna vez (para el selector) */
-const everyone = computed(() => chemistry(filtered.value, props.playerId, { minGames: 1 }).all)
+const everyone = computed(() => chemistry(newestFirst.value, props.playerId, { minGames: 1 }).all)
 
 const fmt = (n: number, d = 0) => n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })
 const pct = (m: Mate) => {
@@ -66,9 +68,24 @@ const pickerItems = computed<PickerItem[]>(() => [...everyone.value]
         subtitle: `${m.games} ${m.games === 1 ? "partido" : "partidos"} juntos`,
         image: memberFor(m.playerId)?.imageUrl ?? null,
     })))
-/** Por defecto, con el que más ha jugado */
-const picked = ref<string | null>(null)
+/** El del enlace (`con`) o, por defecto, con el que más ha jugado */
+const linked = getQueryParam("con")
+const picked = ref<string | null>(linked || null)
+/** Al elegir uno va a la URL: así se puede copiar tal cual */
+const pick = (id: string | string[] | null) => {
+    if (typeof id !== "string") return
+    picked.value = id
+    setQueryParams({ con: id })
+}
+const shareUrl = (m: Mate) => shareUrls.chemistry(props.playerId, m.playerId, props.currentFilter)
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+const goToPicked = (behavior: ScrollBehavior) => document.getElementById("quimica-con")?.scrollIntoView({ behavior, block: "start" })
+let arrived = false
 watch(everyone, (list) => {
+    if (!list.length) return
+    // Quien llega con un enlace a una pareja, va directo a ella
+    if (linked && !arrived && list.some((m) => m.playerId === linked)) void nextTick(() => goToPicked("instant"))
+    arrived = true
     if (!picked.value || !list.some((m) => m.playerId === picked.value)) {
         picked.value = [...list].sort((a, b) => b.games - a.games)[0]?.playerId ?? null
     }
@@ -81,7 +98,7 @@ const rows = computed(() => (showAll.value ? result.value.all : result.value.all
 const maxScore = computed(() => Math.max(1, ...result.value.all.map((m) => Math.abs(m.score))))
 /** Ancho de la barra: hasta la mitad del carril (sale del centro) */
 const barWidth = (m: Mate) => `${(Math.abs(m.score) / maxScore.value) * 50}%`
-const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById("quimica-con")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }) }
+const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant" : "smooth") }
 </script>
 
 <template>
@@ -110,8 +127,8 @@ const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById
             <template v-else>
                 <!-- ── Mejor socio y con quien le cuesta ── -->
                 <div v-if="best || worst" class="duos grid gap-3 sm:gap-4" :class="best && worst && 'md:grid-cols-2'">
-                    <ChemistryDuo v-if="best" :mate="best" :player-id="playerId" :player-name="playerName" label="Su mejor socio" style="--d: 0ms" />
-                    <ChemistryDuo v-if="worst" :mate="worst" :player-id="playerId" :player-name="playerName" label="Con quien más le cuesta" style="--d: 120ms" />
+                    <ChemistryDuo v-if="best" :mate="best" :share-url="shareUrl(best)" :player-id="playerId" :player-name="playerName" label="Su mejor socio" style="--d: 0ms" />
+                    <ChemistryDuo v-if="worst" :mate="worst" :share-url="shareUrl(worst)" :player-id="playerId" :player-name="playerName" label="Con quien más le cuesta" style="--d: 120ms" />
                 </div>
                 <p v-else-if="result.eligible" class="text-sm text-base-content/65">Con nadie cambia mucho la cosa: rinde parecido juegue con quien juegue.</p>
                 <p v-else class="text-sm text-base-content/65">
@@ -121,16 +138,16 @@ const choose = (m: Mate) => { picked.value = m.playerId; document.getElementById
         </SectionCard>
 
         <!-- ── Con cualquiera ── -->
-        <SectionCard v-if="everyone.length" id="quimica-con" title="Su química con…" hint="Elige cualquier compañero con el que haya coincidido.">
+        <SectionCard v-if="everyone.length" id="quimica-con" class="scroll-mt-[calc(var(--nav-h,4rem)+var(--tabs-h,4rem)+0.5rem)]" title="Su química con…" hint="Elige cualquier compañero con el que haya coincidido.">
             <template #icon>
                 <svg class="size-6 text-primary" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
             </template>
             <div class="flex flex-col gap-4">
                 <div class="max-w-sm">
-                    <PlayerPickerModal v-model="picked" :items="pickerItems" zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER" :clearable="false"
+                    <PlayerPickerModal :model-value="picked" @update:model-value="pick" :items="pickerItems" zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER" :clearable="false"
                         title="Ver su química con…" placeholder="Elige un compañero" search-placeholder="Buscar compañero…" size="md" />
                 </div>
-                <ChemistryDuo v-if="pickedMate" :key="pickedMate.playerId" :mate="pickedMate" :player-id="playerId" :player-name="playerName"
+                <ChemistryDuo v-if="pickedMate" :key="pickedMate.playerId" :mate="pickedMate" :share-url="shareUrl(pickedMate)" :player-id="playerId" :player-name="playerName"
                     label="Juntos" :few="pickedMate.games < MIN_GAMES" />
             </div>
         </SectionCard>

@@ -1,6 +1,6 @@
 /** Mercado de fichajes (lib/market): filtros y textos de /mercado */
 import { describe, expect, it } from "vitest"
-import { ago, filterListings, listingTitle, positionLine, verifiedSummary, type MarketFilter, type MarketListing } from "../src/lib/market"
+import { ago, daysLabel, filterListings, isNew, listingTitle, marketQuery, positionLine, verifiedSummary, wasUpdated, type MarketFilter, type MarketListing } from "../src/lib/market"
 
 const listing = (p: Partial<MarketListing>): MarketListing => ({
     id: "x", kind: "player", section: "casual", displayName: "Fulano", avatarUrl: "", positions: ["DC"], days: ["Lunes"],
@@ -63,7 +63,9 @@ describe("textos", () => {
         expect(listingTitle(listing({ eaId: "Delantero_9" }))).toBe("Delantero_9")
         expect(listingTitle(listing({ kind: "team", clubName: "Rival FC" }))).toBe("Rival FC")
         const now = new Date("2026-12-10T12:00:00Z").getTime()
-        expect(ago("2026-12-10T08:00:00Z", now)).toBe("hoy")
+        expect(ago("2026-12-10T11:59:40Z", now)).toBe("hace un momento")
+        expect(ago("2026-12-10T11:40:00Z", now)).toBe("hace 20 min")
+        expect(ago("2026-12-10T08:00:00Z", now)).toBe("hace 4 h")
         expect(ago("2026-12-09T08:00:00Z", now)).toBe("ayer")
         expect(ago("2026-12-05T08:00:00Z", now)).toBe("hace 5 días")
         expect(ago("2026-11-12T08:00:00Z", now)).toBe("hace 4 semanas")
@@ -76,5 +78,39 @@ describe("textos", () => {
 describe("positionLine", () => {
     it("cada posición en su línea; lo que no conoce, ninguna", () => {
         expect(["POR", "DFC", "MCO/CAM", "MD/ED", "DC", "Cualquiera"].map(positionLine)).toEqual(["gk", "def", "mid", "mid", "att", null])
+    })
+})
+
+describe("fechas, días y URL", () => {
+    it("actualizado solo si se ha tocado después de publicarlo; nuevo, menos de dos días", () => {
+        const now = new Date("2026-12-10T12:00:00Z").getTime()
+        expect(wasUpdated({ createdAt: "2026-12-01T00:00:00Z", renewedAt: "2026-12-01T00:00:30Z" })).toBe(false)
+        expect(wasUpdated({ createdAt: "2026-12-01T00:00:00Z", renewedAt: "2026-12-05T00:00:00Z" })).toBe(true)
+        expect(isNew({ createdAt: "2026-12-09T00:00:00Z" }, now)).toBe(true)
+        expect(isNew({ createdAt: "2026-12-08T00:00:00Z" }, now)).toBe(false)
+    })
+    it("últimos publicados y últimos actualizados son órdenes distintos", () => {
+        const all = [
+            listing({ id: "viejo", createdAt: "2026-11-20T00:00:00Z", renewedAt: "2026-12-09T00:00:00Z" }),
+            listing({ id: "nuevo", createdAt: "2026-12-08T00:00:00Z", renewedAt: "2026-12-08T00:00:00Z" }),
+        ]
+        const ids = (sort: MarketFilter["sort"]) => filterListings(all, { ...F, sort }).map((l) => l.id)
+        expect(ids("recent")).toEqual(["viejo", "nuevo"])
+        expect(ids("created")).toEqual(["nuevo", "viejo"])
+    })
+    it("días en corto", () => {
+        expect(daysLabel(["Cualquiera"])).toBe("Cualquier día")
+        expect(daysLabel([])).toBe("Cualquier día")
+        expect(daysLabel(["Jueves", "Lunes", "Martes", "Miércoles", "Viernes"])).toBe("Lunes a viernes")
+        expect(daysLabel(["Domingo", "Sábado"])).toBe("Fines de semana")
+        expect(daysLabel(["Viernes", "Lunes", "Miércoles"])).toBe("Lun, Mié y Vie")
+        expect(daysLabel(["Lunes", "Martes"])).toBe("Lun y Mar")
+        expect(daysLabel(["Sábado"])).toBe("Sábado")
+    })
+    it("la URL lleva los filtros y el anuncio abierto, sin lo que está por defecto", () => {
+        expect(marketQuery({ ...F, sort: "verified" })).toBe("")
+        expect(marketQuery({ ...F, sort: "verified" }, "abc")).toBe("?anuncio=abc")
+        const q = new URLSearchParams(marketQuery({ ...F, kind: "team", positions: ["DC", "POR"], section: "casual", sort: "created", q: " x " }, "abc"))
+        expect(Object.fromEntries(q)).toEqual({ tipo: "equipos", pos: "DC,POR", liga: "nocompeti", orden: "created", q: "x", anuncio: "abc" })
     })
 })

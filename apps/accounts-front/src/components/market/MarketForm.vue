@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Formulario del mercado (crear o editar un anuncio desde la web): los mismos campos y límites que los
- * de Discord. Al guardar, el bot publica o actualiza la tarjeta en el canal que toca.
+ * de Discord. Al anunciarte como jugador, el EA ID sale puesto si tu cuenta tiene jugador. Al guardar, el bot publica o actualiza la tarjeta en el canal que toca.
  */
 import { computed, ref } from "vue"
-import { ANY, DAYS, POSITIONS, type MarketKind, type MarketListing } from "@/lib/market"
+import { ANY, DAYS, LINE_DOT, POSITIONS, positionLine, type MarketKind, type MarketListing } from "@/lib/market"
+import { linkedPlayerName } from "@/lib/api"
 import { MARKET_LIMITS, MarketApiError, marketApi, type MarketInput } from "@/lib/marketApi"
 
 const emit = defineEmits<{ saved: [listing: MarketListing, created: boolean] }>()
@@ -17,6 +18,14 @@ const error = ref<{ message: string; field: string | null } | null>(null)
 
 function blank(kind: MarketKind): MarketInput {
     return { kind, positions: [], days: [], eaId: "", experience: "", lookingFor: "", clubName: "", league: "competitive", requirements: "" }
+}
+/** El EA ID de tu jugador vinculado (null: no hay, o no se ha podido saber) */
+const linkedName = ref<string | null>(null)
+async function fillEaId() {
+    const target = form.value
+    linkedName.value ??= await linkedPlayerName()
+    // Solo si sigue vacío y es el mismo formulario
+    if (linkedName.value && form.value === target && !editing.value && !target.eaId) target.eaId = linkedName.value
 }
 const pick = (list: string[]) => (list.includes(ANY) ? [] : [...list])
 
@@ -36,6 +45,7 @@ function open(kindOrListing: MarketKind | MarketListing) {
         }
     }
     dialog.value?.showModal()
+    if (isPlayer.value) void fillEaId()
 }
 defineExpose({ open })
 
@@ -71,19 +81,13 @@ async function save() {
                 </p>
             </div>
 
-            <!-- Jugador / equipo (solo al crear) -->
-            <div v-if="!editing" class="grid grid-cols-2 gap-1 rounded-box bg-base-200 p-1" role="radiogroup" aria-label="Tipo de anuncio">
-                <button v-for="k in (['player', 'team'] as const)" :key="k" type="button" role="radio" :aria-checked="form.kind === k"
-                    class="btn btn-sm border-0" :class="form.kind === k ? 'btn-primary' : 'btn-ghost'" @click="form.kind = k">
-                    {{ k === "player" ? "Soy jugador" : "Somos un equipo" }}
-                </button>
-            </div>
-
             <template v-if="isPlayer">
                 <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Tu ID de EA</span>
                     <input v-model="form.eaId" class="input w-full" :class="{ 'input-error': fieldError('eaId') }" :maxlength="MARKET_LIMITS.eaId" required autocomplete="off" />
                     <span v-if="fieldError('eaId')" class="text-xs text-error">{{ fieldError("eaId") }}</span>
+                    <span v-else-if="linkedName && form.eaId === linkedName" class="text-xs text-success">El de tu jugador vinculado</span>
+                    <span v-else-if="linkedName" class="text-xs text-base-content/70">Tu jugador vinculado es <button type="button" class="link font-semibold" @click="form.eaId = linkedName">{{ linkedName }}</button></span>
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Experiencia</span>
@@ -121,7 +125,7 @@ async function save() {
                 <span class="text-sm font-semibold">{{ isPlayer ? "Posiciones" : "Posiciones que necesitáis" }} <span class="font-normal text-xs text-base-content/60">(ninguna = cualquiera)</span></span>
                 <div class="flex flex-wrap gap-1.5" role="group" aria-label="Posiciones">
                     <button v-for="p in POSITIONS" :key="p" type="button" class="btn btn-xs rounded-full" :aria-pressed="form.positions.includes(p)"
-                        :class="form.positions.includes(p) ? 'btn-primary' : 'btn-ghost bg-base-200'" @click="toggle(form.positions, p)">{{ p }}</button>
+                        :class="form.positions.includes(p) ? 'btn-primary' : 'btn-ghost bg-base-200'" @click="toggle(form.positions, p)"><span class="size-2 rounded-full shrink-0" :class="LINE_DOT[positionLine(p)!]" aria-hidden="true"></span>{{ p }}</button>
                 </div>
             </div>
             <div class="flex flex-col gap-1.5">

@@ -22,9 +22,9 @@ const props = withDefaults(defineProps<{
 const numeric = computed(() => (typeof props.value === "number" && Number.isFinite(props.value) ? props.value : null))
 const text = computed(() => (props.value === null || props.value === undefined ? "" : String(props.value)))
 
-// Con el número entero a la vista (95%, por los medios píxeles) y por encima del 15% inferior de la
-// pantalla, tanto al cargar como al hacer scroll: así se le ve contar en vez de pillarlo terminado
-const { target, inView } = useInView({ threshold: 0.95, rootMargin: "0px 0px -15% 0px" })
+// Con el número entero a la vista (95%, por los medios píxeles) y por encima del 5% inferior de la
+// pantalla, tanto al cargar como al hacer scroll (con más margen, lo del borde de abajo se quedaba en 0 a la vista): así se le ve contar en vez de pillarlo terminado
+const { target, inView } = useInView({ threshold: 0.95, rootMargin: "0px 0px -5% 0px" })
 const displayed = ref(0)
 let frame = 0
 let from = 0

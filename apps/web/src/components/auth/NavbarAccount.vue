@@ -4,7 +4,7 @@ import { useAuth } from '@/composables/useAuth';
 import { translateRole } from '@/i18n/translations';
 import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
-import { accountsAdminUrl, accountsLoginUrl, accountsUrl } from '@/lib/accounts';
+import { accountsAdminUrl, accountsLoginUrl, accountsUrl, notificationsUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
 import { useNotifications } from '@/composables/useNotifications';
 import BellItem from './BellItem.vue';
@@ -33,6 +33,7 @@ const linkedElsewhere = computed(() => !myMember.value && !!myPlayerId.value);
 // guarda el notifier; abrir la campana no las marca: solo marcarlas o pulsarlas. Ver useNotifications
 const { items: bellItems, history: bellHistory, unread: newAchievements, available: bellAvailable, markRead, markAllRead } = useNotifications();
 const notifyHref = accountsUrl('notificaciones');
+const allHref = notificationsUrl();
 // Sin sesión también sale, pero al abrirla cuenta lo que te avisaría con cuenta y lleva a crearla
 const showBell = computed(() => bellAvailable);
 
@@ -107,7 +108,8 @@ onUnmounted(() => {
         </Transition>
       </span>
     </div>
-    <div tabindex="0" class="dropdown-content z-50 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-base-300 bg-base-200 text-base-content p-2 shadow-xl">
+    <!-- En móvil, corrido a la derecha (bajo la pastilla de la cuenta): alineado con la campana se salía por la izquierda -->
+    <div tabindex="0" class="dropdown-content max-sm:-end-16! z-50 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-box border border-base-300 bg-base-200 text-base-content p-2 shadow-xl">
       <!-- Sin cuenta: qué te avisaría y el botón para crearla -->
       <template v-if="!isLoggedIn">
         <p class="bell-item font-bold px-2 pt-1 flex items-center gap-2" style="--i: 0"><BellIcon class="bell-title-icon size-4 text-warning" aria-hidden="true" />Entérate de todo al momento</p>
@@ -154,10 +156,13 @@ onUnmounted(() => {
             </TransitionGroup>
           </template>
         </div>
-        <!-- Qué sale aquí: en tu cuenta -->
-        <a :href="notifyHref" @click="closeDropdown" class="flex items-center justify-center gap-1.5 mt-1 pt-2 border-t border-base-content/10 text-xs text-base-content/60 hover:text-base-content">
-          <SettingsIcon class="size-3.5" /> Elegir qué me avisa
-        </a>
+        <!-- Todas (de todos los clubes, leídas o no) y qué sale aquí: en tu cuenta -->
+        <div class="flex items-center justify-between gap-2 mt-1 pt-2 px-1 border-t border-base-content/10">
+          <a :href="allHref" @click="closeDropdown" class="btn btn-ghost btn-xs font-bold">Ver todas</a>
+          <a :href="notifyHref" @click="closeDropdown" class="btn btn-ghost btn-xs gap-1.5 font-medium text-base-content/60 hover:text-base-content">
+            <SettingsIcon class="size-3.5" /> Elegir qué me avisa
+          </a>
+        </div>
       </template>
     </div>
   </div>

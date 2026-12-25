@@ -12,7 +12,7 @@ export interface INotificationDoc {
     userId: string
     club: string
     kind: NotifyKind
-    /** las del mismo grupo (cuenta y club) se pisan: queda la última */
+    /** las del mismo grupo (cuenta y club) se pisan mientras no se leen: queda la última */
     group: string | null
     data: Record<string, unknown>
     createdAt: Date

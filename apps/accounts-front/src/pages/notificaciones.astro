@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import NotificationsPage from "../components/notifications/NotificationsPage.vue";
+---
+
+<!-- Historial de notificaciones de la cuenta: todos los clubes, el mercado y la cuenta, leídas o no -->
+<Layout title="Notificaciones · Casemuro" description="Todas tus notificaciones de la comunidad Casemuro." wide>
+	<NotificationsPage client:only="vue" />
+</Layout>

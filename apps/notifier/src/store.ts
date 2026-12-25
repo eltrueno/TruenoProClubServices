@@ -1,11 +1,12 @@
 import { Types } from "mongoose"
-import { NOTIFICATIONS_HISTORY, NOTIFICATIONS_MAX_IDS, NOTIFICATIONS_PAGE, NOTIFY_COMMUNITY, type INotification, type INotificationList } from "@trueno-proclub-services/shared"
+import { NOTIFICATIONS_HISTORY, NOTIFICATIONS_MAX_IDS, NOTIFICATIONS_PAGE, NOTIFY_COMMUNITY, type INotification, type INotificationHistory, type INotificationList, type NotificationSource } from "@trueno-proclub-services/shared"
 import { NotificationModel, type INotificationDoc } from "@trueno-proclub-services/shared/models"
 import type { Draft } from "./notifications.js"
 
 /**
  * Las notificaciones de cada cuenta en la base compartida (`notifications`, ver NotificationModel):
- * guardar (pisando las del mismo grupo), la lista y marcar como leídas.
+ * guardar (pisando las del mismo grupo que sigan sin leer), la lista de la campana, el historial entero
+ * y marcar como leídas.
  *
  * Lo de la comunidad (`NOTIFY_COMMUNITY`: el mercado) va con lo de cada club: la campana de cualquier
  * web lo enseña, y «marcar todas» de un club también lo marca.
@@ -24,11 +25,14 @@ export const toItem = (d: INotificationDoc): INotification => ({
     readAt: d.readAt ? d.readAt.toISOString() : null,
 } as unknown as INotification)
 
-/** Guarda una; si es de un grupo, quita la anterior de ese grupo (devuelve su id: `replaces`) */
+/**
+ * Guarda una; si es de un grupo, quita la anterior de ese grupo si sigue sin leer (devuelve su id:
+ * `replaces`). Las leídas se quedan: son el historial
+ */
 export async function save(club: string, d: Draft, now = new Date()): Promise<{ item: INotification; replaces: string | null }> {
     let replaces: string | null = null
     if (d.group) {
-        const old = await NotificationModel.findOneAndDelete({ userId: d.userId, club, group: d.group }, { projection: { _id: 1 } }).lean()
+        const old = await NotificationModel.findOneAndDelete({ userId: d.userId, club, group: d.group, readAt: null }, { projection: { _id: 1 } }).lean()
         replaces = old ? old._id.toString() : null
     }
     const doc = await NotificationModel.create({
@@ -52,6 +56,33 @@ export async function list(userId: string, opts: { club?: string | null; before?
         NotificationModel.countDocuments({ ...scope, readAt: null }),
     ])
     return { items: docs.slice(0, limit).map(toItem), history: history.map(toItem), unread, more: docs.length > limit }
+}
+
+/** Por dónde iba el historial: la fecha y el id de la última (dos del mismo instante no se pierden) */
+export const cursorOf = (d: { createdAt: Date; _id: { toString(): string } }) => `${d.createdAt.getTime()}_${d._id.toString()}`
+export function parseCursor(v: unknown): { at: Date; id: Types.ObjectId } | null {
+    const m = typeof v === "string" ? /^(\d{1,15})_([0-9a-f]{24})$/i.exec(v) : null
+    return m ? { at: new Date(Number(m[1])), id: new Types.ObjectId(m[2]) } : null
+}
+
+/** Lo de la cuenta va aparte: no sale también en el club desde el que se hizo */
+const sourceFilter = (of: NotificationSource | null | undefined) =>
+    !of ? {} : of === "market" || of === "account" ? { kind: of } : { club: of, kind: { $ne: "account" as const } }
+
+/** El historial: todas las de la cuenta, leídas o no, de la más nueva a la más vieja */
+export async function history(userId: string, opts: { of?: NotificationSource | null; unreadOnly?: boolean; cursor?: ReturnType<typeof parseCursor>; limit?: number } = {}): Promise<INotificationHistory> {
+    const limit = Math.min(Math.max(opts.limit ?? NOTIFICATIONS_PAGE, 1), NOTIFICATIONS_PAGE)
+    const c = opts.cursor
+    const [docs, unread] = await Promise.all([
+        NotificationModel.find({
+            userId, ...sourceFilter(opts.of),
+            ...(opts.unreadOnly ? { readAt: null } : {}),
+            ...(c ? { $or: [{ createdAt: { $lt: c.at } }, { createdAt: c.at, _id: { $lt: c.id } }] } : {}),
+        }).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean<INotificationDoc[]>(),
+        NotificationModel.countDocuments({ userId, readAt: null }),
+    ])
+    const page = docs.slice(0, limit)
+    return { items: page.map(toItem), next: docs.length > limit ? cursorOf(page[page.length - 1]!) : null, unread }
 }
 
 /** Ids válidos (de Mongo), sin repetir y como mucho NOTIFICATIONS_MAX_IDS; null si no vale */

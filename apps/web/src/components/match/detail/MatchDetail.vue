@@ -290,7 +290,7 @@ async function setVoided(voided: boolean | null) {
             <ul>
                 <li><a href="/" class="hover:text-primary">Inicio</a></li>
                 <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
-                <li><span aria-current="page" class="text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
+                <li class="min-w-0"><span aria-current="page" class="block! truncate text-base-content font-semibold">{{ us.name }} – {{ them.name }} · {{ shortDate }}</span></li>
             </ul>
         </nav>
 
@@ -309,7 +309,7 @@ async function setVoided(voided: boolean | null) {
                     <span v-else class="w-10"></span>
                     <p class="text-center text-xs sm:text-sm text-base-content/65">
                         <span class="uppercase tracking-[0.18em] font-black text-[0.68rem] sm:text-xs text-primary mr-1.5">{{ translateMatchType(match.matchType) }}</span>
-                        <span class="capitalize">{{ dateText }}</span>
+                        <span class="inline-block first-letter:uppercase">{{ dateText }}</span>
                         <!-- Cuántos están viendo este partido (solo si hay alguien más) -->
                         <LiveViewers sep :topic="`match:${match.matchId}`" :label="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
                     </p>

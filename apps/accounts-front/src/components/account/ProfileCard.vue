@@ -70,6 +70,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
             <div class="flex items-end justify-between gap-4">
                 <div class="-mt-12 size-24 rounded-full border-4 border-base-200 bg-base-300 overflow-hidden shadow-lg shrink-0">
                     <img v-if="user?.image" :src="user.image" :alt="user?.name ?? 'Avatar'" class="size-full object-cover" referrerpolicy="no-referrer" />
+                    <span v-else class="size-full grid place-items-center text-4xl font-black text-base-content/50" aria-hidden="true">{{ (user?.name || "?").charAt(0).toUpperCase() }}</span>
                 </div>
                 <span class="badge badge-primary badge-sm uppercase font-bold tracking-wide mt-3">{{ roleLabel(user?.role) }}</span>
             </div>
@@ -92,14 +93,14 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
             <p v-else-if="syncError" class="text-xs text-warning mt-3">{{ syncError }}</p>
 
             <div class="mt-5 pt-4 border-t border-base-content/10 flex flex-col sm:flex-row gap-2">
-                <button class="btn sm:btn-sm btn-primary sm:flex-1 font-bold gap-1.5" :disabled="syncing || cooldown > 0 || needsReauth" @click="sync">
+                <button class="btn sm:btn-sm btn-primary font-bold gap-1.5" :disabled="syncing || cooldown > 0 || needsReauth" @click="sync">
                     <span v-if="syncing" class="loading loading-spinner loading-xs"></span>
                     <svg v-else class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15" />
                     </svg>
                     {{ cooldown > 0 ? `Sincronizar de nuevo en ${cooldown}s` : "Sincronizar con Twitch" }}
                 </button>
-                <button class="btn sm:btn-sm btn-ghost sm:flex-1 font-bold gap-1.5 text-base-content/75 hover:text-error hover:bg-error/10" @click="logout">
+                <button class="btn sm:btn-sm btn-ghost font-bold gap-1.5 text-base-content/75 hover:text-error hover:bg-error/10" @click="logout">
                     <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0-4-4m4 4H7m6 4v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1" />
                     </svg>

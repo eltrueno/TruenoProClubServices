@@ -1,6 +1,6 @@
-import type { INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
+import type { INotificationHistory, INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
 import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IPublicUser, ImageScope, UserRole } from "@trueno-proclub-services/shared"
-import { AUTH_URL, type ClubLink } from "@/config/site"
+import { AUTH_URL, CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
 export class ApiError extends Error {
@@ -13,6 +13,8 @@ export class ApiError extends Error {
 interface RequestOptions {
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
     body?: unknown
+    /** que termine aunque se cambie de página */
+    keepalive?: boolean
 }
 
 /** Todas las llamadas llevan la cookie de sesión (.casemuro.stream) */
@@ -21,6 +23,7 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
     try {
         res = await fetch(url, {
             method: options.method ?? "GET",
+            keepalive: options.keepalive,
             credentials: "include",
             headers: options.body ? { "Content-Type": "application/json" } : undefined,
             body: options.body ? JSON.stringify(options.body) : undefined,
@@ -91,6 +94,21 @@ export const authApi = {
     /** Acciones de admin hechas en el auth (roles y tokens) */
     adminAudit: (limit = 100) =>
         request<{ status: string; data: IAdminAuditEntry[] }>(`${AUTH_URL}/api/admin/audit?limit=${limit}`).then((r) => r.data),
+}
+
+/** Las notificaciones de la cuenta, en el notifier (con la sesión) */
+export const notificationsApi = {
+    /** Todas, leídas o no: `of` (un club, `market` o `account`; vacío, todo), solo sin leer, y por dónde seguir */
+    history: ({ of, unread, cursor }: { of: string; unread: boolean; cursor?: string | null }) => {
+        const q = new URLSearchParams()
+        if (of) q.set("of", of)
+        if (unread) q.set("unread", "1")
+        if (cursor) q.set("cursor", cursor)
+        return request<ApiResponse<INotificationHistory>>(`${NOTIFIER_URL}/notifications/history?${q}`).then((r) => r.response)
+    },
+    /** Marca como leídas unas, o todas con null. Devuelve cuántas quedan sin leer */
+    markRead: (ids: string[] | null) =>
+        request<ApiResponse<{ unread: number }>>(`${NOTIFIER_URL}/notifications/read`, { method: "POST", body: ids ? { ids } : { all: true }, keepalive: true }).then((r) => r.response.unread),
 }
 
 export interface IDiscordStatus {
@@ -219,4 +237,11 @@ export const clubApi = (club: ClubLink) => {
             audit: (limit = 100) => api<IAdminAuditEntry[]>(`/admin/audit?limit=${limit}`),
         },
     }
+}
+
+/** El EA ID del jugador vinculado a la cuenta: el más reciente si juega en varios clubes (null: no hay, o no responden) */
+export async function linkedPlayerName(): Promise<string | null> {
+    const mine = await Promise.allSettled(CLUBS.map((c) => clubApi(c).mine()))
+    const members = mine.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []))
+    return members.sort((a, b) => (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0))[0]?.playerName ?? null
 }

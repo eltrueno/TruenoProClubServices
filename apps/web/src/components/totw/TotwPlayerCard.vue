@@ -25,7 +25,7 @@
           <!-- rating + posición -->
           <div class="absolute top-2.5 left-2.5 flex flex-col items-center" data-atropos-offset="4">
             <span class="text-2xl font-black leading-none text-white drop-shadow-md">
-              {{ player.avgRating.toFixed(1) }}
+              {{ decimal(player.avgRating) }}
             </span>
             <span class="text-[10px] font-black tracking-widest text-amber-400 leading-none mt-0.5">
               {{ positionLabel }}
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import { decimal } from "@trueno-proclub-services/shared"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import Atropos from 'atropos'

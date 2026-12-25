@@ -105,7 +105,7 @@ Sobre los logros:
 - **Común a todos los clubes**:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
-  - **notificaciones**: qué te avisa y dónde (en la campana de las webs o por **push**, también con la web cerrada), privacidad y borrar la cuenta;
+  - **notificaciones**: qué te avisa y dónde (en la campana de las webs o por **push**, también con la web cerrada), con su historial (`/notificaciones`), privacidad y borrar la cuenta;
   - instalable como app (Android, escritorio; en iPhone, «Añadir a pantalla de inicio»);
   - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
@@ -539,7 +539,7 @@ About achievements:
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
   - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
-  - **Notifications**: what reaches you and where (the sites' bell or **push**, even with the site closed), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
+  - **Notifications**: what reaches you and where (the sites' bell or **push**, even with the site closed), the full history (`/notificaciones`), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
   - **Admin panel** (`/admin`), with a sidebar: the club on top (applies to everything) and the sections in two groups:
     - **club**: requests, players and matches;
     - **Bot & notices**: what the bot announces and where, pausing the sync, the site notice and the live switches;

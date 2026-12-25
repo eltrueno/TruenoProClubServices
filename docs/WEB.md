@@ -41,6 +41,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
   - `/og/<página>.png` para plantilla, partidos y TOTW: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
   - Las fichas y los partidos (`?id=`) tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
     - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*` y `/partido*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
+    - **la Química** (`&tab=chemistry`) tiene la suya: la de la pareja de `con` o, sin él, la de su mejor socio;
     - **el botón Compartir** (en la ficha, junto al nombre; en el partido, a la altura del resultado; en móvil solo el icono) comparte esa URL normal, limpia (sin pestaña ni filtros). En el móvil abre el menú de compartir; si no, copia el enlace. Los enlaces `/share/…` del api siguen valiendo, también sin el Worker.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
 - **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
@@ -119,15 +120,17 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
   - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
 - **Forma**: su evolución partido a partido.
-- **Química** (`?tab=chemistry`, `PlayerChemistry.vue` + `ChemistryDuo.vue`, lógica en `src/lib/chemistry.ts`, tests en `test/chemistry.test.ts`):
+- **Química** (`?tab=chemistry`, `PlayerChemistry.vue` + `ChemistryDuo.vue`, lógica y tests en `packages/shared`: `src/chemistry.ts`):
   - arriba, «Su mejor socio» y «Con quien más le cuesta»: las caras de los dos con un corazón (o un corazón roto), un anillo con el % de victorias juntos y la diferencia en % frente a cuando ese compañero no juega, con tres frases (juntos, sin él y su nota);
   - «Su química con…»: un selector para verla con cualquier compañero con el que haya coincidido (con menos de 5 partidos juntos avisa de que es poco fiable);
   - «Con cada compañero»: barras que salen del centro (verde: encaja; roja: le cuesta); al pulsar una se ve arriba;
   - cómo se calcula, en el «?» del título (`HelpTip`);
   - el ranking solo cuenta compañeros con 5+ partidos juntos y la diferencia pesa menos cuantos menos partidos haya;
   - respeta el filtro de oficiales / amistosos; cada tarjeta lleva al Comparador con ese compañero;
+  - **compartir**: cada pareja tiene su botón y su enlace (`&con=<playerId>`, con `&tipo=` si hay filtro), con una imagen propia de los dos. Al abrirlo baja directo a esa pareja;
   - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
 - **Logros**: los suyos por apartado. Los ocultos solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); los admins pueden verlos todos con «Ver ocultos».
+  - **Enlace a uno concreto**: `&logro=<achievementId>` baja hasta él y lo resalta unos segundos. Es a donde llevan las notificaciones de logros; cada tarjeta tiene un botón para copiar el suyo. Al cambiar de pestaña se quita de la URL.
 - **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
   - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
@@ -187,9 +190,11 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
     - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
     - **la web no calcula nada**: pide la lista al notifier (`GET /notifications?club=`) al entrar y en cada conexión del directo, y lo nuevo llega en directo (`notification`);
     - **las sin leer, con un punto**; se marcan con la ✓ al pasar por encima, con «Marcar todo como leído» o al pulsarla (te lleva a su sitio). Abrir la campana no marca nada;
-    - **debajo, «Leídas»**: el historial, las últimas 10 que has leído o descartado (en gris). Al marcar una, pasa ahí;
+    - **debajo, «Leídas»**: las últimas 10 que has leído o descartado (en gris). Al marcar una, pasa ahí;
+    - **«Ver todas»** lleva al historial entero, de todos los clubes (accounts › [`/notificaciones`](#historial-de-notificaciones));
+    - qué dice cada una y a dónde lleva sale de `notificationView` (shared), lo mismo que en el historial;
     - **lo leído se sincroniza al momento** en tus otras pestañas y dispositivos (`notification.read`);
-    - **si otra cosa la pisa, se va sola**: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, tu último partido al anterior; se enseñan las 20 sin leer más recientes;
+    - **si otra cosa la pisa antes de leerla, se va sola**: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, tu último partido al anterior; se enseñan las 20 sin leer más recientes;
     - un número con las sin leer y un balanceo mientras haya;
     - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «sin leer» late;
   - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
@@ -232,8 +237,8 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
 
 ### Menú
 
-- **`SiteNav.vue`**: Mi cuenta · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
-- En escritorio va en la cabecera; **en móvil, una barra fija abajo**. Su alto es `--nav-h` (global.css): el body deja ese hueco y lo fijo de abajo (avisos, la barra de guardar del panel) se pone encima.
+- **`SiteNav.vue`**: Mi cuenta · Notificaciones (con `PUBLIC_NOTIFIER_URL`) · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
+- En escritorio va en la cabecera (en tablet, solo iconos); **en móvil (menos de 768 px), una barra fija abajo**. Su alto es `--nav-h` (global.css): el body deja ese hueco y lo fijo de abajo (avisos, la barra de guardar del panel) se pone encima.
 - **«← City»**: si se llega desde la web de un club (el referrer, o el `redirect` del login), se recuerda en la pestaña y sale un botón para volver.
 
 ### La cuenta
@@ -247,6 +252,7 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
   - **Push en tus dispositivos** (`PushDevices.vue`): el push se activa **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
   - **iPhone / iPad**: el push solo va con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
   - Cómo llegan: [RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push).
+  - «Ver todas mis notificaciones» lleva al historial.
 - **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
   - **Las webs de los clubes dentro de la app** (`scope_extensions` del manifest): al ir a City o United desde la app instalada, se abren en la misma ventana, sin la barra de navegador. Cada web publica `/.well-known/web-app-origin-association` (en `apps/web/public`) diciendo que acepta a accounts. Va en Chrome y Edge recientes (en escritorio seguro; en Android, según versión); en iPhone sigue saliendo la hoja de Safari.
 - **Service worker** (`public/sw.js`): **solo push** (enseña la notificación, abre su página al tocarla y renueva la suscripción). No guarda nada en caché: cada despliegue se ve al momento.
@@ -300,6 +306,15 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
   - filtros: Jugadores, Partidos, Cuentas, **Mercado** (anuncios movidos o borrados por un admin, desde la web o desde Discord) y Sistema (sincronizar, recalcular, ajustes, prueba del bot, avisos a las webs);
 - la conexión con el notifier se vigila como en las webs: si pasan 70 s sin su `ping` (pestaña en segundo plano, corte de Cloudflare), reconecta sola y vuelve a pedir el estado.
 
+### Historial de notificaciones
+
+`/notificaciones` (con sesión): **todas** las de la cuenta, leídas o no: las de los dos clubes, las del mercado y las de la propia cuenta. En `src/components/notifications/`.
+
+- **Por días** (`src/lib/notifications.ts`, con tests), de 30 en 30 con «Cargar más». Se guardan 90 días.
+- **Filtros** (en la URL): City, United, Mercado o Cuenta (`?de=`) y solo sin leer (`?sinleer=1`).
+- **Leer**: pulsar una te lleva a su sitio y la marca; la ✓ la marca sin moverte; «Marcar todas como leídas» marca las de todos los sitios, también en las campanas.
+- **Datos**: `GET /notifications/history` del notifier ([RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push)). Su `ALLOWED_ORIGINS` tiene que incluir accounts.
+
 ### Mercado de fichajes
 
 `/mercado` (enlace en la cabecera): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Se ve todo sin cuenta; **con cuenta** también se publica y se gestiona lo tuyo. Hablar, en Discord.
@@ -309,19 +324,22 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
   - escribir: `/me` y `/listings…` con la cookie de sesión de la cuenta (`credentials: "include"`); el bot la valida contra el auth (`/api/auth/get-session`). Cliente en `src/lib/marketApi.ts`.
 - **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
 - **Qué hay**:
-  - pestañas «Jugadores buscan equipo» y «Equipos buscan jugadores», con cuántos hay;
-  - filtros por texto, liga (Competitivo / No competitivo), posición, día y «solo verificados», y **orden** (por defecto **verificados primero**, luego los de Discord vinculado; también más recientes, mejor valorados o más interesados); todo queda en la URL;
-  - **mis anuncios**: con tu Discord conectado a la cuenta, un interruptor deja solo los tuyos (el bot manda el id de Discord de cada anuncio). Sin Discord, un enlace para conectarlo;
-  - cada anuncio, en tarjetas todas igual de altas: quién, posiciones (de color por línea), días, un trozo de lo que cuenta (entero en «Ver más», en una ventana), reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
+  - **una sola barra** (fija arriba al bajar, en escritorio): pestañas Jugadores / Equipos con cuántos hay, buscador y, debajo, los filtros;
+  - **filtros** (`FilterMenu.vue`): posición, días y liga son botones que dicen lo que hay puesto y abren sus opciones (debajo del botón; en móvil, un panel desde abajo). «Verificados» y «Míos» (solo si tienes alguno) se encienden al pulsarlos. Todo queda en la URL;
+  - **orden**, junto a cuántos salen: verificados primero (por defecto; luego los de Discord vinculado), últimos actualizados, últimos publicados, mejor valorados o más interesados;
+  - **cada tarjeta** (`MarketCard.vue`): quién, posiciones (con los colores del juego: portero naranja, defensa amarillo, medio verde, delantero azul), días («Lunes a viernes», «Fines de semana»…), un trozo de lo que cuenta, reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
+  - **fechas** (`MarketDates.vue`): «Publicado hace 8 días» y, si después se ha editado o renovado, «Actualizado hace 3 h», con la misma regla que la tarjeta de Discord (más de un minuto entre las dos). «Nuevo» los dos primeros días;
+  - **el anuncio entero** (`MarketDetail.vue`): al pulsar la tarjeta, en una ventana. Tiene **enlace directo** (`/mercado?anuncio=<id>`, «Copiar enlace»); si ya no está, lo dice;
   - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
-  - **Discord vinculado** (`linked`): tiene cuenta de aquí con su Discord, pero aún sin jugador. Sale aparte, en azul («🔗»); «verificados primero» los pone justo detrás de los verificados;
-  - **Tus anuncios** (`MyListings.vue`), según cómo tengas la cuenta:
+  - **Discord vinculado** (`linked`): tiene cuenta de aquí con su Discord, pero aún sin jugador. Sale en azul («🔗»); «verificados primero» los pone justo detrás de los verificados;
+  - **Tus anuncios** (`MyListings.vue`), dentro de la cabecera, según cómo tengas la cuenta:
     - sin sesión → entrar; sin Discord conectado → conectarlo; fuera del servidor de Discord → unirte;
     - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);
     - botones para publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
   - **Publicar / editar** (`MarketForm.vue`): los mismos campos y límites que los formularios de Discord. El bot publica o actualiza la tarjeta en el canal que toca y editar cuenta como «sigo buscando». Los errores salen junto al campo.
+    - **El EA ID sale puesto** si tu cuenta tiene un jugador vinculado (el último nombre que se le ha visto, del api de los clubes); se puede cambiar. Si no lo hay o no responden, se escribe a mano.
   - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar), que se abre en una capa por encima (popover) para que la tarjeta no lo recorte. Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
-  - «Publicar mi anuncio» abre el formulario si puedes publicar desde aquí; si no, «Publicar en Discord» (la invitación la da el bot).
+  - Si no puedes publicar desde aquí, la cabecera lleva a «Publicar en Discord» (la invitación la da el bot).
 - **Reglas**: las pone el bot, no esta página (una de cada tipo, quién puede tocar qué, límite de cambios por persona).
 - **Privacidad**: la api pública no da la foto de Discord (la tarjeta pinta la inicial) y tapa los teléfonos de los textos («[teléfono oculto]»). Lo tuyo te llega tal cual, en `/me`: el formulario de editar lo carga de ahí, para no guardar el texto tapado.
 - **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier).

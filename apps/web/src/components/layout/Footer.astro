@@ -80,11 +80,11 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
                 <h3 class="footer-title text-primary">El club</h3>
                 <p class="font-semibold">Mr Casemuro</p>
                 <p class="mt-2 text-sm opacity-70 leading-relaxed">Creador de contenido y alma de {CLUB.name}. Cada directo, cada partido.</p>
-                <div class="mt-2 flex md:justify-center flex-wrap w-full">
+                <div class="mt-2 -ml-3 flex flex-wrap">
                     {clubSocials.map((item) => {
                         const Icon = item.icon;
                         return (
-                            <a href={item.href} target="_blank" rel="noopener noreferrer" class="btn btn-link text-base-content/70 hover:text-primary transition" aria-label={item.label}>
+                            <a href={item.href} target="_blank" rel="noopener noreferrer" class="btn btn-link btn-square text-base-content/70 hover:text-primary transition" aria-label={item.label}>
                                 <Icon class="size-4" />
                             </a>
                         );
@@ -103,11 +103,11 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
                 <div class="mt-2">
                     <GithubRepoButtons client:visible size="sm" />
                 </div>
-                <div class="mt-2 flex md:justify-center flex-wrap w-full">
+                <div class="mt-2 -ml-3 flex flex-wrap">
                     {technical.map((item) => {
                         const Icon = item.icon;
                         return (
-                            <a href={item.href} target="_blank" rel="noopener noreferrer" class="btn btn-link text-base-content/70 hover:text-primary transition" aria-label={item.label}>
+                            <a href={item.href} target="_blank" rel="noopener noreferrer" class="btn btn-link btn-square text-base-content/70 hover:text-primary transition" aria-label={item.label}>
                                 <Icon class="size-4" />
                             </a>
                         );

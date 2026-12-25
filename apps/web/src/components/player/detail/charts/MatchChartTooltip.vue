@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { decimal } from "@trueno-proclub-services/shared"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed } from 'vue'
 import ChartTooltip from '@/components/utils/ChartTooltip.vue'
@@ -91,11 +92,11 @@ const matchUrl = computed(() =>
 const decimals = computed(() => props.decimals ?? 1)
 const suffix = computed(() => props.suffix ?? '')
 
-const formattedValue = computed(() => `${props.value.toFixed(decimals.value)}${suffix.value}`)
-const formattedAverage = computed(() => `${props.average.toFixed(decimals.value)}${suffix.value}`)
+const formattedValue = computed(() => `${decimal(props.value, decimals.value)}${suffix.value}`)
+const formattedAverage = computed(() => `${decimal(props.average, decimals.value)}${suffix.value}`)
 
 const delta = computed(() => props.value - props.average)
-const formattedDelta = computed(() => Math.abs(delta.value).toFixed(decimals.value) + suffix.value)
+const formattedDelta = computed(() => decimal(Math.abs(delta.value), decimals.value) + suffix.value)
 const deltaSign = computed(() => (delta.value >= 0 ? '+' : '-'))
 
 const deltaClass = computed(() => {

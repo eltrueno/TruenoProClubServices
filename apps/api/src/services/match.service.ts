@@ -1,4 +1,4 @@
-import { isShortMatch } from "@trueno-proclub-services/shared"
+import { isShortMatch, type IMatch } from "@trueno-proclub-services/shared"
 import { MatchModel } from "@trueno-proclub-services/shared/models"
 import dotenv from 'dotenv'
 dotenv.config()
@@ -28,6 +28,18 @@ const getLatestByPlayer = async (playerId: string, limit: number) => {
         ]
     }).sort({ timestamp: -1 }).limit(limit)
     return response
+}
+
+/** Todos los partidos de un jugador, del más nuevo al más viejo, solo con lo que pide la química */
+const getForChemistry = async (playerId: string) => {
+    const players = (club: string) => ["playerId", "playerName", "rating", "secondsPlayed"].map((f) => `${club}.players.${f}`)
+    return MatchModel.find({
+        $or: [
+            { "localClub.id": CLUBID, "localClub.players.playerId": playerId },
+            { "awayClub.id": CLUBID, "awayClub.players.playerId": playerId }
+        ]
+    }).select(["matchId", "matchType", "timestamp", "result", "localTeam", "voided", ...players("localClub"), ...players("awayClub")])
+        .sort({ timestamp: -1 }).lean<IMatch[]>()
 }
 
 const getLatestLimit = async (limit: number) => {
@@ -64,4 +76,4 @@ const resetVoided = async (matchId: number) => {
     return match
 }
 
-export { getById, getLatestByMatchTypeLimit, getLatestByPlayer, getLatestLimit, getAll, setVoided, resetVoided }
+export { getById, getLatestByMatchTypeLimit, getLatestByPlayer, getForChemistry, getLatestLimit, getAll, setVoided, resetVoided }
