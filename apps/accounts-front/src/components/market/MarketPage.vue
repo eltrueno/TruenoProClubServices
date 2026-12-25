@@ -1,20 +1,22 @@
 <script setup lang="ts">
 /**
  * /mercado: el mercado de fichajes de la comunidad, el del Discord (bot ProclubsMarketBot), por su api
- * (`PUBLIC_MARKET_API_URL`). Pestañas jugadores / equipos, filtros y orden (en la URL).
+ * (`PUBLIC_MARKET_API_URL`). Pestañas jugadores / equipos, filtros (FilterMenu) y orden, en la URL. Pulsar un anuncio lo abre entero (`?anuncio=<id>`, enlace directo).
  * Con tu cuenta (sesión + Discord conectado + estar en el servidor): tus anuncios, publicar, editar,
  * renovar y borrar, con las mismas reglas que en Discord (MyListings, MarketForm). Los admins, además,
  * mueven cualquier anuncio de canal (competitivo / no competitivo) y lo borran.
  */
 import { computed, onMounted, ref, watch } from "vue"
 import { MARKET_API_URL } from "@/config/site"
-import { DAYS, MARKET_SORTS, POSITIONS, SECTION_LABEL, filterListings, type MarketData, type MarketFilter, type MarketKind, type MarketSort } from "@/lib/market"
+import { DAYS, LINE_DOT, MARKET_SORTS, POSITIONS, SECTION_LABEL, filterListings, marketQuery, positionLine, type MarketData, type MarketFilter, type MarketKind, type MarketSort } from "@/lib/market"
 import { useAccount } from "@/composables/useAccount"
 import { MarketApiError, marketApi, type MarketMe } from "@/lib/marketApi"
 import type { MarketListing, MarketSection } from "@/lib/market"
 import { toast } from "@/lib/toast"
 import Toaster from "@/components/ui/Toaster.vue"
+import FilterMenu from "./FilterMenu.vue"
 import MarketCard from "./MarketCard.vue"
+import MarketDetail from "./MarketDetail.vue"
 import MarketForm from "./MarketForm.vue"
 import MyListings from "./MyListings.vue"
 
@@ -55,24 +57,23 @@ const filter = ref<MarketFilter>({
     q: params.get("q") ?? "",
     sort: (MARKET_SORTS.some((o) => o.value === params.get("orden")) ? params.get("orden") : "verified") as MarketSort,
 })
-watch(filter, (f) => {
-    const q = new URLSearchParams()
-    if (f.kind === "team") q.set("tipo", "equipos")
-    if (f.positions.length) q.set("pos", f.positions.join(","))
-    if (f.days.length) q.set("dias", f.days.join(","))
-    if (f.section !== "all") q.set("liga", f.section === "competitive" ? "competi" : "nocompeti")
-    if (f.verifiedOnly) q.set("verificados", "1")
-    if (f.mine) q.set("mios", "1")
-    if (f.sort !== "verified") q.set("orden", f.sort)
-    if (f.q.trim()) q.set("q", f.q.trim())
-    const s = q.toString()
-    history.replaceState(history.state, "", `${location.pathname}${s ? `?${s}` : ""}`)
-}, { deep: true })
+/** El anuncio abierto (`anuncio` en la URL): del enlace directo o al pulsar una tarjeta */
+const openId = ref<string | null>(params.get("anuncio"))
+const syncUrl = () => history.replaceState(history.state, "", `${location.pathname}${marketQuery(filter.value, openId.value)}`)
+watch([filter, openId], syncUrl, { deep: true })
 
-const toggle = (arr: string[], v: string) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v) }
 const setKind = (k: MarketKind) => { filter.value.kind = k }
 const clearFilters = () => { filter.value = { ...filter.value, positions: [], days: [], section: "all", verifiedOnly: false, mine: false, q: "" } }
-const hasFilters = computed(() => { const f = filter.value; return !!(f.positions.length || f.days.length || f.section !== "all" || f.verifiedOnly || f.mine || f.q.trim()) })
+const hasFilters = computed(() => {
+    const f = filter.value
+    return !!(f.positions.length || f.days.length || f.section !== "all" || f.verifiedOnly || f.mine || f.q.trim())
+})
+/** Las opciones de cada filtro (las posiciones, con el color de su línea, como en las tarjetas) */
+const POSITION_OPTIONS = POSITIONS.map((p) => ({ value: p, label: p, class: LINE_DOT[positionLine(p)!] }))
+const DAY_OPTIONS = DAYS.map((d) => ({ value: d, label: d }))
+const SECTION_OPTIONS = (["competitive", "casual"] as const).map((s) => ({ value: s, label: SECTION_LABEL[s] }))
+const section = computed({ get: () => (filter.value.section === "all" ? [] : [filter.value.section]), set: (v: string[]) => { filter.value.section = (v[0] ?? "all") as MarketFilter["section"] } })
+const sort = computed({ get: () => [filter.value.sort], set: (v: string[]) => { filter.value.sort = v[0] as MarketSort } })
 
 // ── Tus anuncios: los de tu Discord (si tu cuenta lo tiene conectado) ──
 const { user, isLoggedIn, isPending } = useAccount()
@@ -110,13 +111,6 @@ const busyId = ref<string | null>(null)
 const refresh = () => Promise.all([load(true), loadMe()])
 const errText = (e: unknown) => (e instanceof MarketApiError ? e.message : "Algo ha fallado, prueba otra vez.")
 
-/** Publicar: el que te falte (el de la pestaña en la que estás, si no lo tienes) */
-function startCreate(kind?: MarketKind) {
-    const has = (k: MarketKind) => !!me.value?.listings.some((l) => l.kind === k)
-    const k = kind ?? (!has(filter.value.kind) ? filter.value.kind : !has("player") ? "player" : "team")
-    if (has(k)) return toast(k === "player" ? "Ya tienes un anuncio de jugador: edítalo desde «Tus anuncios»." : "Ya tienes una oferta de equipo: edítala desde «Tus anuncios».", "info")
-    form.value?.open(k)
-}
 /** Editar: siempre con tu copia de /me (la pública lleva los teléfonos tapados y se guardarían así) */
 function startEdit(l: MarketListing) {
     form.value?.open(me.value?.listings.find((x) => x.id === l.id) ?? l)
@@ -155,123 +149,111 @@ function confirmRemove() {
 }
 
 const all = computed(() => data.value?.listings ?? [])
+
+// ── El anuncio abierto ──
+const opened = computed(() => all.value.find((l) => l.id === openId.value) ?? null)
+const isMine = (l: MarketListing) => !!myDiscordId.value && l.userId === myDiscordId.value && canPost.value
+// Con el enlace directo: su pestaña detrás, o decir que ya no está (caducado o borrado)
+watch(data, (d) => {
+    if (!d || !openId.value) return
+    if (opened.value) filter.value.kind = opened.value.kind
+    else {
+        openId.value = null
+        toast("Ese anuncio ya no está en el mercado.", "info")
+    }
+})
+/** Desde el anuncio abierto: se cierra antes (el formulario y los avisos van fuera de ese diálogo) */
+function fromDetail(l: MarketListing, run: (l: MarketListing) => unknown) {
+    openId.value = null
+    void run(l)
+}
 const counts = computed(() => ({ player: all.value.filter((l) => l.kind === "player").length, team: all.value.filter((l) => l.kind === "team").length }))
 const shown = computed(() => filterListings(all.value, filter.value, myDiscordId.value))
-const myCount = computed(() => (myDiscordId.value ? all.value.filter((l) => l.userId === myDiscordId.value).length : 0))
+/** «4 jugadores» (y, si cabe, «buscan equipo») o, con filtros, «2 de 4 jugadores» */
+const resultText = computed(() => {
+    const n = counts.value[filter.value.kind], player = filter.value.kind === "player", one = n === 1
+    const who = player ? (one ? "jugador" : "jugadores") : one ? "equipo" : "equipos"
+    return hasFilters.value ? `${shown.value.length} de ${n} ${who}` : `${n} ${who}`
+})
+const resultVerb = computed(() => `${counts.value[filter.value.kind] === 1 ? "busca" : "buscan"} ${filter.value.kind === "player" ? "equipo" : "jugadores"}`)
+const myCount = computed(() => (myDiscordId.value ? all.value.filter((l) => l.kind === filter.value.kind && l.userId === myDiscordId.value).length : 0))
 const verifiedCount = computed(() => all.value.filter((l) => l.kind === filter.value.kind && l.verified).length)
 const invite = computed(() => data.value?.discordInvite ?? null)
-const totalVerified = computed(() => all.value.filter((l) => l.verified).length)
 /** Pestañas (iconos: Heroicons outline) */
 const TABS = [
-    { kind: "player" as const, label: "Jugadores buscan equipo", short: "Jugadores", icon: "M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" },
-    { kind: "team" as const, label: "Equipos buscan jugadores", short: "Equipos", icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" },
+    { kind: "player" as const, label: "Jugadores", icon: "M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" },
+    { kind: "team" as const, label: "Equipos", icon: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" },
 ]
 
-onMounted(load)
+onMounted(() => load())
 </script>
 
 <template>
-    <div class="flex flex-col gap-6">
-        <!-- Cabecera: fondo de marca, qué es y cifras -->
-        <header class="market-hero relative overflow-hidden rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 px-4 py-5 sm:p-8">
-            <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-                <div class="max-w-2xl">
-                    <p class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.25em]">
-                        <svg class="size-4 text-primary" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
-                        <span class="text-brand">Comunidad Casemuro</span>
-                    </p>
-                    <h1 class="text-3xl lg:text-5xl font-black tracking-tight mt-1">Mercado de fichajes</h1>
-                    <p class="text-sm sm:text-base text-base-content/75 mt-2">
-                        Jugadores que buscan equipo y equipos que buscan jugadores, del Discord de la comunidad. Se publica y se habla allí; aquí lo ves todo de un vistazo.
-                        Los <span class="text-success font-semibold">verificados</span> tienen cuenta con su jugador de EA: sus números son de verdad.
-                    </p>
+    <div class="flex flex-col gap-4 sm:gap-5">
+        <!-- Cabecera: qué es y tus anuncios (o qué te falta para tenerlos aquí) -->
+        <header class="market-hero relative overflow-hidden rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-4 sm:p-6">
+            <div class="relative flex flex-col gap-4 sm:gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
+                    <div class="max-w-2xl">
+                        <h1 class="text-2xl lg:text-4xl font-black tracking-tight">Mercado de fichajes</h1>
+                        <p class="text-sm text-base-content/75 mt-1">
+                            Lo del Discord de la comunidad, de un vistazo. <span class="max-sm:hidden">Los <span class="text-success font-semibold">verificados</span> tienen su jugador de EA vinculado: sus números son de verdad.</span>
+                        </p>
+                    </div>
+                    <!-- Quien puede publicar desde aquí lo hace en «Tus anuncios» -->
+                    <a v-if="invite && !canPost && !isPending && !meLoading" :href="invite" target="_blank" rel="noopener" class="publish-btn btn btn-primary gap-2 w-full sm:w-auto shrink-0">
+                        <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                        Publicar en Discord
+                    </a>
                 </div>
-                <button v-if="canPost" type="button" class="publish-btn btn btn-primary btn-lg gap-2 w-full sm:w-auto sm:self-start lg:self-auto shadow-lg" @click="startCreate()">
-                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                    Publicar mi anuncio
-                </button>
-                <a v-else-if="invite" :href="invite" target="_blank" rel="noopener" class="publish-btn btn btn-primary btn-lg gap-2 w-full sm:w-auto sm:self-start lg:self-auto shadow-lg">
-                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                    Publicar en Discord
-                </a>
+                <MyListings v-if="MARKET_API_URL" :me="me" :logged-in="isLoggedIn" :pending="isPending" :me-loading="meLoading" :me-error="meError" :busy-id="busyId"
+                    @retry="loadMe" @create="(kind) => form?.open(kind)" @edit="startEdit" @renew="renew" @remove="askRemove" />
             </div>
-            <!-- Cifras -->
-            <dl v-if="data" class="relative mt-6 grid grid-cols-3 gap-2 sm:gap-3 max-w-xl">
-                <div class="rounded-field bg-base-100/70 dark:bg-base-300/60 px-3 py-2.5">
-                    <dt class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/55">Buscan equipo</dt>
-                    <dd class="text-2xl font-black tabular-nums">{{ counts.player }}</dd>
-                </div>
-                <div class="rounded-field bg-base-100/70 dark:bg-base-300/60 px-3 py-2.5">
-                    <dt class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/55">Buscan jugadores</dt>
-                    <dd class="text-2xl font-black tabular-nums">{{ counts.team }}</dd>
-                </div>
-                <div class="rounded-field bg-success/10 px-3 py-2.5">
-                    <dt class="text-[0.65rem] uppercase tracking-widest font-black text-success">Verificados</dt>
-                    <dd class="text-2xl font-black tabular-nums text-success">{{ totalVerified }}</dd>
-                </div>
-            </dl>
         </header>
 
-        <!-- Tus anuncios (o qué te falta para tenerlos aquí) -->
-        <MyListings v-if="MARKET_API_URL" :me="me" :logged-in="isLoggedIn" :pending="isPending" :me-loading="meLoading" :me-error="meError" :busy-id="busyId"
-            @retry="loadMe" @create="startCreate" @edit="startEdit" @renew="renew" @remove="askRemove" />
-
-        <!-- Jugadores / equipos -->
-        <div role="tablist" aria-label="Qué buscas" class="grid grid-cols-2 gap-1 rounded-box bg-base-200 p-1 sm:inline-grid sm:self-start">
-            <button v-for="t in TABS" :key="t.kind" type="button" role="tab" :aria-selected="filter.kind === t.kind"
-                class="btn border-0 gap-2 rounded-field" :class="filter.kind === t.kind ? 'btn-primary shadow' : 'btn-ghost'" @click="setKind(t.kind)">
-                <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="t.icon" /></svg>
-                <span><span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span></span>
-                <span class="badge badge-sm tabular-nums border-0" :class="filter.kind === t.kind ? 'bg-white/20 text-inherit' : 'bg-base-300'">{{ counts[t.kind] }}</span>
-            </button>
-        </div>
-
-        <!-- Filtros -->
-        <!-- Fijos arriba al bajar (en escritorio; en móvil ocuparían media pantalla) -->
-        <section class="rounded-box bg-base-200/95 backdrop-blur ring-1 ring-base-content/5 shadow-sm p-4 flex flex-col gap-3 lg:sticky lg:top-3 lg:z-20" aria-label="Filtros">
-            <div class="flex flex-wrap items-center gap-3">
-                <label class="input input-sm flex-1 min-w-48">
-                    <svg class="size-4 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-                    <input v-model="filter.q" type="search" :placeholder="filter.kind === 'player' ? 'Buscar EA ID, nombre o lo que busca' : 'Buscar club, nombre o requisitos'" aria-label="Buscar" />
-                </label>
-                <div class="join" role="group" aria-label="Liga">
-                    <button v-for="s in ([['all', 'Todas'], ['competitive', SECTION_LABEL.competitive], ['casual', SECTION_LABEL.casual]] as const)" :key="s[0]" type="button" class="btn btn-sm join-item"
-                        :aria-pressed="filter.section === s[0]" :class="filter.section === s[0] ? 'btn-neutral' : 'btn-ghost bg-base-100'" @click="filter.section = s[0]">{{ s[1] }}</button>
+        <!-- Qué buscas y filtros, en una sola barra (en escritorio, fija arriba al bajar) -->
+        <section class="rounded-box bg-base-200/95 backdrop-blur ring-1 ring-base-content/5 shadow-md p-2 sm:p-3 flex flex-col gap-2 sm:gap-3 lg:sticky lg:top-3 lg:z-20" aria-label="Filtros">
+            <div class="flex flex-col md:flex-row gap-2 sm:gap-3">
+                <div role="tablist" aria-label="Qué buscas" class="grid grid-cols-2 gap-1 rounded-field bg-base-300/60 p-1 shrink-0">
+                    <button v-for="t in TABS" :key="t.kind" type="button" role="tab" :aria-selected="filter.kind === t.kind"
+                        class="btn btn-sm h-9 border-0 gap-2" :class="filter.kind === t.kind ? 'btn-primary shadow' : 'btn-ghost'" @click="setKind(t.kind)">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="t.icon" /></svg>
+                        {{ t.label }}
+                        <span class="text-xs tabular-nums opacity-75">{{ counts[t.kind] }}</span>
+                    </button>
                 </div>
-                <label class="label cursor-pointer gap-2 text-sm">
-                    <input v-model="filter.verifiedOnly" type="checkbox" class="toggle toggle-success toggle-sm" />
-                    Solo verificados <span class="text-base-content/60 tabular-nums">({{ verifiedCount }})</span>
-                </label>
-                <!-- Tus anuncios: con Discord conectado; si no, cómo conseguirlo -->
-                <label v-if="myDiscordId" class="label cursor-pointer gap-2 text-sm">
-                    <input v-model="filter.mine" type="checkbox" class="toggle toggle-primary toggle-sm" />
-                    Mis anuncios <span class="text-base-content/60 tabular-nums">({{ myCount }})</span>
-                </label>
-                <a v-else-if="isLoggedIn" href="/#conexiones-card" class="link link-hover text-xs text-base-content/70">Conecta Discord para ver los tuyos</a>
-                <a v-else-if="!isPending" href="/login?redirect=%2Fmercado" class="link link-hover text-xs text-base-content/70">Entra para ver los tuyos</a>
-                <label class="select select-sm w-auto ml-auto">
-                    <span class="label text-xs">Orden</span>
-                    <select v-model="filter.sort" aria-label="Ordenar">
-                        <option v-for="o in MARKET_SORTS" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
+                <label class="input w-full h-11 border-base-content/10">
+                    <svg class="size-4 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                    <input v-model="filter.q" type="search" :placeholder="filter.kind === 'player' ? 'EA ID, nombre o lo que busca' : 'Club, nombre o requisitos'" aria-label="Buscar" />
                 </label>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Posiciones">
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 mr-1">Posición</span>
-                <button v-for="p in POSITIONS" :key="p" type="button" class="btn btn-xs rounded-full" :aria-pressed="filter.positions.includes(p)"
-                    :class="filter.positions.includes(p) ? 'btn-primary' : 'btn-ghost bg-base-100'" @click="toggle(filter.positions, p)">{{ p }}</button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Días">
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 mr-1">Puede jugar</span>
-                <button v-for="d in DAYS" :key="d" type="button" class="btn btn-xs rounded-full" :aria-pressed="filter.days.includes(d)"
-                    :class="filter.days.includes(d) ? 'btn-primary' : 'btn-ghost bg-base-100'" @click="toggle(filter.days, d)">{{ d }}</button>
-                <button v-if="hasFilters" type="button" class="btn btn-xs btn-link ml-auto" @click="clearFilters">Quitar filtros</button>
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <FilterMenu v-model="filter.positions" label="Posición" :options="POSITION_OPTIONS" multiple wide />
+                <FilterMenu v-model="filter.days" label="Días" :options="DAY_OPTIONS" multiple />
+                <FilterMenu v-model="section" label="Liga" :options="SECTION_OPTIONS" />
+                <button type="button" class="btn btn-sm rounded-full gap-1.5 font-semibold" :aria-pressed="filter.verifiedOnly"
+                    :class="filter.verifiedOnly ? 'btn-primary' : 'bg-base-100 border-base-content/10'" @click="filter.verifiedOnly = !filter.verifiedOnly">
+                    Verificados <span class="text-xs tabular-nums opacity-70">{{ verifiedCount }}</span>
+                </button>
+                <button v-if="myCount || filter.mine" type="button" class="btn btn-sm rounded-full gap-1.5 font-semibold" :aria-pressed="filter.mine"
+                    :class="filter.mine ? 'btn-primary' : 'bg-base-100 border-base-content/10'" @click="filter.mine = !filter.mine">
+                    Míos <span class="text-xs tabular-nums opacity-70">{{ myCount }}</span>
+                </button>
+                <button v-if="hasFilters" type="button" class="btn btn-sm btn-ghost rounded-full gap-1 text-base-content/75" @click="clearFilters"><span aria-hidden="true">✕</span> Quitar filtros</button>
             </div>
         </section>
 
+        <!-- Cuántos salen y en qué orden -->
+        <div v-if="data && !loading && !failed" class="flex items-center justify-between gap-2 -mb-1 pl-1">
+            <h2 class="text-sm font-bold" aria-live="polite">{{ resultText }}<span v-if="!hasFilters" class="max-sm:hidden">{{ ` ${resultVerb}` }}</span></h2>
+            <FilterMenu v-model="sort" label="Orden" :options="MARKET_SORTS" required>
+                <template #icon><svg class="size-4 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" /></svg></template>
+            </FilterMenu>
+        </div>
+
         <!-- Resultados -->
         <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
-            <div v-for="n in 6" :key="n" class="skeleton h-72 rounded-box"></div>
+            <div v-for="n in 6" :key="n" class="skeleton h-60 rounded-box"></div>
         </div>
         <div v-else-if="failed" role="alert" class="rounded-box bg-base-200 p-8 text-center flex flex-col items-center gap-3">
             <p class="font-black">El mercado no está disponible ahora mismo</p>
@@ -283,14 +265,13 @@ onMounted(load)
             <button v-if="hasFilters" type="button" class="btn btn-sm" @click="clearFilters">Quitar filtros</button>
             <a v-else-if="invite" :href="invite" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Publica el primero en Discord</a>
         </div>
-        <TransitionGroup v-else tag="div" name="market" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr gap-4">
-            <MarketCard v-for="l in shown" :key="l.id" :listing="l" :mine="!!myDiscordId && l.userId === myDiscordId && canPost" :admin="isAdmin" :busy="busyId === l.id"
-                @edit="startEdit(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
+        <TransitionGroup v-else tag="div" name="market" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <MarketCard v-for="l in shown" :key="l.id" :listing="l" :mine="isMine(l)" :admin="isAdmin" :busy="busyId === l.id"
+                @open="openId = l.id" @edit="startEdit(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
         </TransitionGroup>
-        <p v-if="data && !loading && !failed" class="text-xs text-base-content/60 text-center">
-            {{ shown.length }} de {{ filter.kind === "player" ? counts.player : counts.team }} anuncios · se actualiza cada medio minuto
-        </p>
+        <p v-if="data && !loading && !failed" class="text-xs text-base-content/60 text-center">Se actualiza cada medio minuto</p>
 
+        <MarketDetail :listing="opened" :mine="!!opened && isMine(opened)" :busy="!!opened && busyId === opened.id" @close="openId = null" @edit="(l) => fromDetail(l, startEdit)" @renew="(l) => fromDetail(l, renew)" />
         <MarketForm ref="form" @saved="onSaved" />
         <!-- Borrar: confirmación -->
         <dialog ref="confirmDialog" class="modal" closedby="any" aria-labelledby="remove-title">

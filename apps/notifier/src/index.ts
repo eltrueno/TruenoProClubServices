@@ -30,6 +30,7 @@ dotenv.config()
  * - `GET /clients`: las conexiones a las webs, con su cuenta, IP y navegador (solo admins; no se guarda).
  * - `POST /broadcast`: aviso puntual desde el panel (solo admins).
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
+ * - `GET /notifications/history`: el historial entero, leídas o no (accounts › /notificaciones).
  * - `POST /inbox/market`: lo de tus anuncios del mercado, del bot del mercado (con `MARKET_INBOX_TOKEN`).
  * - `GET /health`: clubes conectados y clientes.
  *
@@ -376,6 +377,27 @@ app.get("/notifications", async (req, res) => {
         res.json({ status: { code: 200, message: "Ok" }, response })
     } catch (err) {
         console.error("[Notifier] lista de notificaciones:", err)
+        res.status(500).json({ status: { code: 500, message: "INTERNAL" } })
+    }
+})
+
+/**
+ * GET /notifications/history?of=<club>|market|account&unread=1&cursor=: todas las de la cuenta, leídas o
+ * no, de 30 en 30 (`next`: el cursor de las siguientes)
+ */
+app.get("/notifications/history", async (req, res) => {
+    if (!inboxOn) return inboxDisabled(res)
+    const user = await requireUser(req, res)
+    if (!user) return
+    const of = req.query.of === "market" || req.query.of === "account" ? req.query.of : clubParam(req.query.of)
+    // Un filtro o un cursor que no vale es un error: sin él, saldría otra cosa como si nada
+    const cursor = store.parseCursor(req.query.cursor)
+    if ((req.query.of && !of) || (req.query.cursor && !cursor)) return res.status(400).json({ status: { code: 400, message: "BAD_REQUEST" } })
+    try {
+        const response = await store.history(user.id, { of, unreadOnly: req.query.unread === "1", cursor })
+        res.json({ status: { code: 200, message: "Ok" }, response })
+    } catch (err) {
+        console.error("[Notifier] historial de notificaciones:", err)
         res.status(500).json({ status: { code: 500, message: "INTERNAL" } })
     }
 })

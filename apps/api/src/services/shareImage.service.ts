@@ -1,8 +1,8 @@
 import sharp from "sharp"
-import type { IClubMember, IMatch, IMatchClub, IMatchPlayer, IPlayerStats } from "@trueno-proclub-services/shared"
+import { CHEMISTRY_MIN_GAMES, chemistryKind, type ChemistryKind, type IClubMember, type IMatch, type IMatchClub, type IMatchPlayer, type IPlayerStats, type Mate } from "@trueno-proclub-services/shared"
 
 /**
- * Vistas previas de enlaces de fichas y partidos (og:image), al estilo de las de la web
+ * Vistas previas de enlaces de fichas, partidos y química (og:image), al estilo de las de la web
  * (apps/web/src/lib/ogImage.ts): banda oscura con luces del color del club, las líneas de medio
  * campo y una franja del color abajo. Los datos del club (nombre, color, escudos) salen del
  * /club.json que publica la web en su build (`WEB_URL`), así no se repiten aquí.
@@ -195,15 +195,15 @@ export function describePlayer(p: PlayerSummary) {
     return parts.filter(Boolean).join(" · ")
 }
 
-/** Foto recortada en el busto, con el borde derecho fundido */
-async function playerPhoto(url: string | null | undefined) {
+/** Foto recortada en el busto, con un borde fundido (el derecho, o el izquierdo si va a ese lado) */
+async function playerPhoto(url: string | null | undefined, W = 520, side: "left" | "right" = "left") {
     const file = (url && (await fetchImage(url))) || (await fetchImage(`${WEB_URL}/players/placeholder_top_transp.png`))
     if (!file) return null
-    const W = 520, H = OG_HEIGHT - 10
+    const H = OG_HEIGHT - 10
     // Más alta que la caja, desde arriba: se queda la cabeza y los hombros
     const photo = await sharp(file).resize({ width: W, height: Math.round(H * 1.3), fit: "cover", position: "top" }).extract({ left: 0, top: 0, width: W, height: H }).ensureAlpha().png().toBuffer()
     const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-        <defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="0">
+        <defs><linearGradient id="f" ${side === "left" ? 'x1="0" x2="1"' : 'x1="1" x2="0"'} y1="0" y2="0">
             <stop offset="0.6" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
         </linearGradient></defs>
         <rect width="${W}" height="${H}" fill="url(#f)"/></svg>`)
@@ -342,6 +342,104 @@ export async function renderMatchImage(m: IMatch): Promise<Buffer> {
     const layers: Overlay[] = [{ input: background(c.primary, CENTER), left: 0, top: 0 }]
     if (ourCrest) layers.push({ input: ourCrest.data, left: Math.round(LEFT - ourCrest.info.width / 2), top: CREST_TOP })
     if (rivalCrest) layers.push({ input: rivalCrest.data, left: Math.round(RIGHT - rivalCrest.info.width / 2), top: CREST_TOP })
+    layers.push({ input: text, left: 0, top: 0 })
+    return toJpeg(layers)
+}
+
+// ── Química ──
+
+export interface ChemistryPair {
+    /** de quién es la ficha: los números son suyos, con y sin el otro */
+    member: IClubMember
+    mate: Mate
+    mateImage: string | null
+    /** su mejor socio, con quien más le cuesta, o uno cualquiera */
+    rank: "best" | "worst" | null
+    /** solo oficiales / amistosos, si se ha compartido con ese filtro */
+    scope: "all" | "official" | "friendly"
+}
+
+const TONE: Record<ChemistryKind, string> = { good: "#22c55e", bad: "#ef4444", even: "#8b93a5" }
+const KIND_LABEL: Record<ChemistryKind, string> = { good: "Buena química", bad: "Mala química", even: "Ni fu ni fa" }
+const RANK_LABEL = { best: "Su mejor socio", worst: "Con quien más le cuesta" } as const
+const SCOPE_LABEL = { all: "", official: "oficiales", friendly: "amistosos" } as const
+
+const HEART = "m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"
+const LINK = "M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"
+
+const together = (p: ChemistryPair) =>
+    [`${p.mate.games} ${p.mate.games === 1 ? "partido" : "partidos"}`, SCOPE_LABEL[p.scope], "juntos"].filter(Boolean).join(" ")
+
+/** «+18 % que sin Fulano» (como en la pestaña Química) */
+const deltaText = ({ mate }: ChemistryPair) => {
+    if (mate.winRateWithout === null) return "Siempre han jugado juntos"
+    const v = Math.round(mate.winDelta)
+    return v === 0 ? `Igual que sin ${mate.playerName}` : `${v > 0 ? "+" : "−"}${Math.abs(v)} % que sin ${mate.playerName}`
+}
+
+export const chemistryTitle = (p: ChemistryPair) =>
+    `${p.member.playerName} + ${p.mate.playerName}: ${(p.rank ? RANK_LABEL[p.rank] : KIND_LABEL[chemistryKind(p.mate)]).toLowerCase()}`
+
+export function describeChemistry(p: ChemistryPair) {
+    const { mate } = p
+    return [
+        `${Math.round(mate.winRate)} % de victorias en ${together(p)}`,
+        mate.winRateWithout !== null ? `${Math.round(mate.winRateWithout)} % sin ${mate.playerName}` : null,
+        `nota de ${p.member.playerName}: ${num(mate.rating, 1)}${mate.ratingWithout !== null ? ` (${num(mate.ratingWithout, 1)} sin ${mate.playerName})` : ""}`,
+    ].filter(Boolean).join(" · ")
+}
+
+/** Los dos bustos a los lados y, en medio, el corazón y el % de victorias juntos (lo que queda si se recorta en cuadrado) */
+export async function renderChemistryImage(p: ChemistryPair): Promise<Buffer> {
+    const c = await getClub()
+    const { mate } = p
+    const kind = chemistryKind(mate)
+    const tone = TONE[kind], soft = mixWithWhite(tone, 0.35)
+    const W = OG_WIDTH, H = OG_HEIGHT, CENTER = W / 2, PHOTO_W = 430
+    const [left, right, logo] = await Promise.all([
+        playerPhoto(p.member.imageUrl, PHOTO_W, "left"),
+        playerPhoto(p.mateImage, PHOTO_W, "right"),
+        crest(c.logo, c.logoMono, 38),
+    ])
+
+    const kicker = (p.rank ? RANK_LABEL[p.rank] : KIND_LABEL[kind]).toUpperCase()
+    const delta = deltaText(p)
+    const deltaSize = fitSize(delta, 440, 30, 0.6)
+    const few = mate.games < CHEMISTRY_MIN_GAMES
+    const nameSize = (name: string) => fitSize(name, 330, 46)
+    // El club, abajo en el centro: escudo y nombre
+    const clubName = c.name.toUpperCase()
+    const clubW = clubName.length * 17 + (logo ? logo.info.width + 12 : 0)
+    const clubX = CENTER - clubW / 2
+
+    const shade = svg(`
+        <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.95" stop-color="${BASE}" stop-opacity="0.92"/>
+        </linearGradient></defs>
+        <rect width="${W}" height="${H - 10}" fill="url(#s)"/>`)
+
+    const text = svg(`
+        <text x="${CENTER}" y="${76}" text-anchor="middle" font-family="${FONT}" font-size="${fitSize(kicker, 400, 24, 0.86)}" font-weight="800" letter-spacing="4" fill="${soft}">${escapeXml(kicker)}</text>
+        <circle cx="${CENTER}" cy="${160}" r="54" fill="${tone}" stroke="${BASE}" stroke-width="8"/>
+        <g transform="translate(${CENTER - 32} ${160 - 32 + (kind === "even" ? 0 : 2)}) scale(2.667)">
+            ${kind === "even"
+        ? `<path d="${LINK}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+        : `<path d="${HEART}" fill="#fff"/>${kind === "bad" ? `<path d="M12 5.2 10.4 9.4l3 2.4-2.2 3.6 1 2.6" fill="none" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` : ""}`}
+        </g>
+        <text x="${CENTER}" y="${356}" text-anchor="middle" font-family="${FONT}" font-size="140" font-weight="900" letter-spacing="-5" fill="#fff">${Math.round(mate.winRate)}%</text>
+        <text x="${CENTER + 2}" y="${394}" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="4" fill="#fff" fill-opacity="0.7">VICTORIAS JUNTOS</text>
+        <text x="${CENTER}" y="${444}" text-anchor="middle" font-family="${FONT}" font-size="${deltaSize}" font-weight="900" fill="${kind === "even" ? "#fff" : soft}">${escapeXml(delta)}</text>
+        <text x="${CENTER}" y="${480}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="600" fill="#fff" fill-opacity="0.75">${escapeXml(few ? `Solo ${together(p)}` : together(p))}</text>
+        <text x="${MARGIN - 16}" y="${FOOTER_Y}" font-family="${FONT}" font-size="${nameSize(p.member.playerName)}" font-weight="900" letter-spacing="-1" fill="#fff">${escapeXml(p.member.playerName)}</text>
+        <text x="${W - MARGIN + 16}" y="${FOOTER_Y}" text-anchor="end" font-family="${FONT}" font-size="${nameSize(mate.playerName)}" font-weight="900" letter-spacing="-1" fill="#fff">${escapeXml(mate.playerName)}</text>
+        <text x="${clubX + (logo ? logo.info.width + 12 : 0)}" y="${FOOTER_Y}" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="3" fill="${mixWithWhite(c.primary, 0.45)}">${escapeXml(clubName)}</text>`)
+
+    // Las luces, del color de la química; la franja de abajo, del club
+    const layers: Overlay[] = [{ input: background(tone, CENTER), left: 0, top: 0 }]
+    if (left) layers.push({ input: left, left: 0, top: 0 })
+    if (right) layers.push({ input: right, left: W - PHOTO_W, top: 0 })
+    layers.push({ input: shade, left: 0, top: 0 }, { input: svg(`<rect y="${H - 10}" width="${W}" height="10" fill="${c.primary}"/>`), left: 0, top: 0 })
+    if (logo) layers.push({ input: logo.data, left: Math.round(clubX), top: FOOTER_Y - 29 })
     layers.push({ input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }

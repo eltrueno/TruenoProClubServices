@@ -6,6 +6,7 @@
  * ejecutan JS, así que veían la imagen general del club. Este Worker va en esas dos rutas:
  * - si lo pide uno de esos bots, le da la página de compartir del api (/share/…), con el título, la
  *   descripción y la imagen de esa ficha o ese partido, y la URL normal como og:url;
+ *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero;
  * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
  * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
  *
@@ -34,9 +35,25 @@ export default {
         if (!kind || !id || !/^\d+$/.test(id) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
 
         try {
-            const share = new URL(`${api}/share/${kind}/${id}`)
+            // La pestaña Química tiene la suya: con el compañero de `con` o, sin él, con su mejor socio
+            const chemistry = kind === "jugador" && url.searchParams.get("tab") === "chemistry"
+            const mate = url.searchParams.get("con")
+            const scope = url.searchParams.get("tipo")
+            const page = new URLSearchParams({ id })
+            let path = `${kind}/${id}`
+            if (chemistry) {
+                path = `quimica/${id}`
+                page.set("tab", "chemistry")
+                if (/^\d+$/.test(mate || "")) {
+                    path += `/${mate}`
+                    page.set("con", mate)
+                }
+                if (scope === "official" || scope === "friendly") page.set("tipo", scope)
+            }
+            const share = new URL(`${api}/share/${path}`)
+            if (page.has("tipo")) share.searchParams.set("tipo", scope)
             // La URL normal (sin otros parámetros) como og:url y canónica
-            share.searchParams.set("url", `${url.origin}${url.pathname}?id=${id}`)
+            share.searchParams.set("url", `${url.origin}${url.pathname}?${page}`)
             const res = await fetch(share, { headers: { "user-agent": agent }, cf: { cacheTtl: 300 } })
             if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
                 return new Response(res.body, {

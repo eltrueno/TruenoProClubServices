@@ -1,3 +1,5 @@
+import { achievementPath } from "@trueno-proclub-services/shared"
+
 /**
  * Lectura de query string en cliente. La web es 100% estática (GitHub Pages),
  * así que las páginas "dinámicas" (jugador, partido, semana...) reciben sus
@@ -35,6 +37,11 @@ export function setQueryParams(params: Record<string, string | null | undefined>
 export const shareUrls = {
     player: (playerId: string) => `${window.location.origin}${routes.player(playerId)}`,
     match: (matchId: number | string) => `${window.location.origin}${routes.match(matchId)}`,
+    /** La química de un jugador con otro (con el filtro de oficiales / amistosos, que cambia los números) */
+    chemistry: (playerId: string, mateId: string, scope = "all") =>
+        `${window.location.origin}${routes.player(playerId, "chemistry")}&con=${encodeURIComponent(mateId)}${scope === "all" ? "" : `&tipo=${scope}`}`,
+    /** Un logro en la ficha de un jugador: abre la pestaña de logros, baja hasta él y lo resalta */
+    achievement: (playerId: string, achievementId: string) => `${window.location.origin}${achievementPath(playerId, achievementId)}`,
 }
 
 /** Rutas de la web: un único sitio donde construir enlaces a entidades */

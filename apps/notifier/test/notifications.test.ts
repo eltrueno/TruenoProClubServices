@@ -23,7 +23,7 @@ describe("logros", () => {
     it("al dueño, con el nombre aunque sea oculto, y a la ficha del jugador", () => {
         const [d] = draftsFor("city", "player.achievement.unlock.onetime", ach, urls)
         expect(d).toMatchObject({ userId: "u1", group: null, notification: { kind: "achievement", data: { name: "Secreto", milestone: false } } })
-        expect(d!.push).toMatchObject({ title: "🏆 ¡Logro conseguido!", url: "https://city.test/jugador?id=p1&tab=achievements" })
+        expect(d!.push).toMatchObject({ title: "🏆 ¡Logro conseguido!", url: "https://city.test/jugador?id=p1&tab=achievements&logro=a1" })
         expect(d!.push!.body).toContain("Secreto")
     })
 
@@ -58,7 +58,7 @@ describe("tu partido", () => {
 
     it("cómo se dice", () => {
         expect(matchTitle({ ...played.match, result: "tie", us: { name: "C", goals: 1, penalties: 4 }, them: { name: "R", goals: 1, penalties: 3 } })).toBe("🤝 Empate 1-1 (4-3 pen.) contra R")
-        expect(matchLine(played)).toBe("2 goles, 1 asistencia · Nota 8.4 · MVP")
+        expect(matchLine(played)).toBe("2 goles, 1 asistencia · Nota 8,4 · MVP")
         expect(matchLine({ goals: 0, assists: 0, rating: 0, mvp: false })).toBe("Has jugado")
     })
 })
@@ -128,11 +128,12 @@ describe("mercado", () => {
         expect(d.push!.merge).toBeUndefined()
     })
 
-    it("caducidad y moderación se pisan por anuncio; sin enlace, al mercado de la web", () => {
+    it("caducidad y moderación se pisan por anuncio; sin enlace, al anuncio en la web (o al mercado, si ya no está)", () => {
         const one = (event: string, extra = {}) => marketDraft("u1", parseMarketRequest({ ...base, event, ...extra })!, urls)
         expect(one("expiring").group).toBe("market-expiry:l1")
         expect(one("expired").group).toBe("market-expiry:l1")
-        expect(one("moved", { section: "Competitivo" })).toMatchObject({ group: "market-mod:l1", push: { body: "«Fulano_99» ahora está en Competitivo.", url: "https://accounts.test/mercado" } })
+        expect(one("moved", { section: "Competitivo" })).toMatchObject({ group: "market-mod:l1", push: { body: "«Fulano_99» ahora está en Competitivo.", url: "https://accounts.test/mercado?anuncio=l1" } })
+        expect(one("expired").push!.url).toBe("https://accounts.test/mercado")
         expect(one("deleted").group).toBe("market-mod:l1")
         expect(one("match", { listingKind: "team", who: "Zutano" }).push!.title).toBe("🛡️ Un equipo busca alguien como tú")
     })

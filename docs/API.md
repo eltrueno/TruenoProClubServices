@@ -156,7 +156,7 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 | `POST` | `/admin/bot/test` | `{ "channelId": string }` | El bot manda un mensaje de prueba a ese canal. `{ channelName }`; 409 `BOT_CANNOT_SEND` (no lo encuentra o le faltan permisos, con el motivo en `message`), 503 `BOT_UNAVAILABLE` / `BOT_TIMEOUT`. Queda en el registro (`bot.test`). |
 | `PUT` | `/admin/matches/:matchId/voided` | `{ "voided": true \| false \| null }` | Marca (`true`) o desmarca (`false`) el partido como nulo a mano (`voidedBy: "admin"`); `null` lo devuelve al criterio automático. Avisa al worker por RabbitMQ (`stats.recalculate`) y este recalcula stats, logros y medias al momento. Devuelve `{ match, recalculation: "queued" \| "unavailable" }` (`unavailable`: RabbitMQ no respondió o falta `RABBITMQ_URL`; el cambio queda guardado, pero sin recalcular). 404 si no existe. |
 
-### Compartir (vistas previas de fichas y partidos)
+### Compartir (vistas previas de fichas, partidos y química)
 
 La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. Estas páginas del api las usan el botón «Compartir» de la web y el Worker `apps/share-preview`, que se las da a los bots cuando piden la URL normal (`/jugador?id=…`). Código en `routes/share.ts` y `services/shareImage.service.ts`.
 
@@ -164,12 +164,15 @@ La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter
 |---|---|---|
 | `GET` | `/share/jugador/:playerId` | HTML mínimo con las etiquetas og/twitter de la ficha (nombre, posición y números) que lleva a `WEB_URL/jugador?id=…`. Si el jugador no existe, redirige sin más. |
 | `GET` | `/share/partido/:matchId` | Lo mismo para un partido (marcador, tipo, fecha, goleadores y MVP), hacia `WEB_URL/partido?id=…`. |
+| `GET` | `/share/quimica/:playerId[/:mateId]` | Lo mismo para la química de un jugador con otro (hacia `WEB_URL/jugador?id=…&tab=chemistry&con=…`). Sin `mateId`, con su mejor socio (o con quien más ha jugado). `?tipo=official` \| `friendly`: solo esos partidos. Si no han coincidido, la de la ficha. |
 | `GET` | `/og/jugador/:playerId.jpg` | La imagen de la ficha (1200×630, JPEG: en PNG pasaba de 500 KB, el límite de WhatsApp): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. `.png` sigue valiendo para enlaces viejos. |
 | `GET` | `/og/partido/:matchId.jpg` | La del partido: escudos (el del rival solo en el derbi; si no, uno genérico con sus iniciales), marcador, resultado y goleadores. |
+| `GET` | `/og/quimica/:playerId/:mateId.jpg` | La de la química: los dos bustos, un corazón (o roto), el % de victorias juntos y la diferencia frente a cuando no está el otro, en verde, rojo o gris. Admite `?tipo=`. |
 
+- **Química**: usa el mismo cálculo que la pestaña de la ficha (`chemistry`, en `packages/shared`), así que la imagen y la web dicen lo mismo.
 - **`?url=`** en `/share/…`: la URL normal de la web, que va como `og:url` y canónica (solo si empieza por `WEB_URL`). La manda el Worker.
 - **Datos del club**: nombre, color y escudos salen del `/club.json` que publica la web en su build (desde `config/club.ts`); se leen de `WEB_URL` y se guardan una hora.
-- **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; última edición del partido. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
+- **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; los números de la pareja en la química; última edición del partido. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
 - **Escudos de un solo color** (United) salen en blanco, como en las imágenes de la web.
 
 ### Variables de entorno
@@ -254,4 +257,4 @@ Cómo hablan entre sí los servicios por RabbitMQ y cómo llega lo que pasa a la
 
 - **Eventos** (exchange `events`): `match.new`, `player.achievement.unlock.onetime` / `.milestone`, `totw.new`, `settings.changed`, `stats.recalculate`, `worker.job` y `worker.sync`.
 - **RPC**: api → worker (`worker.rpc`), api → bot (`bot.rpc`) y bot → api (`api.rpc`), con sus métodos y errores.
-- **Notifier** (`apps/notifier`, SSE): `GET /events?clubs=…` (público; con sesión, también tus notificaciones), `GET /events/admin` (admins), `GET /notifications` y `POST /notifications/read` (con sesión) y `GET /health`.
+- **Notifier** (`apps/notifier`, SSE): `GET /events?clubs=…` (público; con sesión, también tus notificaciones), `GET /events/admin` (admins), `GET /notifications`, `GET /notifications/history` y `POST /notifications/read` (con sesión) y `GET /health`.

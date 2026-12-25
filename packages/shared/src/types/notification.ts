@@ -153,8 +153,9 @@ export type NotificationBody =
     | { kind: "market"; data: INotificationMarket }
 
 /**
- * Una notificación. `group`: las de un mismo grupo (y club) se pisan, queda solo la última (la racha
- * de 7 pasa a 8, una racha cortada sustituye a la que estaba en marcha, el último partido…).
+ * Una notificación. `group`: mientras no se leen, las de un mismo grupo (y club) se pisan y queda solo
+ * la última (la racha de 7 pasa a 8, una cortada sustituye a la que estaba en marcha, el último
+ * partido…). Las ya leídas no se tocan: se quedan en el historial.
  */
 export type INotification = NotificationBody & {
     id: string
@@ -185,6 +186,19 @@ export interface INotificationList {
     unread: number
     /** hay más sin leer (pedirlas con `before` = createdAt de la última) */
     more: boolean
+}
+
+/** Filtro del historial: un club (`city`…), el mercado o lo de la cuenta. Sin él, todo */
+export type NotificationSource = "market" | "account" | (string & {})
+
+/** `GET /notifications/history?of=&unread=1&cursor=` (sesión, en el notifier): todas, leídas o no */
+export interface INotificationHistory {
+    /** de la más nueva a la más vieja, como mucho NOTIFICATIONS_PAGE */
+    items: INotification[]
+    /** para pedir las siguientes (`cursor`); null: no hay más */
+    next: string | null
+    /** cuántas sin leer en total (sin contar el filtro) */
+    unread: number
 }
 
 /** `POST /notifications/read`: unas (`ids`) o todas (`all`, de `club` o de todos) */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { chemistry, type ChemistryMatch } from "../src/lib/chemistry"
+import { chemistry, chemistryKind, toChemistryMatches, type ChemistryMatch } from "../src/chemistry.js"
+import type { IMatch } from "../src/types/match.js"
 
 /** Partido de prueba: resultado y quién jugó (con la nota de "yo") */
 const m = (result: "win" | "tie" | "loose", mates: string[], myRating = 7, { counts = true, played = true } = {}): ChemistryMatch => ({
@@ -50,5 +51,33 @@ describe("chemistry", () => {
             ...times(10, () => m("loose", [])),
         ]
         expect(chemistry(list, "yo").best.map((x) => x.playerId)).toEqual(["b", "a"])
+    })
+
+    it("el nombre del compañero es el del partido más nuevo (llegan primero)", () => {
+        const old = m("win", ["a"]); old.ourClub.players[1]!.playerName = "Viejo"
+        expect(chemistry([m("win", ["a"]), old], "yo", { minGames: 1 }).all[0]!.playerName).toBe("A")
+    })
+})
+
+describe("chemistryKind", () => {
+    it("bien, mal o ni fu ni fa", () => {
+        expect(chemistryKind({ winRateWithout: 50, score: 6 })).toBe("good")
+        expect(chemistryKind({ winRateWithout: 50, score: -6 })).toBe("bad")
+        expect(chemistryKind({ winRateWithout: 50, score: 1 })).toBe("even")
+        expect(chemistryKind({ winRateWithout: null, score: 0 })).toBe("even")
+    })
+})
+
+describe("toChemistryMatches", () => {
+    it("coge nuestro lado y no cuenta nulos ni menos de 15'", () => {
+        const side = (id: string, secondsPlayed: number) => ({ players: [{ playerId: id, playerName: id, rating: 7, secondsPlayed }] })
+        const raw = (localTeam: boolean, voided: boolean, seconds: number) =>
+            ({ localTeam, voided, result: "win", localClub: side("local", seconds), awayClub: side("fuera", seconds) }) as unknown as IMatch
+        const [a, b, c] = toChemistryMatches([raw(true, false, 5400), raw(false, true, 5400), raw(true, false, 600)])
+        expect(a!.ourClub.players[0]).toMatchObject({ playerId: "local", played: true })
+        expect(a!.counts).toBe(true)
+        expect(b!.ourClub.players[0]!.playerId).toBe("fuera")
+        expect(b!.counts).toBe(false)
+        expect(c!.ourClub.players[0]!.played).toBe(false)
     })
 })

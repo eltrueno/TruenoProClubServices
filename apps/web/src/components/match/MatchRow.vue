@@ -72,7 +72,7 @@ const extraTime = computed(() => hasExtraTime(m.value))
                 <span v-if="m.winnerByPen" class="text-xs font-bold text-base-content/60 shrink-0">pen. {{ us.penaltiesScore ?? "?" }}–{{ them.penaltiesScore ?? "?" }}</span>
             </span>
             <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-base-content/60">
-                <span class="capitalize">{{ when }}</span>
+                <span class="inline-block first-letter:uppercase">{{ when }}</span>
                 <span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[0.65rem] text-base-content/70">
                     <svg class="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" :d="TYPE[m.matchType]?.icon" /></svg>
                     {{ TYPE[m.matchType]?.label ?? m.matchType }}

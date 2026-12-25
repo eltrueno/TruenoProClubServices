@@ -301,6 +301,7 @@ sequenceDiagram
 | `GET /clients` | Admins (cookie de sesión) | Las conexiones a las webs, una a una (`ILiveClient`): cuenta, IP (`CF-Connecting-IP`), navegador, sistema, qué mira y desde cuándo. En memoria: ni se guarda ni sale en los logs |
 | `POST /broadcast` `{ clubs?, text, url? }` | Admins (cookie de sesión) | Aviso puntual a quien esté ahora en la web de esos clubes (sin `clubs`, todos): texto hasta 140, enlace solo `https://`. Uno cada 5 s como mucho; contesta a cuántos ha llegado |
 | `GET /notifications?club=city&before=<ISO>` | Con sesión | Las notificaciones de la cuenta (de ese club o de todas): las sin leer, de 30 en 30, y las últimas 10 leídas: `{ items, history, unread, more }` |
+| `GET /notifications/history?of=&unread=1&cursor=` | Con sesión | El historial: todas, leídas o no, de la más nueva a la más vieja, de 30 en 30. `of`: un club, `market` o `account` (sin él, todo). `{ items, next, unread }`; `next` es el `cursor` de las siguientes (null: no hay más) |
 | `POST /notifications/read` `{ ids }` \| `{ all: true, club? }` | Con sesión | Las marca como leídas (también en las demás pestañas y dispositivos, en directo). Devuelve `{ unread }` |
 | `POST /inbox/market` `{ discordId, event, listingId, listingKind, title, who?, section?, url? }` | El bot del mercado (`Authorization: Bearer <MARKET_INBOX_TOKEN>`) | Algo de los anuncios de alguien (ver abajo, `market`). Si su Discord tiene cuenta, le llega como el resto. Contesta 202 `{ delivered }` |
 | `GET /health` | — | Clientes conectados, si cada club tiene su RabbitMQ y si la base de las notificaciones está conectada (`inbox`) |
@@ -377,10 +378,11 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `market` | Tus anuncios del mercado: te escriben (`interest`), encaja uno (`match`), caduca (`expiring` / `expired`), un admin lo mueve o lo borra (`moved` / `deleted`) | El bot del mercado, por HTTP (`POST /inbox/market`) | `market-expiry:<anuncio>` / `market-mod:<anuncio>` | Sí |
 
 - **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
+- **Qué se lee en las webs**: `notificationView` (shared, con tests), el mismo en la campana y en el historial de accounts (`/notificaciones`). Un logro lleva a ese logro en la ficha (`&logro=`) y lo del mercado sin enlace a Discord, a su anuncio (`/mercado?anuncio=`).
 - **El mercado** es de la comunidad, no de un club: se guarda con `club: "community"` (`NOTIFY_COMMUNITY`) y sale en la campana de todas las webs («marcar todas» en una también las marca). El bot solo sabe el Discord: el notifier busca la cuenta en el auth (`GET /api/v1/accounts?discordIds=`, 10 min en caché, `src/accounts.ts`).
 - **Qué quiere cada cuenta**: el notifier se lo pregunta al auth (`POST /api/v1/notify/prefs`, `src/prefs.ts`). Si no contesta, los valores por defecto.
 - **Se guardan** en `notifications` (base compartida, `src/store.ts`): `userId`, `club`, `kind`, `group`, `data`, `createdAt`, `readAt`. Se borran solas a los 90 días.
-  - Las del mismo grupo se pisan: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, el último partido al anterior.
+  - Las del mismo grupo se pisan **mientras no se leen** (las leídas se quedan en el historial): la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, el último partido al anterior.
 - **Push juntado**: lo de un partido llega seguido (tu partido, tus logros, tus rachas). Se espera 4 s por cuenta y club y sale uno solo, con el partido de título («✅ Victoria 3-1 contra Rival» · «2 goles · 🏆 Doblete · 🔥 4 victorias seguidas»). Solo logros: «🏆 3 logros nuevos». Lo de la cuenta sale al momento.
 - **Varias réplicas**: los eventos de las cuentas llegan por `notifier.inbox`, durable y compartida (cada uno lo trata una réplica). Lo que va a las pestañas (`notifier.user`, `notifier.read`) se publica en RabbitMQ y cada réplica lo manda a las conexiones de esa cuenta que tenga.
 - **El `userId` no sale a las webs**: `mapEvent` no lo copia y los eventos de las cuentas no se reenvían. A cada conexión solo le llega lo de su cuenta.

@@ -3,31 +3,29 @@
  * Tarjeta de una pareja (pestaña Química): las caras de los dos con un corazón (encajan), un corazón
  * roto (les cuesta) o un enlace (ni fu ni fa) en medio, un anillo con el % de victorias juntos que se
  * rellena al aparecer y tres frases que lo explican. Oscura en los dos temas, con el verde, el rojo o
- * el gris de fondo. Lleva al Comparador con ese compañero.
+ * el gris de fondo. Toda la tarjeta lleva al Comparador con ese compañero, menos el botón de compartir,
+ * que comparte esta pareja con su propia imagen.
  */
 import { computed } from "vue"
-import type { Mate } from "@/lib/chemistry"
+import { chemistryKind, type Mate } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
 import { onPlayerImageError } from "@/lib/playerImage"
 import { routes } from "@/lib/query"
+import ShareButton from "@/components/ui/ShareButton.vue"
 
 const props = defineProps<{
     mate: Mate
     playerId: string
     playerName: string
     label: string
+    shareUrl: string
     /** menos partidos juntos que el mínimo: se avisa de que es poco fiable */
     few?: boolean
 }>()
 
 const { imageFor } = useMembers()
 
-/** Encajan, les cuesta o da igual (diferencia de menos de 5 puntos de % o sin "sin él") */
-const kind = computed<"good" | "bad" | "even">(() => {
-    const m = props.mate
-    if (m.winRateWithout === null || Math.abs(m.score) < 2) return "even"
-    return m.score > 0 ? "good" : "bad"
-})
+const kind = computed(() => chemistryKind(props.mate))
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
 const fmt = (n: number, d = 0) => n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -54,8 +52,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 </script>
 
 <template>
-    <a :href="href" :title="`Compararle con ${mate.playerName}`"
-        class="duo group relative isolate overflow-hidden rounded-3xl p-4 sm:p-6 text-white text-left flex flex-col gap-5" :class="kind">
+    <article class="duo group relative isolate overflow-hidden rounded-3xl p-4 sm:p-6 text-white text-left flex flex-col gap-5" :class="kind">
         <div class="flex items-center justify-between gap-3">
             <span class="rounded-full px-3 py-1 text-[0.65rem] font-black uppercase tracking-[0.18em] bg-black/30 backdrop-blur-sm ring-1 ring-white/15">{{ label }}</span>
             <span v-if="few" class="text-[0.65rem] font-bold text-white/70" title="Con tan pocos partidos el dato cambia mucho de un partido a otro">Pocos partidos: tómalo con pinzas</span>
@@ -110,11 +107,16 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
             </div>
         </div>
 
-        <span class="mt-auto inline-flex items-center gap-1 text-[0.7rem] font-black uppercase tracking-widest text-white/65 group-hover:text-white transition-colors">
-            Compararlos
+        <div class="mt-auto flex items-center justify-between gap-3">
+            <!-- El enlace se estira a toda la tarjeta (after); el botón queda por encima -->
+            <a :href="href" :title="`Compararle con ${mate.playerName}`"
+                class="compare inline-flex items-center gap-1 text-[0.7rem] font-black uppercase tracking-widest text-white/65 group-hover:text-white transition-colors after:absolute after:inset-0">
+            Compararlos<span class="sr-only"> ({{ mate.playerName }})</span>
             <svg class="size-3.5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5" /></svg>
-        </span>
-    </a>
+            </a>
+            <span class="relative z-1"><ShareButton variant="glass" :url="shareUrl" :title="`Química: ${playerName} + ${mate.playerName}`" /></span>
+        </div>
+    </article>
 </template>
 
 <style scoped>
@@ -130,6 +132,9 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 .duo.bad { --tone: var(--color-error); }
 .duo.even { --tone: #8b93a5; }
 .duo:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 26px 50px -24px color-mix(in oklab, var(--tone) 80%, black); }
+/* El foco del enlace se ve en la tarjeta entera, que es lo que se pulsa */
+.compare:focus-visible { outline: none; }
+.duo:has(.compare:focus-visible) { outline: 3px solid var(--tone); outline-offset: 3px; }
 .face { --tw-ring-color: #0b0c10; }
 .heart { background: var(--tone); color: #fff; --tw-ring-color: #0b0c10; --crack: color-mix(in oklab, var(--tone) 100%, black 0%); }
 .heart svg path[stroke] { stroke: var(--tone); }

@@ -74,7 +74,7 @@
                         </tbody>
                     </table>
 
-                    <div v-if="!refStats" class="text-sm text-base-content/60">Cargando las medias…</div>
+                    <div v-if="!refStats" class="text-sm text-base-content/60">{{ averagesLoading ? "Cargando las medias…" : "Todavía no hay medias con las que compararlo." }}</div>
                     <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <p class="text-[0.7rem] uppercase tracking-widest font-black text-success mb-2">Donde más destaca <span class="normal-case tracking-normal font-semibold text-base-content/60">· en {{ current.gamesPlayed }} {{ current.gamesPlayed === 1 ? "partido" : "partidos" }}</span></p>
@@ -147,7 +147,7 @@
             </SectionCard>
         </div>
 
-        <!-- Con quién encaja mejor y peor (lib/chemistry.ts) -->
+        <!-- Con quién encaja mejor y peor (chemistry, en shared) -->
     </div>
 </template>
 
@@ -281,9 +281,10 @@ watch(() => props.positionFilter, (pos) => { if (reference.value !== "other") re
 /** Medias por posición (y la `general`, la del club): se piden una vez y se reutilizan */
 let averagesCache: Promise<AverageStatsEntity[]> | null = null
 const averages = ref<AverageStatsEntity[]>([])
+const averagesLoading = ref(true)
 onMounted(() => {
     averagesCache ??= tpcsApi.averages.getAll().then((l) => l.map((a) => new AverageStatsEntity(a))).catch(() => [])
-    averagesCache.then((l) => { averages.value = l })
+    averagesCache.then((l) => { averages.value = l; averagesLoading.value = false })
 })
 const position = computed(() => (props.positionFilter ?? current.value.mostPlayedPosition ?? props.profile.mostPlayedPosition) as string)
 const isGK = computed(() => position.value === Position.goalkeeper)

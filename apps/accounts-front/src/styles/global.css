@@ -30,7 +30,7 @@
  * barras de guardar) se pone encima. En escritorio el menú va en la cabecera: 0.
  */
 :root { --nav-h: 0px; }
-@media (width < 40rem) {
+@media (width < 48rem) {
   :root { --nav-h: calc(4rem + env(safe-area-inset-bottom)); }
 }
 

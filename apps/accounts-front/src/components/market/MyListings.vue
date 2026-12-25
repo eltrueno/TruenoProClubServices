@@ -8,8 +8,9 @@
  *   borrar) y publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
  */
 import { computed } from "vue"
-import { SECTION_LABEL, ago, listingTitle, type MarketKind, type MarketListing } from "@/lib/market"
+import { listingTitle, type MarketKind, type MarketListing } from "@/lib/market"
 import type { MarketMe } from "@/lib/marketApi"
+import MarketDates from "./MarketDates.vue"
 
 const props = defineProps<{ me: MarketMe | null; loggedIn: boolean; pending: boolean; meLoading: boolean; meError: string | null; busyId: string | null }>()
 const emit = defineEmits<{ retry: []; create: [kind: MarketKind]; edit: [l: MarketListing]; renew: [l: MarketListing]; remove: [l: MarketListing] }>()
@@ -22,16 +23,8 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
 </script>
 
 <template>
-    <section class="rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-4 sm:p-5 flex flex-col gap-4" aria-labelledby="my-listings-title">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="my-listings-title" class="text-lg font-black">Tus anuncios</h2>
-            <div v-if="me?.discordId && me.inGuild && missing.length" class="flex flex-wrap gap-2">
-                <button v-for="k in missing" :key="k" type="button" class="btn btn-sm btn-primary gap-1.5" @click="emit('create', k)">
-                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                    {{ k === "player" ? "Anunciarme como jugador" : "Anunciar mi equipo" }}
-                </button>
-            </div>
-        </div>
+    <section class="border-t border-base-content/10 pt-4 flex flex-col gap-3" aria-labelledby="my-listings-title">
+        <h2 id="my-listings-title" class="text-xs font-black uppercase tracking-widest text-base-content/75">Tus anuncios</h2>
 
         <!-- Qué falta para poder publicar desde aquí -->
         <div v-if="pending || meLoading" class="skeleton h-16 rounded-box"></div>
@@ -52,28 +45,38 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
             <a v-if="me.discordInvite" :href="me.discordInvite" target="_blank" rel="noopener" class="btn btn-sm btn-primary">Unirme al Discord</a>
         </div>
 
-        <!-- Los tuyos -->
-        <p v-else-if="!me.listings.length" class="text-sm text-base-content/70">Aún no tienes ninguno. Publica el tuyo y saldrá en el Discord con tu usuario.</p>
-        <ul v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <li v-for="l in me.listings" :key="l.id" class="rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4 flex flex-col gap-3">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/55">{{ l.kind === "player" ? "Jugador" : "Equipo" }} · {{ SECTION_LABEL[l.section] }}</p>
-                        <p class="font-black truncate">{{ listingTitle(l) }}<span v-if="l.verified" class="text-success" title="Verificado"> ✓</span></p>
-                        <p class="text-xs text-base-content/70">
-                            Renovado {{ ago(l.renewedAt) }} ·
-                            <span :class="soon(l.askAt) ? 'text-warning font-semibold' : ''">te preguntará si sigues buscando el {{ day(l.askAt) }}</span>
-                        </p>
-                    </div>
-                    <a v-if="l.discordUrl" :href="l.discordUrl" target="_blank" rel="noopener" class="btn btn-xs btn-ghost shrink-0">Ver en Discord</a>
+        <!-- Los tuyos y, en el hueco del que falte, publicarlo -->
+        <ul v-else class="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3">
+            <li v-for="l in me.listings" :key="l.id" class="rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+                <div class="min-w-0">
+                    <p class="flex items-center gap-2 min-w-0">
+                        <span class="font-black truncate">{{ listingTitle(l) }}</span>
+                        <span v-if="l.verified" class="text-success" title="Verificado">✓</span>
+                        <span class="badge badge-xs font-bold shrink-0 bg-base-300 border-0 text-base-content/80">{{ l.kind === "player" ? "Jugador" : "Equipo" }}</span>
+                    </p>
+                    <MarketDates :listing="l" />
+                    <p class="text-xs" :class="soon(l.askAt) ? 'text-warning font-semibold' : 'text-base-content/70'">El {{ day(l.askAt) }} te preguntará si sigues buscando</p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm" :disabled="busyId === l.id" @click="emit('edit', l)">Editar</button>
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" class="btn btn-sm" :disabled="busyId === l.id" title="Reinicia la caducidad, como «Sigo buscando» en Discord" @click="emit('renew', l)">
                         <span v-if="busyId === l.id" class="loading loading-spinner loading-xs"></span>Sigo buscando
                     </button>
-                    <button type="button" class="btn btn-sm btn-ghost text-error ml-auto" :disabled="busyId === l.id" @click="emit('remove', l)">Borrar</button>
+                    <button type="button" class="btn btn-sm" :disabled="busyId === l.id" @click="emit('edit', l)">Editar</button>
+                    <button type="button" class="btn btn-sm btn-square btn-ghost text-error max-sm:ml-auto" :disabled="busyId === l.id" title="Borrar" :aria-label="`Borrar el anuncio de ${listingTitle(l)}`" @click="emit('remove', l)">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
+                    </button>
                 </div>
+            </li>
+            <li v-for="k in missing" :key="k">
+                <button type="button" class="slot-btn w-full h-full min-h-14 rounded-field border border-dashed border-base-content/25 px-3 py-2.5 flex items-center gap-3 text-left cursor-pointer transition-colors hover:border-primary hover:bg-primary/10" @click="emit('create', k)">
+                    <span class="size-9 shrink-0 rounded-full bg-brand text-white grid place-items-center" aria-hidden="true">
+                        <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block font-bold text-sm">{{ k === "player" ? "Anunciarme como jugador" : "Anunciar mi equipo" }}</span>
+                        <span class="block text-xs text-base-content/70">{{ k === "player" ? "Para que te encuentren los equipos" : "Para encontrar los jugadores que os faltan" }}</span>
+                    </span>
+                </button>
             </li>
         </ul>
     </section>

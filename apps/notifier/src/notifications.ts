@@ -1,5 +1,5 @@
 import {
-    EVENT_KEYS, MARKET_NOTIFY_EVENTS, streakText,
+    EVENT_KEYS, MARKET_NOTIFY_EVENTS, achievementPath, decimal, marketNotificationPath, streakText,
     type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
@@ -19,8 +19,8 @@ import type { PushJob } from "./push.js"
  * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
  *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
- * `group`: las de un mismo grupo se pisan (la racha de 7 pasa a 8, la cortada sustituye a la que
- * estaba en marcha, el último partido sustituye al anterior). Las rachas cortadas no van por push.
+ * `group`: las de un mismo grupo se pisan mientras no se leen (la racha de 7 pasa a 8, la cortada
+ * sustituye a la que estaba en marcha, el último partido sustituye al anterior). Las rachas cortadas no van por push.
  */
 
 /** A dónde lleva tocar la notificación */
@@ -64,7 +64,7 @@ export function matchLine(e: Pick<IPlayerMatchEvent, "goals" | "assists" | "rati
     const parts: string[] = []
     const ga = [e.goals ? plural(e.goals, "gol", "goles") : "", e.assists ? plural(e.assists, "asistencia", "asistencias") : ""].filter(Boolean)
     if (ga.length) parts.push(ga.join(", "))
-    if (e.rating) parts.push(`Nota ${e.rating.toFixed(1)}`)
+    if (e.rating) parts.push(`Nota ${decimal(e.rating)}`)
     if (e.mvp) parts.push("MVP")
     return parts.join(" · ") || "Has jugado"
 }
@@ -100,7 +100,7 @@ function streakDrafts(userIds: string[], club: string, team: boolean, active: St
 export function draftsFor(club: string, routingKey: string, content: unknown, urls: PushUrls): Draft[] {
     if (!content || typeof content !== "object") return []
     const web = urls.clubWeb(club)
-    const player = (id: string, tab?: "achievements" | "form") => `${web}/jugador?id=${encodeURIComponent(id)}${tab ? `&tab=${tab}` : ""}`
+    const player = (id: string, tab?: "form") => `${web}/jugador?id=${encodeURIComponent(id)}${tab ? `&tab=${tab}` : ""}`
     switch (routingKey) {
         case EVENT_KEYS.achievementOneTime:
         case EVENT_KEYS.achievementMilestone: {
@@ -121,7 +121,7 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 push: {
                     title: milestone ? "📈 ¡Nuevo hito!" : "🏆 ¡Logro conseguido!",
                     body: `${name} · +${a.points} pts en el ${clubLabel(club)}`,
-                    url: player(a.playerId, "achievements"),
+                    url: `${web}${achievementPath(a.playerId, a.achievementId)}`,
                     tag: `achievement-${club}-${a.achievementId}-${a.reached ?? 0}`,
                     merge: { club, label: name, achievement: true },
                 },
@@ -165,7 +165,7 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 },
                 push: {
                     title: "⭐ ¡Estás en el equipo de la semana!",
-                    body: `Semana ${e.weekNumber} en el ${clubLabel(club)} · media ${e.avgRating.toFixed(1)}`,
+                    body: `Semana ${e.weekNumber} en el ${clubLabel(club)} · media ${decimal(e.avgRating)}`,
                     url: `${web}/totw?semana=${encodeURIComponent(e.weekIso)}`,
                     tag: `totw-${club}-${e.weekIso}`,
                     merge: { club, label: "⭐ Equipo de la semana" },
@@ -247,6 +247,6 @@ export function marketDraft(userId: string, r: IMarketNotifyRequest, urls: PushU
     return {
         userId, group,
         notification: { kind: "market", data },
-        push: { ...marketPush(data), url: data.url ?? `${urls.accounts}/mercado`, tag: `market-${r.event}-${r.listingId}` },
+        push: { ...marketPush(data), url: data.url ?? `${urls.accounts}${marketNotificationPath(data.event, data.listingId)}`, tag: `market-${r.event}-${r.listingId}` },
     }
 }

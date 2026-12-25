@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * «Compartir» de la ficha y del partido: comparte la URL normal de la página (lib/query.ts,
+ * «Compartir» de la ficha, del partido y de la química: comparte la URL normal de la página (lib/query.ts,
  * shareUrls), que trae su vista previa propia gracias al Worker apps/share-preview.
  * En el móvil abre el menú de compartir del sistema; si no lo hay, copia el enlace.
  */
@@ -42,7 +42,7 @@ async function share() {
     <!-- En móvil solo el icono (redondo); desde sm, con el texto -->
     <button type="button" class="share-btn btn btn-sm btn-circle sm:w-auto sm:px-3 sm:rounded-full gap-1.5 font-bold shrink-0 border-0"
         :class="variant === 'glass' ? 'bg-black/35 hover:bg-black/55 text-white' : 'bg-base-content/8 hover:bg-primary/15 text-base-content/80 hover:text-primary'"
-        :title="`Compartir: ${title}`" :aria-label="copied ? 'Enlace copiado' : 'Compartir'" @click="share">
+        :title="`Compartir: ${title}`" :aria-label="copied ? 'Copiado: enlace' : `Compartir: ${title}`" @click="share">
         <svg v-if="!copied" class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7.22 10.9a2.25 2.25 0 1 0 0 2.2m0-2.2c.18.32.28.7.28 1.1s-.1.78-.28 1.1m0-2.2 9.56-5.31m-9.56 7.51 9.56 5.31m0 0a2.25 2.25 0 1 0 3.93 2.19 2.25 2.25 0 0 0-3.93-2.19Zm0-12.82a2.25 2.25 0 1 0 3.93-2.19 2.25 2.25 0 0 0-3.93 2.19Z" />
         </svg>

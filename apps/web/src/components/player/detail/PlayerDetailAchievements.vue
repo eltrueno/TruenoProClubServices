@@ -51,7 +51,8 @@
 
         <!-- ═══ APARTADOS ═══ -->
         <!-- content-visibility: los apartados fuera de pantalla no se pintan (ni se animan sus halos) hasta acercarse -->
-        <div v-for="group in groups" :key="group.key" class="achievement-group card bg-base-200 shadow-md">
+        <!-- (yendo a un logro concreto se pintan todos: con el alto estimado se quedaría corto o largo) -->
+        <div v-for="group in groups" :key="group.key" class="card bg-base-200 shadow-md" :class="target ? '' : 'achievement-group'">
             <div class="card-body px-3 py-4 sm:p-6">
                 <div class="flex items-baseline justify-between gap-3 mb-3">
                     <h3 class="text-lg font-black uppercase border-l-4 pl-3" :class="'border-primary'">
@@ -62,8 +63,9 @@
                 </div>
 
                 <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <li v-for="item in group.visible" :key="item.id" class="flex">
-                        <AchievementTile class="w-full" :item="item" :match-href="item.matchId ? matchUrl(item.matchId) : undefined" />
+                    <li v-for="item in group.visible" :id="`logro-${item.id}`" :key="item.id" class="flex rounded-xl" :class="highlighted === item.id ? 'achievement-target' : ''">
+                        <AchievementTile class="w-full" :item="item" :match-href="item.matchId ? matchUrl(item.matchId) : undefined"
+                            :share-url="shareUrls.achievement(profile.member.playerId, item.id)" />
                     </li>
                 </ul>
                 <EmptyState v-if="group.visible.length === 0" compact icon="trophy" title="Todavía ninguno en este apartado" text="Cuando caiga el primero, aparecerá aquí." />
@@ -82,8 +84,11 @@
  * Pestaña "Logros" de la ficha del jugador: los de club (de este club) y, si el jugador
  * tiene cuenta vinculada, los de cuenta (comunes a todos los clubes), por apartados.
  * Los que faltan se enseñan apagados; los hitos que se repiten, con las veces conseguidas.
+ *
+ * Con `&logro=<id>` en la URL (las notificaciones y «Copiar enlace» de cada logro) se baja hasta ese y
+ * se resalta un momento.
  */
-import { computed, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAuth } from "@/composables/useAuth"
 import {
     ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS,
@@ -93,6 +98,7 @@ import {
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import { tpcsApi } from "@/lib/api"
 import { accountsUrl } from "@/lib/accounts"
+import { getQueryParam, shareUrls } from "@/lib/query"
 import AchievementTile from "@/components/achievements/AchievementTile.vue"
 import OptionToggle, { type ToggleOption } from "@/components/ui/OptionToggle.vue"
 import { KPI_ICONS } from "@/lib/kpiIcons"
@@ -231,6 +237,45 @@ const groups = computed(() =>
     }).filter((g) => g.visible.length > 0)
 )
 
+/*
+ * Ir a un logro (`&logro=`): la lista cambia de orden mientras llegan las definiciones y lo que tiene
+ * quien mira (los ocultos se desvelan y suben), así que se vuelve a colocar con cada cambio de los
+ * primeros segundos, salvo que la persona ya se haya movido.
+ */
+const FOLLOW_MS = 5000
+const HIGHLIGHT_MS = 4000
+const target = ref(getQueryParam("logro"))
+const highlighted = ref<string | null>(null)
+let following = !!target.value
+let followTimer: ReturnType<typeof setTimeout> | undefined
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+const MOVES = ["wheel", "touchmove", "keydown", "pointerdown"] as const
+
+function stopFollowing() {
+    following = false
+    clearTimeout(followTimer)
+    for (const e of MOVES) window.removeEventListener(e, stopFollowing)
+}
+async function goToTarget() {
+    if (!following) return
+    await nextTick()
+    const el = document.getElementById(`logro-${target.value}`)
+    if (!following || !el) return
+    // De golpe, como un ancla: puede estar a miles de píxeles
+    el.scrollIntoView({ block: "center", behavior: "instant" })
+    highlighted.value = target.value
+    clearTimeout(highlightTimer)
+    highlightTimer = setTimeout(() => (highlighted.value = null), HIGHLIGHT_MS)
+}
+onMounted(() => {
+    if (!following) return
+    for (const e of MOVES) window.addEventListener(e, stopFollowing, { passive: true })
+    followTimer = setTimeout(stopFollowing, FOLLOW_MS)
+    void goToTarget()
+})
+watch(groups, goToTarget)
+onBeforeUnmount(() => { stopFollowing(); clearTimeout(highlightTimer) })
+
 const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinitions.value].some((d) => d.hidden))
 const clubUnlockedCount = computed(() => clubItems.value.filter((i) => i.unlocked).length)
 const clubPoints = computed(() => clubItems.value.reduce((sum, i) => sum + i.def.points * i.times, 0))
@@ -250,5 +295,18 @@ const formatDate = (value?: Date | string) => (value ? dateFormat.format(new Dat
 .achievement-group {
     content-visibility: auto;
     contain-intrinsic-size: auto 40rem;
+}
+/* El logro al que se ha venido (`&logro=`): un anillo que late un par de veces y se va */
+.achievement-target {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .achievement-target { animation: achievement-target 4s ease-out both; }
+    @keyframes achievement-target {
+        0%, 30%, 60% { outline-color: var(--color-primary); outline-offset: 3px; }
+        15%, 45% { outline-color: color-mix(in oklab, var(--color-primary) 35%, transparent); outline-offset: 7px; }
+        100% { outline-color: transparent; outline-offset: 3px; }
+    }
 }
 </style>

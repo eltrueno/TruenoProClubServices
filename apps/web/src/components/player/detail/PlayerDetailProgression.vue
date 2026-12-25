@@ -213,7 +213,7 @@
             <div ref="formCard" class="card bg-base-200 shadow-md relative">
                 <div class="card-body px-3 py-4 sm:p-6 flex flex-col justify-between gap-5">
                     <div>
-                        <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 tracking-widest">
+                        <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 text-left">
                             Forma Reciente · Últimos {{ recentCount }}
                         </h2>
 
@@ -279,7 +279,7 @@
             <!-- Mejores Registros -->
             <div class="card bg-base-200 shadow-md relative">
                 <div class="card-body px-3 py-4 sm:p-6">
-                    <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 tracking-widest">
+                    <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4 mb-6 text-left">
                         Mejores Registros
                     </h2>
 
@@ -463,7 +463,7 @@
                                 </td>
                                 <td class="text-center py-3 text-xs font-bold text-base-content/70">{{ translatePosition(row.position) }}</td>
                                 <template v-if="row.played">
-                                    <td class="text-center font-black tabular-nums py-3" :class="getRatingColor(row.rating)">{{ row.rating.toFixed(1) }}</td>
+                                    <td class="text-center font-black tabular-nums py-3" :class="getRatingColor(row.rating)">{{ decimal(row.rating) }}</td>
                                     <td class="text-center tabular-nums py-3">{{ row.goals }}</td>
                                     <td class="text-center tabular-nums py-3">{{ row.assists }}</td>
                                     <td class="text-center tabular-nums py-3 text-base-content/60">{{ row.minutes }}'</td>
@@ -511,7 +511,7 @@
                             <div v-else class="grid grid-cols-4 gap-2 text-center">
                                 <div>
                                     <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Val</div>
-                                    <div class="text-sm font-black tabular-nums" :class="getRatingColor(row.rating)">{{ row.rating.toFixed(1) }}</div>
+                                    <div class="text-sm font-black tabular-nums" :class="getRatingColor(row.rating)">{{ decimal(row.rating) }}</div>
                                 </div>
                                 <div>
                                     <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Goles</div>
@@ -581,7 +581,7 @@
     import { useChartExternalTooltip } from '@/composables/useChartExternalTooltip'
     import MatchChartTooltip from '@/components/player/detail/charts/MatchChartTooltip.vue'
     import ChartRangeNavigator from '@/components/ui/ChartRangeNavigator.vue'
-    import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS } from '@trueno-proclub-services/shared'
+    import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS, decimal } from '@trueno-proclub-services/shared'
     import SoccerBallIcon from '@/icons/soccer-ball.svg?component'
     import { fullRange, lastRange } from '@/lib/chartRange'
     import { useChartWindow, type ChartWindowPreset } from '@/composables/useChartWindow'
@@ -1163,7 +1163,7 @@
         const avg = props.stats?.ratingAve ?? 0
 
         return {
-            labels: ratings.map(r => r.toFixed(1)),
+            labels: ratings.map(r => decimal(r)),
             datasets: [{
                 data: ratings,
                 backgroundColor: ratings.map(r => r >= avg ? CLUB.colors.primary : hexToRgba(CLUB.colors.primary, 0.4)),

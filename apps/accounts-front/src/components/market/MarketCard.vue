@@ -1,12 +1,16 @@
 <script setup lang="ts">
 /**
- * Un anuncio del mercado (/mercado): quién (con el check en el avatar si está verificado), su sello de
- * verificado con club y números enlazando a su ficha, posiciones coloreadas por línea, días, lo que
- * cuenta (plegado si es largo) y, abajo, reputación, interesados y el botón para hablarle en Discord
- * (allí está el chat privado del bot).
+ * Un anuncio del mercado (/mercado): quién, su línea de verificado (enlaza a su ficha), posiciones y días,
+ * un trozo de lo que cuenta, cuándo se publicó y se actualizó y, abajo, reputación, interesados y el botón
+ * para hablarle en Discord (allí está el chat privado del bot). Pulsar la tarjeta lo abre entero
+ * (MarketDetail).
  */
 import { computed, onBeforeUnmount, ref, useId } from "vue"
-import { ANY, DAY_SHORT, DAYS, SECTION_LABEL, ago, listingTitle, positionLine, verifiedSummary, type MarketListing } from "@/lib/market"
+import { SECTION_LABEL, isNew, listingTitle, type MarketListing } from "@/lib/market"
+import MarketAvatar from "./MarketAvatar.vue"
+import MarketDates from "./MarketDates.vue"
+import MarketTags from "./MarketTags.vue"
+import MarketTrust from "./MarketTrust.vue"
 
 const props = defineProps<{
     listing: MarketListing
@@ -16,7 +20,7 @@ const props = defineProps<{
     admin?: boolean
     busy?: boolean
 }>()
-const emit = defineEmits<{ edit: []; remove: []; move: [to: MarketListing["section"]] }>()
+const emit = defineEmits<{ open: []; edit: []; remove: []; move: [to: MarketListing["section"]] }>()
 const other = computed(() => (l.value.section === "competitive" ? "casual" : "competitive") as MarketListing["section"])
 
 // Menú Gestionar / Moderar: popover (capa superior, así no lo recorta la tarjeta, que lleva overflow-hidden),
@@ -48,27 +52,8 @@ onBeforeUnmount(() => { for (const ev of ["scroll", "resize"] as const) removeEv
 const l = computed(() => props.listing)
 
 const title = computed(() => listingTitle(l.value))
-const verified = computed(() => (l.value.verified ? verifiedSummary(l.value.verified) : null))
-const anyPosition = computed(() => l.value.positions.includes(ANY) || !l.value.positions.length)
-const dayOn = (d: string) => l.value.days.includes(ANY) || l.value.days.includes(d)
-const LINE_CLASS = {
-    gk: "bg-amber-400/20 text-amber-700 dark:text-amber-300",
-    def: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-    mid: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    att: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-} as const
-const chipClass = (p: string) => { const line = positionLine(p); return line ? LINE_CLASS[line] : "bg-base-300" }
-/** Lo que cuenta: el jugador, su experiencia y qué busca; el equipo, sus requisitos */
-const blocks = computed(() =>
-    l.value.kind === "player"
-        ? [{ label: "Experiencia", text: l.value.experience }, { label: "Qué busca, horario y contacto", text: l.value.lookingFor }]
-        : [{ label: "Requisitos, liga, horario y contacto", text: l.value.requirements }],
-)
-// Texto largo: la tarjeta enseña un trozo (todas igual de altas) y «Ver más» abre el anuncio entero
-const longText = computed(() => blocks.value.reduce((n, b) => n + (b.text?.length ?? 0), 0) > 220)
-const dialog = ref<HTMLDialogElement | null>(null)
-const openFull = () => dialog.value?.showModal()
-const avatarFailed = ref(false)
+/** Un trozo de lo que cuenta: lo que busca el jugador (si no, su experiencia) o los requisitos del equipo */
+const excerpt = computed(() => (l.value.kind === "player" ? l.value.lookingFor || l.value.experience : l.value.requirements)?.replace(/\s*\n\s*/g, " · ").trim() ?? "")
 const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0-1.75.599-3.358 1.602-4.634.151-.192.373-.309.6-.397.473-.183.89-.514 1.212-.924a9.042 9.042 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75A.75.75 0 0 1 15 2a2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H14.23c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23h-.777ZM2.331 10.727a11.969 11.969 0 0 0-.831 4.398 12 12 0 0 0 .52 3.507C2.28 19.482 3.105 20 3.994 20H4.9c.445 0 .72-.498.523-.898a8.963 8.963 0 0 1-.924-3.977c0-1.708.476-3.305 1.302-4.666.245-.403-.028-.959-.5-.959H4.25c-.832 0-1.612.453-1.918 1.227Z"
 </script>
 
@@ -79,101 +64,30 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
         <span class="absolute inset-x-0 top-0 h-1" aria-hidden="true"
             :class="l.verified ? 'bg-success' : l.kind === 'player' ? 'bg-brand' : 'bg-sky-500'"></span>
 
-        <div class="p-4 sm:p-5 flex flex-col gap-4 flex-1">
+        <div class="p-4 pt-5 flex flex-col gap-3 flex-1">
             <header class="flex items-start gap-3">
-                <span class="relative shrink-0">
-                    <img v-if="l.avatarUrl && !avatarFailed" :src="l.avatarUrl" alt="" class="size-14 rounded-2xl object-cover bg-base-300 ring-2 ring-base-100" loading="lazy" @error="avatarFailed = true" />
-                    <span v-else class="size-14 rounded-2xl bg-base-300 ring-2 ring-base-100 grid place-items-center text-xl font-black text-base-content/60" aria-hidden="true">{{ title.slice(0, 1).toUpperCase() }}</span>
-                    <span v-if="!l.verified && l.linked" class="absolute -bottom-1 -right-1 grid place-items-center size-5 rounded-full bg-info text-info-content ring-2 ring-base-200" title="Discord vinculado a una cuenta de la comunidad">
-                        <svg class="size-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
-                    </span>
-                    <span v-if="l.verified" class="absolute -bottom-1 -right-1 grid place-items-center size-5 rounded-full bg-success text-success-content ring-2 ring-base-200" title="Jugador verificado">
-                        <svg class="size-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
-                    </span>
-                </span>
+                <MarketAvatar :listing="l" />
                 <div class="flex-1 min-w-0">
-                    <div class="flex items-start justify-between gap-2">
-                        <h3 class="text-lg font-black leading-tight truncate" :title="title">{{ title }}</h3>
-                        <span class="badge badge-sm font-bold shrink-0" :class="l.section === 'competitive' ? 'badge-primary' : 'bg-base-300 border-0 text-base-content/80'">{{ SECTION_LABEL[l.section] }}</span>
-                    </div>
-                    <p class="text-xs text-base-content/70 truncate">
-                        <template v-if="l.kind === 'team'">Lo publica </template><span class="font-semibold">{{ l.displayName }}</span> · {{ ago(l.renewedAt) }}
-                        <span v-if="mine" class="badge badge-xs badge-primary font-bold ml-1 align-middle">Tuyo</span>
+                    <p class="flex flex-wrap gap-1 mb-1">
+                        <span class="badge badge-xs font-bold" :class="l.section === 'competitive' ? 'badge-primary' : 'bg-base-300 border-0 text-base-content/80'">{{ SECTION_LABEL[l.section] }}</span>
+                        <span v-if="mine" class="badge badge-xs badge-neutral font-bold">Tuyo</span>
+                        <span v-if="isNew(l)" class="badge badge-xs border-0 bg-amber-400/25 text-amber-800 dark:text-amber-200 font-bold">Nuevo</span>
                     </p>
+                    <h3 class="font-black leading-tight">
+                        <!-- El botón cubre la tarjeta entera; los enlaces y el pie van por encima -->
+                        <button type="button" class="open-btn block w-full text-left text-lg truncate cursor-pointer" :title="title" aria-haspopup="dialog" @click="emit('open')">{{ title }}</button>
+                    </h3>
+                    <p class="text-xs text-base-content/70 truncate"><template v-if="l.kind === 'team'">Lo publica </template><span class="font-semibold">{{ l.displayName }}</span></p>
+                    <MarketTrust :listing="l" class="relative z-10 w-fit mt-0.5" />
                 </div>
             </header>
-
-            <!-- Verificado: cuenta de la comunidad con jugador de EA -->
-            <component :is="verified?.href ? 'a' : 'div'" v-if="verified" :href="verified.href ?? undefined" target="_blank" rel="noopener"
-                class="flex items-center gap-2.5 rounded-field bg-success/10 text-success px-3 py-2 text-sm font-semibold transition-colors"
-                :class="verified.href ? 'hover:bg-success/20' : ''">
-                <svg class="size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0 1 12 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 0 1 3.498 1.307 4.491 4.491 0 0 1 1.307 3.497A4.49 4.49 0 0 1 21.75 12a4.49 4.49 0 0 1-1.549 3.397 4.491 4.491 0 0 1-1.307 3.497 4.491 4.491 0 0 1-3.497 1.307A4.49 4.49 0 0 1 12 21.75a4.49 4.49 0 0 1-3.397-1.549 4.49 4.49 0 0 1-3.498-1.306 4.491 4.491 0 0 1-1.307-3.498A4.49 4.49 0 0 1 2.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 0 1 1.307-3.497 4.49 4.49 0 0 1 3.497-1.307Zm7.007 6.387a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" /></svg>
-                <span class="flex-1 min-w-0 leading-tight">
-                    <span class="block">{{ l.kind === "player" ? "Jugador verificado" : "Lo publica un jugador verificado" }}</span>
-                    <span class="block text-xs font-medium opacity-90 truncate">{{ verified.text }}</span>
-                </span>
-                <span v-if="verified.href" class="shrink-0 inline-flex items-center gap-1 text-xs font-bold">
-                    Ficha
-                    <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
-                </span>
-            </component>
-
-            <!-- Solo Discord vinculado (cuenta de la comunidad, sin jugador de EA todavía) -->
-            <div v-else-if="l.linked" class="flex items-center gap-2.5 rounded-field bg-info/10 text-info px-3 py-2 text-sm font-semibold">
-                <svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
-                <span class="flex-1 min-w-0 leading-tight">
-                    <span class="block">Discord vinculado</span>
-                    <span class="block text-xs font-medium opacity-90">Tiene cuenta de la comunidad, sin jugador de EA todavía</span>
-                </span>
-            </div>
-
-            <!-- Posiciones (coloreadas por línea) y días -->
-            <div class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">{{ l.kind === "player" ? "Juega" : "Busca" }}</span>
-                <div class="flex flex-wrap gap-1">
-                    <span v-if="anyPosition" class="badge badge-sm border-0 bg-base-300 font-bold">Cualquier posición</span>
-                    <span v-for="p in l.positions" v-else :key="p" class="badge badge-sm border-0 font-bold" :class="chipClass(p)">{{ p }}</span>
-                </div>
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50">Días</span>
-                <div class="flex gap-1" :aria-label="`Días: ${l.days.join(', ')}`">
-                    <span v-for="d in DAYS" :key="d" class="size-6 grid place-items-center rounded-md text-[0.7rem] font-black"
-                        :class="dayOn(d) ? 'bg-primary text-primary-content' : 'bg-base-300 text-base-content/35'" :title="d" aria-hidden="true">{{ DAY_SHORT[d] }}</span>
-                </div>
-            </div>
-
-            <!-- Lo que cuenta (ocupa el alto que sobre: el pie queda abajo en todas) -->
-            <div class="flex flex-col gap-2.5 text-sm" :class="longText ? 'folded' : ''">
-                <p v-for="b in blocks" :key="b.label" class="whitespace-pre-line leading-relaxed">
-                    <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 mb-0.5">{{ b.label }}</span>
-                    <span :class="b.text ? '' : 'text-base-content/40'">{{ b.text || "Sin decir" }}</span>
-                </p>
-            </div>
-            <button v-if="longText" type="button" class="btn btn-ghost btn-xs self-start -mt-2 gap-1" @click="openFull">
-                Ver más
-                <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
-            </button>
-            <!-- El anuncio entero -->
-            <dialog ref="dialog" class="modal" closedby="any" :aria-label="`Anuncio de ${title}`">
-                <div class="modal-box max-w-lg">
-                    <h3 class="text-xl font-black">{{ title }}</h3>
-                    <p class="text-xs text-base-content/70 mb-4">{{ l.displayName }} · {{ SECTION_LABEL[l.section] }} · {{ ago(l.renewedAt) }}</p>
-                    <div class="flex flex-col gap-4 text-sm">
-                        <p v-for="b in blocks" :key="b.label" class="whitespace-pre-line leading-relaxed">
-                            <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 mb-0.5">{{ b.label }}</span>
-                            <span :class="b.text ? '' : 'text-base-content/40'">{{ b.text || "Sin decir" }}</span>
-                        </p>
-                    </div>
-                    <div class="modal-action">
-                        <form method="dialog"><button class="btn btn-ghost">Cerrar</button></form>
-                        <a v-if="l.discordUrl" :href="l.discordUrl" target="_blank" rel="noopener" class="btn bg-[#5865F2] hover:bg-[#4752c4] text-white border-0">Ver en Discord</a>
-                    </div>
-                </div>
-                <form method="dialog" class="modal-backdrop"><button tabindex="-1">Cerrar</button></form>
-            </dialog>
+            <MarketTags :listing="l" />
+            <p class="text-sm leading-relaxed line-clamp-3 break-words" :class="excerpt ? 'text-base-content/85' : 'text-base-content/60'">{{ excerpt || "Sin más detalles" }}</p>
+            <MarketDates :listing="l" class="mt-auto pt-1" />
         </div>
 
         <!-- Pie: reputación, interesados y Discord -->
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 bg-base-300/30 px-4 sm:px-5 py-3">
+        <footer class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 bg-base-300/30 px-4 py-2.5">
             <span class="flex items-center gap-3 text-xs text-base-content/70 tabular-nums">
                 <span class="inline-flex items-center gap-1" :title="`${l.reputation.up} a favor en el Discord`">
                     <svg class="size-4 text-success" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path :d="THUMB" /></svg>
@@ -190,10 +104,9 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
             </span>
             <span class="flex items-center gap-2">
             <template v-if="mine || admin">
-                <button ref="menuBtn" type="button" :popovertarget="menuId" class="btn btn-sm btn-ghost gap-1" :disabled="busy" :aria-label="mine ? 'Gestionar tu anuncio' : 'Moderar el anuncio'">
+                <button ref="menuBtn" type="button" :popovertarget="menuId" class="btn btn-sm btn-ghost btn-square" :disabled="busy" :title="mine ? 'Gestionar' : 'Moderar'" :aria-label="mine ? 'Gestionar tu anuncio' : 'Moderar el anuncio'">
                     <span v-if="busy" class="loading loading-spinner loading-xs"></span>
                     <svg v-else class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-                    <span class="hidden sm:inline">{{ mine ? "Gestionar" : "Moderar" }}</span>
                 </button>
                 <!-- En el body: dentro de la tarjeta (que se mueve con el hover) se colocaba mal -->
                 <Teleport to="body">
@@ -214,12 +127,15 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
 </template>
 
 <style scoped>
-/* Texto largo plegado: alto máximo y un degradado al final («Ver más» lo abre) */
-.folded {
-    max-height: 9.5rem;
-    overflow: hidden;
-    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+/* Pulsar en cualquier parte de la tarjeta la abre */
+.open-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
 }
+.open-btn:focus-visible { outline: none; }
+.open-btn:focus-visible::after { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius-box); }
 /* El popover viene centrado por defecto: se coloca a mano junto al botón (placeMenu) */
 .market-menu {
     position: fixed;

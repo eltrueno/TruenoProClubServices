@@ -15,11 +15,10 @@ import { CLUB } from "@/config/club";
 	     fichas, partidos y plantilla sí cuentan -->
 	<meta slot="metadata" name="robots" content="noindex, follow" />
 
-	<section>
-		<container class="flex px-2 py-4 justify-center items-center text-center">
-			<PlayerDetail client:only="vue">
-				<PlayerDetailSkeleton slot="fallback" />
-			</PlayerDetail>
-		</container>
-	</section>
+	<!-- El mismo ancho y márgenes que las demás páginas -->
+	<div class="w-full max-w-[90rem] mx-auto px-2 sm:px-4 lg:px-8 py-4 text-center">
+		<PlayerDetail client:only="vue">
+			<PlayerDetailSkeleton slot="fallback" />
+		</PlayerDetail>
+	</div>
 </Layout>

@@ -12,7 +12,7 @@
  *   movimiento, daisyUI ya ralentiza el borde.
  * - Los puntos, discretos.
  */
-import { computed } from "vue"
+import { computed, onBeforeUnmount, ref } from "vue"
 import {
     ACHIEVEMENT_HIDDEN_ICON, ACHIEVEMENT_RARITY_LABELS, achievementIcon,
     type AchievementCategory, type AchievementRarity, type IAchievementProgressValue
@@ -36,7 +36,24 @@ const props = defineProps<{
     item: AchievementTileItem
     /** enlace al partido en que se consiguió (si lo hay) */
     matchHref?: string
+    /** enlace directo a este logro: sale el botón de copiarlo */
+    shareUrl?: string
 }>()
+
+const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+async function copyLink() {
+    if (!props.shareUrl) return
+    try {
+        await navigator.clipboard.writeText(props.shareUrl)
+        copied.value = true
+        clearTimeout(copiedTimer)
+        copiedTimer = setTimeout(() => (copied.value = false), 2000)
+    } catch {
+        window.prompt("Copia el enlace:", props.shareUrl)
+    }
+}
+onBeforeUnmount(() => clearTimeout(copiedTimer))
 
 /**
  * Muy raro: lo tiene menos del 5 % de la gente. Solo con al menos 15 jugadores (o cuentas):
@@ -84,7 +101,7 @@ const formatNumber = (n: number) => n.toLocaleString("es-ES")
         <div class="w-full h-full" :class="legendary ? 'aura aura-gold aura-sm' : topRare ? 'aura aura-sm aura-brand' : ''" :style="special ? '--aura-radius: 0.75rem' : undefined">
             <!-- Dentro del borde animado, fondo opaco (si no, el brillo se ve a través) -->
             <div
-                class="h-full rounded-xl border p-3 flex gap-3 items-start"
+                class="group/tile h-full rounded-xl border p-3 flex gap-3 items-start"
                 :class="[
                     special ? `text-base-content ${RARITY[item.def.rarity].border} ${RARITY[item.def.rarity].tint}` : item.unlocked && !item.secret ? RARITY[item.def.rarity].card : item.unlocked ? 'border-base-content/15 bg-base-100' : 'border-base-content/10 bg-base-100/40',
                     item.secret ? 'border-dashed' : '',
@@ -124,7 +141,17 @@ const formatNumber = (n: number) => n.toLocaleString("es-ES")
                             {{ item.secret ? "Logro oculto" : item.def.name }}
                             <span v-if="item.times > 1" class="badge badge-xs badge-neutral align-middle">×{{ item.times }}</span>
                         </p>
-                        <span v-if="!item.secret" class="text-xs text-base-content/60 tabular-nums whitespace-nowrap">{{ item.def.points }} pts</span>
+                        <span v-if="!item.secret" class="flex items-center gap-1 shrink-0">
+                            <!-- Copiar el enlace: con ratón, sale al pasar por la tarjeta -->
+                            <button v-if="shareUrl" type="button" class="-my-1.5 grid place-items-center size-7 rounded-full text-base-content/50 hover:text-primary hover:bg-base-content/5 transition-opacity"
+                                :class="copied ? '' : 'pointer-fine:opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100'"
+                                :aria-label="copied ? 'Enlace copiado' : `Copiar el enlace a ${item.def.name}`" :title="copied ? 'Enlace copiado' : 'Copiar enlace'" @click="copyLink">
+                                <svg class="size-3.5" :class="copied ? 'text-success' : ''" fill="none" stroke="currentColor" :stroke-width="copied ? 3 : 2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" :d="copied ? 'm4.5 12.75 6 6 9-13.5' : 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'" />
+                                </svg>
+                            </button>
+                            <span class="text-xs text-base-content/60 tabular-nums whitespace-nowrap">{{ item.def.points }} pts</span>
+                        </span>
                     </div>
                     <p class="text-xs text-base-content/75 mt-0.5">{{ item.secret ? (item.unlocked ? "Consíguelo tú para ver cuál es" : "Se desvela al conseguirlo") : item.def.description }}</p>
 

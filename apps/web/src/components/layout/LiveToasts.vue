@@ -14,7 +14,7 @@
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
 import { onBeforeUnmount, onMounted, ref } from "vue"
-import { notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
+import { decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
@@ -75,7 +75,7 @@ function handle(e: LiveEvent) {
         const external = !!e.url && new URL(e.url).origin !== window.location.origin
         push({ tone: "info", kicker: "Aviso del club", title: e.text, text: e.url ? (external ? new URL(e.url).hostname.replace(/^www\./, "") : "Ver") : "", href: e.url ?? undefined, external, ms: 15_000 })
     } else if (e.type === "totw.new") {
-        if (toastsOn()) push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${e.best.avgRating.toFixed(1)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
+        if (toastsOn()) push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${decimal(e.best.avgRating)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
     } else if (e.type === "achievement") {
         // Solo los propios
         if (!myPlayerId.value || e.playerId !== myPlayerId.value || !toastsOn()) return

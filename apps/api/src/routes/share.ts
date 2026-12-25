@@ -1,8 +1,8 @@
 import { Router, type Request, type Response, type NextFunction } from "express"
-import type { IMatch, IPlayerStats } from "@trueno-proclub-services/shared"
+import { chemistry, toChemistryMatches, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import * as ClubMemberService from "../services/clubMember.service.js"
 import * as PlayerStatsService from "../services/playerStats.service.js"
-import { getById as getMatchById } from "../services/match.service.js"
+import { getById as getMatchById, getForChemistry } from "../services/match.service.js"
 import * as Share from "../services/shareImage.service.js"
 
 /**
@@ -11,7 +11,9 @@ import * as Share from "../services/shareImage.service.js"
  * enseñaba la imagen general del club. Estos enlaces viven en el api:
  *   /share/jugador/:playerId y /share/partido/:matchId → HTML mínimo con las etiquetas og/twitter
  *     (título, descripción e imagen propios) que manda a la persona a la página de la web;
- *   /og/jugador/:playerId.jpg y /og/partido/:matchId.jpg → la imagen (ver shareImage.service; .png
+ *   /share/quimica/:playerId[/:mateId] → lo mismo para la química de un jugador con otro (sin el otro,
+ *     con su mejor socio);
+ *   /og/jugador/:playerId.jpg, /og/quimica/:playerId/:mateId.jpg y /og/partido/:matchId.jpg → la imagen (ver shareImage.service; .png
  *     sigue valiendo para enlaces viejos, pero es JPEG).
  * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
  * bot pide la página normal): va como og:url y canónica, si es de WEB_URL.
@@ -109,25 +111,28 @@ const loadPlayer = async (playerId: string) => {
     return { member, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
 }
 
+/** La página de compartir de una ficha (`target`: a dónde va la persona; por defecto, a la ficha) */
+const sendPlayerPage = async (req: Request, res: Response, playerId: string, target = `${Share.webUrl()}/jugador?id=${encodeURIComponent(playerId)}`) => {
+    const data = /^\d+$/.test(playerId) ? await loadPlayer(playerId) : null
+    if (!data) return res.redirect(302, target)
+    const club = await Share.getClub()
+    const base = publicBase(req)
+    sendHtml(res, sharePage({
+        title: `${data.summary.name} · ${club.name}`,
+        description: Share.describePlayer(data.summary),
+        // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
+        image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}`,
+        imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
+        url: pageUrl(req),
+        target,
+        siteName: club.name,
+        color: club.primary,
+    }))
+}
+
 router.get("/share/jugador/:playerId", async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const playerId = String(req.params.playerId)
-        const target = `${Share.webUrl()}/jugador?id=${encodeURIComponent(playerId)}`
-        const data = /^\d+$/.test(playerId) ? await loadPlayer(playerId) : null
-        if (!data) return res.redirect(302, target)
-        const club = await Share.getClub()
-        const base = publicBase(req)
-        sendHtml(res, sharePage({
-            title: `${data.summary.name} · ${club.name}`,
-            description: Share.describePlayer(data.summary),
-            // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
-            image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}`,
-            imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
-            url: pageUrl(req),
-            target,
-            siteName: club.name,
-            color: club.primary,
-        }))
+        await sendPlayerPage(req, res, String(req.params.playerId))
     } catch (err) {
         console.error(err)
         next(new Error("ERROR_GETTING_MEMBER"))
@@ -143,6 +148,80 @@ router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFu
         const key = `jugador:${playerId}:${data.summary.games}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
         const png = cache.get(key) ?? remember(key, await Share.renderPlayerImage(data.member, data.summary))
         sendImage(res, png, 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+// ── Química ──
+
+type Scope = Share.ChemistryPair["scope"]
+const scopeOf = (req: Request): Scope => (req.query.tipo === "official" || req.query.tipo === "friendly" ? req.query.tipo : "all")
+
+/**
+ * La química de un jugador con otro, con las mismas cuentas que la pestaña de la ficha (`chemistry` en
+ * shared). Sin `mateId`, con su mejor socio o, si aún no hay ranking, con quien más ha jugado. null si
+ * no existe o no han coincidido.
+ */
+const loadChemistry = async (playerId: string, mateId: string | null, scope: Scope) => {
+    if (!/^\d+$/.test(playerId) || (mateId !== null && !/^\d+$/.test(mateId))) return null
+    const [member, all] = await Promise.all([ClubMemberService.getMerged(playerId), getForChemistry(playerId)])
+    if (!member) return null
+    const matches = toChemistryMatches(all.filter((m) => scope === "all" || (m.matchType === "friendly") === (scope === "friendly")))
+    const ranking = chemistry(matches, playerId)
+    const everyone = chemistry(matches, playerId, { minGames: 1 }).all
+    const mate = mateId
+        ? everyone.find((m) => m.playerId === mateId)
+        : ranking.best[0] ?? [...everyone].sort((a, b) => b.games - a.games)[0]
+    if (!mate) return null
+    const other = await ClubMemberService.getMerged(mate.playerId)
+    const rank = ranking.best[0]?.playerId === mate.playerId ? "best" : ranking.worst[0]?.playerId === mate.playerId ? "worst" : null
+    const pair: Share.ChemistryPair = { member, mate, mateImage: other?.imageUrl ?? null, rank, scope }
+    // Todo lo que cambia la imagen: los partidos de uno con y sin el otro, el puesto, las fotos y los nombres
+    const version = [ranking.games, mate.games, mate.wins, mate.winRateWithout?.toFixed(1), mate.rating.toFixed(2), rank].join("-")
+    return { pair, version }
+}
+
+router.get("/share/quimica/:playerId/:mateId?", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId)
+        const scope = scopeOf(req)
+        const data = await loadChemistry(playerId, req.params.mateId ?? null, scope)
+        const query = new URLSearchParams({ id: playerId, tab: "chemistry" })
+        if (data && req.params.mateId) query.set("con", data.pair.mate.playerId)
+        if (scope !== "all") query.set("tipo", scope)
+        const target = `${Share.webUrl()}/jugador?${query}`
+        // No han coincidido (o no existe): la vista previa de su ficha
+        if (!data) return await sendPlayerPage(req, res, playerId, target)
+        const club = await Share.getClub()
+        const title = Share.chemistryTitle(data.pair)
+        const image = new URLSearchParams({ v: data.version, ...(scope !== "all" && { tipo: scope }) })
+        sendHtml(res, sharePage({
+            title: `${title} · ${club.name}`,
+            description: Share.describeChemistry(data.pair),
+            image: `${publicBase(req)}/og/quimica/${playerId}/${data.pair.mate.playerId}.jpg?${image}`,
+            imageAlt: `Química de ${title}`,
+            url: pageUrl(req),
+            target,
+            siteName: club.name,
+            color: club.primary,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+router.get("/og/quimica/:playerId/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const scope = scopeOf(req)
+        const data = await loadChemistry(String(req.params.playerId), String(req.params.file).replace(/\.(png|jpe?g)$/, ""), scope)
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const { member, mate, mateImage } = data.pair
+        const key = `quimica:${member.playerId}:${mate.playerId}:${scope}:${data.version}:${member.imageUrl ?? ""}:${mateImage ?? ""}:${member.playerName}:${mate.playerName}`
+        const image = cache.get(key) ?? remember(key, await Share.renderChemistryImage(data.pair))
+        sendImage(res, image, 600)
     } catch (err) {
         console.error(err)
         next(new Error("ERROR_GETTING_MEMBER"))

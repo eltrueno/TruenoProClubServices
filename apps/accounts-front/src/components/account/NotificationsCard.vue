@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref, watch } from "vue"
 import { notifySettingsOf, type INotifyPrefs, type INotifySettings, type IPushState, type NotifyChannel, type NotifyKind } from "@trueno-proclub-services/shared"
+import { NOTIFIER_URL } from "@/config/site"
 import { useAccount } from "@/composables/useAccount"
 import { updateNotifySettings } from "@/lib/auth"
 import { authApi } from "@/lib/api"
@@ -104,6 +105,7 @@ onMounted(() => {
         <h2 id="notificaciones" class="scroll-mt-24 text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Notificaciones</h2>
         <p class="text-xs text-base-content/75 mb-4 leading-relaxed">
             Qué te avisa y dónde. Se guarda al momento y vale para todos los clubes.
+            <a v-if="NOTIFIER_URL" href="/notificaciones" class="link font-semibold">Ver todas mis notificaciones</a>
         </p>
 
         <!-- Qué y dónde -->
@@ -111,7 +113,7 @@ onMounted(() => {
             <span>No se han podido cargar tus preferencias.</span>
             <button class="btn btn-sm" @click="loadPrefs()">Reintentar</button>
         </div>
-        <table class="w-full text-sm">
+        <table v-else class="w-full text-sm">
             <thead>
                 <tr class="text-xs text-base-content/70">
                     <th scope="col" class="text-left font-bold pb-2"><span class="sr-only">Tipo</span></th>

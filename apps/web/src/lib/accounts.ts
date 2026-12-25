@@ -8,6 +8,9 @@ import { CLUB } from "@/config/club"
 /** Página de la cuenta; `hash` para ir a una tarjeta concreta (p. ej. "mi-jugador") */
 export const accountsUrl = (hash?: string) => `${CLUB.accountsUrl}/${hash ? `#${hash}` : ""}`
 
+/** Todas las notificaciones de la cuenta (de todos los clubes, leídas o no) */
+export const notificationsUrl = () => `${CLUB.accountsUrl}/notificaciones`
+
 /** Login de accounts que, al terminar, vuelve a `returnTo` (por defecto, la página actual) */
 export const accountsLoginUrl = (returnTo?: string) => {
     const back = returnTo ?? (typeof window !== "undefined" ? window.location.href : CLUB.siteUrl)

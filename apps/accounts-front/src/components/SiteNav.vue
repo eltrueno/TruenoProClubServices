@@ -1,20 +1,21 @@
 <script setup lang="ts">
 /**
- * Menú de la web: Mi cuenta · Mercado · Clubes (las webs de los clubes) · Admin (solo admins).
- * En escritorio, en la cabecera; en móvil, una barra fija abajo (la altura la da `--nav-h`, ver
+ * Menú de la web: Mi cuenta · Notificaciones · Mercado · Clubes (las webs de los clubes) · Admin (solo admins).
+ * En escritorio, en la cabecera (en tablet, solo iconos); en móvil, una barra fija abajo (la altura la da `--nav-h`, ver
  * global.css, para que el pie, los avisos y las barras de guardar no queden debajo).
  *
  * «Volver a City»: si se ha llegado desde la web de un club (el referrer, o el `redirect` del login),
  * se recuerda en esta pestaña y sale un botón para volver.
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
-import { BRAND_CLUBS, type ClubLink } from "@/config/site"
+import { BRAND_CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
 const props = defineProps<{ pathname: string }>()
 
 const BACK_KEY = "back-club"
 const ICONS = {
     account: "M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+    notifications: "M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0",
     market: "M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5",
     clubs: "M12 2.714A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
     admin: "M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75",
@@ -29,9 +30,10 @@ const menu = ref<HTMLElement | null>(null)
 let trigger: HTMLElement | null = null
 
 const path = computed(() => props.pathname.replace(/\/+$/, "") || "/")
-interface NavItem { key: "account" | "market" | "admin"; href: string; label: string; short: string; active: boolean }
+interface NavItem { key: "account" | "notifications" | "market" | "admin"; href: string; label: string; short: string; active: boolean }
 const items = computed<NavItem[]>(() => [
     { key: "account", href: "/", label: "Mi cuenta", short: "Cuenta", active: path.value === "/" },
+    ...(NOTIFIER_URL ? [{ key: "notifications" as const, href: "/notificaciones", label: "Notificaciones", short: "Avisos", active: path.value === "/notificaciones" }] : []),
     { key: "market", href: "/mercado", label: "Mercado", short: "Mercado", active: path.value === "/mercado" },
     ...(isAdmin.value ? [{ key: "admin" as const, href: "/admin", label: "Admin", short: "Admin", active: path.value === "/admin" }] : []),
 ])
@@ -95,31 +97,32 @@ onBeforeUnmount(() => {
     <div class="flex items-center gap-2">
         <!-- Volver a la web del club desde la que se ha venido -->
         <a v-if="backClub" :href="backClub.webUrl"
-            class="inline-flex items-center gap-1.5 rounded-full bg-base-200 ring-1 ring-base-content/10 hover:ring-primary/40 pl-2 pr-3 py-1 text-xs font-bold transition-colors"
+            class="inline-flex items-center gap-1.5 rounded-full bg-base-200 ring-1 ring-base-content/10 hover:ring-primary/40 pl-2 pr-3 max-[27rem]:px-1.5 max-[27rem]:gap-1 py-1 text-xs font-bold transition-colors"
             :title="`Volver a la web del ${backClub.name}`">
-            <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.back" /></svg>
-            <img :src="backClub.logo" alt="" class="size-4 object-contain" width="16" height="16" />
-            <span>{{ backClub.name.replace(/^Casemuro\s+/, "") }}</span>
+            <svg class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.back" /></svg>
+            <img :src="backClub.logo" alt="" class="size-4 shrink-0 object-contain max-[22rem]:hidden" width="16" height="16" />
+            <span class="max-[27rem]:sr-only">{{ backClub.name.replace(/^Casemuro\s+/, "") }}</span>
         </a>
 
         <!-- Escritorio: en la cabecera -->
-        <nav aria-label="Principal" class="hidden sm:flex items-center gap-1 rounded-full bg-base-200 ring-1 ring-base-content/10 p-1 shadow-sm">
-            <a v-for="i in items" :key="i.key" :href="i.href" :aria-current="i.active ? 'page' : undefined"
-                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition-colors"
+        <nav aria-label="Principal" class="hidden md:flex items-center gap-1 rounded-full bg-base-200 ring-1 ring-base-content/10 p-1 shadow-sm">
+            <a v-for="i in items" :key="i.key" :href="i.href" :title="i.label" :aria-current="i.active ? 'page' : undefined"
+                class="whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition-colors"
                 :class="i.active ? 'bg-brand text-white' : 'text-base-content/80 hover:text-base-content hover:bg-base-content/5'">
                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS[i.key]" /></svg>
-                {{ i.label }}
+                <!-- Con todo el texto no cabe: en tablet, solo iconos; la campana, con texto solo en su página -->
+                <span :class="i.key === 'notifications' && !i.active ? 'sr-only' : 'max-lg:sr-only'">{{ i.label }}</span>
             </a>
             <button type="button" :popovertarget="menuId" @click="remember"
                 class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-base-content/80 hover:text-base-content hover:bg-base-content/5 transition-colors">
                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.clubs" /></svg>
-                Clubes
+                <span class="max-lg:sr-only">Clubes</span>
                 <svg class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
             </button>
         </nav>
 
         <!-- Móvil: barra fija abajo -->
-        <nav aria-label="Principal" class="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-base-100/95 backdrop-blur border-t border-base-content/10 pb-[env(safe-area-inset-bottom)]">
+        <nav aria-label="Principal" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-base-100/95 backdrop-blur border-t border-base-content/10 pb-[env(safe-area-inset-bottom)]">
             <ul class="flex items-stretch justify-around h-16">
                 <li v-for="i in items" :key="i.key" class="flex-1">
                     <a :href="i.href" :aria-current="i.active ? 'page' : undefined"

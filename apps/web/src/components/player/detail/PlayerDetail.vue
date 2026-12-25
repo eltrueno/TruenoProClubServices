@@ -278,7 +278,7 @@
     import EmptyState from "@/components/ui/EmptyState.vue"
     import ShareButton from "@/components/ui/ShareButton.vue"
 
-    // /jugador?id=<playerId>&tab=stats|form|achievements|compare
+    // /jugador?id=<playerId>&tab=stats|form|chemistry|achievements|compare&tipo=official|friendly
     const playerId = getQueryParam("id")
 
     const playerProfileService = new PlayerProfileService(playerId)
@@ -295,7 +295,10 @@
     const errorText = playerProfileService.getError() || playerMatchesResource.error || averageStatsService.getError() as Ref<string>
 
     // State
-    const filterMode = ref<MatchScope>('all')
+    /** Oficiales / amistosos; va en la URL (`tipo`, como en la plantilla) para que un enlace enseñe los mismos números */
+    const SCOPES: readonly MatchScope[] = ['official', 'all', 'friendly']
+    const filterMode = ref<MatchScope>(SCOPES.find((s) => s === getQueryParam('tipo')) ?? 'all')
+    watch(filterMode, (scope) => setQueryParams({ tipo: scope === 'all' ? null : scope }))
     
     let defaultTab = 'stats'
     if (typeof window !== 'undefined') {
@@ -386,7 +389,8 @@
 
     // La pestaña va en la URL. setQueryParams conserva history.state: con replaceState(null) se borraba
     // el estado del ClientRouter de Astro y luego el botón de atrás no hacía nada en esa entrada
-    watch(activeTab, (newTab) => setQueryParams({ tab: newTab }))
+    // (el logro marcado, `logro`, y el compañero de la Química, `con`, son de su pestaña: al cambiar se quitan)
+    watch(activeTab, (newTab) => setQueryParams({ tab: newTab, logro: null, con: null }))
     const posFilter = ref<Position | null>(null)
 
     function handlePosFilter(position: Position) {

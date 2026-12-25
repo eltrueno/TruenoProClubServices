@@ -23,7 +23,7 @@
           <div class="absolute inset-0 img-overlay pointer-events-none" />
           <div v-if="player" class="absolute top-6 left-6 flex flex-col items-center">
             <span class="text-5xl font-black leading-none text-white drop-shadow-md">
-              {{ player.avgRating?.toFixed(2) }}
+              {{ decimal(player.avgRating ?? 0, 2) }}
             </span>
             <span class="text-sm font-black tracking-widest text-[#FFD700] leading-none mt-1">
               {{ positionLabel }}
@@ -134,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import { decimal } from "@trueno-proclub-services/shared"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed, ref } from 'vue'
 import type { ITOTWPlayer } from '@trueno-proclub-services/shared';
@@ -192,10 +193,10 @@ const topGridStats = computed(() => {
     { l: 'TACKLES', v: p.tacklesMade ?? 0 },
     { l: 'ENCAJADOS', v: p.goalsConceded ?? 0 },
     isGK ? { l: 'PARADAS', v: p.saves ?? 0 } : {},
-    { l: 'PASES POR PARTIDO', v: (p.passesMade / p.gamesPlayed).toFixed(2) ?? 0 },
-    { l: 'TACKLES POR PARTIDO', v: (p.tacklesMade / p.gamesPlayed).toFixed(2) ?? 0 },
-    { l: 'ENCAJADOS POR PARTIDO', v: (p.goalsConceded / p.gamesPlayed).toFixed(2) ?? 0 },
-    isGK ? { l: 'PARADAS POR PARTIDO', v: (p.saves / p.gamesPlayed).toFixed(2) ?? 0 } : {},
+    { l: 'PASES POR PARTIDO', v: decimal(p.passesMade / p.gamesPlayed, 2) },
+    { l: 'TACKLES POR PARTIDO', v: decimal(p.tacklesMade / p.gamesPlayed, 2) },
+    { l: 'ENCAJADOS POR PARTIDO', v: decimal(p.goalsConceded / p.gamesPlayed, 2) },
+    isGK ? { l: 'PARADAS POR PARTIDO', v: decimal(p.saves / p.gamesPlayed, 2) } : {},
   ]
 })
 
