@@ -1,11 +1,13 @@
 import sharp from "sharp"
-import { CHEMISTRY_MIN_GAMES, chemistryKind, type ChemistryKind, type IClubMember, type IMatch, type IMatchClub, type IMatchPlayer, type IPlayerStats, type Mate } from "@trueno-proclub-services/shared"
+import { CHEMISTRY_MIN_GAMES, chemistryKind, type ChemistryKind, type IClubMember, type IPlayerStats, type Mate } from "@trueno-proclub-services/shared"
 
 /**
  * Vistas previas de enlaces de fichas, partidos y química (og:image), al estilo de las de la web
  * (apps/web/src/lib/ogImage.ts): banda oscura con luces del color del club, las líneas de medio
  * campo y una franja del color abajo. Los datos del club (nombre, color, escudos) salen del
  * /club.json que publica la web en su build (`WEB_URL`), así no se repiten aquí.
+ * Aquí, lo común, la ficha y la química; el partido, el comparador y los logros van en shareMatch,
+ * shareCompare y shareAchievement.
  * Sin fuentes propias: librsvg pinta con las del sistema (en la imagen Docker, FreeSans).
  */
 
@@ -15,9 +17,9 @@ export const OG_HEIGHT = 630
 const WEB_URL = (process.env.WEB_URL || (process.env.DEVMODE ? "http://localhost:4321" : "https://city.casemuro.stream")).replace(/\/+$/, "")
 export const webUrl = () => WEB_URL
 
-const FONT = "'Segoe UI', 'DejaVu Sans', 'FreeSans', Arial, sans-serif"
-const BASE = "#0b0c10"
-const MARGIN = 72
+export const FONT = "'Segoe UI', 'DejaVu Sans', 'FreeSans', Arial, sans-serif"
+export const BASE = "#0b0c10"
+export const MARGIN = 72
 
 export interface ShareClub {
     id: string
@@ -25,7 +27,8 @@ export interface ShareClub {
     primary: string
     logo: string
     logoMono: boolean
-    otherClubs: { id: string; name: string; logo: string; logoMono: boolean }[]
+    /** `primary`: falta si la web desplegada es anterior a esto */
+    otherClubs: { id: string; name: string; primary?: string; logo: string; logoMono: boolean }[]
 }
 
 // ── Datos del club (de la web), con caché ──
@@ -53,7 +56,7 @@ const MAX_REMOTE = 300
 const remote = new Map<string, Buffer | null>()
 
 /** Descarga una imagen; null si falla (y se recuerda, para no reintentar cada vez) */
-async function fetchImage(url: string): Promise<Buffer | null> {
+export async function fetchImage(url: string): Promise<Buffer | null> {
     if (!url) return null
     if (remote.has(url)) return remote.get(url)!
     let data: Buffer | null = null
@@ -67,7 +70,7 @@ async function fetchImage(url: string): Promise<Buffer | null> {
 }
 
 /** Un escudo a `height` px; los de un solo color, en blanco (en su color se pierden sobre lo oscuro) */
-async function crest(url: string, mono: boolean, height: number) {
+export async function crest(url: string, mono: boolean, height: number) {
     const file = await fetchImage(url)
     if (!file) return null
     const resized = sharp(file).resize({ height, fit: "inside" }).ensureAlpha()
@@ -81,15 +84,21 @@ async function crest(url: string, mono: boolean, height: number) {
 
 // ── Utilidades de dibujo ──
 
-type Overlay = Parameters<ReturnType<typeof sharp>["composite"]>[0][number]
+export type Overlay = Parameters<ReturnType<typeof sharp>["composite"]>[0][number]
 
 export const escapeXml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Tamaño para que un texto en negrita quepa en `width` (~0,64 em por carácter, ancho de DejaVu) */
-const fitSize = (text: string, width: number, max: number, perChar = 0.64) =>
+export const fitSize = (text: string, width: number, max: number, perChar = 0.64) =>
     Math.round(Math.min(max, width / (Math.max(text.length, 1) * perChar)))
 
-const mixWithWhite = (hex: string, amount: number) => {
+/** Corta un texto que no cabe en `width` a ese tamaño (mismo ancho por carácter que fitSize) */
+export const clip = (text: string, width: number, size: number, perChar = 0.62) => {
+    const max = Math.max(1, Math.floor(width / (size * perChar)))
+    return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+export const mixWithWhite = (hex: string, amount: number) => {
     const n = parseInt(hex.replace("#", ""), 16)
     const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount) + 255 * amount)
     return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`
@@ -97,11 +106,11 @@ const mixWithWhite = (hex: string, amount: number) => {
 
 const host = () => WEB_URL.replace(/^https?:\/\//, "")
 
-const svg = (body: string) =>
+export const svg = (body: string) =>
     Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}">${body}</svg>`)
 
-/** Fondo común: base oscura, luces del club, medio campo suave y la franja de abajo */
-function background(primary: string, fieldX: number) {
+/** Fondo común: base oscura, luces del club, medio campo suave (sin él, `fieldX` null) y la franja de abajo */
+export function background(primary: string, fieldX: number | null) {
     const W = OG_WIDTH, H = OG_HEIGHT
     return svg(`
         <defs>
@@ -122,27 +131,27 @@ function background(primary: string, fieldX: number) {
         <rect width="${W}" height="${H}" fill="url(#base)"/>
         <rect width="${W}" height="${H}" fill="url(#glowA)"/>
         <rect width="${W}" height="${H}" fill="url(#glowB)"/>
-        <g fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="3">
+        ${fieldX === null ? "" : `<g fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="3">
             <line x1="${fieldX}" y1="0" x2="${fieldX}" y2="${H}"/>
             <circle cx="${fieldX}" cy="${H / 2}" r="150"/>
             <rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="28"/>
-        </g>
+        </g>`}
         <rect x="0" y="${H - 10}" width="${W}" height="10" fill="${primary}"/>`)
 }
 
-const FOOTER_Y = OG_HEIGHT - 50
-const footer = (path: string) =>
+export const FOOTER_Y = OG_HEIGHT - 50
+export const footer = (path: string) =>
     `<text x="${OG_WIDTH - MARGIN}" y="${FOOTER_Y}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="700" fill="#fff" fill-opacity="0.55">${escapeXml(`${host()}/${path}`)}</text>`
 
 /** JPEG y no PNG: con la foto, el PNG pasaba de 500 KB y WhatsApp no enseña vistas previas tan pesadas */
-const toJpeg = (layers: Overlay[]) =>
+export const toJpeg = (layers: Overlay[]) =>
     sharp({ create: { width: OG_WIDTH, height: OG_HEIGHT, channels: 3, background: BASE } })
         .composite(layers)
         .jpeg({ quality: 84, mozjpeg: true, chromaSubsampling: "4:4:4" })
         .toBuffer()
 
 /** Números con coma decimal, como en la web */
-const num = (n: number, decimals = 0) => n.toLocaleString("es-ES", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+export const num = (n: number, decimals = 0) => n.toLocaleString("es-ES", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
 // ── Ficha ──
 
@@ -195,8 +204,18 @@ export function describePlayer(p: PlayerSummary) {
     return parts.filter(Boolean).join(" · ")
 }
 
+/** Cara en un círculo, como las fichas del campo de la web (la foto al doble, desde arriba); null sin foto */
+export async function playerFace(url: string | null | undefined, size: number): Promise<Buffer | null> {
+    const file = url ? await fetchImage(url) : null
+    if (!file) return null
+    const photo = await sharp(file).resize({ width: size * 2, height: size * 2, fit: "cover", position: "top" })
+        .extract({ left: Math.round(size / 2), top: 0, width: size, height: size }).ensureAlpha().png().toBuffer()
+    const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="#fff"/></svg>`)
+    return sharp(photo).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer()
+}
+
 /** Foto recortada en el busto, con un borde fundido (el derecho, o el izquierdo si va a ese lado) */
-async function playerPhoto(url: string | null | undefined, W = 520, side: "left" | "right" = "left") {
+export async function playerPhoto(url: string | null | undefined, W = 520, side: "left" | "right" = "left") {
     const file = (url && (await fetchImage(url))) || (await fetchImage(`${WEB_URL}/players/placeholder_top_transp.png`))
     if (!file) return null
     const H = OG_HEIGHT - 10
@@ -248,100 +267,6 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary): 
     const layers: Overlay[] = [{ input: background(c.primary, OG_WIDTH - 230), left: 0, top: 0 }]
     if (photo) layers.push({ input: photo, left: 0, top: 0 })
     if (logo) layers.push({ input: logo.data, left: textX, top: LOGO_TOP })
-    layers.push({ input: text, left: 0, top: 0 })
-    return toJpeg(layers)
-}
-
-// ── Partido ──
-
-const TYPE_LABEL: Record<string, string> = { league: "Liga", playoff: "Playoff", friendly: "Amistoso" }
-const RESULT: Record<string, { label: string; bg: string; fg: string }> = {
-    win: { label: "VICTORIA", bg: "#22c55e", fg: "#052e16" },
-    tie: { label: "EMPATE", bg: "#e5e7eb", fg: "#111827" },
-    loose: { label: "DERROTA", bg: "#ef4444", fg: "#ffffff" },
-}
-
-/** Nuestro club y el rival (igual que matchSides en la web) */
-export const matchSides = (m: IMatch): { ours: IMatchClub; rival: IMatchClub } =>
-    m.localTeam ? { ours: m.localClub, rival: m.awayClub } : { ours: m.awayClub, rival: m.localClub }
-
-const scorers = (club: IMatchClub) => club.players.filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals)
-const scorerText = (p: IMatchPlayer) => (p.goals > 1 ? `${p.playerName} ×${p.goals}` : p.playerName)
-
-export const matchDate = (m: IMatch) =>
-    new Date(m.timestamp * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" })
-
-export function describeMatch(m: IMatch) {
-    const { ours, rival } = matchSides(m)
-    const goals = scorers(ours).map(scorerText).join(", ")
-    const mvp = [...ours.players, ...rival.players].find((p) => p.manOfTheMatch)
-    return [
-        `${TYPE_LABEL[m.matchType] ?? m.matchType}, ${matchDate(m)}`,
-        goals ? `Goles: ${goals}` : null,
-        mvp ? `MVP: ${mvp.playerName}` : null,
-    ].filter(Boolean).join(" · ")
-}
-
-export const matchTitle = (m: IMatch) => {
-    const { ours, rival } = matchSides(m)
-    return `${ours.name} ${ours.matchStats.goals}-${rival.matchStats.goals} ${rival.name}`
-}
-
-/** Escudo genérico (de los rivales de fuera no tenemos): un escudo con sus iniciales */
-const genericCrest = (cx: number, top: number, name: string) => {
-    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
-    const w = 150, h = 180, x = cx - w / 2
-    return `
-        <path d="M${x} ${top + 18} L${cx} ${top} L${x + w} ${top + 18} L${x + w} ${top + 95} C${x + w} ${top + 140} ${cx + 40} ${top + 168} ${cx} ${top + h} C${cx - 40} ${top + 168} ${x} ${top + 140} ${x} ${top + 95} Z"
-            fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="4"/>
-        <text x="${cx}" y="${top + 110}" text-anchor="middle" font-family="${FONT}" font-size="60" font-weight="900" fill="#fff" fill-opacity="0.85">${escapeXml(initials)}</text>`
-}
-
-export async function renderMatchImage(m: IMatch): Promise<Buffer> {
-    const c = await getClub()
-    const accent = mixWithWhite(c.primary, 0.45)
-    const { ours, rival } = matchSides(m)
-    const derby = c.otherClubs.find((o) => o.name.toLowerCase() === rival.name.trim().toLowerCase())
-    const CREST_H = 190, CREST_TOP = 112
-    const LEFT = 250, RIGHT = OG_WIDTH - 250, CENTER = OG_WIDTH / 2
-    const [ourCrest, rivalCrest] = await Promise.all([
-        crest(c.logo, c.logoMono, CREST_H),
-        derby ? crest(derby.logo, derby.logoMono, CREST_H) : Promise.resolve(null),
-    ])
-
-    const result = m.voided ? { label: "NULO", bg: "#6b7280", fg: "#ffffff" } : RESULT[m.result] ?? RESULT.tie
-    const note = m.winnerByPen && ours.penaltiesScore !== undefined && rival.penaltiesScore !== undefined
-        ? `${ours.penaltiesScore}-${rival.penaltiesScore} en los penaltis`
-        : m.winnerByDnf ? "Por abandono" : ""
-    const kicker = [TYPE_LABEL[m.matchType] ?? m.matchType, derby ? "Derbi" : null, matchDate(m)].filter(Boolean).join("  ·  ").toUpperCase()
-    const nameLine = (name: string, cx: number) =>
-        `<text x="${cx}" y="${CREST_TOP + CREST_H + 58}" text-anchor="middle" font-family="${FONT}" font-size="${fitSize(name, 400, 40)}" font-weight="900" fill="#fff">${escapeXml(name)}</text>`
-    const scorerLines = (club: IMatchClub, cx: number) => {
-        const list = scorers(club)
-        const lines = list.slice(0, 3).map(scorerText)
-        if (list.length > 3) lines[2] = `${lines[2]} y ${list.length - 3} más`
-        return lines.map((l, i) => `<text x="${cx}" y="${CREST_TOP + CREST_H + 100 + i * 32}" text-anchor="middle" font-family="${FONT}" font-size="24" font-weight="600" fill="#fff" fill-opacity="0.7">${escapeXml(l)}</text>`).join("")
-    }
-    const score = `${ours.matchStats.goals}-${rival.matchStats.goals}`
-    const chipW = result.label.length * 17 + 48
-
-    const text = svg(`
-        <text x="${CENTER}" y="${MARGIN + 12}" text-anchor="middle" font-family="${FONT}" font-size="24" font-weight="800" letter-spacing="5" fill="${accent}">${escapeXml(kicker)}</text>
-        ${ourCrest ? "" : genericCrest(LEFT, CREST_TOP + 5, ours.name)}
-        ${rivalCrest ? "" : genericCrest(RIGHT, CREST_TOP + 5, rival.name)}
-        ${nameLine(ours.name, LEFT)}
-        ${nameLine(rival.name, RIGHT)}
-        ${scorerLines(ours, LEFT)}
-        ${scorerLines(rival, RIGHT)}
-        <text x="${CENTER}" y="${300}" text-anchor="middle" font-family="${FONT}" font-size="${score.length > 3 ? 150 : 170}" font-weight="900" letter-spacing="-4" fill="#fff">${escapeXml(score)}</text>
-        <rect x="${CENTER - chipW / 2}" y="${334}" width="${chipW}" height="46" rx="23" fill="${result.bg}"/>
-        <text x="${CENTER}" y="${366}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="900" letter-spacing="3" fill="${result.fg}">${result.label}</text>
-        ${note ? `<text x="${CENTER}" y="${418}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="600" fill="#fff" fill-opacity="0.7">${escapeXml(note)}</text>` : ""}
-        ${footer("partido")}`)
-
-    const layers: Overlay[] = [{ input: background(c.primary, CENTER), left: 0, top: 0 }]
-    if (ourCrest) layers.push({ input: ourCrest.data, left: Math.round(LEFT - ourCrest.info.width / 2), top: CREST_TOP })
-    if (rivalCrest) layers.push({ input: rivalCrest.data, left: Math.round(RIGHT - rivalCrest.info.width / 2), top: CREST_TOP })
     layers.push({ input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }

@@ -165,23 +165,31 @@ Se pasan a WebP una vez, dentro del contenedor del api de cada club:
 - `node apps/api/dist/scripts/photosToWebp.js` solo enseña cuántas hay y lo que se ahorra.
 - Con `--apply` sube las WebP y cambia las URL. Los PNG se quedan en el bucket.
 
-### Compartir (vistas previas de fichas, partidos y química)
+### Compartir (vistas previas de fichas, partidos, química, comparador y logros)
 
-La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. Estas páginas del api las usan el botón «Compartir» de la web y el Worker `apps/share-preview`, que se las da a los bots cuando piden la URL normal (`/jugador?id=…`). Código en `routes/share.ts` y `services/shareImage.service.ts`.
+La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter…) no ejecutan JS: una ficha o un partido compartidos enseñaban la imagen general del club. Estas páginas del api las usan el botón «Compartir» de la web y el Worker `apps/share-preview`, que se las da a los bots cuando piden la URL normal (`/jugador?id=…`). Código en `routes/share.ts` y `services/share*.service.ts` (`shareImage`: lo común, la ficha y la química).
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/share/jugador/:playerId` | HTML mínimo con las etiquetas og/twitter de la ficha (nombre, posición y números) que lleva a `WEB_URL/jugador?id=…`. Si el jugador no existe, redirige sin más. |
 | `GET` | `/share/partido/:matchId` | Lo mismo para un partido (marcador, tipo, fecha, goleadores y MVP), hacia `WEB_URL/partido?id=…`. |
 | `GET` | `/share/quimica/:playerId[/:mateId]` | Lo mismo para la química de un jugador con otro (hacia `WEB_URL/jugador?id=…&tab=chemistry&con=…`). Sin `mateId`, con su mejor socio (o con quien más ha jugado). `?tipo=official` \| `friendly`: solo esos partidos. Si no han coincidido, la de la ficha. |
+| `GET` | `/share/comparar/:playerId/:otherId` | Uno contra otro (hacia `WEB_URL/jugador?id=…&tab=compare&vs=…`). Admite `?tipo=`. Si el otro no existe, la de la ficha. |
+| `GET` | `/share/logro/:playerId/:achievementId` | Un logro, de club o de cuenta, en la ficha de un jugador (hacia `WEB_URL/jugador?id=…&tab=achievements&logro=…`). Si no existe, o es de cuenta y el jugador no la tiene vinculada, la de la ficha. |
 | `GET` | `/og/jugador/:playerId.jpg` | La imagen de la ficha (1200×630, JPEG: en PNG pasaba de 500 KB, el límite de WhatsApp): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. `.png` sigue valiendo para enlaces viejos. |
-| `GET` | `/og/partido/:matchId.jpg` | La del partido: escudos (el del rival solo en el derbi; si no, uno genérico con sus iniciales), marcador, resultado y goleadores. |
+| `GET` | `/og/partido/:matchId.jpg` | La del partido: marcador, resultado, goleadores, resumen (tiros, pase y entradas) y nuestro once en el campo, con caras, notas, goles y asistencias. |
+| | *(derbi)* | Si el rival es otro club de la comunidad, una especial: los dos equipos frente a frente en un campo a todo lo ancho, los dos escudos (también de fondo) y una luz del color de cada club. |
 | `GET` | `/og/quimica/:playerId/:mateId.jpg` | La de la química: los dos bustos, un corazón (o roto), el % de victorias juntos y la diferencia frente a cuando no está el otro, en verde, rojo o gris. Admite `?tipo=`. |
+| `GET` | `/og/comparar/:playerId/:otherId.jpg` | La del comparador: los dos bustos, el marcador de ventajas y seis stats enfrentadas (con un portero, también paradas y porterías a 0). Admite `?tipo=`. |
+| `GET` | `/og/logro/:playerId/:achievementId.jpg` | La del logro: la medalla con el color de su rareza junto al jugador. Si no lo tiene, apagada, con el aro hasta donde va y lo que le falta. |
 
 - **Química**: usa el mismo cálculo que la pestaña de la ficha (`chemistry`, en `packages/shared`), así que la imagen y la web dicen lo mismo.
+- **Comparador**: mismas filas y mismo marcador que la pestaña (`compareMetrics` y `compareRow`, en `packages/shared`).
+- **Logros ocultos**: ni la página ni la imagen dicen cuál es, aunque el jugador lo tenga; solo su rareza.
+- **Caras en el campo**: la foto del jugador en el club o la suya global (así salen también las del rival en el derbi); sin foto, sus iniciales.
 - **`?url=`** en `/share/…`: la URL normal de la web, que va como `og:url` y canónica (solo si empieza por `WEB_URL`). La manda el Worker.
 - **Datos del club**: nombre, color y escudos salen del `/club.json` que publica la web en su build (desde `config/club.ts`); se leen de `WEB_URL` y se guardan una hora.
-- **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; los números de la pareja en la química; última edición del partido. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
+- **Caché**: las imágenes se guardan en memoria (200 como mucho) por versión de los datos: partidos jugados, foto y nombre del jugador; los números de la pareja en la química; última edición del partido y las fotos de quienes lo jugaron; lo que se ve en el comparador y en el logro. El `og:image` lleva `?v=` con esa versión para que los bots no tiren de una vieja.
 - **Escudos de un solo color** (United) salen en blanco, como en las imágenes de la web.
 
 ### Variables de entorno

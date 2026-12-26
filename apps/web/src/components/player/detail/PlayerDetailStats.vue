@@ -181,7 +181,7 @@ import { radarAxisMax, radarNorm, type RadarScale } from "@/lib/radarScale"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 import HelpTip from "@/components/ui/HelpTip.vue"
 import InfoDot from "@/components/ui/InfoDot.vue"
-import { shownDiff, signedText, smartDecimals } from "@/lib/statCompare"
+import { shownDiff, signedText, smartDecimals } from "@trueno-proclub-services/shared"
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController)
 useSiteFontInCharts()
@@ -333,7 +333,7 @@ const refOf = (key: string, perGame?: string): number | null => {
     if (perGame && Number.isFinite(r[perGame]) && r.gamesPlayed) return r[perGame] / r.gamesPlayed
     return null
 }
-// Decimales según el tamaño (ver lib/statCompare): un 3 % frente a un 2,6 % no se escribe "3 %" y "3 %"
+// Decimales según el tamaño (ver statCompare en shared): un 3 % frente a un 2,6 % no se escribe "3 %" y "3 %"
 const pctRow = (label: string, value: number, refKey: string, sub?: string, lowerBetter = false): Row => {
     const ref = refOf(refKey)
     const decimals = smartDecimals([value || 0, ref ?? 0], 0, true)

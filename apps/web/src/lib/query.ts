@@ -40,6 +40,9 @@ export const shareUrls = {
     /** La química de un jugador con otro (con el filtro de oficiales / amistosos, que cambia los números) */
     chemistry: (playerId: string, mateId: string, scope = "all") =>
         `${window.location.origin}${routes.player(playerId, "chemistry")}&con=${encodeURIComponent(mateId)}${scope === "all" ? "" : `&tipo=${scope}`}`,
+    /** Un jugador contra otro en el comparador (con el filtro de oficiales / amistosos) */
+    compare: (playerId: string, otherId: string, scope = "all") =>
+        `${window.location.origin}${routes.player(playerId, "compare")}&vs=${encodeURIComponent(otherId)}${scope === "all" ? "" : `&tipo=${scope}`}`,
     /** Un logro en la ficha de un jugador: abre la pestaña de logros, baja hasta él y lo resalta */
     achievement: (playerId: string, achievementId: string) => `${window.location.origin}${achievementPath(playerId, achievementId)}`,
 }

@@ -21,6 +21,7 @@ export const GET: APIRoute = () =>
             otherClubs: OTHER_CLUBS.map((c) => ({
                 id: c.id,
                 name: c.name,
+                primary: c.colors.primary,
                 logo: absolute(c.webUrl, c.logo),
                 logoMono: Boolean(c.logoMono),
             })),

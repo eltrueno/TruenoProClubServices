@@ -14,7 +14,7 @@ import { routes } from "@/lib/query"
 import SectionCard from "@/components/ui/SectionCard.vue"
 import MatchYou from "./MatchYou.vue"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
-import { shownWinner } from "@/lib/statCompare"
+import { shownWinner } from "@trueno-proclub-services/shared"
 
 const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchEntity[] | null; myId: string | null }>()
 const emit = defineEmits<{ see: [playerId: string] }>()

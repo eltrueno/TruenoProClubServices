@@ -43,6 +43,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
     - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*` y `/partido*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
     - **la Química** (`&tab=chemistry`) tiene la suya: la de la pareja de `con` o, sin él, la de su mejor socio;
     - **el botón Compartir** (en la ficha, junto al nombre; en el partido, a la altura del resultado; en móvil solo el icono) comparte esa URL normal, limpia (sin pestaña ni filtros). En el móvil abre el menú de compartir; si no, copia el enlace. Los enlaces `/share/…` del api siguen valiendo, también sin el Worker.
+    - **pestañas con imagen propia**: Química (`&tab=chemistry&con=…`), Comparador (`&tab=compare&vs=…`) y cada logro (`&logro=…`), con su propio Compartir.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
 - **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
 - URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`, y las fichas de jugador y de partido en `noindex`.
@@ -135,7 +136,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - **Ocultos**: solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); de los conseguidos se ve solo la rareza y la fecha. Los admins tienen «Ver ocultos» (marcado «Solo admin»), que los desvela todos. Los que faltan van juntos en una tarjeta.
   - **Enlace a uno concreto**: `&logro=<achievementId>` abre su ventana, con su tarjeta detrás. Es a donde llevan las notificaciones de logros. Al cerrarla o cambiar de pestaña se quita de la URL.
   - Lo que falta («Le faltan 7 victorias») sale de `achievementView.ts` (shared). `AchievementTile.vue` y `AchievementDetail.vue` son iguales en esta web y en la de cuentas.
-- **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
+- **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` y botón Compartir), con otro jugador del club y el mismo filtro de oficiales / amistosos:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
   - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
   - lo que han jugado juntos (récord, goles y nota de cada uno) y partido a partido (quién tuvo mejor nota);
@@ -143,7 +144,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - una barra compacta pegada con las caras y el tanto a tanto al bajar;
   - avisos si alguno tiene pocos partidos o juegan en posiciones distintas.
 - **Radares**: escala completa o ajustada (cada eje hasta el mayor valor que se pinta en él; `src/lib/radarScale.ts`). Por defecto, ajustada.
-- **Comparaciones de stats** (Estadísticas, Comparador, la ficha del jugador en el partido y el cara a cara): quién gana, el empate y la diferencia salen de los valores tal y como se escriben, y las tasas pequeñas llevan más decimales (`src/lib/statCompare.ts`). Así nunca gana uno con los dos mostrando «0,15», ni sale un «−0,0» en rojo.
+- **Comparaciones de stats** (Estadísticas, Comparador, la ficha del jugador en el partido y el cara a cara): quién gana, el empate y la diferencia salen de los valores tal y como se escriben, y las tasas pequeñas llevan más decimales (`statCompare`, en shared). Las filas y el marcador del Comparador salen de `playerCompare` (shared), los mismos que en su imagen para compartir. Así nunca gana uno con los dos mostrando «0,15», ni sale un «−0,0» en rojo.
 - Un jugador sin cuenta vinculada invita a vincularla («¿Eres tú?»), solo a quien aún no tiene jugador.
 
 ### Ficha de partido

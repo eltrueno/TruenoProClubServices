@@ -23,7 +23,7 @@ import AssistIcon from "@/components/ui/AssistIcon.vue"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 import OptionToggle, { type ToggleOption } from "@/components/ui/OptionToggle.vue"
 import InfoDot from "@/components/ui/InfoDot.vue"
-import { shownDiff, signedText, smartDecimals } from "@/lib/statCompare"
+import { shownDiff, signedText, smartDecimals } from "@trueno-proclub-services/shared"
 import { useLinkedTooltip } from "@/composables/useLinkedTooltip"
 
 const props = defineProps<{
