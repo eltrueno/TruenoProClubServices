@@ -113,8 +113,9 @@
 
 
     onBeforeMount(async () => {
+        // La fecha del próximo va a la vez y no se espera: la lista se enseña en cuanto llega
+        void totwScheduleService.fetch()
         await totwAllService.fetch()
-        await totwScheduleService.fetch()
 
         const isIsoWeek = isNaN(Number(props.week))
         const paramsTotw:TotwEntity | undefined = totwSorted.value.find((totw) => {

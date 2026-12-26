@@ -11,7 +11,7 @@ import { useMatches } from "@/composables/useMatches"
 import { useMembers } from "@/composables/useMembers"
 import { useAuth } from "@/composables/useAuth"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
-import AverageStatsEntity from "@/model/AverageStatsEntity"
+import { useAverages } from "@/composables/useAverages"
 import { translateMatchResult, translateMatchType } from "@/i18n/translations"
 import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
 import { ApiError, tpcsApi } from "@/lib/api"
@@ -52,13 +52,13 @@ const history = computed(() => (matches.loaded.value ? matches.matches.value : n
 const nav = computed(() => (history.value && match.value ? neighbours(history.value, match.value.matchId) : { prev: null, next: null }))
 
 // Medias por posición (para comparar en la ficha del jugador)
-const averages = ref<AverageStatsEntity[]>([])
+const { averages, load: loadAverages } = useAverages()
 
 onMounted(() => {
     matchResource.load()
     loadMembers()
     matches.load()
-    tpcsApi.averages.getAll().then((list) => { averages.value = list.map((a) => new AverageStatsEntity(a)) }).catch(() => {})
+    loadAverages()
 })
 
 // ── Cabecera ──

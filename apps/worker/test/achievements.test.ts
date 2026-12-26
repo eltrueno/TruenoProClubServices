@@ -13,7 +13,7 @@ import {
 } from "@trueno-proclub-services/shared/models"
 
 const mongod = await MongoMemoryServer.create()
-const { syncAchievementDefinitions, recalculateAllTOTWAchievements, pendingSteps } = await import("../src/services/achievement.service.js")
+const { syncAchievementDefinitions, pendingSteps } = await import("../src/services/achievement.service.js")
 const { accumulateStatsFromMatch, recalculateAllPlayerStats } = await import("../src/services/playerStats.service.js")
 
 const CLUB = 1
@@ -365,6 +365,61 @@ describe("recálculo completo", () => {
         expect(got).not.toContain("perfectShooting_achievement") // un solo tiro por partido: hacen falta 3
         expect(await AchievementProgressModel.findOne({ playerId: "p1" }).lean()).toMatchObject({ winStreak: 5, scoringStreak: 4 })
     })
+
+    it("da exactamente lo mismo que ir sumando los partidos uno a uno", async () => {
+        await syncAchievementDefinitions()
+        const types = ["league", "friendly", "playoff"] as const
+        const positions = ["forward", "midfielder", "defender", "goalkeeper"]
+        // 60 partidos variados (sin azar): resultados, posiciones, un compañero que cambia de nombre, otro
+        // que casi no juega, uno nulo y varios días y semanas distintos
+        const history = Array.from({ length: 60 }, (_, i) => match(
+            { goals: i % 5, assists: i % 3, shots: (i % 5) + 2, rating: 6 + (i % 4), position: positions[i % 4], cleanSheet: i % 4 === 0, saves: i % 7, redCards: i % 19 === 0 ? 1 : 0, manOfTheMatch: i % 6 === 0 },
+            {
+                type: types[i % 3], score: [i % 4, (i * 7) % 3], at: BASE + i * DAY / 2, rivals: 2,
+                teammates: [{ goals: i % 2, playerName: i < 30 ? "Antes" : "Ahora", position: positions[(i + 1) % 4] }, { secondsPlayed: i % 2 ? 60 : 5400 }],
+                extra: i === 20 ? { voided: true } : {},
+            },
+        ))
+        await MatchModel.collection.insertMany(history.map((m) => ({ ...m, _id: m.matchId })) as any[])
+
+        const snapshot = async () => {
+            const idOf = (d: any) => [d.playerId, d.position, d.achievementId, d.reached].join("|")
+            const clean = (docs: any[]) => docs.map(({ _id, createdAt, updatedAt, ...d }) => d).sort((a, b) => idOf(a).localeCompare(idOf(b)))
+            return {
+                official: clean(await PlayerStatsOfficialModel.find({}).lean()), friendly: clean(await PlayerStatsFriendlyModel.find({}).lean()),
+                progress: clean(await AchievementProgressModel.find({}).lean()), unlocked: clean(await AchievementUnlockedModel.find({}).lean()),
+            }
+        }
+        for (const m of history) await play(m)
+        const oneByOne = await snapshot()
+        expect(oneByOne.unlocked.length).toBeGreaterThan(20)
+
+        // Encima de lo que ya hay y con sobras de más: tiene que quedar igual
+        await PlayerStatsOfficialModel.create({ playerId: "sobra", playerName: "Sobra", position: "forward" })
+        await PlayerStatsFriendlyModel.updateMany({}, { $inc: { goals: 7 } })
+        await recalculateAllPlayerStats(CLUB)
+        expect(await snapshot()).toEqual(oneByOne)
+
+        // Y desde cero
+        await Promise.all([PlayerStatsOfficialModel.deleteMany({}), PlayerStatsFriendlyModel.deleteMany({}), AchievementUnlockedModel.deleteMany({}), AchievementProgressModel.deleteMany({})])
+        await recalculateAllPlayerStats(CLUB)
+        expect(await snapshot()).toEqual(oneByOne)
+    })
+
+    it("no vacía las stats mientras recalcula, y lo pendiente queda procesado", async () => {
+        await syncAchievementDefinitions()
+        const first = match({ goals: 1 })
+        await MatchModel.collection.insertOne({ ...first, _id: first.matchId, processedAt: null } as any)
+        await recalculateAllPlayerStats(CLUB)
+
+        let done = false
+        const counts: number[] = []
+        const run = recalculateAllPlayerStats(CLUB).then(() => { done = true })
+        while (!done) counts.push(await PlayerStatsOfficialModel.countDocuments())
+        await run
+        expect(Math.min(...counts)).toBe(1)
+        expect(await MatchModel.countDocuments({ processedAt: null })).toBe(0)
+    })
 })
 
 describe("equipo de la semana", () => {
@@ -381,8 +436,8 @@ describe("equipo de la semana", () => {
             { playerId: "p1", playerName: "Uno", type: "worst", position: "forward", rating: 4, isoWeek: "2026-W40" },
         ])
 
-        await recalculateAllTOTWAchievements()
-        await recalculateAllTOTWAchievements() // repetirlo no duplica nada
+        await recalculateAllPlayerStats(CLUB)
+        await recalculateAllPlayerStats(CLUB) // repetirlo no duplica nada
 
         expect(await unlocked()).toEqual(["1totwBest_achievement", "1totwWorst_achievement", "totwBest_milestone@10", "totwBest_milestone@5"])
     })

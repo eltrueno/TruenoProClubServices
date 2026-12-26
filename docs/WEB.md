@@ -228,7 +228,9 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
 - **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
 - **Cambio de página** sin desenfoque en táctil.
 - **Escudo pequeño** (`logoSmall` en `config/club.ts`, `smallLogo()`): navbar, footer, favicon, escudos de los marcadores y el escudo de fondo del hero en móvil. El de City baja de 111 KB a 19 KB.
-- **Marcador de la portada**: sale de `/matches/ordered?limit=10` (`useMatches().recent`), sin esperar a la lista completa (~1,8 MB). El resto de la portada sí la necesita; aligerarla requiere una versión resumida en el API.
+- **Marcador de la portada**: sale de `/matches/ordered?limit=10` (`useMatches().recent`), sin esperar a la lista completa (~1,3 MB, unos 75 KB comprimida: va sin los eventos de cada jugador). El resto de la portada sí la necesita.
+- **Ficha de jugador por partes**: Estadísticas va en la primera carga; Forma, Química, Logros y Comparador, cada una en su archivo, se bajan al abrirlas o cuando el navegador queda libre.
+- **Sin peticiones repetidas**: las medias (`useAverages`) y las definiciones de logros (`useAchievementDefinitions`) se piden una vez y se comparten.
 - **Datos**: `createCachedResource` guarda con `shallowRef` (se sustituyen enteros al cargar). Con `ref()` cada partido (~17 KB de stats) se volvía proxies anidados.
 
 ## Accounts

@@ -15,7 +15,7 @@ const router = Router()
 router.get("/users", async (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : ""
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    const filter = q ? { name: { $regex: escaped, $options: "i" } } : {}
+    const filter = q ? { $or: ["name", "discordName"].map((f) => ({ [f]: { $regex: escaped, $options: "i" } })) } : {}
 
     const users = await db
         .collection("user")

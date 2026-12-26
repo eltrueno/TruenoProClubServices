@@ -1,6 +1,7 @@
 import { HeadBucketCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 import { lookup } from "node:dns/promises"
 import { isIP } from "node:net"
+import sharp from "sharp"
 import type { ImageScope } from "@trueno-proclub-services/shared"
 
 /**
@@ -47,24 +48,28 @@ export const checkConnection = async () => {
     }
 }
 
-/** Sube la foto (PNG 400x450) y devuelve su URL pública, con `?v=` para saltarse la caché del CDN */
+/** La foto en WebP (con su transparencia): se ve igual y pesa una fracción del PNG */
+export const toWebp = (image: Buffer) => sharp(image).webp({ quality: 86, alphaQuality: 90, effort: 5 }).toBuffer()
+
 /**
- * Sube la foto (PNG ya validado) y devuelve su URL pública.
- * `global` -> players/{playerId}.png · `club` -> players/club-{CLUBID}/{playerId}.png
+ * Pasa a WebP la foto (PNG ya validado), la sube y devuelve su URL pública, con `?v=` para saltarse la
+ * caché del CDN.
+ * `global` -> players/{playerId}.webp · `club` -> players/club-{CLUBID}/{playerId}.webp
  */
 export const uploadPlayerImage = async (playerId: string, png: Buffer, scope: ImageScope = "global"): Promise<string> => {
     if (!isConfigured()) throw new Error("IMAGE_STORAGE_NOT_CONFIGURED")
     if (!PLAYER_ID_RE.test(playerId)) throw new Error("ERROR_BAD_REQUEST")
     if (scope === "club" && !(CLUB_ID && CLUB_ID_RE.test(CLUB_ID))) throw new Error("ERROR_BAD_REQUEST")
-    const key = scope === "club" ? `players/club-${CLUB_ID}/${playerId}.png` : `players/${playerId}.png`
+    const key = scope === "club" ? `players/club-${CLUB_ID}/${playerId}.webp` : `players/${playerId}.webp`
+    const webp = await toWebp(png)
     await getClient().send(new PutObjectCommand({
         Bucket: BUCKET,
         Key: key,
-        Body: png,
-        ContentType: "image/png",
+        Body: webp,
+        ContentType: "image/webp",
         CacheControl: "public, max-age=31536000, immutable"
     }))
-    console.log(`[r2] Subida foto ${key} (${(png.length / 1024).toFixed(0)} kB)`)
+    console.log(`[r2] Subida foto ${key} (${(webp.length / 1024).toFixed(0)} kB, ${(png.length / 1024).toFixed(0)} en PNG)`)
     return `${PUBLIC_URL}/${key}?v=${Date.now()}`
 }
 

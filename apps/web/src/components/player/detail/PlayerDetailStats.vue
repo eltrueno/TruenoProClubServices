@@ -166,12 +166,11 @@ import { Radar } from "vue-chartjs"
 import { translatePosition, Position } from "@/i18n/translations"
 import { useInView } from "@/composables/useInView"
 import { useSiteFontInCharts } from "@/lib/chartFont"
-import { tpcsApi } from "@/lib/api"
+import { useAverages } from "@/composables/useAverages"
 import { KPI_ICONS, type KpiIcon } from "@/lib/kpiIcons"
 import { CLUB } from "@/config/club"
 import { hexToRgba } from "@/lib/color"
 import PlayerStatsEntity from "@/model/PlayerStatsEntity"
-import AverageStatsEntity from "@/model/AverageStatsEntity"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import SectionCard from "@/components/ui/SectionCard.vue"
@@ -278,14 +277,8 @@ type RefKey = "position" | "club" | "other"
 const defaultRef = (pos: string | null): RefKey => (pos !== null || props.profile.mostPlayedPosition === Position.goalkeeper ? "position" : "club")
 const reference = ref<RefKey>(defaultRef(props.positionFilter))
 watch(() => props.positionFilter, (pos) => { if (reference.value !== "other") reference.value = defaultRef(pos) })
-/** Medias por posición (y la `general`, la del club): se piden una vez y se reutilizan */
-let averagesCache: Promise<AverageStatsEntity[]> | null = null
-const averages = ref<AverageStatsEntity[]>([])
-const averagesLoading = ref(true)
-onMounted(() => {
-    averagesCache ??= tpcsApi.averages.getAll().then((l) => l.map((a) => new AverageStatsEntity(a))).catch(() => [])
-    averagesCache.then((l) => { averages.value = l; averagesLoading.value = false })
-})
+const { averages, loading: averagesLoading, load: loadAverages } = useAverages()
+onMounted(loadAverages)
 const position = computed(() => (props.positionFilter ?? current.value.mostPlayedPosition ?? props.profile.mostPlayedPosition) as string)
 const isGK = computed(() => position.value === Position.goalkeeper)
 /** "Su otro periodo": con el histórico, sus últimos 5; con un periodo reciente, su histórico */

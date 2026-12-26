@@ -4,9 +4,10 @@
  * y jugador vinculado. Desde la ficha de una cuenta se le cambia el rol (vip, mod, admin o quitar el
  * puesto a mano) y se salta a su jugador.
  *
- * El auth lista como mucho 200 cuentas por búsqueda: con más, hay que buscar por nombre.
+ * El auth lista como mucho 200 cuentas: si hay más, al buscar se le pregunta también a él (con un
+ * pequeño retardo, para no pedir en cada tecla) y lo que encuentra se suma a la lista.
  */
-import { computed, nextTick, ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { UserRole, type IClubMember } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, type IAdminUser } from "@/lib/api"
 import { relativeTime, roleLabel, subTierLabel } from "@/lib/format"
@@ -18,6 +19,28 @@ const emit = defineEmits<{ openPlayer: [playerId: string] }>()
 const { user: me } = useAccount()
 
 const search = ref("")
+
+// ── Más cuentas de las que se listan: se buscan en el auth ──
+const LIST_LIMIT = 200
+const SEARCH_DELAY_MS = 300
+const found = ref<IAdminUser[]>([])
+const allUsers = computed(() => {
+    const listed = new Set(props.users.map((u) => u.id))
+    return [...props.users, ...found.value.filter((u) => !listed.has(u.id))]
+})
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, (text) => {
+    clearTimeout(searchTimer)
+    const q = text.trim()
+    if (props.users.length < LIST_LIMIT || q.length < 2) return
+    searchTimer = setTimeout(async () => {
+        const users = await authApi.adminUsers(q).catch(() => [])
+        // Si ya se ha escrito otra cosa, esta respuesta no vale
+        if (search.value.trim() === q) found.value = users
+    }, SEARCH_DELAY_MS)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
+
 type Filter = "all" | "linked" | "unlinked" | "staff" | "discord"
 const filter = ref<Filter>("all")
 const FILTERS: { id: Filter; label: string }[] = [
@@ -30,10 +53,10 @@ const FILTERS: { id: Filter; label: string }[] = [
 const STAFF: string[] = [UserRole.admin, UserRole.mod, UserRole.vip]
 const matches = (u: IAdminUser, f: Filter) =>
     f === "all" || (f === "linked" ? props.memberByUserId.has(u.id) : f === "unlinked" ? !props.memberByUserId.has(u.id) : f === "staff" ? STAFF.includes(u.role) : !!u.discordId)
-const count = (f: Filter) => props.users.filter((u) => matches(u, f)).length
+const count = (f: Filter) => allUsers.value.filter((u) => matches(u, f)).length
 const visible = computed(() => {
     const q = search.value.trim().toLowerCase()
-    return props.users.filter((u) => matches(u, filter.value) && (!q || (u.name ?? "").toLowerCase().includes(q) || (u.discordName ?? "").toLowerCase().includes(q)))
+    return allUsers.value.filter((u) => matches(u, filter.value) && (!q || (u.name ?? "").toLowerCase().includes(q) || (u.discordName ?? "").toLowerCase().includes(q)))
 })
 
 // ── Ficha de una cuenta ──
@@ -47,7 +70,7 @@ async function openAccount(u: IAdminUser) {
     await nextTick()
     dialog.value?.showModal()
 }
-defineExpose({ openById: (id: string) => { const u = props.users.find((x) => x.id === id); if (u) openAccount(u) } })
+defineExpose({ openById: (id: string) => { const u = allUsers.value.find((x) => x.id === id); if (u) openAccount(u) } })
 
 /** Los que pone un admin; "visitor" = quitar el puesto a mano (Twitch le pondrá seguidor / sub si toca) */
 const ROLE_OPTIONS = [
@@ -94,7 +117,7 @@ const ROLE_TONE: Record<string, string> = { admin: "badge-primary", mod: "badge-
                 </button>
             </div>
         </div>
-        <p v-if="users.length >= 200" class="text-xs text-warning mb-3">Se ven las 200 primeras por orden alfabético: busca por nombre para encontrar el resto.</p>
+        <p v-if="users.length >= LIST_LIMIT" class="text-xs text-warning mb-3">Se ven las 200 primeras por orden alfabético: busca por nombre o Discord para encontrar el resto.</p>
 
         <ul v-if="visible.length" class="rounded-box bg-base-200 divide-y divide-base-content/10 overflow-hidden">
             <li v-for="u in visible" :key="u.id">

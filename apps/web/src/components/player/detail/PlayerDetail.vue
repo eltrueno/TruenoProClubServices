@@ -240,10 +240,10 @@
     import GoalIcon from "@/components/ui/GoalIcon.vue"
     import AssistIcon from "@/components/ui/AssistIcon.vue"
     import { KPI_ICONS, type KpiIcon } from "@/lib/kpiIcons"
-    import { ref, computed, onBeforeMount, onMounted, onBeforeUnmount, watch, nextTick, type Ref } from "vue";
+    import { ref, computed, defineAsyncComponent, onBeforeMount, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
     import PlayerProfileService from "@/services/PlayerProfileService";
     import { useMatches } from "@/composables/useMatches";
-    import AverageStatsService from "@/services/AverageStatsService.ts";
+    import { useAverages } from "@/composables/useAverages";
     import PlayerStatsEntity from "@/model/PlayerStatsEntity";
     import OptionToggle from "@/components/ui/OptionToggle.vue";
     import AnimatedNumber from "@/components/ui/AnimatedNumber.vue";
@@ -267,16 +267,26 @@
 
     // Subcomponents
     import PlayerDetailStats from "./PlayerDetailStats.vue";
-    import PlayerDetailProgression from "./PlayerDetailProgression.vue";
-    import PlayerDetailCompare from "./PlayerDetailCompare.vue";
     // Segunda barra pegada debajo (controles de Estadísticas, "vs" del Comparador): la de pestañas se une a ella
     import { subBarActive } from "@/composables/useStickySubBar";
-    import PlayerDetailAchievements from "./PlayerDetailAchievements.vue";
-    import PlayerChemistry from "./PlayerChemistry.vue"
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
     import { navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
     import ShareButton from "@/components/ui/ShareButton.vue"
+
+    // El resto de pestañas van en su propio archivo: no retrasan la primera. Se bajan al abrirlas o, si no,
+    // en cuanto el navegador está libre con la ficha ya pintada (así al pulsarlas salen al momento)
+    const TAB_LOADERS = {
+        form: () => import("./PlayerDetailProgression.vue"),
+        chemistry: () => import("./PlayerChemistry.vue"),
+        achievements: () => import("./PlayerDetailAchievements.vue"),
+        compare: () => import("./PlayerDetailCompare.vue"),
+    }
+    const PlayerDetailProgression = defineAsyncComponent(TAB_LOADERS.form)
+    const PlayerChemistry = defineAsyncComponent(TAB_LOADERS.chemistry)
+    const PlayerDetailAchievements = defineAsyncComponent(TAB_LOADERS.achievements)
+    const PlayerDetailCompare = defineAsyncComponent(TAB_LOADERS.compare)
+    const prefetchTabs = () => { for (const load of Object.values(TAB_LOADERS)) load().catch(() => { /* se reintenta al abrirla */ }) }
 
     // /jugador?id=<playerId>&tab=stats|form|chemistry|achievements|compare&tipo=official|friendly
     const playerId = getQueryParam("id")
@@ -287,12 +297,9 @@
     const playerMatchesResource = useMatches().playerMatches(playerId)
     const playerMatches = playerMatchesResource.data
 
-    const averageStatsService = new AverageStatsService()
-    const averageStats = averageStatsService.getData()
-
-    const isloading = playerProfileService.isloading || playerMatchesResource.loading || averageStatsService.isloading as Ref<boolean>
-    const hasError = playerProfileService.getHasError() || playerMatchesResource.hasError || averageStatsService.getHasError() as Ref<boolean>
-    const errorText = playerProfileService.getError() || playerMatchesResource.error || averageStatsService.getError() as Ref<string>
+    // La página espera a su ficha; los partidos y las medias llegan aparte
+    const isloading = playerProfileService.isloading
+    const hasError = playerProfileService.getHasError()
 
     // State
     /** Oficiales / amistosos; va en la URL (`tipo`, como en la plantilla) para que un enlace enseñe los mismos números */
@@ -413,20 +420,24 @@
             playerProfileService.isloading.value = false
             return
         }
-        await Promise.all([playerProfileService.fetch(), playerMatchesResource.load(), averageStatsService.fetch(), useMembers().load()])
+        await Promise.all([playerProfileService.fetch(), playerMatchesResource.load(), useAverages().load(), useMembers().load()])
     }
 
-    onBeforeMount(fetchData)
+    onBeforeMount(async () => {
+        await fetchData()
+        if ("requestIdleCallback" in window) requestIdleCallback(prefetchTabs, { timeout: 4000 })
+        else setTimeout(prefetchTabs, 1500)
+    })
 
     // En directo: si juega un partido (o sale un TOTW) mientras se mira su ficha, se pone al día sola,
-    // sin esqueleto. Sus partidos y los miembros los recarga refreshLiveData (LiveToasts)
+    // sin esqueleto. Sus partidos, las medias y los miembros los recarga refreshLiveData (LiveToasts)
     let offLive: (() => void) | null = null
     onMounted(() => {
         offLive = onLiveEvent((e) => {
             if (!playerId || e.club !== CLUB.id || playerProfileService.status.value !== 200) return
             const played = e.type === "match.new" && e.match.players.some((p) => p.playerId === playerId)
             // Repartido en el tiempo: el evento llega a todos a la vez
-            if (played) spreadLoad(() => Promise.all([playerProfileService.fetch(true), averageStatsService.fetch(true)]))
+            if (played) spreadLoad(() => playerProfileService.fetch(true))
             else if (e.type === "totw.new") spreadLoad(() => playerProfileService.fetch(true))
         })
     })

@@ -9,48 +9,43 @@ const getById = async (id: number) => {
     return MatchModel.findOne({ matchId: id })
 }
 
-const getLatestByMatchTypeLimit = async (matchType: "league" | "playoff", limit: number) => {
-    const response = await MatchModel.find({ matchType: matchType }).sort({ timestamp: -1 }).limit(limit)
-    return response
+/**
+ * Las listas van sin los eventos de cada jugador (`matchEvents`, `matchEventsRaw`): eran un tercio de la
+ * respuesta (dos tercios ya comprimida) y las webs no los usan. En `/matches/:id` sí van.
+ */
+const LIST_FIELDS = ["localClub", "awayClub"].flatMap((c) => [`-${c}.players.matchEvents`, `-${c}.players.matchEventsRaw`])
+/** Con `lean()` no se aplican los valores por defecto del esquema: los de los partidos viejos se ponen aquí */
+const withDefaults = (list: IMatch[]) => list.map((m) => ({ winnerByPen: false, localTeam: true, voided: false, voidedBy: null, ...m }))
+const listMatches = async (filter: Record<string, unknown>, limit?: number, order: 1 | -1 = -1) => {
+    const query = MatchModel.find(filter).select(LIST_FIELDS).sort({ timestamp: order })
+    return withDefaults(await (limit ? query.limit(limit) : query).lean<IMatch[]>())
 }
 
-const getLatestByPlayer = async (playerId: string, limit: number) => {
-    const response = await MatchModel.find({
-        $or: [
-            {
-                "localClub.id": CLUBID,
-                "localClub.players.playerId": playerId
-            },
-            {
-                "awayClub.id": CLUBID,
-                "awayClub.players.playerId": playerId
-            }
-        ]
-    }).sort({ timestamp: -1 }).limit(limit)
-    return response
+const getLatestByMatchTypeLimit = async (matchType: "league" | "playoff", limit: number) => {
+    return listMatches({ matchType }, limit)
 }
+
+/** Los partidos en los que un jugador ha jugado con nosotros (de local o de visitante) */
+const playedBy = (playerId: string) => ({
+    $or: [
+        { "localClub.id": CLUBID, "localClub.players.playerId": playerId },
+        { "awayClub.id": CLUBID, "awayClub.players.playerId": playerId }
+    ]
+})
+
+const getLatestByPlayer = (playerId: string, limit: number) => listMatches(playedBy(playerId), limit)
 
 /** Todos los partidos de un jugador, del más nuevo al más viejo, solo con lo que pide la química */
 const getForChemistry = async (playerId: string) => {
     const players = (club: string) => ["playerId", "playerName", "rating", "secondsPlayed"].map((f) => `${club}.players.${f}`)
-    return MatchModel.find({
-        $or: [
-            { "localClub.id": CLUBID, "localClub.players.playerId": playerId },
-            { "awayClub.id": CLUBID, "awayClub.players.playerId": playerId }
-        ]
-    }).select(["matchId", "matchType", "timestamp", "result", "localTeam", "voided", ...players("localClub"), ...players("awayClub")])
-        .sort({ timestamp: -1 }).lean<IMatch[]>()
+    return withDefaults(await MatchModel.find(playedBy(playerId)).select(["matchId", "matchType", "timestamp", "result", "localTeam", "voided", ...players("localClub"), ...players("awayClub")])
+        .sort({ timestamp: -1 }).lean<IMatch[]>())
 }
 
-const getLatestLimit = async (limit: number) => {
-    const response = await MatchModel.find({}).sort({ timestamp: -1 }).limit(limit)
-    return response
-}
+const getLatestLimit = (limit: number) => listMatches({}, limit)
 
-const getAll = async () => {
-    const response = await MatchModel.find({})
-    return response
-}
+/** Todos, del más viejo al más nuevo */
+const getAll = () => listMatches({}, undefined, 1)
 
 /**
  * Marca o desmarca un partido como nulo a mano (panel admin). Queda como `voidedBy: "admin"`

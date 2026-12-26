@@ -97,6 +97,7 @@ import {
 } from "@trueno-proclub-services/shared"
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import { tpcsApi } from "@/lib/api"
+import { useAchievementDefinitions } from "@/composables/useAchievementDefinitions"
 import { accountsUrl } from "@/lib/accounts"
 import { getQueryParam, shareUrls } from "@/lib/query"
 import AchievementTile from "@/components/achievements/AchievementTile.vue"
@@ -142,20 +143,10 @@ const SHOW_OPTIONS: ToggleOption<"all" | "unlocked">[] = [
 ]
 const rarityFilter = ref<AchievementRarity | null>(null)
 const matchUrl = (matchId: string) => `/partido?id=${encodeURIComponent(matchId)}&player=${encodeURIComponent(props.profile.member.playerId)}`
-const clubDefinitions = ref<IAchievementDefinitionWithStats[]>([])
-const accountDefinitions = ref<IAchievementDefinitionWithStats[]>([])
-const loadError = ref(false)
-
-onMounted(async () => {
-    try {
-        const [club, account] = await Promise.all([tpcsApi.achievements.getDefinitions(), tpcsApi.achievements.getAccountDefinitions()])
-        clubDefinitions.value = club
-        accountDefinitions.value = account
-    } catch (e) {
-        console.error("[logros]", e)
-        loadError.value = true
-    }
-})
+const { data: definitions, hasError: loadError, load: loadDefinitions } = useAchievementDefinitions()
+const clubDefinitions = computed(() => definitions.value.club)
+const accountDefinitions = computed(() => definitions.value.account)
+onMounted(() => loadDefinitions())
 
 /*
  * Logros ocultos: solo se desvelan a quien también los tiene. En el perfil de otro, uno oculto
