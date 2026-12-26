@@ -174,6 +174,11 @@ onBeforeUnmount(() => { atroposInstance?.destroy() })
   animation-duration: 2s;
 }
 
+/* En táctil, quieto: repinta el borde de todas las cartas en cada frame */
+@media (hover: none), (pointer: coarse) {
+  .card-inner::after { animation: none; }
+}
+
 @keyframes borderShimmer {
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }

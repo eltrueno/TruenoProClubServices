@@ -259,9 +259,16 @@
 @media (prefers-reduced-motion: reduce) {
   .halo-ring::before { animation: none; }
 }
+/* En táctil el halo no gira: con una capa girando debajo, el contenido necesita la suya, y Android se
+   quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado) */
+@media (hover: none), (pointer: coarse) {
+  .halo { background-image: var(--halo-still); }
+  .halo-ring { display: none; }
+}
 @keyframes halo-spin { to { rotate: 1turn; } }
 .halo-gold {
   --halo-glow: #f59e0b;
+  --halo-still: linear-gradient(135deg, #d99a00, #fff1b0 30%, #d99a00 55%, #fff1b0 80%, #b8860b);
   --halo-image: repeating-conic-gradient(oklch(65.98% 0.1863 72.37), oklch(96.35% 0.0768 102.94), oklch(71.57% 0.1691 82.23), oklch(96.02% 0.0792 103.13), oklch(60.66% 0.1181 76.17), oklch(65.98% 0.1863 72.37) 50%);
 }
 

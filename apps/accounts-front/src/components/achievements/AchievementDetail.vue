@@ -228,16 +228,16 @@ const facts = computed(() => {
 
 /* Todo colgado de [open]: así se repite cada vez que se abre */
 @media (prefers-reduced-motion: no-preference) {
-    .modal[open] .medal { animation: medal-in 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-    .modal[open] .ring-fill { animation: ring-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+    .modal[open] .medal { animation: medal-in 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+    .modal[open] .ring-fill { animation: ring-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards; }
     .modal[open] .glow { animation: glow 4s ease-in-out infinite alternate; }
     .modal[open] .mote { animation: mote var(--t) ease-in-out var(--d) infinite; }
     .modal[open] .shine { animation: shine 5s ease-in-out 0.7s infinite; }
     .go svg { transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .go:hover svg { translate: 0.25rem 0; }
     .modal[open] .spark { animation: spark 0.8s ease-out 0.35s both; }
-    .modal[open] .rise { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s + var(--n) * 60ms) both; }
-    .modal[open] .owners { animation: owners-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both; }
+    .modal[open] .rise { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s + var(--n) * 60ms) backwards; }
+    .modal[open] .owners { animation: owners-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards; }
 }
 @keyframes medal-in { from { opacity: 0; scale: 0.4; rotate: -25deg; } }
 @keyframes ring-in { from { stroke-dasharray: 0 100; } }

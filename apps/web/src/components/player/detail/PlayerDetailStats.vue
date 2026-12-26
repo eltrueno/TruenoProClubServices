@@ -553,9 +553,13 @@ const radarOptions = computed<ChartOptions<"radar">>(() => ({
 .stat-bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 .ref-mark { transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: no-preference) {
-    .stat-bar { transform-origin: left; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 40ms); }
-    .delta { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-    .highlight { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stat-bar { transform-origin: left; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms); }
+    .delta { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+    .highlight { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    /* En táctil las barras salen ya puestas: esperando a verse, cada una (y lo que tiene encima) era una capa */
+    @media (hover: none), (pointer: coarse) {
+        .stat-bar, .delta, .highlight { animation: none; }
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .stat-bar, .ref-mark { transition: none; }

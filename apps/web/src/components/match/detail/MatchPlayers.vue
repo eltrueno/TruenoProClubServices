@@ -392,14 +392,14 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
 .stat-bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 .ref-mark { transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: no-preference) {
-    .stat-bar { transform-origin: left; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 40ms); }
-    .delta { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-    .form-bar { transform-origin: bottom; animation: grow-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 60ms); }
-    .side-in { animation: side-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .numbers { animation: fade-in 0.4s ease-out both; }
-    .streak-chip { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--k, 0) * 50ms); }
-    .phrase { animation: phrase-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
-    .rating-pop { animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+    .stat-bar { transform-origin: left; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms); }
+    .delta { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+    .form-bar { transform-origin: bottom; animation: grow-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 60ms); }
+    .side-in { animation: side-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .numbers { animation: fade-in 0.4s ease-out backwards; }
+    .streak-chip { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--k, 0) * 50ms); }
+    .phrase { animation: phrase-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards; }
+    .rating-pop { animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s backwards; }
 }
 @media (prefers-reduced-motion: reduce) {
     .side-swap-enter-active, .side-swap-leave-active, .card-swap-enter-active, .card-swap-leave-active, .stat-bar, .ref-mark { transition: none; }

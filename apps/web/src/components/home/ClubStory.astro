@@ -153,7 +153,7 @@ const steps = [...story.steps, today];
 	}
 
 	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) {
+		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
 			/* Cada paso entra con su propio scroll (en móvil van uno debajo de otro) */
 			.story-step {
 				animation: story-step-in linear both;

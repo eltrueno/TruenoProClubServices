@@ -536,9 +536,9 @@ const RARITY_BADGE: Record<AchievementRarity, string> = {
 @media (prefers-reduced-motion: reduce) { .vs-mini { transition: opacity 0.2s; } }
 .bar { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: no-preference) {
-    .bar { transform-origin: right; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 35ms); }
+    .bar { transform-origin: right; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 35ms); }
     .bar-b { transform-origin: left; }
-    .vs-head { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .vs-head { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 }
 @keyframes grow { from { scale: 0 1; } }
 @keyframes rise { from { opacity: 0; translate: 0 0.5rem; } }

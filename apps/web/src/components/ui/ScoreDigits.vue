@@ -86,6 +86,6 @@ const props = withDefaults(defineProps<{
     from { opacity: 0; translate: 0 -0.4em; filter: blur(8px); }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .animate .digit { animation: digit-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both; }
+    .animate .digit { animation: digit-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
 }
 </style>

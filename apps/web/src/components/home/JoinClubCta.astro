@@ -141,7 +141,7 @@ const TROPHY = benefits[2].icon;
 		from { opacity: 0; scale: 0.8; translate: 0 1rem; }
 	}
 	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) {
+		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
 			/* Medido con la tarjeta: los bloques recortan (overflow hidden) y view() dentro no avanzaría */
 			.cta {
 				view-timeline: --cta block;

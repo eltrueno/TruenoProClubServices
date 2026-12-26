@@ -154,7 +154,7 @@ button.cell:hover { scale: 1.2; }
 :global([data-theme="dark"]) .cal .cell.is-selected { box-shadow: 0 0 0 2px var(--color-base-200), 0 0 0 4px var(--color-base-content); }
 .cell-legend { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; }
 @media (prefers-reduced-motion: no-preference) {
-    .day-in { animation: day-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .day-in { animation: day-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 }
 @media (prefers-reduced-motion: reduce) { button.cell { transition: none; } button.cell:hover { scale: none; } }
 @keyframes day-in { from { opacity: 0; translate: 0 0.5rem; } }

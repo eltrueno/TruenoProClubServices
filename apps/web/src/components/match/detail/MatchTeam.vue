@@ -118,7 +118,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
 @media (prefers-reduced-motion: no-preference) {
     .bar {
         transform-origin: left;
-        animation: grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
         animation-delay: calc(var(--k, 0) * 30ms);
     }
 }

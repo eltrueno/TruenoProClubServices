@@ -100,7 +100,8 @@
    .reveal-sides  → rejilla de 2 columnas: en lg cada tarjeta entra desde su lado
                     (izquierda/derecha); en una columna, subiendo
    Requieren animation-timeline (Chrome/Edge). Donde no exista, el contenido se
-   ve normal. Se desactivan con prefers-reduced-motion.                        */
+   ve normal. Se desactivan con prefers-reduced-motion y en táctil (cada
+   elemento animado con el scroll es una capa: la portada llegaba a 77).                          */
 @keyframes reveal-up {
   from { opacity: 0; translate: 0 2.5rem; }
   70% { opacity: 1; }
@@ -123,7 +124,7 @@
 }
 
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     .reveal,
     .reveal-left,
     .reveal-right,
@@ -167,7 +168,7 @@
   to { translate: 0 1.25rem; }
 }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
     .parallax {
       animation: parallax-slow linear both;
       animation-timeline: view();
@@ -354,13 +355,30 @@
 @media (prefers-reduced-motion: reduce) {
   .halo-ring::before { animation: none; }
 }
+/* En táctil el halo no gira: con una capa girando debajo, el contenido necesita la suya, y Android se
+   quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado) */
+@media (hover: none), (pointer: coarse) {
+  .halo { background-image: var(--halo-still); }
+  .halo-ring { display: none; }
+}
 @keyframes halo-spin { to { rotate: 1turn; } }
 .halo-gold {
   --halo-glow: #f59e0b;
+  --halo-still: linear-gradient(135deg, #d99a00, #fff1b0 30%, #d99a00 55%, #fff1b0 80%, #b8860b);
   --halo-image: repeating-conic-gradient(oklch(65.98% 0.1863 72.37), oklch(96.35% 0.0768 102.94), oklch(71.57% 0.1691 82.23), oklch(96.02% 0.0792 103.13), oklch(60.66% 0.1181 76.17), oklch(65.98% 0.1863 72.37) 50%);
 }
-.halo-silver { --halo-glow: #94a3b8; --halo-image: conic-gradient(transparent 160deg, #e5e7eb 290deg, #94a3b8); }
-.halo-bronze { --halo-glow: #b45309; --halo-image: conic-gradient(transparent 160deg, #fdba74 290deg, #b45309); }
+.halo-silver { --halo-glow: #94a3b8; --halo-still: linear-gradient(135deg, #e5e7eb, #94a3b8); --halo-image: conic-gradient(transparent 160deg, #e5e7eb 290deg, #94a3b8); }
+.halo-bronze { --halo-glow: #b45309; --halo-still: linear-gradient(135deg, #fdba74, #b45309); --halo-image: conic-gradient(transparent 160deg, #fdba74 290deg, #b45309); }
+
+@media (hover: none), (pointer: coarse) {
+  /* Cartas con Atropos (plantilla y premios): en táctil no se inclinan, así que fuera el 3D, que gasta
+     una capa por carta aunque estén quietas */
+  .atropos:is(.squad-atropos, .award-atropos) { perspective: none; transform: none; isolation: isolate; }
+  :is(.squad-atropos, .award-atropos) :is(.atropos-scale, .atropos-rotate, .atropos-inner) { transform: none; transform-style: flat; }
+  /* Cambio de pestaña sin animar: movería la pestaña entera (varias pantallas de alto) como una capa */
+  .tab-slide-enter-active { transition: none; will-change: auto; }
+  .animate-pulse { animation: none; }
+}
 
 /* Skeletons con brillo que recorre la pieza (DaisyUI los deja planos) */
 @keyframes skeleton-shimmer {

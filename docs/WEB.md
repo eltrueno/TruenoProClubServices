@@ -235,7 +235,11 @@ Lo caro en móvil es repintar cada frame, no la carga. Reglas:
 - **Sin `backdrop-filter` en móvil** (táctil o menos de 1024 px): `.glass-card`, `.glass-on-color`, los `backdrop-blur-*` de Tailwind y la navbar pegada pasan a fondo casi opaco (`global.css`, sin `@layer` para ganar a las utilidades). Los paneles de la portada solo se desenfocan en escritorio.
 - **Fondo (`PageBackdrop`)**: manchas hechas solo con degradados, sin `filter: blur()`. Solo se mueven en escritorio con ratón.
 - **Nada infinito que repinte en móvil**: sin el brillo del título del hero (anima `background-position`: repinta en cada frame).
-- **Borde que gira: `.halo`** (`global.css`, web y accounts), no el `aura` de daisyUI, que repinta tres degradados por elemento en cada frame y dejaba tarjetas sin pintar en Android. El halo se pinta una vez y gira con `rotate`, igual en móvil y PC.
+- **Pocas capas**: es lo que agota la memoria gráfica de un móvil (tarjetas sin pintar, tirones), y no se ve midiendo la CPU. En DevTools, panel *Layers*.
+  - Lo que se mueve pone en capa aparte **todo lo que tiene encima**: en táctil no se mueve nada que esté detrás (campo de fondo, escudo de la portada, `.halo`).
+  - Las animaciones ligadas al scroll (`.reveal*`, historia, números de sección) y el 3D de Atropos, solo con ratón.
+  - Entradas con relleno `backwards`, no `both`: con `both`, al acabar siguen ocupando su capa.
+- **Borde que gira: `.halo`** (`global.css`, web y accounts), no el `aura` de daisyUI (repinta en cada frame). Con ratón gira una capa ya pintada; en táctil, un degradado quieto (`--halo-still`).
 - **Animar un `<span>`, no el `<svg>`** (el corazón de Química): el svg se repinta en cada frame.
 - **Listas largas sin animar tarjeta a tarjeta en móvil** (logros): cada una animada es una capa. Entran con la pestaña.
 - **Atropos** solo con ratón (en táctil montaría capas 3D en cada carta sin usarlas). Las cartas del TOTW sí giran con el dedo.

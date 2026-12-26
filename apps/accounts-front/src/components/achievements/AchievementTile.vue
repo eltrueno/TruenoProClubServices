@@ -166,6 +166,7 @@ const remaining = computed(() => {
     --brand-a: var(--brand-from, #c80d0d);
     --brand-b: var(--brand-to, #b90a34);
     --halo-glow: var(--brand-a);
+    --halo-still: linear-gradient(135deg, var(--brand-a), var(--brand-b));
     --halo-image: conic-gradient(transparent 160deg, var(--brand-a) 290deg, var(--brand-b));
 }
 

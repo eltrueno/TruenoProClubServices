@@ -188,6 +188,10 @@ function onLeave(e: PointerEvent) {
     transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s, box-shadow 0.3s;
 }
+/* En táctil no hay ratón que seguir: sin 3D, una capa menos por tarjeta */
+@media (hover: none), (pointer: coarse) {
+    .record { transform: none; }
+}
 .record:hover {
     background-color: rgb(0 0 0 / 0.3);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 24px 50px -20px rgb(0 0 0 / 0.7);

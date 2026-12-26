@@ -135,13 +135,15 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 	@keyframes drift-a { to { transform: translate(10rem, 6rem) scale(1.1); } }
 	@keyframes drift-b { to { transform: translate(-8rem, -5rem) scale(0.95); } }
 
-	/* El campo baja más despacio que la página y gira apenas: da profundidad al hacer scroll */
+	/* Solo con ratón: al moverse algo que está detrás de todo, el navegador tiene que poner cada página
+	   entera en capas aparte, y en móvil eso agota la memoria gráfica.
+	   El campo baja más despacio que la página y gira apenas: da profundidad al hacer scroll */
 	@keyframes pitch-drift {
 		from { translate: -50% 0; rotate: -4deg; }
 		to { translate: -50% 140vh; rotate: 6deg; }
 	}
 	@supports (animation-timeline: scroll()) {
-		@media (prefers-reduced-motion: no-preference) {
+		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
 			.pitch {
 				animation: pitch-drift linear both;
 				animation-timeline: scroll(root block);

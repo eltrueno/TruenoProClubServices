@@ -135,6 +135,10 @@ const DOT: Record<string, string> = { win: "bg-success", loose: "bg-error", tie:
     .ticker-run { animation: ticker-run var(--dur, 40s) linear infinite; }
     .ticker:is(:hover, :focus-within) .ticker-run { animation-play-state: paused; }
 }
+/* En táctil sin difuminar los lados: la máscara se vuelve a aplicar en cada frame */
+@media (hover: none), (pointer: coarse) {
+    .ticker { mask: none; }
+}
 @media (prefers-reduced-motion: reduce) {
     .ticker { overflow-x: auto; mask: none; }
 }

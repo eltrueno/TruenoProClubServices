@@ -128,6 +128,10 @@ const clues = [
 			animation: slot-pulse 3.2s ease-in-out infinite;
 			animation-delay: var(--d);
 		}
+		/* En táctil, quietos: la sombra que late repinta los once en cada frame */
+		@media (hover: none), (pointer: coarse) {
+			.slot-shirt { animation: none; backdrop-filter: none; }
+		}
 		@keyframes slot-pulse {
 			0%, 100% { scale: 1; box-shadow: 0 0 0 0 rgb(255 255 255 / 0); }
 			50% { scale: 1.08; box-shadow: 0 0 22px 2px color-mix(in oklab, var(--color-primary) 60%, transparent); }

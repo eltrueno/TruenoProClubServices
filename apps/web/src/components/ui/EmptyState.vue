@@ -44,7 +44,7 @@ const path = computed(() => (props.icon ? ICONS[props.icon] ?? props.icon : ICON
 
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
-    .empty-state { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .empty-state { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 }
 @keyframes rise { from { opacity: 0; translate: 0 0.5rem; } }
 </style>

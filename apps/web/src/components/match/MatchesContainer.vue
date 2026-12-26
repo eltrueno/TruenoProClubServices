@@ -446,8 +446,8 @@ const hasError = computed(() => !loading.value && status.value !== 200)
     color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-    .summary { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .row-in { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--k, 0) * 30ms); }
+    .summary { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .row-in { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 30ms); }
 }
 @keyframes rise { from { opacity: 0; translate: 0 0.5rem; } }
 </style>

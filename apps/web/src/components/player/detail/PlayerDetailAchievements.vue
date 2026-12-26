@@ -60,8 +60,9 @@
             </template>
 
             <div class="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,1fr)] gap-4 lg:gap-6">
-                <!-- Tipos: en móvil, una fila que se desliza -->
-                <div role="group" aria-label="Tipo de logro" class="flex lg:flex-col gap-1.5 lg:gap-0.5 overflow-x-auto lg:overflow-visible -mx-3 px-3 py-1 sm:mx-0 sm:px-0.5 [scrollbar-width:none]">
+                <!-- Tipos: en móvil, una fila que se desliza. relative z-1: se pinta la última; si no, el texto de los
+                     logros (que va después) acaba en una capa aparte por encima de ella -->
+                <div role="group" aria-label="Tipo de logro" class="relative z-1 flex lg:flex-col gap-1.5 lg:gap-0.5 overflow-x-auto lg:overflow-visible -mx-3 px-3 py-1 sm:mx-0 sm:px-0.5 [scrollbar-width:none]">
                     <template v-for="c in categories" :key="c.key ?? 'all'">
                         <p v-if="c.firstOfAccount" class="hidden lg:block grow-0 text-xs font-bold text-base-content/65 px-3 pt-3 pb-1">De la cuenta</p>
                         <button type="button" :aria-pressed="category === c.key" :data-category="c.key ?? 'all'"
@@ -410,7 +411,7 @@ const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinition
     outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .club-bar { animation: club-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .club-bar { animation: club-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     @keyframes club-bar { from { scale: 0 1; } }
     .tile-in { animation: tile-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 35ms) backwards; }
     @keyframes tile-in { from { opacity: 0; translate: 0 1rem; } }

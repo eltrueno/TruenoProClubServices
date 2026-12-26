@@ -159,6 +159,6 @@ const when = computed(() => {
     from { opacity: 0; scale: 0.4; }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .form-tile { animation: tile-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) both; }
+    .form-tile { animation: tile-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) backwards; }
 }
 </style>

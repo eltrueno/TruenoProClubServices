@@ -503,9 +503,9 @@ async function setVoided(voided: boolean | null) {
     background: color-mix(in oklab, var(--color-base-200) 15%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-    .void-stamp { animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both; }
-    .match-phrase { animation: note-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
-    .note { animation: note-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .void-stamp { animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards; }
+    .match-phrase { animation: note-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards; }
+    .note { animation: note-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 }
 @keyframes stamp { from { opacity: 0; scale: 1.6; } }
 @keyframes note-in { from { opacity: 0; translate: 0 0.5rem; } }

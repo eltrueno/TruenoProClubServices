@@ -149,8 +149,11 @@ onBeforeUnmount(() => atropos?.destroy())
     @media (hover: none), (pointer: coarse) {
         .rank-medal { animation-iteration-count: 1; }
     }
-    .big-in { animation: big-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .big-in { animation: big-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .big-in-late { animation-delay: 80ms; }
+    @media (hover: none), (pointer: coarse) {
+        .big-in { animation: none; }
+    }
     /* La foto se acerca un poco con el ratón */
     .squad-card img { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
     .squad-card:hover img { scale: 1.15; }

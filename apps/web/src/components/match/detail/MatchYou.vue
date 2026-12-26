@@ -81,7 +81,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
         var(--color-base-200);
 }
 @media (prefers-reduced-motion: no-preference) {
-    .anim-in { animation: you-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-in { animation: you-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 }
 @keyframes you-in { from { opacity: 0; translate: 0 0.75rem; } }
 </style>

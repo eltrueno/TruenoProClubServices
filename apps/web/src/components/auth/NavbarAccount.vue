@@ -303,7 +303,7 @@ onUnmounted(() => {
   .bell-badge-leave-to { opacity: 0; scale: 0.5; }
 
   .dropdown:focus-within .bell-item {
-    animation: bell-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: bell-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
   }
   .bell-ico { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -320,6 +320,10 @@ onUnmounted(() => {
     animation: bell-sheen 0.8s ease-out;
   }
   .bell-dot { animation: bell-dot 1.6s ease-in-out infinite; }
+  /* En táctil avisan unas pocas veces y paran (sin fin, la pantalla no descansa nunca) */
+  @media (hover: none), (pointer: coarse) {
+    .bell-ring, .bell-halo, .bell-dot { animation-iteration-count: 3; }
+  }
   .bell-title-icon { transform-origin: 50% 8%; }
   .dropdown:focus-within .bell-title-icon { animation: bell-swing 0.9s ease-in-out 0.25s; }
   .bell-cta::after {

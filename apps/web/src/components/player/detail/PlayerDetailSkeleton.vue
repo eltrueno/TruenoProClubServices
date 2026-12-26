@@ -95,7 +95,7 @@ const photo = typeof window === "undefined" ? null : playerPhotoFor(new URLSearc
     background-image: linear-gradient( 105deg, transparent 0%, transparent 35%, rgba(108, 108, 108, 0.2) 50%, transparent 65%, transparent 100% );
 }
 .animate-in {
-    animation: fadeIn 0.5s ease-out forwards;
+    animation: fadeIn 0.5s ease-out;
 }
 @keyframes fadeIn {
     from { opacity: 0; }

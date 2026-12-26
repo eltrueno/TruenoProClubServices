@@ -367,7 +367,7 @@ const HALO = ["halo-gold", "halo-silver", "halo-bronze"]
    Las que salen desaparecen al momento: en un grid, dejarlas animando descoloca a las demás */
 @media (prefers-reduced-motion: no-preference) {
     .squad-cell > * {
-        animation: squad-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: squad-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
         animation-delay: calc(var(--i, 0) * 35ms);
     }
     .squad-move {

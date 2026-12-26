@@ -1431,7 +1431,7 @@
 
 <style scoped>
     .animate-in {
-        animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     @keyframes slideUp {
         from { opacity: 0; transform: translateY(30px); }

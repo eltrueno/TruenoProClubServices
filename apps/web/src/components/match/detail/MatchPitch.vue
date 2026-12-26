@@ -107,7 +107,7 @@ span.line:not([class*="border"]) {
     border-radius: 9999px;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .token { animation: token-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--k, 0) * 45ms); }
+    .token { animation: token-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--k, 0) * 45ms); }
 }
 @keyframes token-in { from { opacity: 0; scale: 0.5; translate: -50% -20%; } }
 </style>

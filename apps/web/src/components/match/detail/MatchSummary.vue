@@ -232,8 +232,8 @@ const highlights = computed(() => {
 <style scoped>
 /* Entradas: las barras crecen y los momentos aparecen en cascada (quietos con reduced-motion) */
 @media (prefers-reduced-motion: no-preference) {
-    .grow-bar { animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .moment-chip { animation: chip-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--k, 0) * 60ms); }
+    .grow-bar { animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .moment-chip { animation: chip-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--k, 0) * 60ms); }
 }
 @keyframes grow { from { scale: 0 1; } }
 @keyframes chip-in { from { opacity: 0; translate: 0 0.5rem; scale: 0.9; } }

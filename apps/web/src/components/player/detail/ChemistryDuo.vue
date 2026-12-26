@@ -149,9 +149,13 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 @keyframes beat { 50% { scale: 1.18; } }
 @keyframes shake { 0%, 100% { rotate: 0deg; } 25% { rotate: -10deg; } 75% { rotate: 10deg; } }
 @media (prefers-reduced-motion: no-preference) {
-    .ring-fill { animation: fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+    .ring-fill { animation: fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards; }
     .duo.good .beat { animation: beat 1.6s ease-in-out infinite; }
     .duo.bad .beat { animation: shake 2.4s ease-in-out infinite; }
+    /* En táctil, unas pocas veces: mientras se mueve, lo de alrededor va en capas aparte */
+    @media (hover: none), (pointer: coarse) {
+        .duo .beat { animation-iteration-count: 2 !important; }
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .duo { transition: none; }
