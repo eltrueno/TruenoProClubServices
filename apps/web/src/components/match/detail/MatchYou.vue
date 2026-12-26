@@ -56,9 +56,9 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
                 </div>
             </div>
             <ul class="flex flex-wrap gap-x-5 gap-y-2 sm:ml-auto text-center">
-                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.goals }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Goles</span></li>
-                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.assists }}</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Asist.</span></li>
-                <li><b class="block text-2xl font-black tabular-nums">{{ Math.round(mine.p.minutesPlayed) }}'</b><span class="text-[0.65rem] uppercase font-black tracking-widest text-base-content/65">Minutos</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.goals }}</b><span class="text-[0.6875rem] uppercase font-black tracking-widest text-base-content/65">Goles</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ mine.p.assists }}</b><span class="text-[0.6875rem] uppercase font-black tracking-widest text-base-content/65">Asist.</span></li>
+                <li><b class="block text-2xl font-black tabular-nums">{{ Math.round(mine.p.minutesPlayed) }}'</b><span class="text-[0.6875rem] uppercase font-black tracking-widest text-base-content/65">Minutos</span></li>
             </ul>
             <button type="button" class="btn btn-primary btn-sm rounded-xl self-start sm:self-center" @click="emit('see', myId)">Ver tu partido</button>
         </div>
@@ -69,7 +69,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
 
     <!-- No jugó -->
     <p v-else class="anim-in flex items-center gap-2 rounded-2xl px-4 py-3 text-sm text-base-content/70 bg-base-200 ring-1 ring-base-content/5">
-        <svg class="size-5 shrink-0 text-base-content/40" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+        <svg class="size-5 shrink-0 text-base-content/65" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
         No jugaste este partido.
     </p>
 </template>

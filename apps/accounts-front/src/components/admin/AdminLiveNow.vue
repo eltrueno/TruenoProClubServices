@@ -117,7 +117,7 @@ async function send() {
                 En directo ahora
                 <span v-if="connected && stats" class="badge badge-ghost badge-sm font-bold tabular-nums">{{ total }} en las webs</span>
             </h2>
-            <span v-if="stats" class="text-xs text-base-content/60">Actualizado {{ relativeTime(stats.at) }}</span>
+            <span v-if="stats" class="text-xs text-base-content/65">Actualizado {{ relativeTime(stats.at) }}</span>
         </div>
 
         <p v-if="!NOTIFIER_URL" class="rounded-box bg-base-200 p-4 sm:p-5 text-sm text-base-content/70">Sin notifier (falta <code>PUBLIC_NOTIFIER_URL</code>): no se sabe quién hay en las webs.</p>
@@ -129,15 +129,15 @@ async function send() {
                     <ClubCrest :club="r.club" class="size-8" />
                     <div class="flex-1 min-w-0">
                         <p class="font-black truncate">{{ r.club.name }}</p>
-                        <p class="text-xs text-base-content/60">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.background"> · {{ r.background }} en segundo plano</template><template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
+                        <p class="text-xs text-base-content/65">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.background"> · {{ r.background }} en segundo plano</template><template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
                     </div>
-                    <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/40'">{{ r.clients }}</span>
+                    <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/65'">{{ r.clients }}</span>
                 </header>
-                <p v-if="!r.watching.length" class="text-sm text-base-content/60">{{ r.clients ? "Nadie en una ficha ahora mismo: andan por la portada o las listas." : "Nadie en la web ahora mismo." }}</p>
+                <p v-if="!r.watching.length" class="text-sm text-base-content/65">{{ r.clients ? "Nadie en una ficha ahora mismo: andan por la portada o las listas." : "Nadie en la web ahora mismo." }}</p>
                 <ol v-else class="flex flex-col divide-y divide-base-content/10 text-sm">
                     <li v-for="w in r.watching.slice(0, 8)" :key="w.topic">
                         <a :href="topicLink(r.club.webUrl, w.topic)" target="_blank" rel="noopener" class="flex items-center gap-3 py-1.5 hover:text-primary">
-                            <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/50 w-14 shrink-0">{{ topicKind(w.topic) }}</span>
+                            <span class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 w-14 shrink-0">{{ topicKind(w.topic) }}</span>
                             <span class="flex-1 min-w-0 truncate font-semibold">{{ w.label ?? w.topic }}</span>
                             <span class="tabular-nums font-black">{{ w.count }}</span>
                         </a>
@@ -157,21 +157,21 @@ async function send() {
             </div>
             <div v-if="showClients" id="live-clients">
                 <p v-if="clientsError" class="text-sm text-error" role="alert">{{ clientsError }}</p>
-                <p v-else-if="!clients" class="text-sm text-base-content/60">Cargando…</p>
-                <p v-else-if="!clients.length" class="text-sm text-base-content/60">Nadie conectado ahora mismo.</p>
+                <p v-else-if="!clients" class="text-sm text-base-content/65">Cargando…</p>
+                <p v-else-if="!clients.length" class="text-sm text-base-content/65">Nadie conectado ahora mismo.</p>
                 <ul v-else class="flex flex-col divide-y divide-base-content/10 text-sm max-h-96 overflow-y-auto">
                     <li v-for="c in clients" :key="c.id" class="flex items-start gap-3 py-2">
                         <ClubCrest v-if="clubOf(c.club)" :club="clubOf(c.club)!" class="size-5 mt-0.5 shrink-0" />
                         <div class="flex-1 min-w-0">
                             <p class="flex flex-wrap items-center gap-x-2">
-                                <span class="font-semibold truncate" :class="{ 'text-base-content/60': !c.account }">{{ c.account?.name ?? "Sin sesión" }}</span>
+                                <span class="font-semibold truncate" :class="{ 'text-base-content/65': !c.account }">{{ c.account?.name ?? "Sin sesión" }}</span>
                                 <span v-if="c.hidden" class="badge badge-ghost badge-xs font-bold">En segundo plano</span>
                                 <span v-if="c.bot" class="badge badge-warning badge-xs font-bold">Robot</span>
                                 <span class="font-mono text-xs text-base-content/70 break-all">{{ c.ip ?? "IP desconocida" }}</span>
                             </p>
-                            <p class="text-xs text-base-content/60 break-words">{{ c.browser ?? "Navegador desconocido" }}<template v-if="c.os"> · {{ c.os }}</template><template v-if="c.topic"> · {{ topicKind(c.topic) }}<template v-if="c.label">: {{ c.label }}</template></template></p>
+                            <p class="text-xs text-base-content/65 break-words">{{ c.browser ?? "Navegador desconocido" }}<template v-if="c.os"> · {{ c.os }}</template><template v-if="c.topic"> · {{ topicKind(c.topic) }}<template v-if="c.label">: {{ c.label }}</template></template></p>
                         </div>
-                        <span class="text-xs text-base-content/60 shrink-0">{{ relativeTime(c.since) }}</span>
+                        <span class="text-xs text-base-content/65 shrink-0">{{ relativeTime(c.since) }}</span>
                     </li>
                 </ul>
             </div>
@@ -194,7 +194,7 @@ async function send() {
                     </label>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="text-xs text-base-content/60 tabular-nums">{{ text.length }}/{{ MAX_BROADCAST_LENGTH }}</span>
+                    <span class="text-xs text-base-content/65 tabular-nums">{{ text.length }}/{{ MAX_BROADCAST_LENGTH }}</span>
                     <button type="submit" class="btn btn-primary btn-sm" :disabled="!canSend">
                         <span v-if="sending" class="loading loading-spinner loading-xs"></span>
                         Mandar aviso

@@ -38,9 +38,9 @@ function go() {
 
         <!-- El texto (todo el bloque es el enlace: te lleva y la marca como leída) -->
         <a :href="view.href" :target="view.external ? '_blank' : undefined" :rel="view.external ? 'noopener' : undefined" class="flex-1 min-w-0 leading-tight after:absolute after:inset-0 after:content-['']" @click="go">
-            <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">{{ view.tag }}<span v-if="read" class="sr-only"> (leída)</span></span>
+            <span class="block text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">{{ view.tag }}<span v-if="read" class="sr-only"> (leída)</span></span>
             <span class="block text-sm font-semibold truncate" :class="view.ended ? 'text-base-content/80' : ''">{{ view.title }}</span>
-            <span class="block text-[11px] text-base-content/60 truncate">
+            <span class="block text-[11px] text-base-content/65 truncate">
                 <template v-if="view.rarity"><span :class="RARITY_TEXT[view.rarity]">{{ view.rarityLabel }}</span> · </template>{{ view.sub }}
             </span>
         </a>

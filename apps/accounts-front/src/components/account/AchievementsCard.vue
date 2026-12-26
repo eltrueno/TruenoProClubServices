@@ -13,6 +13,7 @@ import {
 import { CLUBS, type ClubLink } from "@/config/site"
 import { clubApi, type IMyAchievements } from "@/lib/api"
 import AchievementTile from "../achievements/AchievementTile.vue"
+import AchievementDetail from "../achievements/AchievementDetail.vue"
 
 const loading = ref(true)
 const failed = ref(false)
@@ -71,9 +72,13 @@ const groups = computed(() =>
     ACCOUNT_CATEGORIES.map((key) => {
         const all = items.value.filter((i) => i.def.category === key)
             .sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || Number(a.secret) - Number(b.secret) || RARITY_RANK[b.def.rarity] - RARITY_RANK[a.def.rarity] || b.def.points - a.def.points)
-        return { key, label: ACHIEVEMENT_CATEGORY_LABELS[key], unlocked: all.filter((i) => i.unlocked).length, total: all.length, items: showAll.value ? all : all.filter((i) => i.unlocked) }
+        return { key, label: ACHIEVEMENT_CATEGORY_LABELS[key], unlocked: all.filter((i) => i.unlocked).length, total: all.length, items: all.filter((i) => i.unlocked || (showAll.value && !i.secret)), hidden: showAll.value ? all.filter((i) => i.secret) : [] }
     }).filter((g) => g.total > 0)
 )
+
+/** El logro cuya ventana está abierta */
+const openId = ref<string | null>(null)
+const openItem = computed(() => items.value.find((i) => i.id === openId.value) ?? null)
 
 const unlockedCount = computed(() => items.value.filter((i) => i.unlocked).length)
 const clubPoints = computed(() =>
@@ -105,7 +110,7 @@ const clubPoints = computed(() =>
                 </p>
                 <p v-if="mine.playerId">
                     <span class="text-3xl font-black tabular-nums">{{ unlockedCount }}</span>
-                    <span class="text-lg font-black text-base-content/60 tabular-nums"> / {{ items.length }}</span>
+                    <span class="text-lg font-black text-base-content/65 tabular-nums"> / {{ items.length }}</span>
                     <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">logros de cuenta</span>
                 </p>
             </div>
@@ -122,17 +127,22 @@ const clubPoints = computed(() =>
             </p>
 
             <!-- Logros de cuenta por apartados -->
-            <div v-for="g in groups" v-show="g.items.length" :key="g.key" class="mt-5">
+            <div v-for="g in groups" v-show="g.items.length || g.hidden.length" :key="g.key" class="mt-5">
                 <div class="flex items-baseline justify-between gap-2 mb-2">
                     <h3 class="text-sm font-black uppercase tracking-wide">{{ g.label }}</h3>
                     <span class="text-xs font-bold text-base-content/75 tabular-nums">{{ g.unlocked }} / {{ g.total }}</span>
                 </div>
                 <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <li v-for="i in g.items" :key="i.id" class="flex">
-                        <AchievementTile class="w-full" :item="i" />
+                        <AchievementTile class="w-full" :item="i" you @open="openId = $event" />
+                    </li>
+                    <li v-if="g.hidden.length" class="flex">
+                        <AchievementTile class="w-full" :item="g.hidden[0]" :hidden-count="g.hidden.length" />
                     </li>
                 </ul>
             </div>
+
+            <AchievementDetail :item="openItem" you @close="openId = null" />
 
             <p v-if="mine.playerId" class="text-xs text-base-content/75 mt-5">
                 Los logros de cada club se ven en la ficha de tu jugador, en la web de ese club.

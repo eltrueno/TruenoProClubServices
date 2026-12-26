@@ -210,7 +210,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
             <!-- Ordenar: siempre a la vista -->
             <div class="flex items-center gap-1 order-first sm:order-none w-full sm:w-auto">
                 <label class="select select-sm rounded-xl bg-base-100 border-base-content/10 flex-1 sm:flex-none sm:w-60 focus-within:border-primary">
-                    <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">Ordenar por</span>
+                    <span class="label text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">Ordenar por</span>
                     <span class="w-1 h-4 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
                     <select v-model="sortKey" aria-label="Ordenar por" class="font-black text-primary">
                         <option v-for="o in SQUAD_SORTS" :key="o.key" :value="o.key" class="text-base-content active:bg-primary! active:text-primary-content! active:shadow-none!">{{ o.label }}</option>
@@ -233,7 +233,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                         <svg class="pos-check size-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                         {{ p.label }}
                     </button>
-                    <button v-if="positions.length" type="button" class="btn btn-xs btn-ghost rounded-full text-base-content/60" @click="positions = []">Quitar</button>
+                    <button v-if="positions.length" type="button" class="btn btn-xs btn-ghost rounded-full text-base-content/65" @click="positions = []">Quitar</button>
                 </div>
                 <OptionToggle v-model="scope" :options="MATCH_SCOPE_OPTIONS" size="sm" />
                 <!-- Tooltip con el criterio (también con el foco del teclado); el lector de pantalla lo lee por aria-describedby -->
@@ -252,7 +252,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
         </div>
 
         <!-- Recuento -->
-        <p v-if="!loading && !hasError" class="-mt-2 text-sm text-base-content/60" role="status">
+        <p v-if="!loading && !hasError" class="-mt-2 text-sm text-base-content/65" role="status">
             <template v-if="onlyRegulars"><strong class="text-base-content">{{ shown.length }}</strong> habituales<span v-if="casuals.length"> · {{ casuals.length }} con menos de {{ REGULAR_MIN_GAMES }} partidos</span></template>
             <template v-else><strong class="text-base-content">{{ shown.length }}</strong> jugadores · {{ regularsTotal }} habituales</template>
         </p>
@@ -295,7 +295,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                 <summary class="cursor-pointer list-none flex items-center justify-between gap-3 p-4">
                     <span>
                         <span class="font-black">Han pasado por el club</span>
-                        <span class="text-sm text-base-content/60"> · {{ casuals.length }} {{ casuals.length === 1 ? "jugador" : "jugadores" }} con menos de {{ REGULAR_MIN_GAMES }} partidos</span>
+                        <span class="text-sm text-base-content/65"> · {{ casuals.length }} {{ casuals.length === 1 ? "jugador" : "jugadores" }} con menos de {{ REGULAR_MIN_GAMES }} partidos</span>
                     </span>
                     <svg class="size-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m6 9 6 6 6-6" /></svg>
                 </summary>
@@ -303,7 +303,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                     <li v-for="p in casuals" :key="p.member.playerId">
                         <a :href="routes.player(p.member.playerId)" class="badge badge-lg bg-base-100 border-base-content/10 font-semibold hover:border-primary/60 hover:text-primary transition-colors"
                             :class="p.member.playerId === myId && 'border-primary text-primary'">
-                            {{ p.member.playerName }} <span class="opacity-50 ml-1 tabular-nums">{{ p.stats.gamesPlayed }}</span>
+                            {{ p.member.playerName }} <span class="text-base-content/65 ml-1 tabular-nums">{{ p.stats.gamesPlayed }}</span>
                         </a>
                     </li>
                 </ul>
@@ -340,7 +340,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                             {{ p.label }}
                         </button>
                     </div>
-                    <p class="text-xs text-base-content/50 mt-1.5">Puedes marcar varias; sin ninguna salen todas.</p>
+                    <p class="text-xs text-base-content/65 mt-1.5">Puedes marcar varias; sin ninguna salen todas.</p>
                 </div>
                 <div>
                     <p class="text-xs uppercase font-black tracking-widest text-base-content/65 mb-2">Partidos</p>

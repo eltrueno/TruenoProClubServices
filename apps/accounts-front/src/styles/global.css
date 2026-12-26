@@ -60,7 +60,8 @@
   name: "dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-content: #a6adbb;
+  /* El mismo que en las webs de los clubes: text-base-content/65 llega al contraste de 4,5:1 */
+  --color-base-content: #c0c6d2;
   --color-primary: #c00c21;
   --color-primary-content: #ffffff;
   --color-error: #ef4444;
@@ -80,6 +81,17 @@
 
 @source "../";
 
+/* Texto (e iconos) en el color principal. En el oscuro, el rojo de los botones se queda en 2,8:1 como letra:
+   se usa el mismo tono más claro. Los rellenos (bg-primary) no cambian */
+@utility text-primary {
+  color: var(--color-primary);
+  [data-theme="dark"] & { color: oklch(from var(--color-primary) 0.68 c h); }
+}
+
+/* El rojo aclarado de text-primary, también en las etiquetas suaves */
+[data-theme="dark"] .badge-soft.badge-primary { color: oklch(from var(--color-primary) 0.72 c h); }
+
+
 /* ── Degradado de marca ─────────────────────────────────────────────────────
    bg-brand    → fondo con el degradado (barras, banners)
    text-brand  → texto relleno con el degradado (títulos, enlaces destacados)
@@ -96,6 +108,11 @@
 @utility border-brand {
   border-bottom: 2px solid transparent;
   border-image: var(--brand-gradient-strong) 1;
+}
+
+/* Como letra sobre el tema oscuro, los dos rojos de la marca se leían mal: el mismo degradado, más claro */
+[data-theme="dark"] :is(.text-brand, .link-primary, .hover-text-brand:hover) {
+  --brand-gradient-strong: linear-gradient(100deg, #ff7a5c 0%, #ff5a4f 35%, #f4567a 100%);
 }
 
 /* Componentes de DaisyUI con color de marca: el degradado en vez del color liso.

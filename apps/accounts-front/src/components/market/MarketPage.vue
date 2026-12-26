@@ -269,7 +269,7 @@ onMounted(() => load())
             <MarketCard v-for="l in shown" :key="l.id" :listing="l" :mine="isMine(l)" :admin="isAdmin" :busy="busyId === l.id"
                 @open="openId = l.id" @edit="startEdit(l)" @remove="askRemove(l)" @move="(to) => move(l, to)" />
         </TransitionGroup>
-        <p v-if="data && !loading && !failed" class="text-xs text-base-content/60 text-center">Se actualiza cada medio minuto</p>
+        <p v-if="data && !loading && !failed" class="text-xs text-base-content/65 text-center">Se actualiza cada medio minuto</p>
 
         <MarketDetail :listing="opened" :mine="!!opened && isMine(opened)" :busy="!!opened && busyId === opened.id" @close="openId = null" @edit="(l) => fromDetail(l, startEdit)" @renew="(l) => fromDetail(l, renew)" />
         <MarketForm ref="form" @saved="onSaved" />

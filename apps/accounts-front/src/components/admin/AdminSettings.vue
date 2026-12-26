@@ -177,7 +177,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
 
                         <!-- Opciones de cada tipo -->
                         <div v-if="t.key === 'matches'" class="flex flex-wrap items-center gap-2 text-sm" :class="!draft.bot.matches.enabled && 'opacity-60'">
-                            <span class="text-xs uppercase font-black tracking-wider text-base-content/60">Qué partidos</span>
+                            <span class="text-xs uppercase font-black tracking-wider text-base-content/65">Qué partidos</span>
                             <div class="join">
                                 <button v-for="s in SCOPES" :key="s.value" type="button" class="btn btn-xs join-item" :class="draft.bot.matches.scope === s.value ? 'btn-primary' : 'btn-ghost bg-base-100'"
                                     :aria-pressed="draft.bot.matches.scope === s.value" @click="draft.bot.matches.scope = s.value">{{ s.label }}</button>
@@ -185,7 +185,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                         </div>
                         <div v-else-if="t.key === 'achievements'" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" :class="!draft.bot.achievements.enabled && 'opacity-60'">
                             <label class="flex items-center gap-2">
-                                <span class="text-xs uppercase font-black tracking-wider text-base-content/60">Desde</span>
+                                <span class="text-xs uppercase font-black tracking-wider text-base-content/65">Desde</span>
                                 <select v-model="draft.bot.achievements.minRarity" class="select select-xs">
                                     <option v-for="r in RARITIES" :key="r" :value="r">{{ RARITY_LABEL[r] }}{{ r === "legendary" ? "" : " o más" }}</option>
                                 </select>
@@ -195,7 +195,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                         </div>
 
                         <div>
-                            <p class="text-xs uppercase font-black tracking-wider text-base-content/60 mb-1.5">Canales</p>
+                            <p class="text-xs uppercase font-black tracking-wider text-base-content/65 mb-1.5">Canales</p>
                             <ChannelPicker v-model="draft.bot[t.key].channels" :available="channels" :max="MAX_CHANNELS_PER_TARGET"
                                 :empty-hint="t.emptyHint" :testing="testing" @test="test" />
                         </div>
@@ -241,7 +241,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                             <button type="button" class="btn btn-xs join-item" :class="draft.web.notice.tone === 'info' ? 'btn-info' : 'btn-ghost bg-base-100'" @click="draft.web.notice.tone = 'info'">Información</button>
                             <button type="button" class="btn btn-xs join-item" :class="draft.web.notice.tone === 'warning' ? 'btn-warning' : 'btn-ghost bg-base-100'" @click="draft.web.notice.tone = 'warning'">Aviso</button>
                         </div>
-                        <span class="text-xs text-base-content/60 tabular-nums">{{ draft.web.notice.text.length }}/{{ MAX_NOTICE_LENGTH }}</span>
+                        <span class="text-xs text-base-content/65 tabular-nums">{{ draft.web.notice.text.length }}/{{ MAX_NOTICE_LENGTH }}</span>
                     </div>
                     <!-- Vista previa -->
                     <div v-if="draft.web.notice.text" role="note" class="alert text-sm" :class="draft.web.notice.tone === 'warning' ? 'alert-warning' : 'alert-info'">
@@ -280,7 +280,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                 </div>
             </section>
 
-            <p v-if="saved?.updatedAt" class="text-xs text-base-content/60">Últimos cambios {{ relativeTime(saved.updatedAt) }}.</p>
+            <p v-if="saved?.updatedAt" class="text-xs text-base-content/65">Últimos cambios {{ relativeTime(saved.updatedAt) }}.</p>
         </template>
 
         <!-- Barra de guardar (con cambios) -->

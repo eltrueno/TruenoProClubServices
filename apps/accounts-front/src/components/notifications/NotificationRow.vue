@@ -29,7 +29,7 @@ const exact = computed(() => new Date(props.item.createdAt).toLocaleString("es-E
         <a :href="view.href" :target="view.external ? '_blank' : undefined" :rel="view.external ? 'noopener' : undefined"
             class="flex-1 min-w-0 leading-snug after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-field focus-visible:after:outline-2 focus-visible:after:outline-primary"
             @click="!read && emit('read')">
-            <span class="flex items-center gap-1.5 text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">
+            <span class="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">
                 <img v-if="club" :src="club.logo" :alt="club.name" :title="club.name" class="size-3.5 object-contain" width="14" height="14" />
                 <span class="truncate">{{ view.tag }}</span>
                 <span class="sr-only">{{ read ? "(leída)" : "(sin leer)" }}</span>
@@ -40,7 +40,7 @@ const exact = computed(() => new Date(props.item.createdAt).toLocaleString("es-E
             </span>
         </a>
         <span class="flex flex-col items-end gap-1 shrink-0 self-start">
-            <time :datetime="item.createdAt" :title="exact" class="text-xs text-base-content/60 tabular-nums">{{ time }}</time>
+            <time :datetime="item.createdAt" :title="exact" class="text-xs text-base-content/65 tabular-nums">{{ time }}</time>
             <button v-if="!read" type="button" class="relative z-10 btn btn-ghost btn-xs btn-circle text-base-content/70 hover:text-primary" aria-label="Marcar como leída" title="Marcar como leída" @click="emit('read')">
                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
             </button>

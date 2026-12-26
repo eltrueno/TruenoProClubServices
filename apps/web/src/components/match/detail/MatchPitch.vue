@@ -64,7 +64,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                 <span class="absolute -bottom-1 -right-2 rounded-md px-1 text-[0.7rem] sm:text-xs font-black tabular-nums shadow" :class="RATING_TONE(p.rating)">{{ fmt1(p.rating) }}</span>
                 <MvpIcon v-if="p.manOfTheMatch" class="absolute -top-1 -right-1.5 size-5 drop-shadow" label="MVP" />
                 <!-- Goles, asistencias y tarjeta roja -->
-                <span v-if="p.goals || p.assists || p.redCards" class="absolute -bottom-1 -left-3 flex items-center gap-1 rounded-md bg-black/70 text-white px-1 py-px text-[0.6rem] sm:text-[0.7rem] font-black tabular-nums shadow">
+                <span v-if="p.goals || p.assists || p.redCards" class="absolute -bottom-1 -left-3 flex items-center gap-1 rounded-md bg-black/70 text-white px-1 py-px text-[0.6875rem] sm:text-[0.7rem] font-black tabular-nums shadow">
                     <span v-if="p.goals" class="inline-flex items-center gap-px" :title="`${p.goals} goles`">
                         <GoalIcon class="size-3.5" />{{ p.goals > 1 ? p.goals : "" }}
                     </span>
@@ -73,7 +73,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                 </span>
                 <span v-if="p.playerId === myId" class="absolute -top-2 -left-2 badge badge-xs badge-primary font-black tracking-widest shadow">TÚ</span>
             </span>
-            <span class="max-w-full truncate rounded-md px-1.5 py-px text-[0.65rem] sm:text-xs font-bold text-white bg-black/70" :title="p.playerName">{{ p.playerName }}</span>
+            <span class="max-w-full truncate rounded-md px-1.5 py-px text-[0.6875rem] sm:text-xs font-bold text-white bg-black/70" :title="p.playerName">{{ p.playerName }}</span>
         </button>
     </div>
 </template>

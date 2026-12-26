@@ -103,11 +103,11 @@ const DOT: Record<string, string> = { win: "bg-success", loose: "bg-error", tie:
                 :aria-label="copy === 1 ? 'Lo último del club' : undefined">
                 <li v-for="it in items" :key="it.key" class="flex items-center gap-2.5 px-6 py-3 whitespace-nowrap text-sm">
                     <span class="size-1.5 rounded-full shrink-0" :class="it.dot ? DOT[it.dot] : 'bg-primary'" aria-hidden="true"></span>
-                    <span class="font-mono text-[0.68rem] font-bold uppercase tracking-[0.2em] text-primary-glow">{{ it.tag }}</span>
+                    <span class="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.2em] text-primary-glow">{{ it.tag }}</span>
                     <component :is="it.href ? 'a' : 'span'" :href="it.href" :tabindex="copy === 2 && it.href ? -1 : undefined"
                         class="flex items-baseline gap-1.5" :class="it.href && 'hover:underline underline-offset-4 decoration-primary'">
                         <strong v-if="it.strong" class="font-black">{{ it.strong }}</strong>
-                        <span class="text-white/65">{{ it.text }}</span>
+                        <span class="text-white/75">{{ it.text }}</span>
                     </component>
                 </li>
             </ul>

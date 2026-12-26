@@ -68,7 +68,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
             <ol class="flex flex-col gap-2">
                 <li v-for="(x, i) in ratings" :key="`${x.ours}-${x.p.playerId}`" class="grid grid-cols-[1.5rem_minmax(0,9rem)_minmax(0,1fr)_2.5rem] items-center gap-2 text-sm rounded-lg"
                     :class="x.p.playerId === myId && 'bg-primary/10 ring-1 ring-primary/40 -mx-1 px-1 py-0.5'">
-                    <span class="text-xs text-base-content/40 tabular-nums text-right">{{ i + 1 }}</span>
+                    <span class="text-xs text-base-content/65 tabular-nums text-right">{{ i + 1 }}</span>
                     <component :is="isMember(x.p.playerId) ? 'a' : 'span'" :href="isMember(x.p.playerId) ? routes.player(x.p.playerId) : undefined"
                         class="truncate font-bold" :class="[isMember(x.p.playerId) && 'hover:text-primary', !x.ours && 'text-base-content/70']">
                         {{ x.p.playerName }}<MvpIcon v-if="x.p.manOfTheMatch" class="size-4 ml-1 -mt-0.5" label="MVP" /><span v-if="x.p.playerId === myId" class="badge badge-xs badge-primary font-black tracking-widest ml-1 align-middle">TÚ</span>
@@ -82,7 +82,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
         <!-- Quién llevó el peso -->
         <SectionCard title="Quién llevó el peso" hint="Qué parte de los goles, tiros, pases y entradas del equipo hizo cada jugador.">
             <template #actions>
-                <OptionToggle v-model="side" :options="sideOptions" tone="primary" size="sm" label="Equipo" />
+                <OptionToggle v-model="side" :options="sideOptions" size="sm" label="Equipo" />
             </template>
             <Transition name="side-swap" mode="out-in">
             <div :key="side" class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-3">
@@ -94,15 +94,15 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
                     </p>
                     <ul v-if="m.total" class="flex flex-col gap-2">
                         <li v-for="r in m.rows" :key="r.playerId" class="text-sm">
-                            <span class="flex justify-between gap-2 mb-0.5"><component :is="isMember(r.playerId) ? 'a' : 'span'" :href="isMember(r.playerId) ? routes.player(r.playerId) : undefined" class="truncate font-bold" :class="[isMember(r.playerId) && 'hover:text-primary', r.playerId === myId && 'text-primary']">{{ r.playerName }}<span v-if="r.playerId === myId" class="badge badge-xs badge-primary font-black tracking-widest ml-1 align-middle">TÚ</span></component><span class="tabular-nums shrink-0"><b>{{ r.value }}</b> <span class="text-base-content/50 text-xs">{{ pct(r.share) }}</span></span></span>
+                            <span class="flex justify-between gap-2 mb-0.5"><component :is="isMember(r.playerId) ? 'a' : 'span'" :href="isMember(r.playerId) ? routes.player(r.playerId) : undefined" class="truncate font-bold" :class="[isMember(r.playerId) && 'hover:text-primary', r.playerId === myId && 'text-primary']">{{ r.playerName }}<span v-if="r.playerId === myId" class="badge badge-xs badge-primary font-black tracking-widest ml-1 align-middle">TÚ</span></component><span class="tabular-nums shrink-0"><b>{{ r.value }}</b> <span class="text-base-content/65 text-xs">{{ pct(r.share) }}</span></span></span>
                             <span class="block h-2 rounded-full bg-base-content/8 overflow-hidden"><span class="block h-full rounded-full bar" :class="side === 'us' ? 'bg-(--us)' : 'bg-(--them)'" :style="{ width: pct(r.share) }"></span></span>
                         </li>
-                        <li v-if="m.rest" class="text-sm text-base-content/60">
+                        <li v-if="m.rest" class="text-sm text-base-content/65">
                             <span class="flex justify-between gap-2 mb-0.5"><span class="truncate">Resto ({{ m.rest.count }})</span><span class="tabular-nums"><b>{{ m.rest.value }}</b> <span class="text-xs">{{ pct(m.rest.share) }}</span></span></span>
                             <span class="block h-2 rounded-full bg-base-content/8 overflow-hidden"><span class="block h-full rounded-full bg-base-content/30" :style="{ width: pct(m.rest.share) }"></span></span>
                         </li>
                     </ul>
-                    <p v-else class="text-sm text-base-content/50">Ninguno.</p>
+                    <p v-else class="text-sm text-base-content/65">Ninguno.</p>
                 </div>
             </div>
             </Transition>

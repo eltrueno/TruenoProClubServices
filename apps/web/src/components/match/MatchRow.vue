@@ -34,7 +34,7 @@ const TYPE: Record<string, { label: string; icon: string }> = {
 const isDerby = computed(() => OTHER_CLUBS.some((c) => c.name.trim().toLowerCase() === them.value.name.trim().toLowerCase()))
 
 /** Casilla del resultado: letra y colores */
-const RESULT = computed(() => (m.value.voided ? { letter: "N", text: "Nulo", tile: "bg-base-content/8 text-base-content/50 ring-base-content/15" }
+const RESULT = computed(() => (m.value.voided ? { letter: "N", text: "Nulo", tile: "bg-base-content/8 text-base-content/65 ring-base-content/15" }
     : m.value.result === "win" ? { letter: "V", text: "Victoria", tile: "bg-success/15 text-success ring-success/30" }
         : m.value.result === "loose" ? { letter: "D", text: "Derrota", tile: "bg-error/15 text-error ring-error/30" }
             : { letter: "E", text: "Empate", tile: "bg-base-content/10 text-base-content/80 ring-base-content/20" }))
@@ -69,32 +69,37 @@ const extraTime = computed(() => hasExtraTime(m.value))
                 <span class="font-black truncate">
                     <span class="sr-only">{{ RESULT.text }} </span>vs {{ them.name }}
                 </span>
-                <span v-if="m.winnerByPen" class="text-xs font-bold text-base-content/60 shrink-0">pen. {{ us.penaltiesScore ?? "?" }}–{{ them.penaltiesScore ?? "?" }}</span>
+                <span v-if="m.winnerByPen" class="text-xs font-bold text-base-content/65 shrink-0">pen. {{ us.penaltiesScore ?? "?" }}–{{ them.penaltiesScore ?? "?" }}</span>
             </span>
-            <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-base-content/60">
+            <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-base-content/65">
                 <span class="inline-block first-letter:uppercase">{{ when }}</span>
-                <span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[0.65rem] text-base-content/70">
+                <span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[0.6875rem] text-base-content/70">
                     <svg class="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" :d="TYPE[m.matchType]?.icon" /></svg>
                     {{ TYPE[m.matchType]?.label ?? m.matchType }}
                 </span>
-                <span v-if="isDerby" class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[0.65rem] text-primary">
+                <span v-if="isDerby" class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[0.6875rem] text-primary">
                     <svg class="size-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a5.99 5.99 0 0 1 1.925-3.546 3.75 3.75 0 0 1 3.255 3.718Z" clip-rule="evenodd" /></svg>
                     Derbi
                 </span>
             </span>
             <!-- Goleadores y asistentes -->
-            <span v-if="scorers.length || assisters.length" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-base-content/75">
+            <span v-if="scorers.length || assisters.length || mvp" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-base-content/75">
                 <span v-if="scorers.length" class="flex items-center gap-1 min-w-0">
-                    <GoalIcon class="size-3.5 shrink-0 text-base-content/60" />
+                    <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                     <span class="truncate">
                         <template v-for="(p, i) in scorers.slice(0, 4)" :key="p.playerId">{{ i ? ", " : "" }}<span :class="p.playerId === myId && 'font-black text-primary'">{{ p.playerName }}</span><template v-if="p.goals > 1"> ×{{ p.goals }}</template></template><template v-if="scorers.length > 4">…</template>
                     </span>
                 </span>
                 <span v-if="assisters.length" class="hidden md:flex items-center gap-1 min-w-0">
-                    <AssistIcon class="size-3.5 shrink-0 text-base-content/60" />
+                    <AssistIcon class="size-3.5 shrink-0 text-base-content/65" />
                     <span class="truncate">
                         <template v-for="(p, i) in assisters.slice(0, 3)" :key="p.playerId">{{ i ? ", " : "" }}<span :class="p.playerId === myId && 'font-black text-primary'">{{ p.playerName }}</span><template v-if="p.assists > 1"> ×{{ p.assists }}</template></template><template v-if="assisters.length > 3">…</template>
                     </span>
+                </span>
+                <!-- En móvil el MVP va aquí, con su nombre: la foto sola no decía quién era -->
+                <span v-if="mvp" class="flex md:hidden items-center gap-1 min-w-0">
+                    <MvpIcon class="size-3.5 shrink-0" />
+                    <span class="truncate"><span class="sr-only">MVP: </span><span :class="mvp.playerId === myId && 'font-black text-primary'">{{ mvp.playerName }}</span><template v-if="!mvpOurs"> (rival)</template></span>
                 </span>
             </span>
         </span>
@@ -110,12 +115,15 @@ const extraTime = computed(() => hasExtraTime(m.value))
                 <span v-if="m.winnerByDnf" class="badge badge-xs badge-warning" title="Alguien se desconectó">Desconexión</span>
                 <span v-else-if="extraTime && !m.winnerByPen" class="badge badge-xs badge-ghost">Prórroga</span>
             </span>
-            <span v-if="mvp" class="flex items-center gap-1.5" :title="`MVP: ${mvp.playerName}${mvpOurs ? '' : ' (rival)'}`">
-                <span class="hidden md:block text-xs font-bold truncate max-w-28" :class="mvpOurs ? '' : 'text-base-content/50'">{{ mvp.playerName }}</span>
+            <span v-if="mvp" class="hidden md:flex items-center gap-1.5" :title="`MVP: ${mvp.playerName}${mvpOurs ? '' : ' (rival)'}`">
+                <span class="text-right text-xs leading-tight">
+                    <span class="block font-bold truncate max-w-28" :class="mvpOurs ? '' : 'text-base-content/75'">{{ mvp.playerName }}</span>
+                    <span v-if="!mvpOurs" class="block text-base-content/65">del rival</span>
+                </span>
                 <span class="relative">
                     <span class="block size-9 rounded-full overflow-hidden outline-2" :class="mvpOurs ? 'outline-warning bg-primary/45' : 'outline-base-content/20 bg-base-content/10'">
                         <img v-if="memberFor(mvp.playerId)" :src="imageFor(mvp.playerId)" alt="" loading="lazy" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                        <span v-else class="size-full grid place-items-center text-xs font-black text-base-content/60" aria-hidden="true">{{ mvp.playerName.slice(0, 2).toUpperCase() }}</span>
+                        <span v-else class="size-full grid place-items-center text-xs font-black text-base-content/65" aria-hidden="true">{{ mvp.playerName.slice(0, 2).toUpperCase() }}</span>
                     </span>
                     <MvpIcon class="absolute -top-1.5 -right-1.5 size-4 drop-shadow" />
                 </span>

@@ -512,7 +512,7 @@ onMounted(() => {
                     <p v-if="statusError[c.id]" class="text-sm text-error">El api no responde ({{ statusError[c.id] }}).</p>
                     <dl v-else-if="statuses[c.id]" class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                         <div>
-                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/60">Última sincronización</dt>
+                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/65">Última sincronización</dt>
                             <dd class="font-bold">{{ relativeTime(statuses[c.id]!.worker?.lastSyncAt) ?? "—" }}</dd>
                             <dd class="text-xs text-base-content/70">
                                 <template v-if="statuses[c.id]!.worker?.lastSyncOk === false">Error: {{ statuses[c.id]!.worker?.lastSyncError }}</template>
@@ -520,17 +520,17 @@ onMounted(() => {
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/60">Último partido</dt>
+                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/65">Último partido</dt>
                             <dd class="font-bold">{{ statuses[c.id]!.lastMatch ? relativeTime(new Date(statuses[c.id]!.lastMatch!.timestamp * 1000)) : "—" }}</dd>
                             <dd class="text-xs text-base-content/70">{{ statuses[c.id]!.lastMatch ? fmtDate(new Date(statuses[c.id]!.lastMatch!.timestamp * 1000)) : "" }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/60">Último recálculo</dt>
+                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/65">Último recálculo</dt>
                             <dd class="font-bold">{{ relativeTime(statuses[c.id]!.worker?.lastRecalcAt) ?? "—" }}</dd>
                             <dd class="text-xs text-base-content/70">Worker arrancado {{ relativeTime(statuses[c.id]!.worker?.startedAt) ?? "—" }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/60">En la base</dt>
+                            <dt class="text-xs uppercase font-black tracking-wider text-base-content/65">En la base</dt>
                             <dd class="font-bold tabular-nums">{{ statuses[c.id]!.matches }} partidos · {{ statuses[c.id]!.members }} jugadores</dd>
                             <dd class="text-xs" :class="statuses[c.id]!.events ? 'text-base-content/70' : 'text-warning'">{{ statuses[c.id]!.events ? "RabbitMQ conectado" : "Sin RabbitMQ: los botones no llegan al ingest ni al worker" }}</dd>
                         </div>
@@ -575,7 +575,7 @@ onMounted(() => {
             <p v-else-if="!visibleAudit.length" class="rounded-box bg-base-200 p-8 text-center text-base-content/75">Nada todavía. Las acciones se apuntan desde ahora y se guardan 180 días.</p>
             <ol v-else class="rounded-box bg-base-200 divide-y divide-base-content/10 overflow-hidden text-sm">
                 <li v-for="e in visibleAudit" :key="e.id" class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 px-4 py-2.5">
-                    <time class="text-xs text-base-content/60 tabular-nums sm:w-32 shrink-0" :datetime="String(e.createdAt)" :title="new Date(e.createdAt).toLocaleString('es-ES')">{{ fmtDate(e.createdAt) }}</time>
+                    <time class="text-xs text-base-content/65 tabular-nums sm:w-32 shrink-0" :datetime="String(e.createdAt)" :title="new Date(e.createdAt).toLocaleString('es-ES')">{{ fmtDate(e.createdAt) }}</time>
                     <p class="min-w-0 flex-1">
                         <b>{{ e.actorName ?? "Alguien" }}</b>
                         {{ ACTION_TEXT[e.action] ?? e.action }}
@@ -595,7 +595,7 @@ onMounted(() => {
             <summary class="cursor-pointer list-none flex items-center gap-2 px-4 sm:px-5 py-4 font-black select-none">
                 <svg class="size-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
                 Herramientas
-                <span class="font-normal text-sm text-base-content/60">TOTW y arreglos de datos</span>
+                <span class="font-normal text-sm text-base-content/65">TOTW y arreglos de datos</span>
             </summary>
             <div class="flex flex-col gap-8 px-3 pb-3 sm:px-5 sm:pb-5">
                 <!-- Rehacer un TOTW -->
@@ -640,7 +640,7 @@ onMounted(() => {
                             <div>
                                 <h4 class="font-black">{{ t.title }}</h4>
                                 <p class="text-sm text-base-content/70 mt-1">{{ t.description }}</p>
-                                <p v-if="t.recalculates" class="text-xs text-base-content/60 mt-1">Si arregla algo, recalcula stats, logros y medias del club.</p>
+                                <p v-if="t.recalculates" class="text-xs text-base-content/65 mt-1">Si arregla algo, recalcula stats, logros y medias del club.</p>
                             </div>
                             <ul class="flex flex-col gap-2 mt-auto">
                                 <li v-for="c in shownClubs" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -690,14 +690,14 @@ onMounted(() => {
                         <thead><tr><th>Partido</th><th>Ahora</th><th>Quedaría</th></tr></thead>
                         <tbody>
                             <tr v-for="ch in preview.data.changes" :key="ch.matchId">
-                                <td class="whitespace-nowrap"><span class="font-bold">{{ ch.rival }}</span><span class="block text-xs text-base-content/60">{{ fmtDay(ch.timestamp) }} · #{{ ch.matchId }}</span></td>
+                                <td class="whitespace-nowrap"><span class="font-bold">{{ ch.rival }}</span><span class="block text-xs text-base-content/65">{{ fmtDay(ch.timestamp) }} · #{{ ch.matchId }}</span></td>
                                 <td class="tabular-nums text-base-content/70">{{ ch.before }}</td>
                                 <td class="tabular-nums font-bold">{{ ch.after }}</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                <p v-if="preview.data.affected > preview.data.changes.length" class="text-xs text-base-content/60 mt-2">Y {{ preview.data.affected - preview.data.changes.length }} más.</p>
+                <p v-if="preview.data.affected > preview.data.changes.length" class="text-xs text-base-content/65 mt-2">Y {{ preview.data.affected - preview.data.changes.length }} más.</p>
                 <p v-if="preview.data.affected && preview.task.recalculates" class="text-sm text-warning mt-3">Después recalcula stats, logros y medias: tarda un poco y, mientras dura, las webs pueden enseñar números a medias.</p>
                 <div class="modal-action">
                     <form method="dialog"><button class="btn btn-ghost">{{ preview.data.affected ? "Cancelar" : "Cerrar" }}</button></form>

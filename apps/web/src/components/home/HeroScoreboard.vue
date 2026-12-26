@@ -84,10 +84,10 @@ const when = computed(() => {
         <template v-else>
             <div class="p-4 sm:p-7">
                 <!-- Cabecera: tipo, fecha y resultado -->
-                <div class="flex items-start sm:items-center justify-between gap-3 text-[0.68rem] sm:text-xs uppercase tracking-[0.18em] font-black text-base-content/65">
+                <div class="flex items-start sm:items-center justify-between gap-3 text-[0.6875rem] sm:text-xs uppercase tracking-[0.18em] font-black text-base-content/65">
                     <span class="min-w-0">Último partido · {{ translateMatchType(match.matchType) }}<span class="hidden sm:inline"> · </span><span class="block sm:inline normal-case tracking-normal font-bold">{{ when }}</span></span>
                     <span v-if="match.voided" class="badge badge-sm badge-neutral shrink-0" title="Nadie llegó a 15': no cuenta para nada">Nulo</span>
-                    <span v-else-if="result" class="shrink-0 rounded-full px-2.5 py-1 text-[0.65rem] tracking-widest" :class="result.chip">{{ result.label }}</span>
+                    <span v-else-if="result" class="shrink-0 rounded-full px-2.5 py-1 text-[0.6875rem] tracking-widest" :class="result.chip">{{ result.label }}</span>
                 </div>
 
                 <!-- Escudos y marcador -->
@@ -100,7 +100,7 @@ const when = computed(() => {
                     <div class="flex flex-col items-center">
                         <ScoreDigits data-fly-score animate :us="match.ourClub.matchStats.goals" :them="match.opponentClub.matchStats.goals"
                             :result="match.result" :voided="!!match.voided" />
-                        <span v-if="match.winnerByPen" class="mt-2 text-xs font-bold text-base-content/60">pen. {{ match.ourClub.penaltiesScore ?? "?" }}–{{ match.opponentClub.penaltiesScore ?? "?" }}</span>
+                        <span v-if="match.winnerByPen" class="mt-2 text-xs font-bold text-base-content/65">pen. {{ match.ourClub.penaltiesScore ?? "?" }}–{{ match.opponentClub.penaltiesScore ?? "?" }}</span>
                     </div>
 
                     <div class="flex flex-col items-center gap-2 text-center min-w-0">
@@ -111,19 +111,19 @@ const when = computed(() => {
 
                 <!-- Goleadores de cada lado y MVP -->
                 <div v-if="ourScorers.length || theirScorers.length || mvp" class="mt-5 grid grid-cols-2 gap-4 text-xs sm:text-sm">
-                    <ul class="flex flex-col gap-1 min-w-0">
-                        <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex items-center gap-1.5 min-w-0">
-                            <GoalIcon class="size-3.5 shrink-0 text-base-content/50" />
+                    <ul class="flex flex-col min-w-0">
+                        <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0">
+                            <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                             <a v-if="p.playerId" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
                             <span v-else class="font-bold truncate">{{ p.playerName }}</span>
-                            <span v-if="p.goals > 1" class="text-base-content/50 shrink-0">×{{ p.goals }}</span>
+                            <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
                         </li>
                     </ul>
-                    <ul class="flex flex-col gap-1 min-w-0 items-end text-right">
-                        <li v-for="p in theirScorers" :key="p.playerId || p.playerName" class="flex items-center gap-1.5 min-w-0 text-base-content/70">
-                            <span v-if="p.goals > 1" class="text-base-content/50 shrink-0">×{{ p.goals }}</span>
+                    <ul class="flex flex-col min-w-0 items-end text-right">
+                        <li v-for="p in theirScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0 text-base-content/70">
+                            <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
                             <span class="truncate">{{ p.playerName }}</span>
-                            <GoalIcon class="size-3.5 shrink-0 text-base-content/40" />
+                            <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                         </li>
                     </ul>
                 </div>
@@ -134,13 +134,13 @@ const when = computed(() => {
                 <div class="flex items-center gap-4 min-w-0">
                     <span v-if="mvp" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
                         <MvpIcon class="size-4 shrink-0 text-warning" />
-                        <span class="uppercase tracking-widest text-[0.65rem] font-black text-base-content/65">MVP</span>
+                        <span class="uppercase tracking-widest text-[0.6875rem] font-black text-base-content/65">MVP</span>
                         <a v-if="mvp.playerId" :href="routes.player(mvp.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ mvp.name }}</a>
                         <span v-else class="font-bold truncate text-base-content/70">{{ mvp.name }}</span>
                     </span>
                     <span v-if="form.length" class="flex items-center gap-1.5" aria-label="Forma: últimos cinco partidos, el más reciente primero">
                         <a v-for="(m, i) in form" :key="m.matchId" :href="routes.match(m.matchId)"
-                            class="form-tile size-6 sm:size-7 rounded-md grid place-items-center font-black text-[0.65rem] sm:text-xs transition-transform hover:scale-110"
+                            class="form-tile size-6 sm:size-7 rounded-md grid place-items-center font-black text-[0.6875rem] sm:text-xs transition-transform hover:scale-110"
                             :class="FORM_CLASS[m.result]" :style="{ '--d': `${500 + i * 70}ms` }"
                             :title="`${m.ourClub.matchStats.goals}-${m.opponentClub.matchStats.goals} vs ${m.opponentClub.name}`">{{ FORM_LETTER[m.result] }}</a>
                     </span>

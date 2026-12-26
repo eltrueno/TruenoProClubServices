@@ -449,7 +449,7 @@ watch(loading, (l) => {
             <!-- Secciones (escritorio; en móvil, las pestañas de abajo) -->
             <nav class="hidden lg:flex flex-col gap-4" aria-label="Secciones del panel">
                 <div v-for="g in [{ label: 'Del club', items: clubSections }, { label: 'Comunidad', items: communitySections }]" :key="g.label">
-                    <p class="px-3 mb-1 text-xs font-black uppercase tracking-widest text-base-content/60">{{ g.label }}</p>
+                    <p class="px-3 mb-1 text-xs font-black uppercase tracking-widest text-base-content/65">{{ g.label }}</p>
                     <ul class="flex flex-col gap-0.5">
                         <li v-for="t in g.items" :key="t.id">
                             <button type="button" :aria-current="activeTab === t.id ? 'page' : undefined" @click="selectTab(t.id)"
@@ -591,9 +591,9 @@ watch(loading, (l) => {
                                 <img v-if="usersById.get(m.userId)!.image" :src="usersById.get(m.userId)!.image!" alt="" class="size-6 rounded-full object-cover shrink-0" loading="lazy" />
                                 <span class="text-sm truncate">{{ usersById.get(m.userId)!.name }}</span>
                             </template>
-                            <span v-else class="text-sm text-base-content/60">Sin cuenta</span>
+                            <span v-else class="text-sm text-base-content/65">Sin cuenta</span>
                         </span>
-                        <svg class="size-4 text-base-content/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="size-4 text-base-content/65 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
                         </svg>
                     </button>
@@ -633,7 +633,7 @@ watch(loading, (l) => {
                     <button type="button" class="btn btn-sm btn-outline justify-between font-normal min-w-0 flex-1" @click="openAccountPicker(editing)">
                         <span class="flex items-center gap-2 min-w-0">
                             <img v-if="usersById.get(draftFor(editing).userId)?.image" :src="usersById.get(draftFor(editing).userId)!.image!" alt="" class="size-5 rounded-full shrink-0 object-cover" />
-                            <span class="truncate" :class="{ 'text-base-content/60': !usersById.get(draftFor(editing).userId) }">{{ usersById.get(draftFor(editing).userId)?.name ?? "Elegir cuenta…" }}</span>
+                            <span class="truncate" :class="{ 'text-base-content/65': !usersById.get(draftFor(editing).userId) }">{{ usersById.get(draftFor(editing).userId)?.name ?? "Elegir cuenta…" }}</span>
                         </span>
                         <svg class="size-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                     </button>

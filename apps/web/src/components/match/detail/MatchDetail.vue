@@ -132,10 +132,7 @@ const notes = computed<Note[]>(() => {
             text: tied ? `Empate a ${us.value.matchStats.goals} tras la prórroga; la tanda acabó ${shootout}.` : `La tanda acabó ${shootout}.`,
         })
     }
-    if (extraTime.value && !m.winnerByPen && !m.winnerByDnf) out.push({
-        tone, icon: ICONS.clock, title: "Hubo prórroga",
-        text: m.result === "tie" ? "Se jugaron los 120 minutos y acabó en empate, sin tanda de penaltis." : "Se jugaron los 120 minutos: se decidió en la prórroga, sin llegar a penaltis.",
-    })
+    // La prórroga no lleva aviso: ya la dice la etiqueta de debajo del marcador
     if (m.winnerByDnf) out.push({
         tone, icon: ICONS.unplug, title: m.result === "win" ? "El rival se desconectó" : "Nos desconectamos",
         text: "Cuando alguien abandona, EA da el partido al equipo que se queda (normalmente 3–0), así que el marcador puede no ser el que había en el campo.",
@@ -273,7 +270,7 @@ async function setVoided(voided: boolean | null) {
     <MatchDetailSkeleton v-if="loading" />
 
     <div v-else-if="hasError || !match || !us || !them">
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+        <nav class="breadcrumbs text-sm text-base-content/65" aria-label="Migas de pan">
             <ul>
                 <li><a href="/" class="hover:text-primary">Inicio</a></li>
                 <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
@@ -286,7 +283,7 @@ async function setVoided(voided: boolean | null) {
 
     <div v-else class="w-full pb-2 [--us:var(--color-primary)] [--them:#2f6fd6] dark:[--them:#5b8def]"
         :class="rivalConfig && 'derby'" :style="rivalConfig ? { '--rival': rivalConfig.colors.primary } : undefined">
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+        <nav class="breadcrumbs text-sm text-base-content/65" aria-label="Migas de pan">
             <ul>
                 <li><a href="/" class="hover:text-primary">Inicio</a></li>
                 <li><a href="/partidos" class="hover:text-primary">Partidos</a></li>
@@ -308,7 +305,7 @@ async function setVoided(voided: boolean | null) {
                     </a>
                     <span v-else class="w-10"></span>
                     <p class="text-center text-xs sm:text-sm text-base-content/65">
-                        <span class="uppercase tracking-[0.18em] font-black text-[0.68rem] sm:text-xs text-primary mr-1.5">{{ translateMatchType(match.matchType) }}</span>
+                        <span class="uppercase tracking-[0.18em] font-black text-[0.6875rem] sm:text-xs text-primary mr-1.5">{{ translateMatchType(match.matchType) }}</span>
                         <span class="inline-block first-letter:uppercase">{{ dateText }}</span>
                         <!-- Cuántos están viendo este partido (solo si hay alguien más) -->
                         <LiveViewers sep :topic="`match:${match.matchId}`" :label="`${us.name} ${us.matchStats.goals}-${them.matchStats.goals} ${them.name}`" />
@@ -325,7 +322,7 @@ async function setVoided(voided: boolean | null) {
                      los nombres bajo los escudos (derbi) y la tanda o la prórroga. Las filas 1 y 2 miden siempre
                      lo mismo (min-h): así el esqueleto deja el marcador en su sitio para el vuelo -->
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 sm:gap-x-8 gap-y-3">
-                    <span class="col-start-2 justify-self-center h-6 rounded-full px-3 grid place-items-center text-[0.65rem] font-black uppercase tracking-widest"
+                    <span class="col-start-2 justify-self-center h-6 rounded-full px-3 grid place-items-center text-[0.6875rem] font-black uppercase tracking-widest"
                         :class="match.voided ? 'bg-base-content/15 text-base-content/70' : RESULT_CHIP[match.result]">
                         {{ match.voided ? "Nulo" : translateMatchResult(match.result) }}
                     </span>
@@ -354,13 +351,13 @@ async function setVoided(voided: boolean | null) {
                         <!-- Penaltis: la tanda como un segundo marcador, más pequeño -->
                         <div v-if="match.winnerByPen" class="flex items-center gap-2 rounded-full bg-base-content/8 pl-2 pr-3 py-1">
                             <svg class="size-4 text-base-content/65" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.target" /></svg>
-                            <span class="uppercase text-[0.65rem] font-black tracking-widest text-base-content/65">Penaltis</span>
+                            <span class="uppercase text-[0.6875rem] font-black tracking-widest text-base-content/65">Penaltis</span>
                             <b class="tabular-nums text-lg leading-none">{{ us.penaltiesScore ?? "?" }}–{{ them.penaltiesScore ?? "?" }}</b>
                         </div>
                         <!-- Prórroga sin penaltis -->
-                        <div v-else-if="extraTime && !match.winnerByDnf" class="flex items-center gap-1.5 rounded-full bg-base-content/8 pl-2 pr-3 py-1">
+                        <div v-else-if="extraTime && !match.winnerByDnf" class="flex items-center gap-1.5 rounded-full bg-base-content/8 pl-2 pr-3 py-1" title="Se jugaron los 120 minutos">
                             <svg class="size-4 text-base-content/65" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.clock" /></svg>
-                            <span class="uppercase text-[0.65rem] font-black tracking-widest text-base-content/65">Prórroga</span>
+                            <span class="uppercase text-[0.6875rem] font-black tracking-widest text-base-content/65">Prórroga</span>
                         </div>
                     </div>
                     <p v-if="rivalConfig" class="self-start text-center text-[0.7rem] sm:text-2xl font-black sm:tracking-tight leading-tight sm:uppercase line-clamp-2 max-w-full text-base-content/80">{{ them.name }}</p>
@@ -368,19 +365,19 @@ async function setVoided(voided: boolean | null) {
 
                 <!-- Goleadores de cada lado -->
                 <div v-if="ourScorers.length || theirScorers.length" class="grid grid-cols-2 gap-4 sm:gap-10 text-xs sm:text-sm max-w-3xl w-full mx-auto -mt-2">
-                    <ul class="flex flex-col gap-1 min-w-0 items-end text-right">
-                        <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex items-center gap-1.5 min-w-0">
-                            <span v-if="p.goals > 1" class="text-base-content/55 shrink-0">×{{ p.goals }}</span>
+                    <ul class="flex flex-col min-w-0 items-end text-right">
+                        <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0">
+                            <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
                             <a v-if="p.playerId" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
                             <span v-else class="font-bold truncate">{{ p.playerName }}</span>
-                            <GoalIcon class="size-3.5 shrink-0 text-base-content/55" />
+                            <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                         </li>
                     </ul>
-                    <ul class="flex flex-col gap-1 min-w-0">
-                        <li v-for="p in theirScorers" :key="p.playerId || p.playerName" class="flex items-center gap-1.5 min-w-0 text-base-content/70">
-                            <GoalIcon class="size-3.5 shrink-0 text-base-content/45" />
+                    <ul class="flex flex-col min-w-0">
+                        <li v-for="p in theirScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0 text-base-content/70">
+                            <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                             <span class="truncate">{{ p.playerName }}</span>
-                            <span v-if="p.goals > 1" class="text-base-content/55 shrink-0">×{{ p.goals }}</span>
+                            <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
                         </li>
                     </ul>
                 </div>
@@ -409,8 +406,8 @@ async function setVoided(voided: boolean | null) {
                         <div v-for="k in kpis.main" :key="k.label" class="kpi flex flex-col items-center text-center px-2 py-1">
                             <svg class="size-7 sm:size-9 text-primary mb-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[k.icon as KpiIcon]"></svg>
                             <AnimatedNumber class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-none" :value="k.value ?? 0" :decimals="k.decimals ?? 0" :suffix="k.suffix ?? ''" />
-                            <span class="mt-1.5 text-base-content/60 uppercase text-[0.65rem] sm:text-xs font-black tracking-widest">{{ k.label }}</span>
-                            <span class="text-[0.65rem] sm:text-xs text-base-content/60 font-medium tabular-nums">{{ k.sub }}</span>
+                            <span class="mt-1.5 text-base-content/65 uppercase text-[0.6875rem] sm:text-xs font-black tracking-widest">{{ k.label }}</span>
+                            <span class="text-[0.6875rem] sm:text-xs text-base-content/65 font-medium tabular-nums">{{ k.sub }}</span>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:flex sm:justify-evenly [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 gap-y-4 mt-6 pt-5 border-t border-base-content/10 reveal-stagger">
@@ -418,12 +415,12 @@ async function setVoided(voided: boolean | null) {
                             <!-- Contenido alineado a la izquierda pero centrado en su hueco: así la fila se ve centrada -->
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <MvpIcon v-if="k.icon === 'mvp'" class="size-6" />
-                                <svg v-else class="size-6 shrink-0 text-base-content/45" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[k.icon as KpiIcon]"></svg>
+                                <svg v-else class="size-6 shrink-0 text-base-content/65" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[k.icon as KpiIcon]"></svg>
                                 <span class="min-w-0 leading-tight">
-                                    <span class="block text-base-content/65 uppercase text-[0.6rem] sm:text-[0.65rem] font-black tracking-widest">{{ k.label }}</span>
+                                    <span class="block text-base-content/65 uppercase text-[0.6875rem] font-black tracking-widest">{{ k.label }}</span>
                                     <span v-if="k.text !== undefined" class="block text-sm sm:text-base font-black truncate">{{ k.text }}</span>
                                     <AnimatedNumber v-else class="block text-lg sm:text-xl font-black" :value="k.value ?? 0" />
-                                    <span v-if="k.sub" class="block text-[0.65rem] text-base-content/60 font-medium tabular-nums truncate">{{ k.sub }}</span>
+                                    <span v-if="k.sub" class="block text-[0.6875rem] text-base-content/65 font-medium tabular-nums truncate">{{ k.sub }}</span>
                                 </span>
                             </div>
                         </div>
@@ -464,7 +461,7 @@ async function setVoided(voided: boolean | null) {
                     <span class="flex-1 min-w-0 truncate text-right text-xs sm:text-sm font-black group-hover:text-primary transition-colors">{{ us.name }}</span>
                     <span class="text-lg sm:text-xl font-black tabular-nums tracking-tight leading-none" :class="match.voided && 'line-through opacity-50'">{{ us.matchStats.goals }}–{{ them.matchStats.goals }}</span>
                     <span class="flex-1 min-w-0 truncate text-left text-xs sm:text-sm font-black text-base-content/70 group-hover:text-primary transition-colors">{{ them.name }}</span>
-                    <span class="hidden sm:inline text-[0.6rem] uppercase font-black tracking-widest text-base-content/65">{{ match.voided ? "Nulo" : match.winnerByPen ? `Pen. ${us.penaltiesScore ?? "?"}–${them.penaltiesScore ?? "?"}` : translateMatchResult(match.result) }}</span>
+                    <span class="hidden sm:inline text-[0.6875rem] uppercase font-black tracking-widest text-base-content/65">{{ match.voided ? "Nulo" : match.winnerByPen ? `Pen. ${us.penaltiesScore ?? "?"}–${them.penaltiesScore ?? "?"}` : translateMatchResult(match.result) }}</span>
                 </button>
 
                 <SegmentedTabs :tabs="TABS" :model-value="activeTab" :compact="tabsStuck" @select="selectTab" />

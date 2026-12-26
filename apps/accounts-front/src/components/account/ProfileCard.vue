@@ -70,7 +70,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
             <div class="flex items-end justify-between gap-4">
                 <div class="-mt-12 size-24 rounded-full border-4 border-base-200 bg-base-300 overflow-hidden shadow-lg shrink-0">
                     <img v-if="user?.image" :src="user.image" :alt="user?.name ?? 'Avatar'" class="size-full object-cover" referrerpolicy="no-referrer" />
-                    <span v-else class="size-full grid place-items-center text-4xl font-black text-base-content/50" aria-hidden="true">{{ (user?.name || "?").charAt(0).toUpperCase() }}</span>
+                    <span v-else class="size-full grid place-items-center text-4xl font-black text-base-content/65" aria-hidden="true">{{ (user?.name || "?").charAt(0).toUpperCase() }}</span>
                 </div>
                 <span class="badge badge-primary badge-sm uppercase font-bold tracking-wide mt-3">{{ roleLabel(user?.role) }}</span>
             </div>
@@ -83,7 +83,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
                     </svg>
                 </h1>
                 <p class="text-sm text-base-content/75 mt-0.5">{{ maskEmail(user?.email) }}</p>
-                <p v-if="!needsReauth && syncedLabel" class="text-xs text-base-content/60 mt-1">Datos de Twitch actualizados {{ syncedLabel }}</p>
+                <p v-if="!needsReauth && syncedLabel" class="text-xs text-base-content/65 mt-1">Datos de Twitch actualizados {{ syncedLabel }}</p>
             </div>
 
             <div v-if="needsReauth" role="alert" class="alert alert-warning alert-soft mt-4 text-sm">
@@ -120,7 +120,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
                     <span class="block font-bold text-sm">Panel de administración</span>
                     <span class="block text-xs text-base-content/75">Vinculaciones, fotos de jugadores y tokens de API</span>
                 </span>
-                <svg class="size-4 text-base-content/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="size-4 text-base-content/65 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
                 </svg>
             </a>

@@ -9,11 +9,11 @@
                 ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--ctl-bg)_88%,transparent)] backdrop-blur-md shadow-lg shadow-black/25'
                 : 'rounded-b-2xl bg-(--ctl-bg)'">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/60 shrink-0">Periodo</span>
-                <OptionToggle v-model="period" :options="PERIODS.map((p) => ({ value: p.key, label: p.label }))" tone="primary" size="xs" label="Periodo" />
+                <span class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 shrink-0">Periodo</span>
+                <OptionToggle v-model="period" :options="PERIODS.map((p) => ({ value: p.key, label: p.label }))" size="xs" label="Periodo" />
             </div>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
-                <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/60 shrink-0">Comparado con</span>
+                <span class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 shrink-0">Comparado con</span>
                 <OptionToggle v-model="reference" :options="refOptions.map((r) => ({ value: r.key, label: r.label, disabled: r.disabled }))" size="xs" label="Comparado con" />
             </div>
         </div>
@@ -55,7 +55,7 @@
                     <!-- Los ocho ejes: al pasar por una fila se marca en el radar, y al revés -->
                     <table class="w-full text-sm" aria-label="Valores del radar">
                         <thead>
-                            <tr class="text-[0.65rem] uppercase tracking-wider text-base-content/65">
+                            <tr class="text-[0.6875rem] uppercase tracking-wider text-base-content/65">
                                 <th class="text-left font-black pb-1.5"></th>
                                 <th class="text-right font-black pb-1.5">{{ periodLabel }}</th>
                                 <th class="text-right font-black pb-1.5 truncate max-w-28">{{ refShort }}</th>
@@ -68,33 +68,33 @@
                                 @mouseenter="hovered = i" @mouseleave="hovered = null">
                                 <td class="py-1.5 pl-2 rounded-l-lg font-bold" :class="hovered === i && 'text-primary'">{{ a.label }}</td>
                                 <td class="py-1.5 text-right font-black tabular-nums">{{ a.mine }}</td>
-                                <td class="py-1.5 text-right tabular-nums text-base-content/60">{{ a.ref }}</td>
+                                <td class="py-1.5 text-right tabular-nums text-base-content/65">{{ a.ref }}</td>
                                 <td class="py-1.5 pr-2 rounded-r-lg text-right text-xs font-bold tabular-nums" :class="a.tone">{{ a.diff }}</td>
                             </tr>
                         </tbody>
                     </table>
 
-                    <div v-if="!refStats" class="text-sm text-base-content/60">{{ averagesLoading ? "Cargando las medias…" : "Todavía no hay medias con las que compararlo." }}</div>
+                    <div v-if="!refStats" class="text-sm text-base-content/65">{{ averagesLoading ? "Cargando las medias…" : "Todavía no hay medias con las que compararlo." }}</div>
                     <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <p class="text-[0.7rem] uppercase tracking-widest font-black text-success mb-2">Donde más destaca <span class="normal-case tracking-normal font-semibold text-base-content/60">· en {{ current.gamesPlayed }} {{ current.gamesPlayed === 1 ? "partido" : "partidos" }}</span></p>
+                            <p class="text-[0.7rem] uppercase tracking-widest font-black text-success mb-2">Donde más destaca <span class="normal-case tracking-normal font-semibold text-base-content/65">· en {{ current.gamesPlayed }} {{ current.gamesPlayed === 1 ? "partido" : "partidos" }}</span></p>
                             <ul v-if="highlights.best.length" class="flex flex-col gap-1.5">
                                 <li v-for="h in highlights.best" :key="h.label" class="highlight flex items-baseline justify-between gap-3 rounded-xl bg-success/10 ring-1 ring-success/25 px-3 py-2">
                                     <span class="font-bold text-sm">{{ h.label }}</span>
                                     <span class="text-sm tabular-nums shrink-0"><b>{{ h.value }}</b> <span class="text-success font-bold">{{ h.diff }}</span></span>
                                 </li>
                             </ul>
-                            <p v-else class="text-sm text-base-content/60">En nada por encima: está en la media o por debajo.</p>
+                            <p v-else class="text-sm text-base-content/65">En nada por encima: está en la media o por debajo.</p>
                         </div>
                         <div>
-                            <p class="text-[0.7rem] uppercase tracking-widest font-black text-error mb-2">Donde flojea <span class="normal-case tracking-normal font-semibold text-base-content/60">· en {{ current.gamesPlayed }} {{ current.gamesPlayed === 1 ? "partido" : "partidos" }}</span></p>
+                            <p class="text-[0.7rem] uppercase tracking-widest font-black text-error mb-2">Donde flojea <span class="normal-case tracking-normal font-semibold text-base-content/65">· en {{ current.gamesPlayed }} {{ current.gamesPlayed === 1 ? "partido" : "partidos" }}</span></p>
                             <ul v-if="highlights.worst.length" class="flex flex-col gap-1.5">
                                 <li v-for="h in highlights.worst" :key="h.label" class="highlight flex items-baseline justify-between gap-3 rounded-xl bg-error/10 ring-1 ring-error/25 px-3 py-2">
                                     <span class="font-bold text-sm">{{ h.label }}</span>
                                     <span class="text-sm tabular-nums shrink-0"><b>{{ h.value }}</b> <span class="text-error font-bold">{{ h.diff }}</span></span>
                                 </li>
                             </ul>
-                            <p v-else class="text-sm text-base-content/60">En nada por debajo. Ahí es nada.</p>
+                            <p v-else class="text-sm text-base-content/65">En nada por debajo. Ahí es nada.</p>
                         </div>
                     </div>
                 </div>
@@ -114,7 +114,7 @@
                             <dt v-if="r.bar" class="text-sm text-base-content/75 truncate cursor-help select-none" v-bind="tipLabel(`${g.key}-${r.label}`)"><span class="sm:hidden" aria-hidden="true">{{ SHORT_LABELS[r.label] ?? r.label }}</span><span class="sr-only sm:not-sr-only">{{ r.label }}</span><InfoDot /></dt>
                             <dt v-else class="text-sm text-base-content/75 truncate"><span class="sm:hidden" aria-hidden="true">{{ SHORT_LABELS[r.label] ?? r.label }}</span><span class="sr-only sm:not-sr-only">{{ r.label }}</span></dt>
                             <dd class="text-base font-black tabular-nums text-right">
-                                {{ r.display }}<span v-if="r.sub" class="ml-1.5 text-xs font-semibold text-base-content/50">{{ r.sub }}</span>
+                                {{ r.display }}<span v-if="r.sub" class="ml-1.5 text-xs font-semibold text-base-content/65">{{ r.sub }}</span>
                             </dd>
                             <dd class="text-xs font-bold tabular-nums text-right" :class="diffTone(r)">
                                 <span :key="`${reference}-${period}`" class="delta inline-block">{{ r.ref === null ? "" : signed(r) }}</span>
@@ -403,7 +403,7 @@ const dec = (r: Row) => r.decimals ?? (r.pct ? 0 : 2)
 const shown = (r: Row) => (r.ref === null ? 0 : shownDiff(r.value, r.ref, dec(r)))
 const diffTone = (r: Row) => {
     const d = shown(r)
-    return r.ref === null || d === 0 ? "text-base-content/40" : (d > 0) !== !!r.lowerBetter ? "text-success" : "text-error"
+    return r.ref === null || d === 0 ? "text-base-content/65" : (d > 0) !== !!r.lowerBetter ? "text-success" : "text-error"
 }
 const signed = (r: Row) => signedText(shown(r), dec(r))
 const fmtValue = (r: Row, v: number) => (r.pct ? `${num(v, dec(r))}%` : num(v, dec(r)))
@@ -469,7 +469,7 @@ const radarRows = computed(() => {
             mine: fmtAxis(m.key, mine),
             ref: ref === null ? "—" : fmtAxis(m.key, ref),
             diff: d === null ? "" : signedText(d, dp),
-            tone: close ? "text-base-content/40" : d! > 0 ? "text-success" : "text-error",
+            tone: close ? "text-base-content/65" : d! > 0 ? "text-success" : "text-error",
         }
     })
 })

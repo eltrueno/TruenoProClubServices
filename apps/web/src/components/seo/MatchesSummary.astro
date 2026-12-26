@@ -29,7 +29,7 @@ const RESULT_CLASS: Record<string, string> = { win: "badge-success", tie: "badge
                             <span class={`badge badge-sm ${RESULT_CLASS[m.result] ?? ""}`}>{resultLabel(m.result)}</span>
                             <span class="font-bold tabular-nums">{ours.matchStats.goals}–{rival.matchStats.goals}</span>
                             <span class="flex-1 min-w-0 truncate">contra {rival.name}</span>
-                            <span class="text-sm text-base-content/60">{translateMatchType(m.matchType)} · <time datetime={new Date(m.timestamp * 1000).toISOString()}>{formatDay(m.timestamp)}</time></span>
+                            <span class="text-sm text-base-content/65">{translateMatchType(m.matchType)} · <time datetime={new Date(m.timestamp * 1000).toISOString()}>{formatDay(m.timestamp)}</time></span>
                         </a>
                     </li>
                 );

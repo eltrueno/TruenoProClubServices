@@ -1,5 +1,6 @@
 import { countsForStats, type IMatch, type MatchResult, type MatchType, type MatchVoidedBy } from "@trueno-proclub-services/shared"
 import MatchPlayerEntity from "./MatchPlayerEntity"
+import { CLUB } from "@/config/club"
 
 export interface ClubMatchSide {
     id: number
@@ -38,6 +39,9 @@ export default class ClubMatchEntity implements IMatch {
     constructor(match: IMatch) {
         Object.assign(this, match)
         if (match instanceof ClubMatchEntity) return
+
+        // Nuestro nombre, como en el resto de la web (EA lo da en mayúsculas)
+        this.ourClub.name = CLUB.name
 
         for (const side of [this.localClub, this.awayClub]) {
             const s = side.matchStats

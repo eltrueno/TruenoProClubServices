@@ -9,5 +9,5 @@ const failed = ref(false)
 
 <template>
     <img v-if="listing.avatarUrl && !failed" :src="listing.avatarUrl" alt="" class="size-12 shrink-0 rounded-xl object-cover bg-base-300" width="48" height="48" loading="lazy" @error="failed = true" />
-    <span v-else class="size-12 shrink-0 rounded-xl bg-base-300 grid place-items-center text-lg font-black text-base-content/60" aria-hidden="true">{{ listingTitle(listing).slice(0, 1).toUpperCase() }}</span>
+    <span v-else class="size-12 shrink-0 rounded-xl bg-base-300 grid place-items-center text-lg font-black text-base-content/65" aria-hidden="true">{{ listingTitle(listing).slice(0, 1).toUpperCase() }}</span>
 </template>

@@ -60,7 +60,7 @@ const assets = [
 
 		{groups.map((g) => (
 			<section>
-				<h2 id={g.id}>{g.title} <span class="text-base-content/50 font-normal">({g.items.length})</span></h2>
+				<h2 id={g.id}>{g.title} <span class="text-base-content/65 font-normal">({g.items.length})</span></h2>
 				<p>{g.text}</p>
 				<details open={g.id !== "desarrollo"} class="not-prose">
 					<summary class="cursor-pointer text-sm font-semibold text-base-content/70 mb-2">
@@ -71,8 +71,8 @@ const assets = [
 							<li class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 px-4 py-2.5">
 								<span class="min-w-0 flex-1">
 									<a href={l.url} class="font-semibold link link-hover break-all">{l.name}</a>
-									<span class="text-xs text-base-content/50 ml-1.5 tabular-nums">{l.version}</span>
-									{l.description && <span class="block text-xs text-base-content/60 truncate">{l.description}</span>}
+									<span class="text-xs text-base-content/65 ml-1.5 tabular-nums">{l.version}</span>
+									{l.description && <span class="block text-xs text-base-content/65 truncate">{l.description}</span>}
 								</span>
 								<span class="badge badge-sm badge-ghost shrink-0 self-start sm:self-center">{l.license}</span>
 							</li>
@@ -82,7 +82,7 @@ const assets = [
 			</section>
 		))}
 
-		<p class="text-base-content/60">
+		<p class="text-base-content/65">
 			¿Falta algo o ves un error en una licencia? Escribe a truenodeveloper@gmail.com.
 		</p>
 	</article>

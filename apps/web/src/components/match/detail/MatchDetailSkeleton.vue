@@ -17,7 +17,7 @@ const SKELETON_TABS = ["Resumen", "Equipo", "Jugadores"].map((label) => ({ key: 
 <template>
     <div class="w-full pb-2" aria-busy="true" aria-label="Cargando el partido">
         <!-- Migas de pan: mismo alto que en la ficha -->
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-hidden="true">
+        <nav class="breadcrumbs text-sm text-base-content/65" aria-hidden="true">
             <ul>
                 <li><span>Inicio</span></li>
                 <li><span>Partidos</span></li>

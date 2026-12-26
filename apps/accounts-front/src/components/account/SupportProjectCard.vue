@@ -41,7 +41,7 @@ const dismiss = () => {
     <section v-if="isNewAccount && !dismissed" class="relative overflow-hidden rounded-box bg-base-200 shadow-md p-4 pl-5 sm:p-5 sm:pl-6"
         aria-labelledby="apoya-el-proyecto">
         <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5 bg-brand"></span>
-        <button type="button" class="btn btn-ghost btn-sm btn-circle absolute top-2 right-2 text-base-content/60" aria-label="Cerrar" @click="dismiss">
+        <button type="button" class="btn btn-ghost btn-sm btn-circle absolute top-2 right-2 text-base-content/65" aria-label="Cerrar" @click="dismiss">
             <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>

@@ -72,18 +72,18 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
         <section v-if="user">
             <p class="text-xs font-black uppercase tracking-wider text-base-content/75 mb-2">Su cuenta</p>
             <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm rounded-xl bg-base-200 p-3">
-                <div><dt class="text-xs text-base-content/60">Rol</dt><dd class="font-bold">{{ roleLabel(user.role) }}</dd></div>
-                <div><dt class="text-xs text-base-content/60">Alta</dt><dd class="font-bold">{{ fmtDate(user.createdAt) }}</dd></div>
+                <div><dt class="text-xs text-base-content/65">Rol</dt><dd class="font-bold">{{ roleLabel(user.role) }}</dd></div>
+                <div><dt class="text-xs text-base-content/65">Alta</dt><dd class="font-bold">{{ fmtDate(user.createdAt) }}</dd></div>
                 <div>
-                    <dt class="text-xs text-base-content/60">Twitch</dt>
+                    <dt class="text-xs text-base-content/65">Twitch</dt>
                     <dd class="font-bold">
                         {{ user.twitchSub ? `Sub ${subTierLabel(user.twitchSubTier) ?? ""}` : user.twitchFollowing ? "Le sigue" : user.twitchId ? "No le sigue" : "Sin Twitch" }}
                         <span v-if="user.twitchNeedsReauth" class="badge badge-xs badge-warning ml-1" title="El permiso de Twitch caducó: follow y sub pueden estar desfasados">Reautorizar</span>
                     </dd>
-                    <dd v-if="user.twitchSyncedAt" class="text-xs text-base-content/60">Comprobado {{ relativeTime(user.twitchSyncedAt) }}</dd>
+                    <dd v-if="user.twitchSyncedAt" class="text-xs text-base-content/65">Comprobado {{ relativeTime(user.twitchSyncedAt) }}</dd>
                 </div>
-                <div><dt class="text-xs text-base-content/60">Discord</dt><dd class="font-bold truncate">{{ user.discordName ?? (user.discordId ? "Vinculado" : "Sin Discord") }}</dd></div>
-                <div v-if="accountPoints" class="col-span-2"><dt class="text-xs text-base-content/60">Puntos de logros</dt><dd class="font-bold tabular-nums">{{ accountPoints.total }} en total · {{ accountPoints.account }} de cuenta</dd></div>
+                <div><dt class="text-xs text-base-content/65">Discord</dt><dd class="font-bold truncate">{{ user.discordName ?? (user.discordId ? "Vinculado" : "Sin Discord") }}</dd></div>
+                <div v-if="accountPoints" class="col-span-2"><dt class="text-xs text-base-content/65">Puntos de logros</dt><dd class="font-bold tabular-nums">{{ accountPoints.total }} en total · {{ accountPoints.account }} de cuenta</dd></div>
             </dl>
             <button type="button" class="btn btn-xs btn-ghost mt-1.5" @click="emit('openAccount', user.id)">Ver la cuenta →</button>
         </section>
@@ -109,7 +109,7 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
         <!-- Historial de logros -->
         <section>
             <p class="text-xs font-black uppercase tracking-wider text-base-content/75 mb-2">
-                Logros <span v-if="!loading" class="font-bold normal-case tracking-normal text-base-content/60">({{ achievements.length }})</span>
+                Logros <span v-if="!loading" class="font-bold normal-case tracking-normal text-base-content/65">({{ achievements.length }})</span>
             </p>
             <div v-if="loading" class="flex flex-col gap-1.5"><div v-for="n in 4" :key="n" class="skeleton on-page h-7 w-full"></div></div>
             <p v-else-if="!achievements.length" class="text-sm text-base-content/70">Todavía ninguno.</p>
@@ -118,9 +118,9 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
                     <li v-for="a in achievements.slice(0, shown)" :key="a.key" class="flex items-center gap-2 py-1.5">
                         <ClubCrest v-if="a.club" :club="a.club" class="size-4 shrink-0" />
                         <span v-else class="badge badge-xs badge-primary shrink-0">Cuenta</span>
-                        <span class="font-bold truncate flex-1 min-w-0">{{ a.name }}<span v-if="a.reached" class="text-base-content/60 font-normal"> · {{ a.reached }}</span></span>
+                        <span class="font-bold truncate flex-1 min-w-0">{{ a.name }}<span v-if="a.reached" class="text-base-content/65 font-normal"> · {{ a.reached }}</span></span>
                         <span class="text-xs font-semibold shrink-0" :class="RARITY_TONE[a.rarity]">{{ ACHIEVEMENT_RARITY_LABELS[a.rarity] }}</span>
-                        <time class="text-xs text-base-content/60 tabular-nums shrink-0 w-24 text-right" :datetime="a.at">{{ fmtDate(a.at) }}</time>
+                        <time class="text-xs text-base-content/65 tabular-nums shrink-0 w-24 text-right" :datetime="a.at">{{ fmtDate(a.at) }}</time>
                     </li>
                 </ol>
                 <button v-if="achievements.length > shown" type="button" class="btn btn-xs btn-ghost mt-1" @click="shown += 30">Ver más ({{ achievements.length - shown }})</button>

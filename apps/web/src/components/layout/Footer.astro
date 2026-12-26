@@ -55,7 +55,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
                 </p>
                 {OTHER_CLUBS.length > 0 && (
                     <div class="mt-6 flex flex-col gap-2">
-                        <span class="text-[11px] uppercase tracking-widest font-black opacity-50">También en la comunidad</span>
+                        <span class="text-[11px] uppercase tracking-widest font-black text-base-content/65">También en la comunidad</span>
                         {OTHER_CLUBS.map((club) => (
                             <a href={club.webUrl} class="group inline-flex w-fit items-center gap-2 text-sm font-semibold opacity-70 transition hover:text-primary hover:opacity-100">
                                 <img src={smallLogo(club)} alt="" class="h-5 w-auto" loading="lazy" />
@@ -118,7 +118,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
 
         <div class="my-10 h-px bg-base-300"></div>
 
-        <div class="flex flex-col gap-3 text-center text-sm opacity-60 lg:flex-row lg:items-center lg:justify-between lg:text-left">
+        <div class="flex flex-col gap-3 text-center text-sm text-base-content/75 lg:flex-row lg:items-center lg:justify-between lg:text-left">
             <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
                 <span>© {year} Casemuro &amp; el_trueno. Todos los derechos reservados.</span>
                 <!-- Cuenta y privacidad viven en accounts (comunes a todos los clubes) -->
@@ -135,7 +135,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
             </div>
         </div>
 
-        <p class="mt-4 text-center text-[0.70rem] leading-relaxed opacity-40 w-full">
+        <p class="mt-4 text-center text-[0.70rem] leading-relaxed text-base-content/65 w-full">
             Esta web no está afiliada con el Wrexham AFC ni con EA Sports. EA SPORTS FC y Electronic Arts son marcas registradas de sus respectivos propietarios.
         </p>
     </div>
