@@ -5,6 +5,7 @@
  * cuentan), el jugador del momento, la racha, cómo juega el club y quién marca los goles.
  * Cada casilla se anima al verse (`useDrawn`), y con prefers-reduced-motion sale ya terminada.
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, onBeforeMount, onBeforeUnmount, ref, watch, type ComponentPublicInstance } from "vue"
 import { useClub } from "@/composables/useClub"
 import { useMatches } from "@/composables/useMatches"
@@ -104,7 +105,7 @@ const STEP_MS = 130
 function climb() {
     const el = crest.value
     const best = division.value
-    if (!el?.parentElement || !best || best >= 10 || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!el?.parentElement || !best || best >= 10 || reducedMotion()) return
     const step = el.parentElement.clientWidth / 10
     const steps = DIVISIONS.filter((d) => d >= best)
     const frames: Keyframe[] = steps.flatMap((d, i) => {

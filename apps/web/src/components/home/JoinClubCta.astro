@@ -141,18 +141,18 @@ const TROPHY = benefits[2].icon;
 		from { opacity: 0; scale: 0.8; translate: 0 1rem; }
 	}
 	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+		@media (prefers-reduced-motion: no-preference) {
 			/* Medido con la tarjeta: los bloques recortan (overflow hidden) y view() dentro no avanzaría */
-			.cta {
+			:global([data-fx="full"]) .cta {
 				view-timeline: --cta block;
 			}
-			.cta-mark {
+			:global([data-fx="full"]) .cta-mark {
 				animation: cta-mark-turn linear both;
 				animation-timeline: --cta;
 				animation-range: entry 0% cover 60%;
 			}
 			/* El logro aparece al llegar la tarjeta (al ritmo del scroll, sin bucles) */
-			.toast-achievement {
+			:global([data-fx="full"]) .toast-achievement {
 				animation: toast-pop linear both;
 				animation-timeline: --cta;
 				animation-range: entry 50% cover 40%;
@@ -160,7 +160,7 @@ const TROPHY = benefits[2].icon;
 		}
 	}
 	/* La ficha flota despacio solo en escritorio con ratón (en móvil ni se muestra) */
-	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-		.mock { animation: mock-float 5s ease-in-out infinite; }
+	@media (prefers-reduced-motion: no-preference) {
+		:global([data-fx="full"]) .mock { animation: mock-float 5s ease-in-out infinite; }
 	}
 </style>

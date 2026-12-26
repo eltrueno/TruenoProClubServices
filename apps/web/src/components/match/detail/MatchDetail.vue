@@ -6,6 +6,7 @@
  * El contexto (rachas, hitos, historial, forma) sale de la lista de todos los partidos, que se carga
  * aparte: el partido se enseña en cuanto llega y el contexto aparece después.
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useMatches } from "@/composables/useMatches"
 import { useMembers } from "@/composables/useMembers"
@@ -184,7 +185,7 @@ const measureNav = () => {
     navH = document.querySelector<HTMLElement>("nav.navbar")?.offsetHeight ?? 64
     document.documentElement.style.setProperty("--nav-h", `${navH}px`)
 }
-const smooth = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
+const smooth = (): ScrollBehavior => (reducedMotion() ? "auto" : "smooth")
 const updateStuck = () => {
     const el = tabSentinel.value
     tabsStuck.value = !!el && el.getBoundingClientRect().top < navTop() - 0.5

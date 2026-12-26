@@ -418,10 +418,8 @@ const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinition
     .logros-move { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
     /* En móvil entran todas a la vez con la pestaña y se recolocan de golpe: animar cada tarjeta le da
        su propia capa, y con decenas a la vez Android se queda sin memoria gráfica y las deja en blanco */
-    @media (hover: none), (pointer: coarse) {
-        .tile-in { animation: none; }
-        .logros-move { transition: none; }
-    }
+    :root:not([data-fx="full"]) .tile-in { animation: none; }
+    :root:not([data-fx="full"]) .logros-move { transition: none; }
     .achievement-target { animation: achievement-target 4s ease-out both; }
     @keyframes achievement-target {
         0%, 30%, 60% { outline-color: var(--color-primary); outline-offset: 3px; }

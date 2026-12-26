@@ -8,6 +8,7 @@
  * El orden, la dirección, las posiciones, el ámbito, "todos" y la página van en la URL
  * (?orden=&dir=&pos=defender,midfielder&tipo=&todos=&pagina=).
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { PlayerPosition } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
@@ -95,7 +96,7 @@ function goToPage(n: number) {
     nextTick(() => {
         const el = gridTop.value
         if (!el) return
-        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+        const reduce = reducedMotion()
         const top = el.getBoundingClientRect().top + scrollY - 190
         if (top < scrollY) scrollTo({ top, behavior: reduce ? "auto" : "smooth" })
     })
@@ -165,7 +166,7 @@ async function goToMine() {
     await nextTick()
     const el = document.getElementById("squad-me")
     if (!el) return
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduce = reducedMotion()
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" })
     el.querySelector("a")?.focus({ preventScroll: true })
     el.classList.remove("flash")

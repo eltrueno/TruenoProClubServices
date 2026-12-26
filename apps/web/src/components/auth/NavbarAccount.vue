@@ -6,6 +6,8 @@ import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
 import { accountsAdminUrl, accountsLoginUrl, accountsUrl, notificationsUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
+import { getEffects, setEffects } from '@/lib/fx';
+import type { EffectsChoice } from '@trueno-proclub-services/shared';
 import { useNotifications } from '@/composables/useNotifications';
 import BellItem from './BellItem.vue';
 
@@ -44,7 +46,7 @@ const linkPlayerHref = accountsUrl('mi-jugador');
 const adminHref = accountsAdminUrl();
 const refreshLoginHref = () => { loginHref.value = accountsLoginUrl(window.location.href); };
 
-// Tema: es lo único de ajustes que se queda en la web de cada club
+// Tema y efectos: lo único de ajustes que se queda en la web de cada club
 type ThemeChoice = 'light' | 'dark' | 'system';
 const THEME_OPTIONS: ToggleOption<ThemeChoice>[] = [
   { value: 'light', label: 'Tema claro', icon: SunIcon, iconOnly: true },
@@ -57,6 +59,23 @@ const setTheme = (theme: ThemeChoice) => {
   localStorage.setItem('theme', theme);
   const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+};
+
+// Efectos: como el tema, de este navegador y no de la cuenta, pero en una cookie común a todas las webs
+const EFFECTS_OPTIONS: ToggleOption<EffectsChoice>[] = [
+  { value: 'lite', label: 'Efectos ligeros', svg: '<path transform="translate(2 2)" d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z" />', iconOnly: true },
+  { value: 'auto', label: 'Efectos automáticos', icon: MonitorIcon, iconOnly: true },
+  { value: 'full', label: 'Efectos completos', svg: '<path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />', iconOnly: true },
+];
+const EFFECTS_HINT: Record<EffectsChoice, string> = {
+  lite: 'Ligeros: casi sin animaciones. Si la web va lenta.',
+  auto: 'Automáticos: según tu móvil u ordenador.',
+  full: 'Completos: todo. En un móvil justo puede ir lento.',
+};
+const currentEffects = ref<EffectsChoice>('auto');
+const chooseEffects = (choice: EffectsChoice) => {
+  currentEffects.value = choice;
+  setEffects(choice);
 };
 
 // Pastilla de la cuenta: blanca sobre una nav del color del club (City) y del color del club sobre una
@@ -79,6 +98,7 @@ const closeDropdown = () => {
 onMounted(() => {
   const stored = localStorage.getItem('theme');
   currentTheme.value = stored === 'light' || stored === 'dark' ? stored : 'system';
+  currentEffects.value = getEffects();
   refreshLoginHref();
   document.addEventListener('astro:after-swap', closeDropdown);
   document.addEventListener('astro:after-swap', refreshLoginHref);
@@ -272,8 +292,17 @@ onUnmounted(() => {
         <li class="menu-title pointer-events-none flex flex-row items-center justify-between gap-3 px-3 py-1.5 normal-case">
           <span class="text-xs font-semibold text-base-content/65 select-none">Tema</span>
           <div class="pointer-events-auto">
-            <OptionToggle :model-value="currentTheme" @update:model-value="setTheme" :options="THEME_OPTIONS" size="sm" />
+            <OptionToggle :model-value="currentTheme" @update:model-value="setTheme" :options="THEME_OPTIONS" size="sm" label="Tema" />
           </div>
+        </li>
+        <li class="menu-title pointer-events-none px-3 py-1.5 normal-case">
+          <div class="flex items-center justify-between gap-3 p-0">
+            <span class="text-xs font-semibold text-base-content/65 select-none">Efectos</span>
+            <div class="pointer-events-auto">
+              <OptionToggle :model-value="currentEffects" @update:model-value="chooseEffects" :options="EFFECTS_OPTIONS" size="sm" label="Efectos visuales" />
+            </div>
+          </div>
+          <span class="block mt-1.5 text-[0.6875rem] font-normal leading-snug text-base-content/65" aria-live="polite">{{ EFFECTS_HINT[currentEffects] }}</span>
         </li>
       </ul>
     </template>
@@ -321,9 +350,7 @@ onUnmounted(() => {
   }
   .bell-dot { animation: bell-dot 1.6s ease-in-out infinite; }
   /* En táctil avisan unas pocas veces y paran (sin fin, la pantalla no descansa nunca) */
-  @media (hover: none), (pointer: coarse) {
-    .bell-ring, .bell-halo, .bell-dot { animation-iteration-count: 3; }
-  }
+  :root:not([data-fx="full"]) .bell-ring, :root:not([data-fx="full"]) .bell-halo, :root:not([data-fx="full"]) .bell-dot { animation-iteration-count: 3; }
   .bell-title-icon { transform-origin: 50% 8%; }
   .dropdown:focus-within .bell-title-icon { animation: bell-swing 0.9s ease-in-out 0.25s; }
   .bell-cta::after {

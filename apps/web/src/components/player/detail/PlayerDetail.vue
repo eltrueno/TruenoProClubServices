@@ -236,6 +236,7 @@
 </template>
 
 <script setup lang="ts">
+import { reducedMotion } from "@/lib/fx"
     import MvpIcon from "@/components/ui/MvpIcon.vue"
     import GoalIcon from "@/components/ui/GoalIcon.vue"
     import AssistIcon from "@/components/ui/AssistIcon.vue"
@@ -335,7 +336,7 @@
         navH = document.querySelector<HTMLElement>('nav.navbar')?.offsetHeight ?? 64
         document.documentElement.style.setProperty('--nav-h', `${navH}px`)
     }
-    const smooth = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+    const smooth = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth')
 
     // El marcador está justo encima de la barra: cuando pasa por debajo del menú, la barra está pegada.
     // Con un scroll pasivo (una sola medida) en vez de IntersectionObserver: este no avisa del todo

@@ -1,3 +1,4 @@
+import { reducedMotion } from "@/lib/fx"
 /**
  * Vuelo dentro de la misma página (View Transition de documento, sin cambiar de URL): un elemento
  * "se convierte" en otro, p. ej. la carta del TOTW en la cabecera del modal. `update` hace el cambio
@@ -5,7 +6,7 @@
  * origen solo durante la transición. Sin soporte o con movimiento reducido, solo se hace el cambio.
  */
 export async function flyWithin(source: HTMLElement | null | undefined, name: string, update: () => Promise<HTMLElement | null | undefined>) {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduce = reducedMotion()
     if (!source || reduce || !document.startViewTransition) {
         await update()
         return

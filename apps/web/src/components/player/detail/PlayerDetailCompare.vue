@@ -237,6 +237,7 @@
  * enfrentadas stat a stat (por partido o totales), lo que han jugado juntos y sus logros.
  * Los dos con el mismo filtro de oficiales / amistosos que la ficha.
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Chart as ChartJS, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController, type ChartOptions } from "chart.js"
 import { Radar } from "vue-chartjs"
@@ -322,7 +323,7 @@ const checkMini = () => {
 onMounted(() => { addEventListener("scroll", checkMini, { passive: true }); checkMini() })
 useStickySubBar(miniVisible)
 onUnmounted(() => removeEventListener("scroll", checkMini))
-const toTop = () => head.value?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })
+const toTop = () => head.value?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" })
 
 // ── Stats con el filtro de la ficha ──
 function statsOf(p: PlayerProfileEntity): PlayerStatsEntity {
@@ -412,7 +413,7 @@ const radarData = computed(() => ({
 const radarOptions = computed<ChartOptions<"radar">>(() => ({
     responsive: true,
     maintainAspectRatio: false,
-    animation: (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 600, easing: "easeOutQuart" as const }),
+    animation: (reducedMotion() ? false : { duration: 600, easing: "easeOutQuart" as const }),
     interaction: { mode: "index" as const, intersect: false },
     onHover: (_e, els) => { const i = els[0]?.index ?? null; if (hovered.value !== i) hovered.value = i },
     scales: {

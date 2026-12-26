@@ -5,6 +5,7 @@
  * media, con la media de su posición o con el equipo en este partido (barra con una raya de
  * referencia y la diferencia escrita). Del rival no hay historial: solo posición y equipo.
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, ref, watch } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
@@ -87,7 +88,7 @@ function pick(id: string) {
         const el = document.getElementById("match-player-card")
         if (!el) return
         const r = el.getBoundingClientRect()
-        if (r.top > innerHeight * 0.6 || r.bottom < 0) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
+        if (r.top > innerHeight * 0.6 || r.bottom < 0) el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" })
     }, 150))
 }
 
@@ -404,6 +405,9 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
 @media (prefers-reduced-motion: reduce) {
     .side-swap-enter-active, .side-swap-leave-active, .card-swap-enter-active, .card-swap-leave-active, .stat-bar, .ref-mark { transition: none; }
 }
+/* Sin efectos completos: solo crecen las barras de la ficha y las de la forma; lo demás entra con el
+   fundido de la pestaña (eran más de 50 capas a la vez) */
+:root:not([data-fx="full"]) :is(.delta, .side-in, .numbers, .streak-chip, .phrase, .rating-pop) { animation: none; }
 @keyframes grow { from { scale: 0 1; } }
 @keyframes pop { from { opacity: 0; scale: 0.6; } }
 @keyframes side-in { from { opacity: 0; translate: 1.5rem 0; } }

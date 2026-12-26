@@ -7,6 +7,7 @@
  * - Partidos agrupados por mes (cada mes con su balance), en filas que llevan al detalle del partido.
  * La lógica, en lib/matchList.ts (test/matchList.test.ts).
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { MatchResult, MatchType } from "@trueno-proclub-services/shared"
 import { useMatches } from "@/composables/useMatches"
@@ -124,7 +125,7 @@ const groups = computed(() => (byDate.value ? groupByMonth(paged.value.items, fi
 const listTop = ref<HTMLElement | null>(null)
 function goToPage(p: number) {
     page.value = p
-    listTop.value?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
+    listTop.value?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" })
 }
 
 // ── Resumen de lo filtrado ──

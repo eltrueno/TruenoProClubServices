@@ -153,9 +153,7 @@ const remaining = computed(() => {
     button.tile:active { scale: 0.98; }
 }
 /* En móvil, sin animar la barra: serían decenas de capas a la vez */
-@media (hover: none), (pointer: coarse) {
-    .tile-bar { animation: none; }
-}
+:root:not([data-fx="full"]) .tile-bar { animation: none; }
 @keyframes tile-bar { from { scale: 0 1; } }
 
 /*

@@ -80,6 +80,12 @@ defineProps({
   }
 }
 
+/* Título quieto sin efectos completos: el brillo y las líneas repintan en cada fotograma, sin parar */
+:root:not([data-fx="full"]) :is(.gold-shimmer, .glitch-wrap, .glitch)::after,
+:root:not([data-fx="full"]) :is(.gold-shimmer, .glitch-wrap, .glitch)::before,
+:root:not([data-fx="full"]) :is(.gold-shimmer, .glitch-wrap, .glitch) { animation: none; }
+:root:not([data-fx="full"]) .gold-shimmer { background-position: 50% center; }
+
 @keyframes scanMove {
   from { background-position: 0 0; }
   to   { background-position: 0 100px; }

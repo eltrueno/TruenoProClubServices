@@ -11,6 +11,7 @@
  * - Cómo se calcula, en desplegable.
  * Respeta el filtro de oficiales / amistosos de la ficha. Cada compañero lleva al Comparador con él.
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, ref, watch } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { chemistry, CHEMISTRY_MIN_GAMES, type Mate } from "@trueno-proclub-services/shared"
@@ -78,7 +79,7 @@ const pick = (id: string | string[] | null) => {
     setQueryParams({ con: id })
 }
 const shareUrl = (m: Mate) => shareUrls.chemistry(props.playerId, m.playerId, props.currentFilter)
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+const reduced = () => reducedMotion()
 const goToPicked = (behavior: ScrollBehavior) => document.getElementById("quimica-con")?.scrollIntoView({ behavior, block: "start" })
 let arrived = false
 watch(everyone, (list) => {
@@ -206,6 +207,9 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
 @media (prefers-reduced-motion: no-preference) {
     .is-in .duos > :deep(*) { animation: duo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
 }
+/* Sin efectos completos: entran las dos primeras y las barras ya están puestas (cada una es una capa) */
+:root:not([data-fx="full"]) .duos > :deep(:nth-child(n + 3)) { animation: none !important; }
+:root:not([data-fx="full"]) .bar { transition: none; }
 @media (prefers-reduced-motion: reduce) {
     .bar { transform: none; transition: none; }
 }

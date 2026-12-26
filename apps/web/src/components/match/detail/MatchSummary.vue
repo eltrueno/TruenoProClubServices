@@ -233,6 +233,9 @@ const highlights = computed(() => {
 /* Entradas: las barras crecen y los momentos aparecen en cascada (quietos con reduced-motion) */
 @media (prefers-reduced-motion: no-preference) {
     .grow-bar { animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    /* Sin efectos completos: encogidas y sin animación en pausa hasta verse (ver PlayerDetailStats) */
+    :root:not([data-fx="full"]) .anim-gate:not(.in-view) .grow-bar { animation: none; scale: 0 1; }
+    :root:not([data-fx="full"]) .anim-gate:not(.in-view) .moment-chip { animation: none; opacity: 0; }
     .moment-chip { animation: chip-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--k, 0) * 60ms); }
 }
 @keyframes grow { from { scale: 0 1; } }

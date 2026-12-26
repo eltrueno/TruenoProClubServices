@@ -5,6 +5,7 @@
  * el ratón una fila más. Los tres primeros llevan el puesto grande en oro, plata o bronce.
  * Parallax sutil con Atropos (sin él con el dedo o con prefers-reduced-motion).
  */
+import { fullEffects } from "@/lib/fx"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import "atropos/css"
 import type { SquadPlayer, SquadSort } from "@/lib/squad"
@@ -52,7 +53,7 @@ const root = ref<HTMLElement | null>(null)
 let atropos: { destroy: () => void } | null = null
 onMounted(async () => {
     // Solo con ratón: en táctil no gira (rotateTouch: false) y aun así montaría capas 3D en cada carta
-    if (!root.value || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    if (!root.value || !fullEffects() || !matchMedia("(hover: hover)").matches) return
     const { default: Atropos } = await import("atropos")
     if (!root.value) return
     atropos = Atropos({ el: root.value, rotateXMax: 6, rotateYMax: 6, activeOffset: 12, shadow: false, highlight: true, rotateTouch: false, duration: 500 })
@@ -146,14 +147,10 @@ onBeforeUnmount(() => atropos?.destroy())
 @media (prefers-reduced-motion: no-preference) {
     .rank-medal { animation: medal-shine 4.5s ease-in-out 0.8s infinite; }
     /* En móvil, una sola vez: repinta en cada frame */
-    @media (hover: none), (pointer: coarse) {
-        .rank-medal { animation-iteration-count: 1; }
-    }
+    :root:not([data-fx="full"]) .rank-medal { animation-iteration-count: 1; }
     .big-in { animation: big-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .big-in-late { animation-delay: 80ms; }
-    @media (hover: none), (pointer: coarse) {
-        .big-in { animation: none; }
-    }
+    :root:not([data-fx="full"]) .big-in { animation: none; }
     /* La foto se acerca un poco con el ratón */
     .squad-card img { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
     .squad-card:hover img { scale: 1.15; }

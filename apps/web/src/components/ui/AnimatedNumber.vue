@@ -5,6 +5,7 @@
  * Si el valor cambia después, vuelve a animar desde donde estaba.
  * Admite texto no numérico (p. ej. "Oro IV"): entonces solo lo muestra.
  */
+import { balancedEffects, reducedMotion } from "@/lib/fx"
 import { computed, ref, watch } from "vue"
 import { useInView } from "@/composables/useInView"
 
@@ -43,16 +44,26 @@ const format = (n: number) => formatter.value.format(Number(n.toFixed(props.deci
 // llegaba casi al final en las primeras décimas y la cuenta apenas se apreciaba
 const ease = (t: number) => 1 - (1 - t) * (1 - t)
 
+/** Con efectos equilibrados (móvil) la cuenta va a unos 12 pasos por segundo, y todos los números de la página
+ * en el mismo fotograma: cada cambio de texto obliga a repintar una página de varias pantallas de alto */
+const STEP_MS = 80
+
 const run = (to: number) => {
     cancelAnimationFrame(frame)
-    const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = reducedMotion()
     if (reduced || props.duration <= 0) { displayed.value = to; return }
     const start = performance.now()
     const origin = from
+    const coarse = balancedEffects()
+    const duration = coarse ? Math.min(props.duration, 1000) : props.duration
+    let tick = -1
     const step = (now: number) => {
         // El tiempo del primer fotograma puede ser algo anterior a `start` (performance.now() se toma
         // después): sin el max, t salía negativo y la cuenta pasaba por "-0" o "-0,1"
-        const t = Math.min(1, Math.max(0, (now - start) / props.duration))
+        const t = Math.min(1, Math.max(0, (now - start) / duration))
+        const current = Math.floor(now / STEP_MS)
+        if (coarse && t < 1 && current === tick) { frame = requestAnimationFrame(step); return }
+        tick = current
         displayed.value = origin + (to - origin) * ease(t)
         if (t < 1) frame = requestAnimationFrame(step)
         else from = to

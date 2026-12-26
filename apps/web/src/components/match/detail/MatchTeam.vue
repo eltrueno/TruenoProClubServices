@@ -122,5 +122,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
         animation-delay: calc(var(--k, 0) * 30ms);
     }
 }
+/* Sin efectos completos, ya puestas: son demasiadas a la vez */
+:root:not([data-fx="full"]) .bar { animation: none; }
 @keyframes grow { from { scale: 0 1; } }
 </style>

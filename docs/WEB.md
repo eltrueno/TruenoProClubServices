@@ -180,7 +180,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `SectionCard`: tarjeta con título, pista, icono y acciones;
   - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
-- **Fondo de toda la web**: `components/layout/PageBackdrop.astro`, lo pone `Layout`. Luces del color del club, el campo que baja con el scroll y un punteado; en la portada más vivo, en el resto quieto y tenue.
+- **Fondo de toda la web**: `components/layout/PageBackdrop.astro`, lo pone `Layout`. Luces del color del club, el campo (baja con el scroll; en táctil, fijo en el centro de la pantalla) y un punteado; en la portada más vivo, en el resto quieto y tenue.
 - **Clases comunes** (`global.css`): `.spot` (borde que se ilumina bajo el ratón), `.glass-card` (cristal sobre el fondo), `.glass-on-color` (cristal oscuro sobre bandas de color), `.full-bleed`, `.load-in` y las `.reveal*`.
 - **Cambio de página**: el contenido sale hacia arriba y entra desde abajo con un desenfoque corto, igual en toda la web (al volver atrás, al revés). La navbar tiene nombre propio y no se anima: no parpadea.
 - **Vuelos entre páginas** ([`src/lib/vtHandoff.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/vtHandoff.ts)):
@@ -228,21 +228,36 @@ En móvil (menos de 640 px), una sola caja entre el borde y el texto, que empiez
 - **Las tarjetas**, entre 12 y 16 px por dentro (`px-3 py-4 sm:p-6` en `SectionCard`, `p-4 sm:p-6` en la cuenta). Los 24 px son solo de `sm` para arriba.
 - **Sin caja dentro de otra caja**: lo que en PC es un panel con fondo (la ficha del jugador en el partido, «Quién llevó el peso»), en móvil va suelto y separado por una raya. Se quedan con caja las cosas que se pulsan y las tarjetas de color.
 
-### Rendimiento en móvil
+### Efectos y rendimiento
 
-Lo caro en móvil es repintar cada frame, no la carga. Reglas:
+**Tres niveles**, en `<html data-fx>` antes de pintar ([`shared/effects.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/packages/shared/src/effects.ts)):
 
-- **Sin `backdrop-filter` en móvil** (táctil o menos de 1024 px): `.glass-card`, `.glass-on-color`, los `backdrop-blur-*` de Tailwind y la navbar pegada pasan a fondo casi opaco (`global.css`, sin `@layer` para ganar a las utilidades). Los paneles de la portada solo se desenfocan en escritorio.
-- **Fondo (`PageBackdrop`)**: manchas hechas solo con degradados, sin `filter: blur()`. Solo se mueven en escritorio con ratón.
-- **Nada infinito que repinte en móvil**: sin el brillo del título del hero (anima `background-position`: repinta en cada frame).
+| Nivel | Qué hay | En automático |
+|---|---|---|
+| `full` | Todo: 3D, bordes que giran, animaciones con el scroll, cristal | PC |
+| `balanced` | Animaciones pequeñas y de una en una; el campo, fijo en la pantalla | Táctiles y PC con 4 GB o menos, o 2 núcleos |
+| `lite` | Casi nada, como «reducir movimiento» | Móviles con 2 GB o menos |
+
+- **Se elige** (ligeros / automáticos / completos) en el menú de la cuenta, bajo el tema, y en el pie de accounts. Es del navegador, no de la cuenta: cookie `efectos` de `.casemuro.stream`, común a todas las webs.
+- **En CSS**: `:root:not([data-fx="full"])` o `[data-fx="full"]`, no `@media (hover: none)`. **En JS**: `reducedMotion()`, `fullEffects()` de `lib/fx.ts`.
+
+Reglas:
+
 - **Pocas capas**: es lo que agota la memoria gráfica de un móvil (tarjetas sin pintar, tirones), y no se ve midiendo la CPU. En DevTools, panel *Layers*.
-  - Lo que se mueve pone en capa aparte **todo lo que tiene encima**: en táctil no se mueve nada que esté detrás (campo de fondo, escudo de la portada, `.halo`).
-  - Las animaciones ligadas al scroll (`.reveal*`, historia, números de sección) y el 3D de Atropos, solo con ratón.
+  - Lo que se mueve pone en capa aparte **todo lo que tiene encima**: fuera de `full` no se mueve nada que esté detrás.
+  - Si algo pequeño se mueve sin fin, su contenedor va con `overflow: hidden`: así no sube de capa lo que viene después (destellos de `.halo`, corazón de Química).
   - Entradas con relleno `backwards`, no `both`: con `both`, al acabar siguen ocupando su capa.
-- **Borde que gira: `.halo`** (`global.css`, web y accounts), no el `aura` de daisyUI (repinta en cada frame). Con ratón gira una capa ya pintada; en táctil, un degradado quieto (`--halo-still`).
-- **Animar un `<span>`, no el `<svg>`** (el corazón de Química): el svg se repinta en cada frame.
-- **Listas largas sin animar tarjeta a tarjeta en móvil** (logros): cada una animada es una capa. Entran con la pestaña.
-- **Atropos** solo con ratón (en táctil montaría capas 3D en cada carta sin usarlas). Las cartas del TOTW sí giran con el dedo.
+- **Borde de lo especial: `.halo`** (`global.css`, web y accounts), no el `aura` de daisyUI (repinta en cada frame). En `full` gira una capa ya pintada; si no, borde quieto y dos destellos que lo recorren por encima.
+- **Bloques `.reveal*`**: en `full`, al ritmo del scroll; en `balanced`, una vez al asomar (`lib/enterOnce.ts`).
+- **Cambio de pestaña** fuera de `full`: fundido de los dos primeros bloques, no de la pestaña entera.
+- **Sin `backdrop-filter`** fuera de `full`: `.glass-card`, `.glass-on-color`, los `backdrop-blur-*` y las barras pegadas pasan a fondo opaco.
+- **Nada infinito que repinte** (`background-position`, sombras) fuera de `full`.
+- **Animar un `<span>`, no el `<svg>`**: el svg se repinta en cada frame.
+- **Ventanas (`.modal`)**: fuera de `full` solo se mueven opacidad y posición, no la sombra ni el color del fondo. Por dentro, lo justo: la ventana ya entra deslizándose.
+- **Variables en `:root` que cambian** (como el bloqueo de scroll de daisyUI): si solo las usa `:root`, `@property … inherits: false`. Si se heredan, cada cambio recalcula los estilos de toda la página.
+- **Contadores (`AnimatedNumber`)**: en `balanced`, unos 12 pasos por segundo. Cada cambio de texto repinta la página.
+- **Barras, anillos y fichas en serie**: fuera de `full`, solo se animan los que se ven primero.
+- **Atropos** solo en `full` y con ratón. Las cartas del TOTW sí giran con el dedo.
 - **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
 - **Cambio de página** sin desenfoque en táctil.
 - **Escudo pequeño** (`logoSmall` en `config/club.ts`, `smallLogo()`): navbar, footer, favicon, escudos de los marcadores y el escudo de fondo del hero en móvil. El de City baja de 111 KB a 19 KB.

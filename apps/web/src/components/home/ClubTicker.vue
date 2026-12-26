@@ -136,9 +136,9 @@ const DOT: Record<string, string> = { win: "bg-success", loose: "bg-error", tie:
     .ticker:is(:hover, :focus-within) .ticker-run { animation-play-state: paused; }
 }
 /* En táctil sin difuminar los lados: la máscara se vuelve a aplicar en cada frame */
-@media (hover: none), (pointer: coarse) {
-    .ticker { mask: none; }
-}
+:root:not([data-fx="full"]) .ticker { mask: none; }
+/* Con efectos ligeros, quieta: se desliza a mano */
+:root[data-fx="lite"] .ticker { overflow-x: auto; }
 @media (prefers-reduced-motion: reduce) {
     .ticker { overflow-x: auto; mask: none; }
 }

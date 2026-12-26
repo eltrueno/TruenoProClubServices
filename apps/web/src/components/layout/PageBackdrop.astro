@@ -1,7 +1,8 @@
 ---
 /**
  * Fondo decorativo de todas las páginas (lo pone Layout.astro): manchas de luz del color del club,
- * las líneas de un campo que bajan despacio con el scroll y un punteado fino. Así todas las páginas
+ * las líneas de un campo (bajan despacio con el scroll; en móvil, fijas en el centro de la pantalla) y
+ * un punteado fino. Así todas las páginas
  * se ven de la misma web.
  * - `home` (portada): cuatro manchas a lo largo de toda la página, que se mueven despacio solo en
  *   escritorio con ratón (en móvil quietas: moverlas obliga a recalcular cada frame todo el cristal de encima).
@@ -99,12 +100,12 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 	.home .glow-2 { top: 28%; right: -18rem; }
 	.home .glow-3 { top: 55%; left: -18rem; opacity: 0.6; }
 	.home .glow-4 { top: 82%; right: -14rem; opacity: 0.7; }
-	@media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-		.home .glow { will-change: transform; }
-		.home .glow-1 { animation: drift-a 22s ease-in-out infinite alternate; }
-		.home .glow-2 { animation: drift-b 26s ease-in-out infinite alternate; }
-		.home .glow-3 { animation: drift-b 30s ease-in-out infinite alternate-reverse; }
-		.home .glow-4 { animation: drift-a 24s ease-in-out infinite alternate-reverse; }
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		:global([data-fx="full"]) .home .glow { will-change: transform; }
+		:global([data-fx="full"]) .home .glow-1 { animation: drift-a 22s ease-in-out infinite alternate; }
+		:global([data-fx="full"]) .home .glow-2 { animation: drift-b 26s ease-in-out infinite alternate; }
+		:global([data-fx="full"]) .home .glow-3 { animation: drift-b 30s ease-in-out infinite alternate-reverse; }
+		:global([data-fx="full"]) .home .glow-4 { animation: drift-a 24s ease-in-out infinite alternate-reverse; }
 	}
 	/* En el resto de páginas: quietas (no hace falta repintar nada) y más suaves, arriba */
 	.subtle .glow { opacity: 0.45; }
@@ -121,6 +122,22 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 		opacity: 0.05;
 	}
 
+	/* Sin efectos completos (móvil) el campo no se mueve: fijo en el centro de la pantalla, siempre a la vista. El contenedor
+	   va sin contain ni translate porque con ellos «fixed» se mediría contra él y no contra la pantalla.
+	   lvh: que no salte al esconderse la barra del navegador */
+	:global([data-fx="balanced"]) .page-backdrop {
+		contain: none;
+		translate: none;
+		left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+	}
+	:global([data-fx="balanced"]) .pitch, :global([data-fx="balanced"]) .subtle .pitch {
+		position: fixed;
+		top: 50lvh;
+		translate: -50% -50%;
+		/* Encima del punteado: si va debajo, el punteado (toda la página) necesita su capa */
+		z-index: 1;
+	}
+
 	.dots {
 		background-image: radial-gradient(color-mix(in oklab, var(--color-base-content) 14%, transparent) 1px, transparent 1px);
 		background-size: 22px 22px;
@@ -135,7 +152,7 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 	@keyframes drift-a { to { transform: translate(10rem, 6rem) scale(1.1); } }
 	@keyframes drift-b { to { transform: translate(-8rem, -5rem) scale(0.95); } }
 
-	/* Solo con ratón: al moverse algo que está detrás de todo, el navegador tiene que poner cada página
+	/* Solo con efectos completos: al moverse algo que está detrás de todo, el navegador tiene que poner cada página
 	   entera en capas aparte, y en móvil eso agota la memoria gráfica.
 	   El campo baja más despacio que la página y gira apenas: da profundidad al hacer scroll */
 	@keyframes pitch-drift {
@@ -143,8 +160,8 @@ const glows = variant === "home" ? [1, 2, 3, 4] : [1, 2];
 		to { translate: -50% 140vh; rotate: 6deg; }
 	}
 	@supports (animation-timeline: scroll()) {
-		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-			.pitch {
+		@media (prefers-reduced-motion: no-preference) {
+			:global([data-fx="full"]) .pitch {
 				animation: pitch-drift linear both;
 				animation-timeline: scroll(root block);
 			}

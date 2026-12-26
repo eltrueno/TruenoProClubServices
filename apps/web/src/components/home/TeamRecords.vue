@@ -6,6 +6,7 @@
  * Las tarjetas tienen un reflejo suave que sigue al ratón y se inclinan un poco (solo con ratón y sin
  * prefers-reduced-motion). Se oculta si todavía hay pocos partidos (los récords no significarían nada).
  */
+import { reducedMotion } from "@/lib/fx"
 import { computed, onBeforeMount } from "vue"
 import { useMatches } from "@/composables/useMatches"
 import { usePlayerStats } from "@/composables/usePlayerStats"
@@ -134,7 +135,7 @@ const curiosities = computed(() => {
 })
 
 // ── Reflejo e inclinación con el ratón ──
-const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches
+const reduced = reducedMotion()
 function onMove(e: PointerEvent) {
     if (e.pointerType !== "mouse") return
     const el = e.currentTarget as HTMLElement
@@ -189,9 +190,7 @@ function onLeave(e: PointerEvent) {
     transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s, box-shadow 0.3s;
 }
 /* En táctil no hay ratón que seguir: sin 3D, una capa menos por tarjeta */
-@media (hover: none), (pointer: coarse) {
-    .record { transform: none; }
-}
+:root:not([data-fx="full"]) .record { transform: none; }
 .record:hover {
     background-color: rgb(0 0 0 / 0.3);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 24px 50px -20px rgb(0 0 0 / 0.7);

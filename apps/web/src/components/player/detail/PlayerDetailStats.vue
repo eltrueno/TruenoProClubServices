@@ -556,10 +556,10 @@ const radarOptions = computed<ChartOptions<"radar">>(() => ({
     .stat-bar { transform-origin: left; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 40ms); }
     .delta { animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
     .highlight { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-    /* En táctil las barras salen ya puestas: esperando a verse, cada una (y lo que tiene encima) era una capa */
-    @media (hover: none), (pointer: coarse) {
-        .stat-bar, .delta, .highlight { animation: none; }
-    }
+    /* Sin efectos completos: solo crecen las barras, y las de cada bloque al verse. Hasta entonces, encogidas
+       sin animación en pausa (en pausa, cada una y lo que tiene encima ocupaban una capa) */
+    :root:not([data-fx="full"]) .delta, :root:not([data-fx="full"]) .highlight { animation: none; }
+    :root:not([data-fx="full"]) .anim-gate:not(.in-view) .stat-bar { animation: none; scale: 0 1; }
 }
 @media (prefers-reduced-motion: reduce) {
     .stat-bar, .ref-mark { transition: none; }

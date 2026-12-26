@@ -286,6 +286,9 @@ const saveAccuracy = computed(() => {
   animation-duration: 2s;
 }
 
+/* Repinta en cada fotograma: solo con efectos completos */
+:root:not([data-fx="full"]) .card-inner::after { animation: none; }
+
 @keyframes borderShimmer {
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }

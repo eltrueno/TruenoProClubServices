@@ -139,6 +139,8 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 .compare:focus-visible { outline: none; }
 .duo:has(.compare:focus-visible) { outline: 3px solid var(--tone); outline-offset: 3px; }
 .face { --tw-ring-color: #0b0c10; }
+/* Recortado: así el navegador sabe que lo que late no sale de aquí y no sube de capa lo de alrededor */
+.heart { overflow: hidden; }
 .heart { background: var(--tone); color: #fff; --tw-ring-color: #0b0c10; --crack: color-mix(in oklab, var(--tone) 100%, black 0%); }
 .heart svg path[stroke] { stroke: var(--tone); }
 .text-success { color: color-mix(in oklab, var(--color-success) 80%, white); }
@@ -152,11 +154,9 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
     .ring-fill { animation: fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards; }
     .duo.good .beat { animation: beat 1.6s ease-in-out infinite; }
     .duo.bad .beat { animation: shake 2.4s ease-in-out infinite; }
-    /* En táctil, unas pocas veces: mientras se mueve, lo de alrededor va en capas aparte */
-    @media (hover: none), (pointer: coarse) {
-        .duo .beat { animation-iteration-count: 2 !important; }
-    }
 }
+/* Sin efectos completos, el anillo ya relleno: se repinta en cada fotograma, y hay uno por tarjeta */
+:root:not([data-fx="full"]) .ring-fill { animation: none; }
 @media (prefers-reduced-motion: reduce) {
     .duo { transition: none; }
 }

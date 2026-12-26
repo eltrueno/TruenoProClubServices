@@ -37,8 +37,8 @@ const { id, num } = Astro.props;
         to { translate: -50% -80%; }
     }
     @supports (animation-timeline: view()) {
-        @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-            .section-num {
+        @media (prefers-reduced-motion: no-preference) {
+            :global([data-fx="full"]) .section-num {
                 animation: section-num-drift linear both;
                 animation-timeline: view();
                 animation-range: cover 0% cover 100%;

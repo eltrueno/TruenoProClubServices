@@ -256,14 +256,43 @@
   background-image: var(--halo-image);
   animation: halo-spin 6s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .halo-ring::before { animation: none; }
+/* Sin efectos completos (móvil) el halo no gira: con una capa moviéndose debajo, el contenido necesita la
+   suya, y Android se quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado). El
+   borde queda quieto y por ENCIMA lo recorren dos destellos finos, arriba y abajo: si faltara memoria,
+   lo que no se pinta es el destello. El recorte es recto (barato) y evita que lo de después suba de capa */
+/* Resplandor más corto: si llega a la tarjeta de al lado, esa también sube de capa */
+:root:not([data-fx="full"]) .halo {
+  background-image: var(--halo-still);
+  box-shadow: 0 0 6px 0 color-mix(in oklab, var(--halo-glow) 65%, transparent);
 }
-/* En táctil el halo no gira: con una capa girando debajo, el contenido necesita la suya, y Android se
-   quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado) */
-@media (hover: none), (pointer: coarse) {
-  .halo { background-image: var(--halo-still); }
-  .halo-ring { display: none; }
+:root:not([data-fx="full"]) .halo-ring { z-index: 2; border-radius: 0; }
+:root:not([data-fx="full"]) .halo-ring::before,
+:root:not([data-fx="full"]) .halo-ring::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--halo-radius, 0.75rem) / 2);
+  width: 5rem;
+  height: 2px;
+  aspect-ratio: auto;
+  translate: 0;
+  background-image: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0;
+  animation: halo-glint 5s ease-in-out infinite;
+}
+:root:not([data-fx="full"]) .halo-ring::after { top: auto; bottom: 0; animation-name: halo-glint-back; animation-delay: 2.5s; }
+@keyframes halo-glint {
+  0% { translate: 0; opacity: 0; }
+  10%, 38% { opacity: 0.9; }
+  48%, 100% { translate: calc(100cqw - 5rem - var(--halo-radius, 0.75rem)); opacity: 0; }
+}
+@keyframes halo-glint-back {
+  0% { translate: calc(100cqw - 5rem - var(--halo-radius, 0.75rem)); opacity: 0; }
+  10%, 38% { opacity: 0.9; }
+  48%, 100% { translate: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo .halo-ring::before, .halo .halo-ring::after { animation: none !important; }
 }
 @keyframes halo-spin { to { rotate: 1turn; } }
 .halo-gold {
@@ -289,6 +318,26 @@
   }
 }
 
+/* daisyUI bloquea el scroll de la página con variables en :root. Si se heredan, abrir una ventana obliga a
+   recalcular los estilos de toda la página (dos veces): solo las usa :root, así que no se heredan */
+@property --page-scroll-lock { syntax: "*"; inherits: false; }
+@property --page-overflow { syntax: "*"; inherits: false; }
+@property --page-has-scroll { syntax: "*"; inherits: false; }
+@property --page-scroll-bg { syntax: "*"; inherits: false; }
+
+/* Ventanas sin efectos completos: daisyUI anima el color del fondo y la sombra (repintan la pantalla entera
+   en cada fotograma). Aquí solo se mueven opacidad y posición, que no repintan */
+:root:not([data-fx="full"]) .modal {
+  background-color: oklch(0% 0 0 / 0.45);
+  transition: overlay 0.25s allow-discrete, visibility 0.25s allow-discrete, opacity 0.2s ease-out;
+}
+:root:not([data-fx="full"]) .modal[open] { transition: visibility 0s allow-discrete, opacity 0.2s ease-out; }
+:root:not([data-fx="full"]) .modal > .modal-box {
+  box-shadow: none;
+  transition: translate 0.28s cubic-bezier(0.22, 1, 0.36, 1), scale 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+}
+
 /* Diálogos modales: que el desplazamiento dentro del diálogo o sobre el fondo no mueva la
    página de detrás (sin tocar el overflow de html/body, que quita la barra y desplaza todo) */
 dialog:modal {
@@ -297,4 +346,19 @@ dialog:modal {
 dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
+}
+
+/* Efectos «Ligeros» (shared/effects.ts, <html data-fx="lite">): lo mismo, elegido en la web */
+:root[data-fx="lite"] *, :root[data-fx="lite"] *::before, :root[data-fx="lite"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+:root[data-fx="lite"]::view-transition-group(*),
+:root[data-fx="lite"]::view-transition-old(*),
+:root[data-fx="lite"]::view-transition-new(*) {
+  animation: none !important;
 }

@@ -109,5 +109,6 @@ span.line:not([class*="border"]) {
 @media (prefers-reduced-motion: no-preference) {
     .token { animation: token-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--k, 0) * 45ms); }
 }
+:root:not([data-fx="full"]) .token { animation: none; }
 @keyframes token-in { from { opacity: 0; scale: 0.5; translate: -50% -20%; } }
 </style>

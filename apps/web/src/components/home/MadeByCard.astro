@@ -85,8 +85,8 @@ const repoPath = REPO.url.replace(/^https?:\/\//, "");
 		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-base-content) 7%, transparent);
 	}
 	/* El desenfoque solo en escritorio: en móvil es caro y con el fondo al 92 % ni se nota */
-	@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-		.made-by { backdrop-filter: blur(6px); }
+	@media (min-width: 1024px) {
+		:global([data-fx="full"]) .made-by { backdrop-filter: blur(6px); }
 	}
 	.avatar-ring {
 		background: conic-gradient(from 140deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 30%, white), var(--color-primary));
@@ -102,8 +102,8 @@ const repoPath = REPO.url.replace(/^https?:\/\//, "");
 	.term-prompt { color: color-mix(in oklab, var(--color-primary) 60%, white); margin-right: 0.5ch; }
 	@keyframes caret { 50% { opacity: 0; } }
 	/* El cursor parpadea solo en escritorio con ratón (en móvil, quieto) */
-	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-		.term-caret { animation: caret 1.1s steps(1) infinite; }
+	@media (prefers-reduced-motion: no-preference) {
+		:global([data-fx="full"]) .term-caret { animation: caret 1.1s steps(1) infinite; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.terminal { transition: none; }

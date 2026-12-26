@@ -100,7 +100,7 @@
    .reveal-sides  → rejilla de 2 columnas: en lg cada tarjeta entra desde su lado
                     (izquierda/derecha); en una columna, subiendo
    Requieren animation-timeline (Chrome/Edge). Donde no exista, el contenido se
-   ve normal. Se desactivan con prefers-reduced-motion y en táctil (cada
+   ve normal. Solo con efectos completos y sin prefers-reduced-motion (cada
    elemento animado con el scroll es una capa: la portada llegaba a 77).                          */
 @keyframes reveal-up {
   from { opacity: 0; translate: 0 2.5rem; }
@@ -124,23 +124,18 @@
 }
 
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .reveal,
-    .reveal-left,
-    .reveal-right,
-    .reveal-zoom {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-fx="full"] .reveal, [data-fx="full"] .reveal-left, [data-fx="full"] .reveal-right, [data-fx="full"] .reveal-zoom {
       animation: reveal-up linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 28%;
     }
-    .reveal-left { animation-name: reveal-left; }
-    .reveal-right { animation-name: reveal-right; }
-    .reveal-zoom { animation-name: reveal-in; }
+    [data-fx="full"] .reveal-left { animation-name: reveal-left; }
+    [data-fx="full"] .reveal-right { animation-name: reveal-right; }
+    [data-fx="full"] .reveal-zoom { animation-name: reveal-in; }
 
     /* Escalonado: cada hijo entra un poco después que el anterior */
-    .reveal-stagger > *,
-    .reveal-list > *,
-    .reveal-sides > * {
+    [data-fx="full"] .reveal-stagger > *, [data-fx="full"] .reveal-list > *, [data-fx="full"] .reveal-sides > * {
       animation: reveal-up linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 28%;
@@ -148,17 +143,17 @@
     /* Con 2 columnas cada tarjeta viene de su lado. El contenedor de la página debe recortar en x
        (overflow-x-clip, no hidden: hidden lo haría contenedor de scroll y pararía view()) */
     @media (min-width: 1024px) {
-      .reveal-sides > *:nth-child(odd) { animation-name: reveal-left; }
-      .reveal-sides > *:nth-child(even) { animation-name: reveal-right; }
+      [data-fx="full"] .reveal-sides > *:nth-child(odd) { animation-name: reveal-left; }
+      [data-fx="full"] .reveal-sides > *:nth-child(even) { animation-name: reveal-right; }
     }
-    .reveal-stagger > *:nth-child(1) { animation-range: entry 0% cover 24%; }
-    .reveal-stagger > *:nth-child(2) { animation-range: entry 0% cover 28%; }
-    .reveal-stagger > *:nth-child(3) { animation-range: entry 0% cover 32%; }
-    .reveal-stagger > *:nth-child(4) { animation-range: entry 0% cover 36%; }
-    .reveal-stagger > *:nth-child(5) { animation-range: entry 0% cover 40%; }
-    .reveal-stagger > *:nth-child(6) { animation-range: entry 0% cover 44%; }
-    .reveal-stagger > *:nth-child(7) { animation-range: entry 0% cover 48%; }
-    .reveal-stagger > *:nth-child(8) { animation-range: entry 0% cover 52%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(1) { animation-range: entry 0% cover 24%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(2) { animation-range: entry 0% cover 28%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(3) { animation-range: entry 0% cover 32%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(4) { animation-range: entry 0% cover 36%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(5) { animation-range: entry 0% cover 40%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(6) { animation-range: entry 0% cover 44%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(7) { animation-range: entry 0% cover 48%; }
+    [data-fx="full"] .reveal-stagger > *:nth-child(8) { animation-range: entry 0% cover 52%; }
   }
 }
 
@@ -168,8 +163,8 @@
   to { translate: 0 1.25rem; }
 }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .parallax {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-fx="full"] .parallax {
       animation: parallax-slow linear both;
       animation-timeline: view();
       animation-range: cover 0% cover 100%;
@@ -195,12 +190,10 @@
 @keyframes page-out-down { to { opacity: 0; translate: 0 0.75rem; filter: blur(6px); } }
 @keyframes page-in-down { from { opacity: 0; translate: 0 -1.25rem; filter: blur(8px); } }
 /* En móvil, sin desenfoque: difuminar la captura de toda la página es caro y se nota el tirón */
-@media (hover: none), (pointer: coarse) {
-  @keyframes page-out-up { to { opacity: 0; translate: 0 -0.75rem; } }
-  @keyframes page-in-up { from { opacity: 0; translate: 0 1.25rem; } }
-  @keyframes page-out-down { to { opacity: 0; translate: 0 0.75rem; } }
-  @keyframes page-in-down { from { opacity: 0; translate: 0 -1.25rem; } }
-}
+@keyframes page-out-up { to { opacity: 0; translate: 0 -0.75rem; } }
+@keyframes page-in-up { from { opacity: 0; translate: 0 1.25rem; } }
+@keyframes page-out-down { to { opacity: 0; translate: 0 0.75rem; } }
+@keyframes page-in-down { from { opacity: 0; translate: 0 -1.25rem; } }
 
 /* Tarjeta de cristal sobre el fondo de la web (marcador de la portada, cabeceras de las fichas) */
 .glass-card {
@@ -225,14 +218,12 @@
    (scroll, barras pegadas, animaciones), y en móviles es de lo más caro que hay. Ahí el cristal pasa a
    ser casi opaco (a simple vista casi igual). Incluye los backdrop-blur-* de Tailwind (barras pegadas,
    chapitas sobre fotos): esta hoja va sin @layer, así que gana a las utilidades */
-@media (hover: none), (pointer: coarse), (max-width: 1023px) {
-  .glass-card { backdrop-filter: none; background: color-mix(in oklab, var(--color-base-100) 96%, transparent); }
-  [data-theme="dark"] .glass-card { background: color-mix(in oklab, var(--color-base-200) 96%, transparent); }
-  .glass-on-color { backdrop-filter: none; background-color: rgb(0 0 0 / 0.28); }
-  .backdrop-blur-sm, .backdrop-blur, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl { backdrop-filter: none; }
-  /* Barras pegadas (pestañas, filtros): sin desenfoque, opacas del todo; si no, se lee lo de detrás */
-  :root { --bar-alpha: 100%; }
-}
+:root:not([data-fx="full"]) .glass-card { backdrop-filter: none; background: color-mix(in oklab, var(--color-base-100) 96%, transparent); }
+:root:not([data-fx="full"])[data-theme="dark"] .glass-card { background: color-mix(in oklab, var(--color-base-200) 96%, transparent); }
+:root:not([data-fx="full"]) .glass-on-color { backdrop-filter: none; background-color: rgb(0 0 0 / 0.28); }
+:root:not([data-fx="full"]) .backdrop-blur-sm, :root:not([data-fx="full"]) .backdrop-blur, :root:not([data-fx="full"]) .backdrop-blur-md, :root:not([data-fx="full"]) .backdrop-blur-lg, :root:not([data-fx="full"]) .backdrop-blur-xl { backdrop-filter: none; }
+/* Barras pegadas (pestañas, filtros): sin desenfoque, opacas del todo; si no, se lee lo de detrás */
+:root:not([data-fx="full"]) { --bar-alpha: 100%; }
 
 /* A todo el ancho de la ventana desde dentro de un contenedor centrado (bandas de la portada).
    --sbw es el ancho de la barra de scroll (lo mide PageBackdrop): 100vw la incluye */
@@ -352,14 +343,43 @@
   background-image: var(--halo-image);
   animation: halo-spin 6s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .halo-ring::before { animation: none; }
+/* Sin efectos completos (móvil) el halo no gira: con una capa moviéndose debajo, el contenido necesita la
+   suya, y Android se quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado). El
+   borde queda quieto y por ENCIMA lo recorren dos destellos finos, arriba y abajo: si faltara memoria,
+   lo que no se pinta es el destello. El recorte es recto (barato) y evita que lo de después suba de capa */
+/* Resplandor más corto: si llega a la tarjeta de al lado, esa también sube de capa */
+:root:not([data-fx="full"]) .halo {
+  background-image: var(--halo-still);
+  box-shadow: 0 0 6px 0 color-mix(in oklab, var(--halo-glow) 65%, transparent);
 }
-/* En táctil el halo no gira: con una capa girando debajo, el contenido necesita la suya, y Android se
-   quedaba sin memoria gráfica y no la pintaba (tarjetas solo con el degradado) */
-@media (hover: none), (pointer: coarse) {
-  .halo { background-image: var(--halo-still); }
-  .halo-ring { display: none; }
+:root:not([data-fx="full"]) .halo-ring { z-index: 2; border-radius: 0; }
+:root:not([data-fx="full"]) .halo-ring::before,
+:root:not([data-fx="full"]) .halo-ring::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--halo-radius, 0.75rem) / 2);
+  width: 5rem;
+  height: 2px;
+  aspect-ratio: auto;
+  translate: 0;
+  background-image: linear-gradient(90deg, transparent, #fff, transparent);
+  opacity: 0;
+  animation: halo-glint 5s ease-in-out infinite;
+}
+:root:not([data-fx="full"]) .halo-ring::after { top: auto; bottom: 0; animation-name: halo-glint-back; animation-delay: 2.5s; }
+@keyframes halo-glint {
+  0% { translate: 0; opacity: 0; }
+  10%, 38% { opacity: 0.9; }
+  48%, 100% { translate: calc(100cqw - 5rem - var(--halo-radius, 0.75rem)); opacity: 0; }
+}
+@keyframes halo-glint-back {
+  0% { translate: calc(100cqw - 5rem - var(--halo-radius, 0.75rem)); opacity: 0; }
+  10%, 38% { opacity: 0.9; }
+  48%, 100% { translate: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo .halo-ring::before, .halo .halo-ring::after { animation: none !important; }
 }
 @keyframes halo-spin { to { rotate: 1turn; } }
 .halo-gold {
@@ -370,15 +390,22 @@
 .halo-silver { --halo-glow: #94a3b8; --halo-still: linear-gradient(135deg, #e5e7eb, #94a3b8); --halo-image: conic-gradient(transparent 160deg, #e5e7eb 290deg, #94a3b8); }
 .halo-bronze { --halo-glow: #b45309; --halo-still: linear-gradient(135deg, #fdba74, #b45309); --halo-image: conic-gradient(transparent 160deg, #fdba74 290deg, #b45309); }
 
-@media (hover: none), (pointer: coarse) {
-  /* Cartas con Atropos (plantilla y premios): en táctil no se inclinan, así que fuera el 3D, que gasta
-     una capa por carta aunque estén quietas */
-  .atropos:is(.squad-atropos, .award-atropos) { perspective: none; transform: none; isolation: isolate; }
-  :is(.squad-atropos, .award-atropos) :is(.atropos-scale, .atropos-rotate, .atropos-inner) { transform: none; transform-style: flat; }
-  /* Cambio de pestaña sin animar: movería la pestaña entera (varias pantallas de alto) como una capa */
-  .tab-slide-enter-active { transition: none; will-change: auto; }
-  .animate-pulse { animation: none; }
+/* Cartas con Atropos (plantilla y premios): en táctil no se inclinan, así que fuera el 3D, que gasta
+   una capa por carta aunque estén quietas */
+:root:not([data-fx="full"]) .atropos:is(.squad-atropos, .award-atropos) { perspective: none; transform: none; isolation: isolate; }
+:root:not([data-fx="full"]) :is(.squad-atropos, .award-atropos) :is(.atropos-scale, .atropos-rotate, .atropos-inner) { transform: none; transform-style: flat; }
+/* Cambio de pestaña: en vez de mover la pestaña entera (varias pantallas de alto en una capa), un
+   fundido corto de sus dos primeros bloques, que es lo que se ve */
+:root:not([data-fx="full"]) .tab-slide-enter-active { transition: none; will-change: auto; }
+@keyframes tab-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-fx="full"]) .tab-body > * > :nth-child(-n + 2) { animation: tab-in 0.25s ease-out backwards; }
 }
+/* Bloques que entran una vez al asomar (lib/enterOnce.ts): lo que en completos va con el scroll */
+[data-enter="wait"] { opacity: 0; }
+[data-enter="in"] { animation: enter-once 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes enter-once { from { opacity: 0; translate: 0 1.25rem; } }
+:root:not([data-fx="full"]) .animate-pulse { animation: none; }
 
 /* Skeletons con brillo que recorre la pieza (DaisyUI los deja planos) */
 @keyframes skeleton-shimmer {
@@ -518,6 +545,41 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Efectos «Ligeros» (shared/effects.ts, <html data-fx="lite">): lo mismo, elegido en la web */
+:root[data-fx="lite"] *, :root[data-fx="lite"] *::before, :root[data-fx="lite"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+:root[data-fx="lite"]::view-transition-group(*),
+:root[data-fx="lite"]::view-transition-old(*),
+:root[data-fx="lite"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* daisyUI bloquea el scroll de la página con variables en :root. Si se heredan, abrir una ventana obliga a
+   recalcular los estilos de toda la página (dos veces): solo las usa :root, así que no se heredan */
+@property --page-scroll-lock { syntax: "*"; inherits: false; }
+@property --page-overflow { syntax: "*"; inherits: false; }
+@property --page-has-scroll { syntax: "*"; inherits: false; }
+@property --page-scroll-bg { syntax: "*"; inherits: false; }
+
+/* Ventanas sin efectos completos: daisyUI anima el color del fondo y la sombra (repintan la pantalla entera
+   en cada fotograma). Aquí solo se mueven opacidad y posición, que no repintan */
+:root:not([data-fx="full"]) .modal {
+  background-color: oklch(0% 0 0 / 0.45);
+  transition: overlay 0.25s allow-discrete, visibility 0.25s allow-discrete, opacity 0.2s ease-out;
+}
+:root:not([data-fx="full"]) .modal[open] { transition: visibility 0s allow-discrete, opacity 0.2s ease-out; }
+:root:not([data-fx="full"]) .modal > .modal-box {
+  box-shadow: none;
+  transition: translate 0.28s cubic-bezier(0.22, 1, 0.36, 1), scale 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
 }
 
 /* Diálogos modales: que el desplazamiento dentro del diálogo o sobre el fondo no mueva la

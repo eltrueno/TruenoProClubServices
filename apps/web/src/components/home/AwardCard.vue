@@ -5,6 +5,7 @@
  * Lleva a la ficha y su foto vuela hasta allí (flyPhotoOnClick: un jugador puede ganar varios
  * premios, así que el nombre de la transición se pone al pulsar). Parallax suave con Atropos.
  */
+import { fullEffects } from "@/lib/fx"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import "atropos/css"
 import type { IClubMember, PlayerPosition } from "@trueno-proclub-services/shared"
@@ -31,7 +32,7 @@ const root = ref<HTMLElement | null>(null)
 let atropos: { destroy: () => void } | null = null
 onMounted(async () => {
     // Solo con ratón: en táctil no gira (rotateTouch: false) y aun así montaría capas 3D en cada carta
-    if (!root.value || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return
+    if (!root.value || !fullEffects() || !matchMedia("(hover: hover)").matches) return
     const { default: Atropos } = await import("atropos")
     if (!root.value) return
     atropos = Atropos({ el: root.value, rotateXMax: 6, rotateYMax: 6, activeOffset: 12, shadow: false, highlight: true, rotateTouch: false, duration: 500 })

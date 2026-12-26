@@ -48,9 +48,10 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 </header>
 
 <script>
+	import { reducedMotion } from "@/lib/fx";
 	// El escudo de fondo se inclina hacia el ratón (solo con ratón y sin reduced-motion). Se engancha
 	// en cada carga de la portada (ClientRouter): el listener es del documento y busca el escudo cada vez
-	const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const reduced = () => reducedMotion();
 	let frame = 0;
 	document.addEventListener("pointermove", (e) => {
 		if (e.pointerType !== "mouse" || reduced()) return;
@@ -83,14 +84,10 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 		opacity: 0.09;
 	}
 	/* En móvil sin el halo (drop-shadow de 4rem sobre una imagen enorme, al 13 % casi ni se ve) */
-	@media (hover: none), (pointer: coarse), (max-width: 1023px) {
-		.hero-crest { filter: none; }
-	}
+	:global(:root:not([data-fx="full"])) .hero-crest { filter: none; }
 	/* …ni 3D (sigue al ratón): es una capa, y al estar detrás deja toda la cabecera en otra */
-	@media (hover: none), (pointer: coarse) {
-		.hero-crest-wrap { perspective: none; }
-		.hero-crest { transform: none; }
-	}
+	:global(:root:not([data-fx="full"])) .hero-crest-wrap { perspective: none; }
+	:global(:root:not([data-fx="full"])) .hero-crest { transform: none; }
 	.hero-crest-mono {
 		mask: var(--logo) center / contain no-repeat;
 		filter: none;
@@ -126,17 +123,13 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 			animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards, hero-shine 7s ease-in-out 1.2s infinite;
 		}
 		/* En móvil sin el brillo continuo (anima background-position: repinta el título en cada frame) */
-		@media (hover: none), (pointer: coarse) {
-			.hero-title { animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
-		}
+		:global(:root:not([data-fx="full"])) .hero-title { animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
 		@supports (animation-timeline: scroll()) {
-			/* Solo con ratón (ver PageBackdrop) */
-			@media (hover: hover) and (pointer: fine) {
-			.hero-crest-wrap {
+			/* Solo con efectos completos (ver PageBackdrop) */
+			:global([data-fx="full"]) .hero-crest-wrap {
 				animation: hero-crest-away linear both;
 				animation-timeline: scroll(root block);
 				animation-range: 0 80vh;
-			}
 			}
 		}
 	}

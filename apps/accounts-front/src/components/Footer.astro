@@ -7,6 +7,7 @@ import TiktokIcon from "../icons/tiktok.svg";
 import GithubIcon from "../icons/github.svg";
 import HeartIcon from "../icons/heart.svg";
 import { BRAND_CLUBS, CASEMURO_SOCIALS, DEV_SOCIALS, REPO } from "../config/site";
+import EffectsToggle from "./EffectsToggle.vue";
 import GithubRepoButtons from "./ui/GithubRepoButtons.vue";
 
 interface Props {
@@ -102,6 +103,7 @@ const people = [
 		)}
 
 		{!compact && <div class="my-8 h-px bg-base-content/10"></div>}
+		{!compact && <div class="mb-6"><EffectsToggle client:visible /></div>}
 
 		<div class="flex flex-col gap-3 text-center text-xs text-base-content/75 sm:flex-row sm:items-center sm:justify-between sm:text-left">
 			<div class="flex flex-col sm:flex-row gap-1 sm:gap-3 items-center">

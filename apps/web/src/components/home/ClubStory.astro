@@ -153,14 +153,14 @@ const steps = [...story.steps, today];
 	}
 
 	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+		@media (prefers-reduced-motion: no-preference) {
 			/* Cada paso entra con su propio scroll (en móvil van uno debajo de otro) */
-			.story-step {
+			:global([data-fx="full"]) .story-step {
 				animation: story-step-in linear both;
 				animation-timeline: view();
 				animation-range: entry 10% cover 30%;
 			}
-			.story-dot {
+			:global([data-fx="full"]) .story-dot {
 				animation: story-dot-pop linear both;
 				animation-timeline: view();
 				animation-range: entry 20% cover 32%;
@@ -169,11 +169,11 @@ const steps = [...story.steps, today];
 			   pantalla y .story-stage va pegado arriba). Durante ese tramo (contain) la línea se dibuja y
 			   los pasos, que ya se ven apagados, se encienden uno tras otro */
 			@media (min-width: 768px) {
-				.story-pin {
+				:global([data-fx="full"]) .story-pin {
 					height: calc(100vh + var(--steps) * 40vh);
 					view-timeline: --story-pin block;
 				}
-				.story-stage {
+				:global([data-fx="full"]) .story-stage {
 					position: sticky;
 					top: var(--nav-top, 4rem);
 					min-height: calc(100vh - var(--nav-top, 4rem));
@@ -183,23 +183,23 @@ const steps = [...story.steps, today];
 					transition: top 0.3s;
 				}
 				/* Fijado, la línea de tiempo ocupa la pantalla: pasos más grandes */
-				.story-step h3 {
+				:global([data-fx="full"]) .story-step h3 {
 					font-size: clamp(1.5rem, 2.2vw, 2.25rem);
 				}
-				.story-step p {
+				:global([data-fx="full"]) .story-step p {
 					font-size: 1rem;
 				}
-				.story-line {
+				:global([data-fx="full"]) .story-line {
 					animation: story-draw-x linear both;
 					animation-timeline: --story-pin;
 					animation-range: contain 5% contain 85%;
 				}
-				.story-step {
+				:global([data-fx="full"]) .story-step {
 					animation-name: story-step-light;
 					animation-timeline: --story-pin;
 					animation-range: contain calc(5% + var(--i) * (75% / var(--steps))) contain calc(15% + var(--i) * (75% / var(--steps)));
 				}
-				.story-dot {
+				:global([data-fx="full"]) .story-dot {
 					animation-timeline: --story-pin;
 					animation-range: contain calc(5% + var(--i) * (75% / var(--steps))) contain calc(13% + var(--i) * (75% / var(--steps)));
 				}
@@ -208,22 +208,22 @@ const steps = [...story.steps, today];
 			   bordes). Se mide con el banner y no con la foto: el banner recorta (overflow hidden), así que
 			   es su propio contenedor de scroll y view() en la foto no avanzaría nunca.
 			   :global porque la <img> la pinta <Picture> y no lleva el atributo de este componente */
-			.story-goal {
+			:global([data-fx="full"]) .story-goal {
 				view-timeline: --story-goal block;
 			}
-			.story-goal :global(.story-photo) {
+			:global([data-fx="full"]) .story-goal :global(.story-photo) {
 				scale: 1.18;
 				animation: story-photo-pan linear both;
 				animation-timeline: --story-goal;
 				animation-range: cover 0% cover 100%;
 			}
 			/* El avión cruza del escudo al estadio mientras el banner pasa por la pantalla */
-			.story-plane {
+			:global([data-fx="full"]) .story-plane {
 				animation: story-plane-fly linear both;
 				animation-timeline: --story-goal;
 				animation-range: entry 40% cover 70%;
 			}
-			.story-goal-rule {
+			:global([data-fx="full"]) .story-goal-rule {
 				animation: story-rule-grow linear both;
 				animation-timeline: --story-goal;
 				animation-range: entry 60% cover 40%;

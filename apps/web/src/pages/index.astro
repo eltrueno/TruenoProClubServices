@@ -97,8 +97,8 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 	}
 	/* Solo en escritorio con ratón: anima background-position, que repinta toda la banda en cada frame de scroll */
 	@supports (animation-timeline: view()) {
-		@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-			.records-band {
+		@media (prefers-reduced-motion: no-preference) {
+			:global([data-fx="full"]) .records-band {
 				animation: band-stripes linear both;
 				animation-timeline: view();
 			}

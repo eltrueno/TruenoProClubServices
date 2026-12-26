@@ -271,11 +271,9 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     }
     .navbar[data-scrolled="true"] .club-disc { scale: 0.9; }
     /* En móvil, sin desenfoque (se recalcula en cada frame de scroll) y un poco más opaca */
-    @media (hover: none), (pointer: coarse), (max-width: 1023px) {
-        .navbar[data-scrolled="true"] {
-            backdrop-filter: none;
-            background-color: color-mix(in oklab, var(--nav-bg) 97%, transparent);
-        }
+    :global(:root:not([data-fx="full"])) .navbar[data-scrolled="true"] {
+        backdrop-filter: none;
+        background-color: color-mix(in oklab, var(--nav-bg) 97%, transparent);
     }
 
     /* Disco blanco detrás de nuestro escudo: se lee igual sobre el rojo, el marfil o el oscuro */

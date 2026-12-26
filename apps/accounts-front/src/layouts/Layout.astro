@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { EFFECTS_BOOT } from "@trueno-proclub-services/shared";
 import ThemeToggle from "../components/ThemeToggle.vue";
 import SiteNav from "../components/SiteNav.vue";
 import Footer from "../components/Footer.astro";
@@ -44,6 +45,8 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 			}
 			window.addEventListener("beforeinstallprompt", (e) => { window.__installPrompt = e; });
 		</script>
+		<!-- Nivel de efectos (<html data-fx>), el mismo que en las webs de los clubes: ver shared/effects.ts -->
+		<script is:inline set:html={EFFECTS_BOOT}></script>
 		<!-- Tema antes de pintar, para que no parpadee -->
 		<script is:inline>
 			(() => {

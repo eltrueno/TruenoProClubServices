@@ -101,14 +101,15 @@ const facts = computed(() => {
 <template>
     <dialog ref="dialog" class="modal modal-bottom sm:modal-middle" closedby="any" aria-labelledby="achievement-title" @close="emit('close')">
         <div v-if="current" class="modal-box sm:max-w-sm p-0 text-center" :style="{ '--tone': TONE[current.def.rarity] }">
-            <form method="dialog"><button class="btn btn-ghost btn-circle absolute right-2 top-2 z-10" aria-label="Cerrar">✕</button></form>
+            <form method="dialog"><button class="btn btn-ghost btn-circle absolute right-2 top-2 z-10" aria-label="Cerrar">
+                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+            </button></form>
 
             <!-- Medalla -->
             <div class="medal-top relative grid place-items-center pt-9 pb-5 overflow-hidden" :class="got ? 'is-got' : ''">
-                <span v-if="got" class="glow" aria-hidden="true">
-                    <template v-if="special">
-                        <span v-for="([x, size, delay, time], n) in MOTES" :key="n" class="mote" :style="{ '--x': `${x}%`, '--s': `${size}rem`, '--d': `${delay}s`, '--t': `${time}s` }"></span>
-                    </template>
+                <span v-if="got" class="glow" aria-hidden="true"></span>
+                <span v-if="special" class="motes" aria-hidden="true">
+                    <span v-for="([x, size, delay, time], n) in MOTES" :key="n" class="mote" :style="{ '--x': `${x}%`, '--s': `${size}rem`, '--d': `${delay}s`, '--t': `${time}s` }"></span>
                 </span>
                 <div class="medal relative size-28 grid place-items-center">
                     <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 112 112" fill="none" stroke-width="6" aria-hidden="true">
@@ -196,6 +197,7 @@ const facts = computed(() => {
 .is-got .face svg { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55)); }
 .tag { background: color-mix(in oklab, var(--tone) 18%, transparent); }
 .owners { background: var(--tone); }
+.motes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 /* Motas de luz que suben despacio */
 .mote {
     position: absolute;
@@ -239,6 +241,22 @@ const facts = computed(() => {
     .modal[open] .rise { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s + var(--n) * 60ms) backwards; }
     .modal[open] .owners { animation: owners-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards; }
 }
+/* Sin efectos completos (móvil): la ventana ya entra deslizándose, así que por dentro solo se mueve la
+   medalla, con el aro ya puesto (dibujarlo repinta en cada fotograma): cada cosa animada a la vez es una capa.
+   Las motas, por encima y a los lados de la medalla (por debajo, la medalla necesitaría su propia capa) */
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-fx="full"]) .modal[open] .rise,
+    :root:not([data-fx="full"]) .modal[open] .ring-fill,
+    :root:not([data-fx="full"]) .modal[open] .owners,
+    :root:not([data-fx="full"]) .modal[open] .glow { animation: none; }
+    :root:not([data-fx="full"]) .modal[open] .medal { animation: medal-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s backwards; }
+    :root:not([data-fx="full"]) .modal[open] .shine { animation-delay: 0.9s; animation-iteration-count: 2; }
+    :root:not([data-fx="full"]) .modal[open] .mote { animation-delay: calc(var(--d) + 0.8s); }
+}
+:root:not([data-fx="full"]) .glow { mask: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--tone) 38%, transparent), transparent); }
+:root:not([data-fx="full"]) .spark { display: none; }
+:root:not([data-fx="full"]) .motes { z-index: 1; top: 3.25rem; }
+:root:not([data-fx="full"]) .mote:nth-child(n + 3):not(:nth-child(5)) { display: none; }
 @keyframes medal-in { from { opacity: 0; scale: 0.4; rotate: -25deg; } }
 @keyframes ring-in { from { stroke-dasharray: 0 100; } }
 @keyframes glow { from { opacity: 0.75; } }
