@@ -221,6 +221,50 @@
   transition: opacity 0.1s;
 }
 
+/* Halo: borde de color que gira (logros especiales, podio, botón de la portada). Hace lo mismo que el
+   `aura` de daisyUI, que repinta tres degradados (dos desenfocados) en cada frame: con varios a la vez,
+   móviles y PC flojos iban a tirones y dejaban tarjetas sin pintar. Aquí el degradado se pinta una sola
+   vez y lo que gira es la capa (`rotate`, trabajo mínimo para la gráfica); el resplandor es una sombra.
+   <div class="halo halo-gold"><span class="halo-ring" aria-hidden="true"></span>…contenido opaco…</div>
+   --halo-radius: esquinas del contenido · --halo-size: grosor · --halo-glow: color del resplandor */
+.halo {
+  position: relative;
+  isolation: isolate;
+  padding: var(--halo-size, 1px);
+  border-radius: calc(var(--halo-radius, 0.75rem) + var(--halo-size, 1px));
+  box-shadow: 0 0 12px -1px color-mix(in oklab, var(--halo-glow) 55%, transparent);
+}
+.halo > :not(.halo-ring) { position: relative; z-index: 1; }
+/* Recorta la capa que gira; va aparte para no recortar el contenido (foco, inclinación 3D) */
+.halo-ring {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  container-type: size;
+}
+/* Un cuadrado del tamaño de la diagonal: gire como gire, tapa todo el borde */
+.halo-ring::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: hypot(100cqw, 100cqh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background-image: var(--halo-image);
+  animation: halo-spin 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo-ring::before { animation: none; }
+}
+@keyframes halo-spin { to { rotate: 1turn; } }
+.halo-gold {
+  --halo-glow: #f59e0b;
+  --halo-image: repeating-conic-gradient(oklch(65.98% 0.1863 72.37), oklch(96.35% 0.0768 102.94), oklch(71.57% 0.1691 82.23), oklch(96.02% 0.0792 103.13), oklch(60.66% 0.1181 76.17), oklch(65.98% 0.1863 72.37) 50%);
+}
+
 /* Skeletons con brillo (DaisyUI los deja planos) */
 @keyframes skeleton-shimmer {
   to { background-position: -200% 0; }

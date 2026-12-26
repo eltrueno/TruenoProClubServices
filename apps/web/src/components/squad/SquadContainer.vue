@@ -184,7 +184,7 @@ onMounted(() => {
 
 /** Podio en 5 columnas: el #1 en el centro, el #2 a su izquierda y el #3 a su derecha */
 const PODIUM_CELLS = ["xl:col-start-3 xl:row-start-1 xl:-translate-y-3", "xl:col-start-2 xl:row-start-1", "xl:col-start-4 xl:row-start-1"]
-const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
+const HALO = ["halo-gold", "halo-silver", "halo-bronze"]
 </script>
 
 <template>
@@ -200,7 +200,7 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
         <div role="toolbar" aria-label="Filtrar y ordenar la plantilla"
             class="sticky top-(--nav-top) z-30 -mx-2 sm:-mx-3 lg:-mx-5 px-2 sm:px-3 lg:px-5 py-3 flex flex-wrap items-center gap-2 transition-[top,border-radius,background-color,box-shadow] duration-300"
             :class="toolbarStuck
-                ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--toolbar-bg)_88%,transparent)] backdrop-blur-md shadow-lg shadow-black/25'
+                ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--toolbar-bg)_var(--bar-alpha,88%),transparent)] backdrop-blur-md shadow-lg shadow-black/25'
                 : 'rounded-t-3xl bg-(--toolbar-bg)'">
             <label class="input input-sm rounded-xl flex-1 min-w-40 bg-base-100">
                 <svg class="size-4 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" /></svg>
@@ -277,8 +277,9 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
                 </template>
                 <li v-for="(p, i) in paged.items" :key="p.member.playerId" :id="p.member.playerId === myId ? 'squad-me' : undefined"
                     class="squad-cell"
-                    :class="podium && i < 3 ? ['aura aura-sm', AURA[i], paged.items.length > 3 ? PODIUM_CELLS[i] : ''] : ''"
-                    :style="`--i: ${Math.min(i, 14)};${podium && i < 3 ? ' --aura-radius: 1rem' : ''}`">
+                    :class="podium && i < 3 ? ['halo', HALO[i], paged.items.length > 3 ? PODIUM_CELLS[i] : ''] : ''"
+                    :style="`--i: ${Math.min(i, 14)};${podium && i < 3 ? ' --halo-radius: 1rem' : ''}`">
+                    <span v-if="podium && i < 3" class="halo-ring" aria-hidden="true"></span>
                     <SquadCard :player="p" :rank="paged.offset + i + 1" :sort="sort" :medal="podium && i < 3 ? (i as 0 | 1 | 2) : null" :mine="p.member.playerId === myId" />
                 </li>
             </TransitionGroup>
@@ -362,18 +363,9 @@ const AURA = ["aura-gold", "aura-silver", "aura-bronze"]
 <style scoped>
 /* Está pegado al borde derecho: con su ancho normal (20rem) el globo se salía de la página */
 .regulars::before { max-width: 13rem; }
-/* Halos de plata y bronce (el oro es aura-gold de daisyUI), como aura-brand en los logros */
-:deep(.aura-silver) {
-    background-image: conic-gradient(from var(--aura-angle), transparent 200deg, #e5e7eb 290deg, #94a3b8);
-}
-:deep(.aura-bronze) {
-    background-image: conic-gradient(from var(--aura-angle), transparent 200deg, #fdba74 290deg, #b45309);
-}
-
 /* Cartas: entran en cascada (al cargar y al aparecer por un filtro) y se deslizan al reordenar.
    Las que salen desaparecen al momento: en un grid, dejarlas animando descoloca a las demás */
 @media (prefers-reduced-motion: no-preference) {
-    /* En el hijo, no en la celda: la celda del podio es un .aura y su animación es la que gira el halo */
     .squad-cell > * {
         animation: squad-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
         animation-delay: calc(var(--i, 0) * 35ms);

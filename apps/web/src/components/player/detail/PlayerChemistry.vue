@@ -204,7 +204,7 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
 
 @keyframes duo-in { from { opacity: 0; translate: 0 1rem; scale: 0.98; } }
 @media (prefers-reduced-motion: no-preference) {
-    .is-in .duos > :deep(*) { animation: duo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both; }
+    .is-in .duos > :deep(*) { animation: duo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
 }
 @media (prefers-reduced-motion: reduce) {
     .bar { transform: none; transition: none; }
