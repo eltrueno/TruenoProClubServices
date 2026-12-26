@@ -59,7 +59,10 @@
                             <span class="text-(--a)">{{ score.a }}</span><span class="text-base-content/30 mx-1">–</span><span class="text-(--b)">{{ score.b }}</span>
                         </span>
                         <span class="text-[0.6875rem] text-base-content/65">en {{ rows.length }} stats<template v-if="score.ties"> · {{ score.ties }} {{ score.ties === 1 ? "empate" : "empates" }}</template></span>
-                        <button type="button" class="btn btn-xs btn-ghost mt-1" @click="openPicker">Cambiar</button>
+                        <div class="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
+                            <button type="button" class="btn btn-sm btn-ghost" @click="openPicker">Cambiar</button>
+                            <ShareButton :url="shareUrls.compare(profile.member.playerId, other.member.playerId, currentFilter)" :title="`${profile.member.playerName} contra ${other.member.playerName}`" />
+                        </div>
                     </div>
                 </div>
                 <ul v-if="warnings.length" class="mt-4 flex flex-col gap-1 text-xs text-warning">
@@ -237,12 +240,15 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Chart as ChartJS, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController, type ChartOptions } from "chart.js"
 import { Radar } from "vue-chartjs"
-import { ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS, type AchievementRarity } from "@trueno-proclub-services/shared"
+import {
+    ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS, compareMetrics, compareRow, compareScore, shownWinner, smartDecimals,
+    type AchievementRarity, type CompareMode
+} from "@trueno-proclub-services/shared"
 import { translatePosition, Position } from "@/i18n/translations"
 import { useMembers } from "@/composables/useMembers"
 import { useSiteFontInCharts } from "@/lib/chartFont"
 import { onPlayerImageError } from "@/lib/playerImage"
-import { getQueryParam, routes, setQueryParams } from "@/lib/query"
+import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
 import { tpcsApi } from "@/lib/api"
 import { CLUB } from "@/config/club"
 import { hexToRgba } from "@/lib/color"
@@ -257,9 +263,9 @@ import PlayerPickerModal, { type PickerItem } from "@/components/ui/PlayerPicker
 import { usePlayerStats } from "@/composables/usePlayerStats"
 import { PLAYER_PLACEHOLDER } from "@/lib/playerImage"
 import EmptyState from "@/components/ui/EmptyState.vue"
+import ShareButton from "@/components/ui/ShareButton.vue"
 import { navTop } from "@/lib/navOffset"
 import { placeTooltip } from "@/lib/tooltipPlacement"
-import { shownWinner, smartDecimals } from "@/lib/statCompare"
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController)
 useSiteFontInCharts()
@@ -342,59 +348,19 @@ const warnings = computed(() => {
 })
 
 // ── Filas enfrentadas ──
-type Mode = "perGame" | "total"
-const MODES: { key: Mode; label: string }[] = [{ key: "perGame", label: "Por partido" }, { key: "total", label: "Totales" }]
-const mode = ref<Mode>("perGame")
-type Metric = { label: string; get: (s: PlayerStatsEntity) => number; d?: number; pct?: boolean; lowerBetter?: boolean }
+const MODES: { key: CompareMode; label: string }[] = [{ key: "perGame", label: "Por partido" }, { key: "total", label: "Totales" }]
+const mode = ref<CompareMode>("perGame")
 const per = (k: keyof PlayerStatsEntity) => (s: PlayerStatsEntity) => (s.gamesPlayed ? Number(s[k] ?? 0) / s.gamesPlayed : 0)
 const val = (k: keyof PlayerStatsEntity) => (s: PlayerStatsEntity) => Number(s[k] ?? 0) || 0
 const anyGK = computed(() => sides.value.some((s) => s.profile.mostPlayedPosition === Position.goalkeeper))
-const METRICS = computed<Metric[]>(() => mode.value === "perGame" ? [
-    { label: "Nota media", get: val("ratingAve"), d: 1 },
-    { label: "Goles", get: per("goals"), d: 2 },
-    { label: "Asistencias", get: per("assists"), d: 2 },
-    { label: "G + A", get: per("goalsPlusAssists"), d: 2 },
-    { label: "% tiros a gol", get: val("shotSuccessRate"), pct: true },
-    { label: "Pases", get: per("passesMade"), d: 1 },
-    { label: "% pase", get: val("passSuccessRate"), pct: true },
-    { label: "Entradas", get: per("tacklesMade"), d: 1 },
-    { label: "% entradas", get: val("tackleSuccessRate"), pct: true },
-    { label: "% portería a 0", get: val("cleanSheetsPercent"), pct: true },
-    { label: "% victorias", get: val("winRate"), pct: true },
-    { label: "% MVP", get: val("manOfTheMatchPercent"), pct: true },
-    ...(anyGK.value ? [{ label: "Paradas", get: per("saves"), d: 1 }] : []),
-    { label: "Rojas", get: per("redCards"), d: 2, lowerBetter: true },
-] : [
-    { label: "Partidos", get: val("gamesPlayed") },
-    { label: "Goles", get: val("goals") },
-    { label: "Asistencias", get: val("assists") },
-    { label: "G + A", get: val("goalsPlusAssists") },
-    { label: "Pases buenos", get: val("passesSuccess") },
-    { label: "Entradas ganadas", get: val("tacklesSuccess") },
-    { label: "Porterías a 0", get: val("cleanSheets") },
-    { label: "Victorias", get: val("wins") },
-    { label: "MVP", get: val("manOfTheMatch") },
-    { label: "Hat-tricks", get: val("hattricks") },
-    ...(anyGK.value ? [{ label: "Paradas", get: val("saves") }] : []),
-    { label: "Rojas", get: val("redCards"), lowerBetter: true },
-])
 const fmt = (n: number, d = 0) => (Number.isFinite(n) ? n : 0).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d })
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0)
+// Las filas son las de shared: las mismas que cuenta la imagen para compartir
 const rows = computed(() => {
     const A = statsA.value, B = statsB.value
-    if (!B) return []
-    return METRICS.value.map((m) => {
-        const a = m.get(A), b = m.get(B)
-        const max = m.pct ? 100 : Math.max(a, b, 0.0001)
-        // Decimales según el tamaño (0,04 rojas por partido no se escribe "0,0") y quién gana, de lo
-        // que se ve: si los dos se escriben igual, es empate (ver lib/statCompare)
-        const d = m.pct ? smartDecimals([a, b], 0, true) : m.d ? smartDecimals([a, b], m.d) : 0
-        const win = shownWinner(a, b, d, !!m.lowerBetter)
-        const text = (v: number) => (m.pct ? `${fmt(v, d)}%` : fmt(v, d))
-        return { label: m.label, aText: text(a), bText: text(b), aPct: (a / max) * 100, bPct: (b / max) * 100, win }
-    })
+    return B ? compareMetrics(mode.value, anyGK.value).map((m) => compareRow(m, A, B)) : []
 })
-const score = computed(() => ({ a: rows.value.filter((r) => r.win === "a").length, b: rows.value.filter((r) => r.win === "b").length, ties: rows.value.filter((r) => r.win === null).length }))
+const score = computed(() => compareScore(rows.value))
 
 // ── Radar ──
 // Ajustada por defecto: aquí lo que importa es ver quién gana en cada eje

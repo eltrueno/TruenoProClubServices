@@ -14,6 +14,22 @@ const getMerged = async (playerId: string) => {
     return PlayerIdentityService.merge(member, identities.get(playerId))
 }
 
+/**
+ * Las fotos de varios jugadores (id → URL), solo de los que tienen: la de este club o la suya global. Vale
+ * también para los de otro club de la comunidad, que aquí no son miembros.
+ */
+const getImages = async (playerIds: string[]): Promise<Map<string, string>> => {
+    const [members, identities] = await Promise.all([
+        ClubMemberModel.find({ playerId: { $in: playerIds }, imageUrl: { $type: "string" } }, { _id: 0, playerId: 1, imageUrl: 1 }).lean<{ playerId: string, imageUrl: string }[]>(),
+        PlayerIdentityService.getMany(playerIds),
+    ])
+    const own = new Map(members.map((m) => [m.playerId, m.imageUrl]))
+    return new Map(playerIds.flatMap((id): [string, string][] => {
+        const url = own.get(id) || identities.get(id)?.imageUrl
+        return url ? [[id, url]] : []
+    }))
+}
+
 const getProfileById = async (playerId: string) => {
     const [member, playerStats, playerAchievements, totwAppearances] = await Promise.all([
         getMerged(playerId),
@@ -73,4 +89,4 @@ const adminPatch = async (playerId: string, patch: IClubMemberAdminPatch) => {
     return getMerged(playerId)
 }
 
-export { getProfileById, getAll, getByUserId, getMerged, exists, adminPatch }
+export { getProfileById, getAll, getByUserId, getMerged, getImages, exists, adminPatch }

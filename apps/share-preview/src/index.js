@@ -6,7 +6,8 @@
  * ejecutan JS, así que veían la imagen general del club. Este Worker va en esas dos rutas:
  * - si lo pide uno de esos bots, le da la página de compartir del api (/share/…), con el título, la
  *   descripción y la imagen de esa ficha o ese partido, y la URL normal como og:url;
- *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero;
+ *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero; con `&tab=compare&vs=…`, la de la
+ *   comparación con ese jugador; y con `&logro=…`, la de ese logro;
  * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
  * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
  *
@@ -38,6 +39,10 @@ export default {
             // La pestaña Química tiene la suya: con el compañero de `con` o, sin él, con su mejor socio
             const chemistry = kind === "jugador" && url.searchParams.get("tab") === "chemistry"
             const mate = url.searchParams.get("con")
+            // El comparador, solo con rival elegido
+            const rival = url.searchParams.get("vs") || ""
+            const compare = kind === "jugador" && url.searchParams.get("tab") === "compare" && /^\d+$/.test(rival)
+            const achievement = url.searchParams.get("logro") || ""
             const scope = url.searchParams.get("tipo")
             const page = new URLSearchParams({ id })
             let path = `${kind}/${id}`
@@ -48,8 +53,17 @@ export default {
                     path += `/${mate}`
                     page.set("con", mate)
                 }
-                if (scope === "official" || scope === "friendly") page.set("tipo", scope)
+            } else if (compare) {
+                path = `comparar/${id}/${rival}`
+                page.set("tab", "compare")
+                page.set("vs", rival)
+            } else if (kind === "jugador" && /^\w+$/.test(achievement)) {
+                path = `logro/${id}/${achievement}`
+                page.set("tab", "achievements")
+                page.set("logro", achievement)
             }
+            // Solo estas dos cambian con el filtro de oficiales / amistosos
+            if ((chemistry || compare) && (scope === "official" || scope === "friendly")) page.set("tipo", scope)
             const share = new URL(`${api}/share/${path}`)
             if (page.has("tipo")) share.searchParams.set("tipo", scope)
             // La URL normal (sin otros parámetros) como og:url y canónica

@@ -1,9 +1,15 @@
+import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { chemistry, toChemistryMatches, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, achievementPath, chemistry, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import * as ClubMemberService from "../services/clubMember.service.js"
 import * as PlayerStatsService from "../services/playerStats.service.js"
 import { getById as getMatchById, getForChemistry } from "../services/match.service.js"
+import * as AchievementsService from "../services/achievements.service.js"
+import * as AccountAchievementsService from "../services/accountAchievements.service.js"
 import * as Share from "../services/shareImage.service.js"
+import * as ShareMatch from "../services/shareMatch.service.js"
+import * as ShareCompare from "../services/shareCompare.service.js"
+import * as ShareAchievement from "../services/shareAchievement.service.js"
 
 /**
  * Enlaces para compartir fichas y partidos con vista previa. La web es estática y los bots de las
@@ -13,8 +19,10 @@ import * as Share from "../services/shareImage.service.js"
  *     (título, descripción e imagen propios) que manda a la persona a la página de la web;
  *   /share/quimica/:playerId[/:mateId] → lo mismo para la química de un jugador con otro (sin el otro,
  *     con su mejor socio);
- *   /og/jugador/:playerId.jpg, /og/quimica/:playerId/:mateId.jpg y /og/partido/:matchId.jpg → la imagen (ver shareImage.service; .png
- *     sigue valiendo para enlaces viejos, pero es JPEG).
+ *   /share/comparar/:playerId/:otherId → uno contra otro (la pestaña Comparador);
+ *   /share/logro/:playerId/:achievementId → un logro en la ficha de un jugador;
+ *   /og/… con la misma ruta y .jpg → la imagen de cada una (ver shareImage.service; .png sigue valiendo
+ *     para enlaces viejos, pero es JPEG).
  * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
  * bot pide la página normal): va como og:url y canónica, si es de WEB_URL.
  * Las imágenes se guardan en memoria por versión de los datos (partidos jugados del jugador,
@@ -46,6 +54,10 @@ const cachedImage = (key: string, draw: () => Promise<Buffer>): Promise<Buffer> 
 }
 
 // ── Utilidades ──
+
+/** Versión corta de unos datos, para `?v=` y la caché: si cambia algo de lo que se dibuja, cambia ella */
+const versionOf = (...parts: unknown[]) => createHash("sha1").update(JSON.stringify(parts)).digest("hex").slice(0, 10)
+const withoutExtension = (file: string) => file.replace(/\.(png|jpe?g)$/, "")
 
 const escapeHtml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -114,6 +126,9 @@ const sendImage = (res: Response, png: Buffer, maxAge: number) => {
     res.send(png)
 }
 
+type Scope = Share.ChemistryPair["scope"]
+const scopeOf = (req: Request): Scope => (req.query.tipo === "official" || req.query.tipo === "friendly" ? req.query.tipo : "all")
+
 // ── Jugador ──
 
 const loadPlayer = async (playerId: string) => {
@@ -153,7 +168,7 @@ router.get("/share/jugador/:playerId", async (req: Request, res: Response, next:
 
 router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const playerId = String(req.params.file).replace(/\.(png|jpe?g)$/, "")
+        const playerId = withoutExtension(String(req.params.file))
         if (!/^\d+$/.test(playerId)) return next(new Error("ERROR_BAD_REQUEST"))
         const data = await loadPlayer(playerId)
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
@@ -168,8 +183,6 @@ router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFu
 
 // ── Química ──
 
-type Scope = Share.ChemistryPair["scope"]
-const scopeOf = (req: Request): Scope => (req.query.tipo === "official" || req.query.tipo === "friendly" ? req.query.tipo : "all")
 
 /**
  * La química de un jugador con otro, con las mismas cuentas que la pestaña de la ficha (`chemistry` en
@@ -228,11 +241,149 @@ router.get("/share/quimica/:playerId/:mateId?", async (req: Request, res: Respon
 router.get("/og/quimica/:playerId/:file", async (req: Request, res: Response, next: NextFunction) => {
     try {
         const scope = scopeOf(req)
-        const data = await loadChemistry(String(req.params.playerId), String(req.params.file).replace(/\.(png|jpe?g)$/, ""), scope)
+        const data = await loadChemistry(String(req.params.playerId), withoutExtension(String(req.params.file)), scope)
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
         const { member, mate, mateImage } = data.pair
         const key = `quimica:${member.playerId}:${mate.playerId}:${scope}:${data.version}:${member.imageUrl ?? ""}:${mateImage ?? ""}:${member.playerName}:${mate.playerName}`
         const image = await cachedImage(key, () => Share.renderChemistryImage(data.pair))
+        sendImage(res, image, 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+// ── Comparador ──
+
+/** Los dos jugadores con sus stats; null si alguno no existe o son el mismo */
+const loadCompare = async (playerId: string, otherId: string, scope: Scope) => {
+    if (!/^\d+$/.test(playerId) || !/^\d+$/.test(otherId) || playerId === otherId) return null
+    const load = async (id: string) => {
+        const [member, stats] = await Promise.all([ClubMemberService.getMerged(id), PlayerStatsService.getByPlayerId(id)])
+        return member && { member, stats: stats as unknown as ShareCompare.StatGroups }
+    }
+    const [a, b] = await Promise.all([load(playerId), load(otherId)])
+    if (!a || !b) return null
+    const pair: ShareCompare.ComparePair = { a, b, scope }
+    const { rows, games } = ShareCompare.comparePlayers(pair)
+    const faces = [a, b].map((x) => [x.member.playerName, x.member.imageUrl])
+    return { pair, version: versionOf(rows, games, faces, scope) }
+}
+
+router.get("/share/comparar/:playerId/:otherId", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId), otherId = String(req.params.otherId)
+        const scope = scopeOf(req)
+        const query = new URLSearchParams({ id: playerId, tab: "compare", vs: otherId, ...(scope !== "all" && { tipo: scope }) })
+        const target = `${Share.webUrl()}/jugador?${query}`
+        const data = await loadCompare(playerId, otherId, scope)
+        // El otro no existe: la vista previa de su ficha
+        if (!data) return await sendPlayerPage(req, res, playerId, target)
+        const club = await Share.getClub()
+        const title = ShareCompare.compareTitle(data.pair)
+        const image = new URLSearchParams({ v: data.version, ...(scope !== "all" && { tipo: scope }) })
+        sendHtml(res, sharePage({
+            title: `${title} · ${club.name}`,
+            description: ShareCompare.describeCompare(data.pair),
+            image: `${publicBase(req)}/og/comparar/${playerId}/${otherId}.jpg?${image}`,
+            imageAlt: `Comparación: ${title}`,
+            url: pageUrl(req),
+            target,
+            siteName: club.name,
+            color: club.primary,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+router.get("/og/comparar/:playerId/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId), otherId = withoutExtension(String(req.params.file))
+        const data = await loadCompare(playerId, otherId, scopeOf(req))
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const image = await cachedImage(`comparar:${playerId}:${otherId}:${data.version}`, () => ShareCompare.renderCompareImage(data.pair))
+        sendImage(res, image, 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+// ── Logro ──
+
+/**
+ * Un logro (de club o de cuenta) en la ficha de un jugador: la definición, si lo tiene y lo que lleva.
+ * null si no existe el jugador o el logro, o si es de cuenta y el jugador no la tiene vinculada.
+ */
+const loadAchievement = async (playerId: string, achievementId: string) => {
+    if (!/^\d+$/.test(playerId) || !/^\w+$/.test(achievementId)) return null
+    const member = await ClubMemberService.getMerged(playerId)
+    if (!member) return null
+    const ofAccount = ACCOUNT_ACHIEVEMENT_DEFINITIONS.some((d) => d._id === achievementId)
+    if (ofAccount && !member.userId) return null
+
+    type Unlock = { achievementId: string, reached?: number | null, unlockedAt: Date | string }
+    const load = async (): Promise<{ unlocks: Unlock[], progress: Record<string, IAchievementProgressValue> } | null> => {
+        if (ofAccount) {
+            const account = await AccountAchievementsService.getFor(member.userId!, playerId)
+            return account && { unlocks: account.achievements as unknown as Unlock[], progress: account.progress ?? {} }
+        }
+        const unlocks = await AchievementsService.getUnlockedByPlayerId(playerId) as Unlock[]
+        return { unlocks, progress: await AchievementsService.getProgressFor(playerId, unlocks) }
+    }
+    const [definitions, data] = await Promise.all([
+        ofAccount ? AccountAchievementsService.getDefinitions() : AchievementsService.getAllDefinitions(),
+        load(),
+    ])
+    const def = definitions.find((d) => d._id === achievementId)
+    if (!def || !data) return null
+
+    const mine = data.unlocks.filter((u) => u.achievementId === achievementId)
+    const last = mine.map((u) => new Date(u.unlockedAt).getTime()).sort((a, b) => b - a)[0]
+    const achievement: ShareAchievement.PlayerAchievement = {
+        member, def,
+        unlocked: mine.length > 0,
+        unlockedAt: last ? new Date(last) : undefined,
+        reached: Math.max(0, ...mine.map((u) => u.reached ?? 0)) || undefined,
+        progress: data.progress[achievementId],
+    }
+    const { unlocked, reached, progress } = achievement
+    return { achievement, version: versionOf(def, unlocked, last, reached, progress, member.playerName, member.imageUrl) }
+}
+
+router.get("/share/logro/:playerId/:achievementId", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId), achievementId = String(req.params.achievementId)
+        const target = `${Share.webUrl()}${achievementPath(playerId, achievementId)}`
+        const data = await loadAchievement(playerId, achievementId)
+        // Un logro que no existe (o de una cuenta sin vincular): la vista previa de su ficha
+        if (!data) return await sendPlayerPage(req, res, playerId, target)
+        const club = await Share.getClub()
+        const title = ShareAchievement.achievementTitle(data.achievement)
+        sendHtml(res, sharePage({
+            title: `${title} · ${club.name}`,
+            description: ShareAchievement.describeAchievement(data.achievement),
+            image: `${publicBase(req)}/og/logro/${playerId}/${achievementId}.jpg?v=${data.version}`,
+            imageAlt: title,
+            url: pageUrl(req),
+            target,
+            siteName: club.name,
+            color: club.primary,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MEMBER"))
+    }
+})
+
+router.get("/og/logro/:playerId/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const playerId = String(req.params.playerId), achievementId = withoutExtension(String(req.params.file))
+        const data = await loadAchievement(playerId, achievementId)
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const image = await cachedImage(`logro:${playerId}:${achievementId}:${data.version}`, () => ShareAchievement.renderAchievementImage(data.achievement))
         sendImage(res, image, 600)
     } catch (err) {
         console.error(err)
@@ -246,23 +397,27 @@ const loadMatch = async (raw: string) => {
     const id = Number(raw)
     if (!Number.isInteger(id) || id <= 0) return null
     const doc = await getMatchById(id)
-    return doc ? (doc.toObject() as IMatch & { updatedAt?: Date }) : null
+    if (!doc) return null
+    const match = doc.toObject() as IMatch & { updatedAt?: Date }
+    // Las fotos de los que salen en el campo: si alguien estrena la suya, la imagen también cambia
+    const photos = await ClubMemberService.getImages([...match.localClub.players, ...match.awayClub.players].map((p) => p.playerId))
+    return { match, photos, version: versionOf(match.updatedAt, match.voided, [...photos]) }
 }
 
 router.get("/share/partido/:matchId", async (req: Request, res: Response, next: NextFunction) => {
     try {
         const matchId = String(req.params.matchId)
         const target = `${Share.webUrl()}/partido?id=${encodeURIComponent(matchId)}`
-        const match = await loadMatch(matchId)
-        if (!match) return res.redirect(302, target)
+        const data = await loadMatch(matchId)
+        if (!data) return res.redirect(302, target)
+        const { match, version } = data
         const club = await Share.getClub()
         const base = publicBase(req)
-        const version = match.updatedAt ? new Date(match.updatedAt).getTime() : 0
         sendHtml(res, sharePage({
-            title: `${Share.matchTitle(match)} · ${club.name}`,
-            description: Share.describeMatch(match),
+            title: `${ShareMatch.matchTitle(match)} · ${club.name}`,
+            description: ShareMatch.describeMatch(match, !!ShareMatch.derbyRival(club, match)),
             image: `${base}/og/partido/${match.matchId}.jpg?v=${version}`,
-            imageAlt: Share.matchTitle(match),
+            imageAlt: ShareMatch.matchTitle(match),
             url: pageUrl(req),
             target,
             siteName: club.name,
@@ -276,10 +431,9 @@ router.get("/share/partido/:matchId", async (req: Request, res: Response, next: 
 
 router.get("/og/partido/:file", async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const match = await loadMatch(String(req.params.file).replace(/\.(png|jpe?g)$/, ""))
-        if (!match) return next(new Error("ERROR_NOT_FOUND"))
-        const key = `partido:${match.matchId}:${match.updatedAt ? new Date(match.updatedAt).getTime() : 0}:${match.voided ? 1 : 0}`
-        const png = await cachedImage(key, () => Share.renderMatchImage(match))
+        const data = await loadMatch(withoutExtension(String(req.params.file)))
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const png = await cachedImage(`partido:${data.match.matchId}:${data.version}`, () => ShareMatch.renderMatchImage(data.match, data.photos))
         sendImage(res, png, 86400)
     } catch (err) {
         console.error(err)

@@ -1,0 +1,136 @@
+/**
+ * Enlaces para compartir (/share/…) y sus imágenes (/og/…): la página con sus etiquetas y a dónde lleva,
+ * la imagen (JPEG de 1200×630 y por debajo de lo que admite WhatsApp) y lo que pasa si algo no existe.
+ */
+import { createServer, type Server } from "node:http"
+import type { AddressInfo } from "node:net"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { MongoMemoryServer } from "mongodb-memory-server"
+import express from "express"
+import mongoose from "mongoose"
+import sharp from "sharp"
+
+const listen = (server: Server) => new Promise<string>((done) => server.listen(0, "127.0.0.1", () => done(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)))
+
+const mongod = await MongoMemoryServer.create()
+// La web del club: su /club.json y una foto
+const photo = await sharp({ create: { width: 300, height: 400, channels: 4, background: "#3366ff" } }).png().toBuffer()
+const web = createServer((req, res) => {
+    if (req.url === "/club.json") return void res.end(JSON.stringify({ id: "city", name: "Casemuro City", primary: "#c80d0d", logo: "", logoMono: false, otherClubs: [{ id: "united", name: "Casemuro United", logo: "", logoMono: true }] }))
+    if (req.url === "/photo.png") return void res.end(photo)
+    res.statusCode = 404
+    res.end()
+})
+const WEB = process.env.WEB_URL = await listen(web)
+
+const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, MatchModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
+const { default: shareRouter } = await import("../src/routes/share.js")
+
+const app = express()
+app.use(shareRouter)
+app.use(((_err, _req, res, _next) => { res.status(404).end() }) as express.ErrorRequestHandler)
+const api = createServer(app)
+let API = ""
+
+const player = (playerId: string, position: string, extra = {}) => ({ playerId, playerName: `jugador_${playerId}`, position, rating: 7.4, secondsPlayed: 5400, goals: 0, assists: 0, ...extra })
+const eleven = (from: number) => ["goalkeeper", ...Array(3).fill("defender"), ...Array(5).fill("midfielder"), ...Array(2).fill("forward")].map((pos, i) => player(String(from + i), pos))
+const stats = { goals: 2, shots: 9, passesMade: 100, passesSuccess: 80, redCards: 0, tacklesMade: 20, tackleSuccess: 8 }
+const club = (id: number, name: string, players: object[], goals = 2) => ({ id, name, matchStats: { ...stats, goals }, players })
+const match = (matchId: number, rival: string, extra = {}) => ({
+    _id: matchId, matchId, matchType: "league", timestamp: 1_790_000_000, result: "win", winnerByDnf: false, localTeam: true, voided: false,
+    localClub: club(1, "CASEMURO CITY", eleven(1).map((p, i) => (i === 10 ? { ...p, goals: 2, assists: 1, manOfTheMatch: true } : p))),
+    awayClub: club(2, rival, eleven(101), 1), ...extra,
+})
+const totals = (playerId: string, extra = {}) => ({ playerId, playerName: `jugador_${playerId}`, position: "forward", gamesPlayed: 10, wins: 6, goals: 5, ratingSum: 74, passesMade: 100, passesSuccess: 80, ...extra })
+const def = (_id: string, extra = {}) => ({ _id, name: "Killer", description: "Marca 100 goles", type: "club", category: "attack", points: 40, rarity: "epic", hidden: false, metric: "goals", scope: "cumulative", mode: "unique", threshold: 100, ...extra })
+
+beforeAll(async () => {
+    await mongoose.connect(mongod.getUri(), { dbName: "api_share_test" })
+    await Promise.all([
+        ClubMemberModel.collection.insertMany([{ playerId: "1", playerName: "jugador_1", imageUrl: `${WEB}/photo.png` }, { playerId: "2", playerName: "jugador_2" }] as any[]),
+        MatchModel.collection.insertMany([match(10, "Otro <FC>"), match(11, "CASEMURO UNITED", { matchType: "friendly" }), match(12, "Nadie", { awayClub: club(3, "Nadie", [], 0) })] as any[]),
+        PlayerStatsOfficialModel.collection.insertMany([totals("1"), totals("2", { goals: 1, ratingSum: 60 })] as any[]),
+        AchievementDefinitionModel.collection.insertMany([def("100goal_achievement"), def("secreto_achievement", { name: "Pichichi", description: "Marca 250 goles", hidden: true, rarity: "legendary" })] as any[]),
+        AchievementUnlockedModel.collection.insertMany([{ playerId: "1", playerName: "jugador_1", achievementId: "secreto_achievement", unlockedAt: new Date("2026-12-01") }] as any[]),
+    ])
+    API = await listen(api)
+})
+afterAll(async () => { api.close(); web.close(); await mongoose.disconnect(); await mongod.stop() })
+
+const page = async (path: string) => {
+    const res = await fetch(API + path, { redirect: "manual" })
+    const html = await res.text()
+    const tag = (name: string) => html.match(new RegExp(`property="${name}" content="([^"]*)"`))?.[1]?.replace(/&#38;/g, "&")
+    return { status: res.status, html, title: tag("og:title"), description: tag("og:description"), image: tag("og:image"), target: html.match(/location\.replace\("([^"]*)"\)/)?.[1] }
+}
+/** La imagen que anuncia la página: se pide tal cual, como haría el bot */
+const imageOf = async (url: string | undefined) => {
+    const res = await fetch(url!)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("content-type")).toBe("image/jpeg")
+    const file = Buffer.from(await res.arrayBuffer())
+    expect(file.length).toBeLessThan(500 * 1024)
+    expect(await sharp(file).metadata()).toMatchObject({ format: "jpeg", width: 1200, height: 630 })
+    return file
+}
+
+describe("partido", () => {
+    it("página e imagen, también sin rivales", async () => {
+        const p = await page("/share/partido/10")
+        expect(p.title).toContain("CASEMURO CITY 2-1 Otro")
+        expect(p.html).not.toContain("<FC>")
+        expect(p.description).toMatch(/^Liga, .*Goles: jugador_11 ×2 · MVP: jugador_11$/)
+        await imageOf(p.image)
+        await imageOf((await page("/share/partido/12")).image)
+    })
+
+    it("el derbi lo dice y tiene su propia imagen", async () => {
+        const p = await page("/share/partido/11")
+        expect(p.description).toMatch(/^Derbi, /)
+        expect((await imageOf(p.image)).equals(await imageOf((await page("/share/partido/10")).image))).toBe(false)
+    })
+
+    it("si un jugador estrena foto, cambia la versión de la imagen", async () => {
+        const before = (await page("/share/partido/10")).image
+        await ClubMemberModel.collection.updateOne({ playerId: "2" }, { $set: { imageUrl: `${WEB}/photo.png` } })
+        expect((await page("/share/partido/10")).image).not.toBe(before)
+    })
+})
+
+describe("comparador", () => {
+    it("lleva a la pestaña con ese rival y ese filtro", async () => {
+        const p = await page("/share/comparar/1/2?tipo=official")
+        expect(p.title).toBe("jugador_1 contra jugador_2 · Casemuro City")
+        expect(p.description).toContain("Gana jugador_1")
+        expect(p.target).toBe(`${WEB}/jugador?id=1&tab=compare&vs=2&tipo=official`)
+        expect(p.image).toContain("tipo=official")
+        await imageOf(p.image)
+    })
+
+    it("si el otro no existe o es él mismo, su ficha", async () => {
+        for (const other of ["999", "1"]) expect((await page(`/share/comparar/1/${other}`)).image).toContain("/og/jugador/1.jpg")
+        expect((await fetch(`${API}/og/comparar/1/999.jpg`)).status).toBe(404)
+    })
+})
+
+describe("logro", () => {
+    it("pendiente: qué es y lo que le falta", async () => {
+        const p = await page("/share/logro/1/100goal_achievement")
+        expect(p.title).toBe("jugador_1 va a por «Killer» · Casemuro City")
+        expect(p.description).toContain("Le faltan 95 goles")
+        expect(p.target).toBe(`${WEB}/jugador?id=1&tab=achievements&logro=100goal_achievement`)
+        await imageOf(p.image)
+    })
+
+    it("oculto: no se destripa aunque lo tenga", async () => {
+        const p = await page("/share/logro/1/secreto_achievement")
+        expect(p.title).toBe("jugador_1 ha conseguido un logro oculto · Casemuro City")
+        expect(p.html).not.toMatch(/Pichichi|250 goles/)
+        await imageOf(p.image)
+    })
+
+    it("si el logro no existe, o es de cuenta y no la tiene vinculada, su ficha", async () => {
+        for (const id of ["nada_achievement", "account_playerLinked"]) expect((await page(`/share/logro/1/${id}`)).image).toContain("/og/jugador/1.jpg")
+        expect((await page("/share/logro/999/100goal_achievement")).status).toBe(302)
+    })
+})

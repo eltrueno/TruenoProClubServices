@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { roundTo, shownDiff, shownWinner, signedText, smartDecimals } from "../src/lib/statCompare"
+import { roundTo, shownDiff, shownWinner, signedText, smartDecimals } from "../src/statCompare"
 
 describe("statCompare", () => {
     it("redondea como se escribe", () => {
