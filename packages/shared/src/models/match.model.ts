@@ -81,5 +81,8 @@ const matchSchema = new Schema<MatchDocument>(
 
 matchSchema.index({ matchId: 1 }, { unique: true })
 matchSchema.index({ timestamp: -1 })
+// Los partidos de un jugador (ficha y química)
+matchSchema.index({ "localClub.players.playerId": 1, timestamp: -1 })
+matchSchema.index({ "awayClub.players.playerId": 1, timestamp: -1 })
 
 export const MatchModel = model<MatchDocument>("matches", matchSchema)

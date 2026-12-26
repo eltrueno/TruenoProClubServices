@@ -154,6 +154,17 @@
     ]
   },
   {
+    "name": "@types/web-push",
+    "version": "3.6.4",
+    "license": "MIT",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/web-push",
+    "description": "TypeScript definitions for web-push",
+    "dev": true,
+    "areas": [
+      "desarrollo"
+    ]
+  },
+  {
     "name": "@typescript-eslint/eslint-plugin",
     "version": "5.62.0",
     "license": "MIT",
@@ -611,9 +622,9 @@
     "license": "Apache-2.0",
     "url": "https://sharp.pixelplumbing.com",
     "description": "High performance Node.js image processing, the fastest module to resize JPEG, PNG, WebP, GIF, AVIF and TIFF images",
-    "dev": true,
+    "dev": false,
     "areas": [
-      "desarrollo"
+      "servidores"
     ]
   },
   {
@@ -622,17 +633,6 @@
     "license": "MIT",
     "url": "https://tailwindcss.com",
     "description": "A utility-first CSS framework for rapidly building custom user interfaces.",
-    "dev": false,
-    "areas": [
-      "webs"
-    ]
-  },
-  {
-    "name": "three",
-    "version": "0.177.0",
-    "license": "MIT",
-    "url": "https://threejs.org/",
-    "description": "JavaScript 3D library",
     "dev": false,
     "areas": [
       "webs"
@@ -779,6 +779,17 @@
     "dev": false,
     "areas": [
       "webs"
+    ]
+  },
+  {
+    "name": "web-push",
+    "version": "4.0.0",
+    "license": "MPL-2.0",
+    "url": "https://github.com/web-push-libs/web-push#readme",
+    "description": "Web Push library for Node.js",
+    "dev": false,
+    "areas": [
+      "servidores"
     ]
   }
 ]

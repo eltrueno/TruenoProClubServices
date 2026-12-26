@@ -3,6 +3,7 @@ import express from "express"
 import cors from "cors"
 import { toNodeHandler } from "better-auth/node"
 import { connectToDatabase, db } from "./db/index.js"
+import { ensureAuthIndexes } from "./db/indexes.js"
 import { createRequireAuth, requireRole } from "./middleware/requireAuth.js"
 import twitchRoutes from "./routes/twitchRoutes.js"
 import { twitchService } from "./services/twitchService.js"
@@ -103,6 +104,7 @@ async function start() {
 
     // Clave para leer/guardar los tokens de Twitch cifrados igual que Better Auth
     await initTokenCrypto(auth)
+    await ensureAuthIndexes()
     await apiTokenService.ensureIndexes()
     await pushService.ensureIndexes()
 

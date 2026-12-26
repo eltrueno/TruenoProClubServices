@@ -28,8 +28,6 @@ export default class MatchPlayerEntity implements IMatchPlayer {
     parrySaves!: number
     punchSaves!: number
     reflexSaves!: number
-    matchEventsRaw?: string
-    matchEvents?: Record<string, number>
     /** false si jugó menos de 15' (o el partido es nulo): se muestra, pero no cuenta para stats ni medias */
     played!: boolean
 

@@ -104,7 +104,7 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 - **El worker** procesa **todos los pendientes por orden de fecha** (`services/processor.service.ts`): socios, stats, logros, `match.new`, los avisos de las cuentas (`player.match`, `team.streak`: `services/notifyEvents.ts`), medias y logros de cuenta. Los marca con `processedAt`.
   - El aviso solo despierta: el orden lo da la base. Da igual que se pierda, se repita o llegue desordenado. Además mira los pendientes al arrancar y cada `WORKER_INTERVAL`.
   - Las rachas dependen del orden, así que **el worker es uno por club** (un solo consumidor). Se calculan con `streaks.ts` de shared sobre los últimos 200 partidos que cuentan.
-  - Un recálculo da por procesado lo pendiente (lo cuenta él). Si el worker se cae justo entre sumar y marcar, ese partido se sumaría otra vez: para eso está «Recalcular».
+  - Un recálculo da por procesado lo pendiente (lo cuenta él). Calcula todo en memoria y luego sustituye lo guardado, así que las stats no se quedan vacías mientras tanto. Si el worker se cae justo entre sumar y marcar, ese partido se sumaría otra vez: para eso está «Recalcular».
   - Al arrancar, los partidos de antes del ingest (sin el campo) se marcan como procesados, una vez.
 
 ### Los momentos del partido

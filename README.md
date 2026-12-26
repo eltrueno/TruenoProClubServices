@@ -427,7 +427,7 @@ docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, ingest, a
 |-----------|------------|
 | **API / Ingest / Worker / Auth / Notifier** | Node ESM, TypeScript, tsx, Express, Mongoose / MongoDB, Better Auth, RabbitMQ (eventos + RPC), SSE |
 | **EA** | puppeteer |
-| **Frontend Web** | Astro 7, Vue 3, Tailwind CSS 4, DaisyUI 5, Chart.js, three.js · GitHub Pages y Cloudflare Workers |
+| **Frontend Web** | Astro 7, Vue 3, Tailwind CSS 4, DaisyUI 5, Chart.js · GitHub Pages y Cloudflare Workers |
 | **Tooling** | pnpm workspaces, Docker, GitHub Actions (Pages + wiki) |
 
 ### 👨‍💻 Autor

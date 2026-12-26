@@ -32,6 +32,18 @@ const remember = (key: string, png: Buffer) => {
     cache.set(key, png)
     return png
 }
+/** Las que se están dibujando: si varios bots piden la misma a la vez, se dibuja una sola vez */
+const drawing = new Map<string, Promise<Buffer>>()
+const cachedImage = (key: string, draw: () => Promise<Buffer>): Promise<Buffer> => {
+    const ready = cache.get(key)
+    if (ready) return Promise.resolve(ready)
+    let pending = drawing.get(key)
+    if (!pending) {
+        pending = draw().then((png) => remember(key, png)).finally(() => drawing.delete(key))
+        drawing.set(key, pending)
+    }
+    return pending
+}
 
 // ── Utilidades ──
 
@@ -146,7 +158,7 @@ router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFu
         const data = await loadPlayer(playerId)
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
         const key = `jugador:${playerId}:${data.summary.games}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
-        const png = cache.get(key) ?? remember(key, await Share.renderPlayerImage(data.member, data.summary))
+        const png = await cachedImage(key, () => Share.renderPlayerImage(data.member, data.summary))
         sendImage(res, png, 600)
     } catch (err) {
         console.error(err)
@@ -220,7 +232,7 @@ router.get("/og/quimica/:playerId/:file", async (req: Request, res: Response, ne
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
         const { member, mate, mateImage } = data.pair
         const key = `quimica:${member.playerId}:${mate.playerId}:${scope}:${data.version}:${member.imageUrl ?? ""}:${mateImage ?? ""}:${member.playerName}:${mate.playerName}`
-        const image = cache.get(key) ?? remember(key, await Share.renderChemistryImage(data.pair))
+        const image = await cachedImage(key, () => Share.renderChemistryImage(data.pair))
         sendImage(res, image, 600)
     } catch (err) {
         console.error(err)
@@ -267,7 +279,7 @@ router.get("/og/partido/:file", async (req: Request, res: Response, next: NextFu
         const match = await loadMatch(String(req.params.file).replace(/\.(png|jpe?g)$/, ""))
         if (!match) return next(new Error("ERROR_NOT_FOUND"))
         const key = `partido:${match.matchId}:${match.updatedAt ? new Date(match.updatedAt).getTime() : 0}:${match.voided ? 1 : 0}`
-        const png = cache.get(key) ?? remember(key, await Share.renderMatchImage(match))
+        const png = await cachedImage(key, () => Share.renderMatchImage(match))
         sendImage(res, png, 86400)
     } catch (err) {
         console.error(err)

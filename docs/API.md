@@ -41,7 +41,7 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/club` | Info + stats globales del club (`IClub`). Caché en Mongo con TTL `CLUB_CACHE_MS`; si EA falla se sirve la caché aunque esté caducada y no se reintenta hasta `CLUB_RETRY_MS`. Nunca pisa datos buenos con una respuesta vacía de EA. |
+| `GET` | `/club` | Info + stats globales del club (`IClub`). Caché en Mongo con TTL `CLUB_CACHE_MS`: caducada, se sirve igual y se refresca por detrás (solo espera a EA si no hay nada guardado). Si EA falla se sirve la caché aunque esté caducada y no se reintenta hasta `CLUB_RETRY_MS`. Nunca pisa datos buenos con una respuesta vacía de EA. |
 
 ### Miembros
 
@@ -68,13 +68,15 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/matches` | Todos los partidos (`IMatch[]`). |
+| `GET` | `/matches` | Todos los partidos (`IMatch[]`), del más antiguo al más reciente. |
 | `GET` | `/matches/ordered?limit=N` | Más recientes primero. |
 | `GET` | `/matches/ordered/:type?limit=N` | `type` = `league` \| `playoff` \| `friendly`. |
 | `GET` | `/matches/player/:playerId?limit=N` | Partidos en los que aparece el jugador (incluye los de menos de 15' y los nulos). Lista vacía si no ha jugado ninguno. |
-| `GET` | `/matches/:id` | Un partido por `matchId` de EA (objeto, 404 si no existe). |
+| `GET` | `/matches/:id` | Un partido por `matchId` de EA (objeto, 404 si no existe). El único que lleva los eventos de cada jugador. |
 
-Cada `IMatch` lleva `localClub`/`awayClub` con `matchStats`, `players[]` (`IMatchPlayer`: `playerId`, `playerName`, `secondsPlayed`, `rating`, `matchEvents`…), `penaltiesScore` si hubo tanda, y a nivel de partido `result`, `winnerByDnf`, `winnerByPen`, `localTeam`, `voided` y `voidedBy`.
+Las **listas** van sin `matchEvents` ni `matchEventsRaw` de los jugadores: eran dos tercios de lo que se bajaba y solo hacen falta en un partido concreto.
+
+Cada `IMatch` lleva `localClub`/`awayClub` con `matchStats`, `players[]` (`IMatchPlayer`: `playerId`, `playerName`, `secondsPlayed`, `rating`…; y en `/matches/:id`, `matchEvents`), `penaltiesScore` si hubo tanda, y a nivel de partido `result`, `winnerByDnf`, `winnerByPen`, `localTeam`, `voided` y `voidedBy`.
 
 ### Logros
 
@@ -131,7 +133,7 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 | Método | Ruta | Body | Descripción |
 |---|---|---|---|
 | `PATCH` | `/admin/members/:playerId` | `{ "imageUrl"?: string \| null, "userId"?: string \| null, "imageScope"?: "global" \| "club" }` | Foto y cuenta vinculada del miembro. `null` (o `""`) desvincula / quita; un campo ausente no se toca. `imageUrl` debe ser `http(s)`. `imageScope` (por defecto `global`): `global` guarda la foto de todos los clubes y quita la propia de este para que se vea; `club` guarda solo la de este club (`null` la quita y vuelve a verse la global). El vínculo es siempre global; una cuenta solo puede estar en un jugador: al asignarla se libera del anterior. Devuelve el miembro actualizado. |
-| `POST` | `/admin/members/:playerId/image` | `{ "image": "data:image/png;base64,…", "scope"?: "global" \| "club" }` | Sube la foto del jugador (PNG ≤ 4 MB, la web la manda ya encuadrada a **400×450**) a Cloudflare R2 y la asigna con el mismo alcance que el `PATCH`. Claves en el bucket (común a todos los clubes): global `players/<playerId>.png`, de club `players/club-<CLUBID>/<playerId>.png`. Devuelve el miembro. `503 IMAGE_STORAGE_NOT_CONFIGURED` si faltan las variables `R2_*`. |
+| `POST` | `/admin/members/:playerId/image` | `{ "image": "data:image/png;base64,…", "scope"?: "global" \| "club" }` | Sube la foto del jugador (PNG ≤ 4 MB, la web la manda ya encuadrada a **400×450**) a Cloudflare R2, convertida a **WebP** (unas 8 veces menos), y la asigna con el mismo alcance que el `PATCH`. Claves en el bucket (común a todos los clubes): global `players/<playerId>.webp`, de club `players/club-<CLUBID>/<playerId>.webp`. Devuelve el miembro. `503 IMAGE_STORAGE_NOT_CONFIGURED` si faltan las variables `R2_*`. |
 | `POST` | `/admin/image-proxy` | `{ "url": string }` | Devuelve los bytes de una imagen remota para que el editor la pinte en canvas sin CORS. Solo `http(s)` en puertos estándar, hosts públicos (se resuelve el DNS y se rechazan IPs privadas/loopback/link-local), ≤ 3 redirecciones revalidadas, ≤ 10 MB, y el tipo se decide por la firma del fichero (png/jpeg/gif/webp; nunca SVG). Es `POST` para que exija preflight de CORS. |
 | `GET` | `/admin/link-requests` | — | Solicitudes de vinculación pendientes de jugadores de este club (`ILinkRequest[]`, más antiguas primero). |
 | `POST` | `/admin/link-requests/:id/approve` | — | Aprueba: vincula la cuenta al jugador (misma regla que el `PATCH`) y descarta las demás pendientes del mismo usuario o jugador. Devuelve `{ request, member }`. 404 si no existe o ya no está pendiente. |
@@ -155,6 +157,13 @@ Requieren sesión **y** rol `admin`. Devuelven `401` sin sesión, `403` sin rol,
 | `GET` | `/admin/bot` | — | El bot del club en directo por RPC (`IAdminBotHealth`): `{ alive: true, latencyMs, tag, guilds, channels }` (`channels`: sus canales de texto con servidor, categoría y si puede escribir) o `{ alive: false, reason, message }`. Siempre 200. |
 | `POST` | `/admin/bot/test` | `{ "channelId": string }` | El bot manda un mensaje de prueba a ese canal. `{ channelName }`; 409 `BOT_CANNOT_SEND` (no lo encuentra o le faltan permisos, con el motivo en `message`), 503 `BOT_UNAVAILABLE` / `BOT_TIMEOUT`. Queda en el registro (`bot.test`). |
 | `PUT` | `/admin/matches/:matchId/voided` | `{ "voided": true \| false \| null }` | Marca (`true`) o desmarca (`false`) el partido como nulo a mano (`voidedBy: "admin"`); `null` lo devuelve al criterio automático. Avisa al worker por RabbitMQ (`stats.recalculate`) y este recalcula stats, logros y medias al momento. Devuelve `{ match, recalculation: "queued" \| "unavailable" }` (`unavailable`: RabbitMQ no respondió o falta `RABBITMQ_URL`; el cambio queda guardado, pero sin recalcular). 404 si no existe. |
+
+#### Fotos subidas antes en PNG
+
+Se pasan a WebP una vez, dentro del contenedor del api de cada club:
+
+- `node apps/api/dist/scripts/photosToWebp.js` solo enseña cuántas hay y lo que se ahorra.
+- Con `--apply` sube las WebP y cambia las URL. Los PNG se quedan en el bucket.
 
 ### Compartir (vistas previas de fichas, partidos y química)
 
@@ -234,7 +243,7 @@ Formato: `{ "status": "success", "data": … }` o `{ "status": "error", "message
 | `GET` | `/api/twitch/sync` | sesión | Re-sincroniza follow / sub / rol del usuario con Twitch. Devuelve `twitchFollowing`, `twitchSub`, `twitchSubTier`, `role`, `twitchSyncedAt` y `partial` (`true` si Twitch falló en una consulta y se conservó el valor anterior). Errores: `NO_TWITCH_ACCOUNT` (404), `TWITCH_TOKEN_EXPIRED` (401: token caducado, revocado o sin permisos; hay que volver a iniciar sesión), `TWITCH_UNAVAILABLE` (el código de Twitch, o 502: fallaron las dos consultas y no se cambió nada), `TWITCH_SYNC_TOO_SOON` (429 con `Retry-After` y `retryAfterSeconds`: menos de 30 s desde la anterior), `MISSING_CHANNEL_ID` (500). |
 | `GET` | `/api/discord` | sesión | `{ enabled, discordId, discordName }`: si se puede vincular Discord (hay credenciales) y qué tiene vinculado la cuenta. |
 | `DELETE` | `/api/discord/link` | sesión | Desvincula Discord de la cuenta. `{ unlinked: boolean }` (`false` si no había nada). No exige sesión reciente. |
-| `GET` | `/api/admin/users?q=texto` | sesión + `admin` | Lista de usuarios (`id`, `name`, `image`, `role`, `twitchId`, `twitchFollowing`, `twitchSub`, `twitchSubTier`, `twitchSyncedAt`, `twitchNeedsReauth`, `discordId`, `discordName`, `createdAt`) filtrada por nombre, máx. 200. Para el panel admin (selector de cuenta y pestaña Cuentas). |
+| `GET` | `/api/admin/users?q=texto` | sesión + `admin` | Lista de usuarios (`id`, `name`, `image`, `role`, `twitchId`, `twitchFollowing`, `twitchSub`, `twitchSubTier`, `twitchSyncedAt`, `twitchNeedsReauth`, `discordId`, `discordName`, `createdAt`) filtrada por nombre o nombre de Discord, máx. 200. Para el panel admin (selector de cuenta y pestaña Cuentas). |
 | `PATCH` | `/api/admin/users/:id/role` | sesión + `admin` | Body `{ "role": "visitor" \| "vip" \| "mod" \| "admin" }`. Pone el rol a mano (la sincronización con Twitch no toca vip / mod / admin); `visitor` quita el puesto a mano y Twitch le volverá a poner `follower` / `subscriber` si toca. Un admin no puede quitarse el suyo (`400 CANNOT_DEMOTE_SELF`). `400 INVALID_ROLE`, `404 NOT_FOUND`. Se nota en la siguiente lectura de la sesión. |
 | `GET` | `/api/admin/audit?limit=&before=` | sesión + `admin` | Acciones de admin hechas en el auth (cambios de rol y tokens creados / revocados) y las que mandan otros servicios por `POST /api/v1/audit` (moderación del mercado, avisos a las webs; ver AUTH.md), en su colección `admin_audit` (se borra a los 180 días). Mismo formato que `/admin/audit` del api; el panel junta las dos. |
 | `GET` | `/api/admin/tokens` | sesión + `admin` | Tokens de API (`id`, `name`, `hint` —principio del token—, `createdAt`, `createdBy`, `lastUsedAt`). Nunca devuelve el token. |
