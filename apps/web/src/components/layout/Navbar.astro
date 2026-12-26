@@ -71,14 +71,14 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
             return (
                 <a
                     href={link.href}
-                    class="btn btn-ghost uppercase max-sm:px-2.5"
+                    class="btn btn-ghost max-lg:flex-col max-lg:gap-0 max-lg:px-1.5 max-lg:min-[360px]:px-2 lg:uppercase"
                     class:list={[{ "hidden md:inline-flex": link.homeOnly, "nav-active": isActive(link.href) }]}
-                    aria-label={link.aria}
+                    title={link.aria}
                 >
-                    <Icon class="w-6 h-6" />
-                    <!-- Texto desde lg: con los cuatro en una línea, por debajo de ~880px pisarían el botón de cuenta.
-                         En móvil, botones más estrechos: a ~340px los tres iconos pisaban el escudo o la cuenta -->
-                    <span class="hidden lg:inline">{link.label}</span>
+                    <Icon class="size-5 lg:size-6" aria-hidden="true" />
+                    <!-- Hasta lg, el nombre pequeño bajo el icono: en línea, los cuatro pisarían el botón de cuenta.
+                         En móviles de menos de 360px no cabe: solo para lectores de pantalla -->
+                    <span class="max-[359px]:sr-only max-lg:text-[0.6875rem] max-lg:leading-tight max-lg:font-semibold">{link.label}</span>
                 </a>
             );
         })}
@@ -111,7 +111,10 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
         const path = location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
         const section = SECTION_OF[path] ?? path;
         document.querySelectorAll<HTMLAnchorElement>("#navbar-links a[href]").forEach((a) => {
-            a.classList.toggle("nav-active", a.getAttribute("href") === section);
+            const active = a.getAttribute("href") === section;
+            a.classList.toggle("nav-active", active);
+            if (active) a.setAttribute("aria-current", section === path ? "page" : "true");
+            else a.removeAttribute("aria-current");
         });
     }
     // Pastilla bajo el enlace activo (posición y ancho relativos al contenedor de enlaces)
@@ -219,6 +222,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     }
     /* Página actual: el fondo lo pone la pastilla (#nav-pill), el enlace solo cambia de color */
     .btn-ghost.nav-active {
+        --btn-bg: transparent; /* DaisyUI le pondría fondo por llevar aria-current */
         --btn-fg: var(--nav-active-fg);
         color: var(--nav-active-fg);
     }
@@ -406,5 +410,13 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
         animation: links linear both;
         animation-timeline: scroll();
         animation-range: var(--navbar-anim-start) var(--navbar-anim-end);
+    }
+    /* En móvil no hay sitio para centrarlos (con el nombre debajo, el último quedaba tapado por el botón de
+       cuenta): van directamente a su sitio */
+    @media (max-width: 639.98px) {
+        .links-anim {
+            animation: none;
+            right: var(--links-right);
+        }
     }
 </style>

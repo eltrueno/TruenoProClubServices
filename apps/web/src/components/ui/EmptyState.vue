@@ -33,11 +33,11 @@ const path = computed(() => (props.icon ? ICONS[props.icon] ?? props.icon : ICON
 <template>
     <div class="empty-state flex flex-col items-center text-center" :class="compact ? 'gap-2 py-6 px-4' : 'gap-3 py-10 sm:py-14 px-6'" role="status">
         <img v-if="illustration && !compact" :src="illustration" alt="" class="w-full max-w-56 sm:max-w-64 mb-2 select-none pointer-events-none" />
-        <span v-else class="grid place-items-center rounded-2xl" :class="[compact ? 'size-10' : 'size-14', tone === 'error' ? 'bg-error/10 text-error' : 'bg-base-content/5 text-base-content/50']" aria-hidden="true">
+        <span v-else class="grid place-items-center rounded-2xl" :class="[compact ? 'size-10' : 'size-14', tone === 'error' ? 'bg-error/10 text-error' : 'bg-base-content/5 text-base-content/65']" aria-hidden="true">
             <svg :class="compact ? 'size-5' : 'size-7'" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" :d="path" /></svg>
         </span>
         <p class="font-black" :class="compact ? 'text-sm' : 'text-lg'">{{ title }}</p>
-        <p v-if="text" class="text-sm text-base-content/60 max-w-sm">{{ text }}</p>
+        <p v-if="text" class="text-sm text-base-content/65 max-w-sm">{{ text }}</p>
         <div v-if="$slots.default" class="mt-1"><slot /></div>
     </div>
 </template>

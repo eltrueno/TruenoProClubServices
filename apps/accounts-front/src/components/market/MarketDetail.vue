@@ -52,7 +52,7 @@ async function copyLink() {
             <header class="flex items-start gap-3">
                 <MarketAvatar :key="listing.id" :listing="listing" />
                 <div class="flex-1 min-w-0">
-                    <p class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/60">{{ listing.kind === "player" ? "Busca equipo" : "Busca jugadores" }} · {{ SECTION_LABEL[listing.section] }}</p>
+                    <p class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">{{ listing.kind === "player" ? "Busca equipo" : "Busca jugadores" }} · {{ SECTION_LABEL[listing.section] }}</p>
                     <h3 id="listing-title" class="text-xl font-black leading-tight break-words">{{ listingTitle(listing) }}</h3>
                     <p class="text-xs text-base-content/70 truncate">Lo publica <span class="font-semibold">{{ listing.displayName }}</span></p>
                     <MarketTrust :listing="listing" class="mt-1" />
@@ -61,8 +61,8 @@ async function copyLink() {
             </header>
             <MarketTags :listing="listing" />
             <p v-for="b in blocks" :key="b.label" class="text-sm whitespace-pre-line leading-relaxed break-words">
-                <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/60 mb-0.5">{{ b.label }}</span>
-                <span :class="b.text ? '' : 'text-base-content/60'">{{ b.text || "Sin decir" }}</span>
+                <span class="block text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 mb-0.5">{{ b.label }}</span>
+                <span :class="b.text ? '' : 'text-base-content/65'">{{ b.text || "Sin decir" }}</span>
             </p>
             <MarketDates :listing="listing" />
             <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-base-content/10">

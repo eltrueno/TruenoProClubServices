@@ -26,7 +26,7 @@ const rating = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits:
                     <a href={routes.player(p.playerId)} class="flex items-center justify-between gap-3 rounded-xl bg-base-200 px-4 py-3 hover:bg-base-300 transition-colors">
                         <span class="min-w-0">
                             <span class="block font-bold truncate">{p.playerName}</span>
-                            <span class="block text-sm text-base-content/60">{translatePosition(p.position)} · {p.gamesPlayed} {p.gamesPlayed === 1 ? "partido" : "partidos"}</span>
+                            <span class="block text-sm text-base-content/65">{translatePosition(p.position)} · {p.gamesPlayed} {p.gamesPlayed === 1 ? "partido" : "partidos"}</span>
                         </span>
                         <span class="text-lg font-black tabular-nums shrink-0">{rating(p.avgRating)}</span>
                     </a>

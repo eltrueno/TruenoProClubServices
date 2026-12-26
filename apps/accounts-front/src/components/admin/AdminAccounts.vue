@@ -131,10 +131,10 @@ const ROLE_TONE: Record<string, string> = { admin: "badge-primary", mod: "badge-
                             <span v-if="u.discordName">· Discord: {{ u.discordName }}</span>
                         </span>
                     </span>
-                    <span class="hidden sm:block text-sm truncate w-44 shrink-0" :class="memberByUserId.get(u.id) ? '' : 'text-base-content/60'">
+                    <span class="hidden sm:block text-sm truncate w-44 shrink-0" :class="memberByUserId.get(u.id) ? '' : 'text-base-content/65'">
                         {{ memberByUserId.get(u.id)?.playerName ?? "Sin jugador" }}
                     </span>
-                    <svg class="size-4 text-base-content/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
+                    <svg class="size-4 text-base-content/65 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
                 </button>
             </li>
         </ul>
@@ -146,28 +146,28 @@ const ROLE_TONE: Record<string, string> = { admin: "badge-primary", mod: "badge-
                     <span class="avatar"><span class="w-14 rounded-full bg-base-300"><img v-if="open.image" :src="open.image" alt="" /></span></span>
                     <div class="min-w-0">
                         <h3 id="account-title" class="font-black text-xl truncate">{{ open.name }}</h3>
-                        <p class="text-xs text-base-content/60 font-mono select-all">{{ open.id }}</p>
+                        <p class="text-xs text-base-content/65 font-mono select-all">{{ open.id }}</p>
                     </div>
                 </header>
 
                 <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm mt-5">
-                    <div><dt class="text-xs text-base-content/60">Rol ahora</dt><dd class="font-bold">{{ roleLabel(open.role) }}</dd></div>
-                    <div><dt class="text-xs text-base-content/60">Alta</dt><dd class="font-bold">{{ fmtDate(open.createdAt) }}</dd></div>
+                    <div><dt class="text-xs text-base-content/65">Rol ahora</dt><dd class="font-bold">{{ roleLabel(open.role) }}</dd></div>
+                    <div><dt class="text-xs text-base-content/65">Alta</dt><dd class="font-bold">{{ fmtDate(open.createdAt) }}</dd></div>
                     <div>
-                        <dt class="text-xs text-base-content/60">Twitch</dt>
+                        <dt class="text-xs text-base-content/65">Twitch</dt>
                         <dd class="font-bold">{{ twitchText(open) }}
                             <span v-if="open.twitchNeedsReauth" class="badge badge-xs badge-warning ml-1" title="El permiso caducó: follow y sub pueden estar desfasados">Reautorizar</span>
                         </dd>
-                        <dd v-if="open.twitchSyncedAt" class="text-xs text-base-content/60">Comprobado {{ relativeTime(open.twitchSyncedAt) }}</dd>
+                        <dd v-if="open.twitchSyncedAt" class="text-xs text-base-content/65">Comprobado {{ relativeTime(open.twitchSyncedAt) }}</dd>
                     </div>
-                    <div><dt class="text-xs text-base-content/60">Discord</dt><dd class="font-bold truncate">{{ open.discordName ?? (open.discordId ? "Vinculado" : "Sin Discord") }}</dd></div>
+                    <div><dt class="text-xs text-base-content/65">Discord</dt><dd class="font-bold truncate">{{ open.discordName ?? (open.discordId ? "Vinculado" : "Sin Discord") }}</dd></div>
                     <div class="col-span-2">
-                        <dt class="text-xs text-base-content/60">Jugador</dt>
+                        <dt class="text-xs text-base-content/65">Jugador</dt>
                         <dd v-if="memberByUserId.get(open.id)" class="flex items-center gap-2">
                             <b>{{ memberByUserId.get(open.id)!.playerName }}</b>
                             <button type="button" class="btn btn-xs btn-ghost" @click="dialog?.close(); emit('openPlayer', memberByUserId.get(open.id)!.playerId)">Ver jugador →</button>
                         </dd>
-                        <dd v-else class="font-bold text-base-content/60">Sin jugador vinculado</dd>
+                        <dd v-else class="font-bold text-base-content/65">Sin jugador vinculado</dd>
                     </div>
                 </dl>
 

@@ -59,7 +59,7 @@ const onSelect = (e: Event) => {
             <li v-for="id in model" :key="id" class="flex items-center gap-1 rounded-full bg-base-100 ring-1 ring-base-content/10 pl-3 pr-1 py-0.5 text-sm">
                 <template v-if="byId.get(id)">
                     <span class="font-bold">#{{ byId.get(id)!.name }}</span>
-                    <span class="text-xs text-base-content/60 hidden sm:inline">{{ byId.get(id)!.guildName }}</span>
+                    <span class="text-xs text-base-content/65 hidden sm:inline">{{ byId.get(id)!.guildName }}</span>
                     <span v-if="!byId.get(id)!.canSend" class="badge badge-warning badge-xs" title="El bot no tiene permisos para escribir ahí">sin permisos</span>
                 </template>
                 <template v-else>
@@ -73,7 +73,7 @@ const onSelect = (e: Event) => {
                 <button type="button" class="btn btn-ghost btn-xs btn-circle" :disabled="disabled" :aria-label="`Quitar el canal ${byId.get(id)?.name ?? id}`" @click="remove(id)">✕</button>
             </li>
         </ul>
-        <p v-else class="text-xs text-base-content/60">{{ emptyHint ?? "Sin canales: no se manda a ningún sitio." }}</p>
+        <p v-else class="text-xs text-base-content/65">{{ emptyHint ?? "Sin canales: no se manda a ningún sitio." }}</p>
 
         <select v-if="available && !full" class="select select-sm w-full max-w-sm" :disabled="disabled" aria-label="Añadir un canal" @change="onSelect">
             <option value="">Añadir canal…</option>
@@ -85,6 +85,6 @@ const onSelect = (e: Event) => {
             <input v-model="manual" class="input input-sm join-item flex-1 font-mono" :disabled="disabled" placeholder="ID del canal" aria-label="ID del canal de Discord" inputmode="numeric" />
             <button type="submit" class="btn btn-sm join-item" :disabled="disabled || !manualOk">Añadir</button>
         </form>
-        <p v-if="full" class="text-xs text-base-content/60">Como mucho {{ max }} canales.</p>
+        <p v-if="full" class="text-xs text-base-content/65">Como mucho {{ max }} canales.</p>
     </div>
 </template>

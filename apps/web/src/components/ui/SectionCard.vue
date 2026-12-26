@@ -25,7 +25,7 @@ const { target, inView } = useInView({ threshold: 0 })
                             <h2 class="card-title min-w-0 text-lg sm:text-xl font-black uppercase border-l-4 border-primary pl-3 sm:pl-4">{{ title }}</h2>
                             <slot name="help" />
                         </div>
-                        <p v-if="hint" class="text-sm text-base-content/60 mt-1 sm:pl-5">{{ hint }}</p>
+                        <p v-if="hint" class="text-sm text-base-content/65 mt-1 sm:pl-5">{{ hint }}</p>
                     </div>
                     <span v-if="$slots.icon" class="shrink-0 mt-0.5" aria-hidden="true"><slot name="icon" /></span>
                 </div>

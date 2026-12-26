@@ -52,6 +52,6 @@ const go = (n: number) => {
                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" /></svg>
             </button>
         </div>
-        <p v-if="showRange" class="text-xs text-base-content/50 tabular-nums">{{ from }}–{{ to }} de {{ itemsCount }}</p>
+        <p v-if="showRange" class="text-xs text-base-content/65 tabular-nums">{{ from }}–{{ to }} de {{ itemsCount }}</p>
     </nav>
 </template>

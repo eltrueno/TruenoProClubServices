@@ -9,7 +9,7 @@
 
                     <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:justify-end">
                         <!-- Legend -->
-                        <div class="hidden sm:flex items-center gap-4 text-xs text-base-content/60 mr-2">
+                        <div class="hidden sm:flex items-center gap-4 text-xs text-base-content/65 mr-2">
                             <span class="flex items-center gap-1.5">
                                 <span class="w-5 h-0.5 bg-primary rounded-full inline-block"></span>
                                 Partido
@@ -128,7 +128,7 @@
                 <!-- Date Range and Zoom Filter Controls -->
                 <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 p-2 sm:p-3 dark:bg-base-100/40 bg-base-300/30 border border-base-content/5 rounded-2xl mb-4 sm:mb-6">
                     <div class="flex flex-wrap items-center gap-3 text-xs w-full md:w-auto">
-                        <span class="font-black uppercase tracking-wider text-base-content/50 flex items-center gap-1">
+                        <span class="font-black uppercase tracking-wider text-base-content/65 flex items-center gap-1">
                         Rango de fechas
                         </span>
 
@@ -141,7 +141,7 @@
                     <!-- El selector común de la web; con un rango a mano (zoom, fechas) no queda ninguno marcado -->
                     <div ref="presetBar" class="w-full md:w-auto overflow-x-auto">
                         <OptionToggle :model-value="activePreset == null ? '' : String(activePreset)" :options="EVOLUTION_PRESETS.map((p) => ({ value: String(p.key), label: p.label }))"
-                            size="xs" tone="primary" label="Periodo de la gráfica"
+                            size="xs" label="Periodo de la gráfica"
                             @update:model-value="(v) => setPreset(EVOLUTION_PRESETS.find((p) => String(p.key) === v)!.key)" />
                     </div>
                 </div>
@@ -225,19 +225,19 @@
                         <div class="grid gap-3 grid-cols-1 reveal-stagger">
                             <!-- Delta de valoración (siempre visible) -->
                             <div class="dark:bg-base-100 bg-base-300 rounded-2xl p-4 sm:p-5 flex flex-col justify-center border-l-4"
-                                :class="recentDelta >= 0 ? 'border-green-500' : 'border-red-500'">
-                                <AnimatedNumber class="text-3xl font-black block" :class="recentDelta >= 0 ? 'text-green-500' : 'text-red-500'"
-                                    :value="recentDelta" :decimals="2" :prefix="recentDelta >= 0 ? '+' : ''" />
-                                <div class="text-xs text-base-content/50 mt-1 font-medium">vs su media en valoración</div>
+                                :class="deltaClass(recentDelta, 2).border">
+                                <AnimatedNumber class="text-3xl font-black block" :class="deltaClass(recentDelta, 2).text"
+                                    :value="recentDelta" :decimals="2" :prefix="deltaClass(recentDelta, 2).sign" />
+                                <div class="text-xs text-base-content/65 mt-1 font-medium">vs su media en valoración</div>
                             </div>
 
                             <!-- Delta de la métrica elegida en "Evolución" -->
                             <div v-if="evolutionMetric !== 'rating'"
                                 class="dark:bg-base-100 bg-base-300 rounded-2xl p-4 sm:p-5 flex flex-col justify-center border-l-4"
-                                :class="selectedMetricDelta >= 0 ? 'border-green-500' : 'border-red-500'">
-                                <AnimatedNumber class="text-3xl font-black block" :class="selectedMetricDelta >= 0 ? 'text-green-500' : 'text-red-500'"
-                                    :value="selectedMetricDelta" :decimals="currentMetricMeta.decimals" :prefix="selectedMetricDelta >= 0 ? '+' : ''" :suffix="currentMetricMeta.suffix" />
-                                <div class="text-xs text-base-content/50 mt-1 font-medium">vs su media en {{ currentMetricMeta.label.toLowerCase() }}</div>
+                                :class="deltaClass(selectedMetricDelta, currentMetricMeta.decimals).border">
+                                <AnimatedNumber class="text-3xl font-black block" :class="deltaClass(selectedMetricDelta, currentMetricMeta.decimals).text"
+                                    :value="selectedMetricDelta" :decimals="currentMetricMeta.decimals" :prefix="deltaClass(selectedMetricDelta, currentMetricMeta.decimals).sign" :suffix="currentMetricMeta.suffix" />
+                                <div class="text-xs text-base-content/65 mt-1 font-medium">vs su media en {{ currentMetricMeta.label.toLowerCase() }}</div>
                             </div>
                         </div>
                     </div>
@@ -249,7 +249,7 @@
                             <span class="text-xs font-bold text-base-content/65 uppercase tracking-wider">Racha Reciente</span>
                             <div class="flex gap-1.5">
                                 <div v-for="(res, idx) in recentResults" :key="idx"
-                                     class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform hover:scale-110"
+                                     class="w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] font-black text-white shadow-sm transition-transform hover:scale-110"
                                      :class="res.class"
                                      :title="res.tooltip">
                                     {{ res.text }}
@@ -260,15 +260,15 @@
                         <!-- Stats summary grid -->
                         <div class="grid grid-cols-3 gap-2 text-center mt-1 reveal-stagger">
                             <div class="bg-base-300/30 dark:bg-base-100/40 border border-base-content/5 rounded-xl p-2">
-                                <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Goles</div>
+                                <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Goles</div>
                                 <div class="text-sm font-black text-primary mt-0.5">{{ recentStatsSummary.goals }}</div>
                             </div>
                             <div class="bg-base-300/30 dark:bg-base-100/40 border border-base-content/5 rounded-xl p-2">
-                                <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Asistencias</div>
+                                <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Asistencias</div>
                                 <div class="text-sm font-black text-primary mt-0.5">{{ recentStatsSummary.assists }}</div>
                             </div>
                             <div class="bg-base-300/30 dark:bg-base-100/40 border border-base-content/5 rounded-xl p-2">
-                                <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Minutos</div>
+                                <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Minutos</div>
                                 <div class="text-sm font-black text-primary mt-0.5">{{ recentStatsSummary.minutes }}'</div>
                             </div>
                         </div>
@@ -291,16 +291,16 @@
                                 <svg v-if="typeof h.icon === 'string'" class="size-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="h.icon"></svg>
                                 <component :is="h.icon" v-else class="size-5" />
                             </span>
-                            <span class="text-base-content/65 uppercase text-[0.65rem] lg:text-[0.7rem] font-black tracking-widest leading-tight">{{ h.label }}</span>
+                            <span class="text-base-content/65 uppercase text-[0.6875rem] lg:text-[0.7rem] font-black tracking-widest leading-tight">{{ h.label }}</span>
                             <AnimatedNumber class="text-lg font-black mt-0.5" :value="h.value" :decimals="h.decimals ?? 0" />
                             
-                            <span v-if="h.matchId" class="tooltip tooltip-top w-full before:text-[10px]" data-tip="Ir al partido">
+                            <span v-if="h.matchId" class="tooltip tooltip-top w-full before:text-[0.6875rem]" data-tip="Ir al partido">
                                 <a :href="routes.match(h.matchId, playerId)"
-                                   class="text-[0.6rem] lg:text-[0.65rem] text-base-content/60 font-medium truncate max-w-full hover:underline hover:text-primary transition-colors after:absolute after:inset-0 after:content-[''] block w-full">
+                                   class="text-[0.6875rem] lg:text-[0.6875rem] text-base-content/65 font-medium truncate max-w-full hover:underline hover:text-primary transition-colors after:absolute after:inset-0 after:content-[''] block w-full">
                                     {{ h.sub }}
                                 </a>
                             </span>
-                            <span v-else-if="h.sub" class="text-[0.6rem] lg:text-[0.65rem] text-base-content/60 font-medium truncate max-w-full" :title="h.sub">
+                            <span v-else-if="h.sub" class="text-[0.6875rem] lg:text-[0.6875rem] text-base-content/65 font-medium truncate max-w-full" :title="h.sub">
                                 {{ h.sub }}
                             </span>
                         </div>
@@ -317,7 +317,7 @@
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                     <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4">Partidos</h2>
 
-                    <label class="label cursor-pointer gap-2 text-xs font-bold uppercase tracking-wider text-base-content/60 tooltip tooltip-bottom" data-tip="Partidos en los que jugó menos de 15 minutos y partidos nulos. Nunca cuentan para las stats ni las medias.">
+                    <label class="label cursor-pointer gap-2 text-xs font-bold uppercase tracking-wider text-base-content/65 tooltip tooltip-bottom" data-tip="Partidos en los que jugó menos de 15 minutos y partidos nulos. Nunca cuentan para las stats ni las medias.">
                         <input type="checkbox" class="toggle toggle-primary toggle-sm" v-model="showUnplayed" />
                         <span>Mostrar sin jugar</span>
                     </label>
@@ -335,7 +335,7 @@
                         <button
                             v-if="matchSearch"
                             @click="matchSearch = ''"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/65 hover:text-base-content"
                         >✕</button>
                     </div>
                 </div>
@@ -343,7 +343,7 @@
                 <!-- Filtro de rango de fechas (mismo patrón que el chart de Evolución) -->
                 <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 p-3 dark:bg-base-100/40 bg-base-300/30 border border-base-content/5 rounded-2xl mb-4">
                     <div class="flex flex-wrap items-center gap-3 text-xs w-full md:w-auto">
-                        <span class="font-black uppercase tracking-wider text-base-content/50 flex items-center gap-1">
+                        <span class="font-black uppercase tracking-wider text-base-content/65 flex items-center gap-1">
                             Rango de fechas
                         </span>
                         <div class="relative w-full md:w-[260px]">
@@ -352,7 +352,7 @@
                     </div>
 
                     <OptionToggle :model-value="String(tableActiveQuickRange)" :options="TABLE_RANGES.map((r) => ({ value: String(r.val), label: r.label }))"
-                        size="xs" tone="primary" label="Partidos de la tabla"
+                        size="xs" label="Partidos de la tabla"
                         @update:model-value="(v) => setTableQuickRange(TABLE_RANGES.find((r) => String(r.val) === v)!.val)" />
                 </div>
                 
@@ -361,7 +361,7 @@
                     <button
                         @click="matchResultFilter = 'all'"
                         class="text-[11px] font-black uppercase px-3 py-2 rounded-full transition-all"
-                        :class="matchResultFilter === 'all' ? 'dark:bg-base-100 bg-base-300 ring-2 ring-primary shadow-sm' : 'dark:bg-base-100/50 bg-base-300/50 text-base-content/50 hover:text-base-content/80'"
+                        :class="matchResultFilter === 'all' ? 'dark:bg-base-100 bg-base-300 ring-2 ring-primary shadow-sm' : 'dark:bg-base-100/50 bg-base-300/50 text-base-content/65 hover:text-base-content/80'"
                     >
                         Todos <span class="opacity-60">({{ resultCounts.all }})</span>
                     </button>
@@ -374,7 +374,7 @@
                         :key="f.val"
                         @click="matchResultFilter = matchResultFilter === f.val ? 'all' : f.val as any" 
                         class="flex items-center gap-1.5 text-[11px] font-black uppercase px-3 py-2 rounded-full transition-all"
-                        :class="matchResultFilter === f.val ? 'dark:bg-base-100 bg-base-300 ring-2 ring-primary shadow-sm' : 'dark:bg-base-100/50 bg-base-300/50 text-base-content/50 hover:text-base-content/80'">
+                        :class="matchResultFilter === f.val ? 'dark:bg-base-100 bg-base-300 ring-2 ring-primary shadow-sm' : 'dark:bg-base-100/50 bg-base-300/50 text-base-content/65 hover:text-base-content/80'">
                         <span class="w-2 h-2 rounded-full" :class="f.dot"></span>
                         {{ f.label }} <span class="opacity-60">({{ f.count }})</span>
                     </button>
@@ -382,7 +382,7 @@
 
                 <!-- Selector de orden (visible SOLO en móvil, ya que desktop ordena por cabecera) -->
                 <div class="md:hidden flex items-center gap-2 mb-4">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-base-content/65 shrink-0">Ordenar:</span>
+                    <span class="text-[0.6875rem] font-black uppercase tracking-wider text-base-content/65 shrink-0">Ordenar:</span>
                     <select
                         v-model="matchSortKey"
                         class="select select-xs select-bordered dark:bg-base-100 bg-base-300 font-bold uppercase text-[11px] tracking-wide rounded-lg flex-1"
@@ -398,7 +398,7 @@
                     </button>
                 </div>
 
-                <div v-if="matchRows.length === 0" class="text-center py-10 text-base-content/40 text-sm font-medium">
+                <div v-if="matchRows.length === 0" class="text-center py-10 text-base-content/65 text-sm font-medium">
                     No se encontraron partidos con esos filtros.
                 </div>
 
@@ -437,7 +437,7 @@
                                     : 'hover:bg-base-100/30', !row.played ? 'opacity-50 italic' : '']">
                                 <td class="py-3">
                                     <span
-                                        class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white mx-auto"
+                                        class="w-6 h-6 rounded-full flex items-center justify-center text-[0.6875rem] font-black text-white mx-auto"
                                         :class="{
                                             'bg-green-500': row.result === 'win',
                                             'bg-gray-500 dark:bg-neutral-600': row.result === 'tie',
@@ -457,7 +457,7 @@
                                         </a>
                                     </div>
                                 </td>
-                                <td class="text-center py-3 text-xs tabular-nums text-base-content/60">{{ row.date }}</td>
+                                <td class="text-center py-3 text-xs tabular-nums text-base-content/65">{{ row.date }}</td>
                                 <td class="text-center py-3">
                                     <span class="badge badge-xs badge-primary font-bold uppercase px-2 py-2.5 rounded-md">{{ translateMatchType(row.matchType) }}</span>
                                 </td>
@@ -466,7 +466,7 @@
                                     <td class="text-center font-black tabular-nums py-3" :class="getRatingColor(row.rating)">{{ decimal(row.rating) }}</td>
                                     <td class="text-center tabular-nums py-3">{{ row.goals }}</td>
                                     <td class="text-center tabular-nums py-3">{{ row.assists }}</td>
-                                    <td class="text-center tabular-nums py-3 text-base-content/60">{{ row.minutes }}'</td>
+                                    <td class="text-center tabular-nums py-3 text-base-content/65">{{ row.minutes }}'</td>
                                 </template>
                                 <td v-else colspan="4" class="text-center py-3 text-xs font-bold uppercase tracking-wider text-base-content/65">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</td>
                             </tr>
@@ -499,7 +499,7 @@
                                     <MvpIcon v-if="row.manOfTheMatch" class="size-4" label="MVP del partido" />
                                     <span class="font-bold text-sm truncate">{{ row.rivalName }}</span>
                                 </div>
-                                <span class="text-[10px] text-base-content/60 font-medium tabular-nums shrink-0">{{ row.date }}</span>
+                                <span class="text-[0.6875rem] text-base-content/65 font-medium tabular-nums shrink-0">{{ row.date }}</span>
                             </div>
 
                             <div class="flex items-center gap-1.5 mb-2.5">
@@ -510,19 +510,19 @@
                             <div v-if="!row.played" class="text-xs font-bold uppercase tracking-wider text-base-content/65 italic">{{ row.voided ? "Partido nulo" : "Menos de 15'" }}</div>
                             <div v-else class="grid grid-cols-4 gap-2 text-center">
                                 <div>
-                                    <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Val</div>
+                                    <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Val</div>
                                     <div class="text-sm font-black tabular-nums" :class="getRatingColor(row.rating)">{{ decimal(row.rating) }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Goles</div>
+                                    <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Goles</div>
                                     <div class="text-sm font-black tabular-nums">{{ row.goals }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Asist.</div>
+                                    <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Asist.</div>
                                     <div class="text-sm font-black tabular-nums">{{ row.assists }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[9px] uppercase font-black text-base-content/40 tracking-wider">Min</div>
+                                    <div class="text-[0.6875rem] uppercase font-black text-base-content/65 tracking-wider">Min</div>
                                     <div class="text-sm font-black tabular-nums">{{ row.minutes }}'</div>
                                 </div>
                             </div>
@@ -604,6 +604,14 @@
         currentFilter: string,
         positionFilter?: string | null
     }>()
+
+    /** Verde si mejora, rojo si baja y gris si, redondeado, no cambia (un «+0,00» en verde parecía una mejora) */
+    const deltaClass = (delta: number, decimals: number) => {
+        const rounded = Number(delta.toFixed(decimals))
+        if (rounded > 0) return { border: 'border-success', text: 'text-success', sign: '+' }
+        if (rounded < 0) return { border: 'border-error', text: 'text-error', sign: '' }
+        return { border: 'border-base-content/25', text: 'text-base-content/75', sign: '' }
+    }
 
     // ── State ──
     const evolutionChart = ref<any>(null)

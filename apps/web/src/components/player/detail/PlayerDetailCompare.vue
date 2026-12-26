@@ -49,16 +49,16 @@
                         </span>
                         <component :is="si === 0 ? 'span' : 'a'" :href="si === 1 ? routes.player(side.profile.member.playerId) : undefined"
                             class="font-black text-sm sm:text-xl leading-tight wrap-anywhere line-clamp-2" :class="si === 1 && 'hover:text-primary'">{{ side.profile.member.playerName }}</component>
-                        <p class="text-[0.65rem] sm:text-xs uppercase tracking-wider font-black text-base-content/65">
+                        <p class="text-[0.6875rem] sm:text-xs uppercase tracking-wider font-black text-base-content/65">
                             {{ side.profile.mostPlayedPosition ? translatePosition(side.profile.mostPlayedPosition) : "—" }} · {{ side.stats.gamesPlayed }} PJ
                         </p>
                     </div>
                     <div class="order-2 flex flex-col items-center gap-1">
-                        <span class="text-[0.65rem] uppercase tracking-widest font-black text-base-content/65">Ventajas</span>
+                        <span class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">Ventajas</span>
                         <span class="text-3xl sm:text-5xl font-black tabular-nums leading-none">
                             <span class="text-(--a)">{{ score.a }}</span><span class="text-base-content/30 mx-1">–</span><span class="text-(--b)">{{ score.b }}</span>
                         </span>
-                        <span class="text-[0.65rem] text-base-content/60">en {{ rows.length }} stats<template v-if="score.ties"> · {{ score.ties }} {{ score.ties === 1 ? "empate" : "empates" }}</template></span>
+                        <span class="text-[0.6875rem] text-base-content/65">en {{ rows.length }} stats<template v-if="score.ties"> · {{ score.ties }} {{ score.ties === 1 ? "empate" : "empates" }}</template></span>
                         <button type="button" class="btn btn-xs btn-ghost mt-1" @click="openPicker">Cambiar</button>
                     </div>
                 </div>
@@ -85,8 +85,8 @@
                     <!-- Los ocho ejes, con quién gana cada uno; al pasar por una fila se marca en el radar, y al revés -->
                     <table class="w-full text-sm" aria-label="Valores del radar">
                         <thead>
-                            <tr class="text-[0.65rem] uppercase tracking-wider">
-                                <th class="text-left font-black pb-1.5 text-base-content/50"></th>
+                            <tr class="text-[0.6875rem] uppercase tracking-wider">
+                                <th class="text-left font-black pb-1.5 text-base-content/65"></th>
                                 <th class="text-right font-black pb-1.5 text-(--a) truncate max-w-24">{{ profile.member.playerName }}</th>
                                 <th class="text-right font-black pb-1.5 text-(--b) truncate max-w-24">{{ other.member.playerName }}</th>
                             </tr>
@@ -96,8 +96,8 @@
                                 :class="hovered === i ? 'bg-primary/12' : 'hover:bg-base-content/5'"
                                 @mouseenter="hovered = i" @mouseleave="hovered = null">
                                 <td class="py-1.5 pl-2 rounded-l-lg font-bold" :class="hovered === i && 'text-primary'">{{ a.label }}</td>
-                                <td class="py-1.5 text-right tabular-nums" :class="a.win === 'a' ? 'font-black text-(--a)' : a.win === null ? 'font-bold text-base-content/80' : 'text-base-content/60'">{{ a.a }}</td>
-                                <td class="py-1.5 pr-2 rounded-r-lg text-right tabular-nums" :class="a.win === 'b' ? 'font-black text-(--b)' : a.win === null ? 'font-bold text-base-content/80' : 'text-base-content/60'">{{ a.b }}</td>
+                                <td class="py-1.5 text-right tabular-nums" :class="a.win === 'a' ? 'font-black text-(--a)' : a.win === null ? 'font-bold text-base-content/80' : 'text-base-content/65'">{{ a.a }}</td>
+                                <td class="py-1.5 pr-2 rounded-r-lg text-right tabular-nums" :class="a.win === 'b' ? 'font-black text-(--b)' : a.win === null ? 'font-bold text-base-content/80' : 'text-base-content/65'">{{ a.b }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -111,12 +111,12 @@
                 </template>
                 <div class="flex flex-col gap-3">
                     <div v-for="(r, i) in rows" :key="`${mode}-${r.label}`" class="grid grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)_3.25rem] sm:grid-cols-[4rem_minmax(0,1fr)_10rem_minmax(0,1fr)_4rem] items-center gap-x-2 gap-y-1">
-                        <span class="text-right tabular-nums" :class="r.win === 'a' ? 'font-black text-(--a)' : r.win === null ? 'font-bold text-base-content/80' : 'text-base-content/60'">{{ r.aText }}</span>
+                        <span class="text-right tabular-nums" :class="r.win === 'a' ? 'font-black text-(--a)' : r.win === null ? 'font-bold text-base-content/80' : 'text-base-content/65'">{{ r.aText }}</span>
                         <span class="h-2.5 rounded-full bg-base-content/8 overflow-hidden flex justify-end"><span class="bar h-full rounded-full bg-(--a)" :class="r.win === 'b' && 'opacity-45'" :style="{ width: `${r.aPct}%`, '--k': i }"></span></span>
-                        <span class="hidden sm:block text-center text-xs font-black uppercase tracking-wider text-base-content/60 truncate">{{ r.label }}<span v-if="r.win === null" class="ml-1 text-base-content/40" title="Empate">=</span></span>
+                        <span class="hidden sm:block text-center text-xs font-black uppercase tracking-wider text-base-content/65 truncate">{{ r.label }}<span v-if="r.win === null" class="ml-1 text-base-content/65" title="Empate">=</span></span>
                         <span class="h-2.5 rounded-full bg-base-content/8 overflow-hidden"><span class="bar bar-b block h-full rounded-full bg-(--b)" :class="r.win === 'a' && 'opacity-45'" :style="{ width: `${r.bPct}%`, '--k': i }"></span></span>
-                        <span class="tabular-nums" :class="r.win === 'b' ? 'font-black text-(--b)' : r.win === null ? 'font-bold text-base-content/80' : 'text-base-content/60'">{{ r.bText }}</span>
-                        <span class="sm:hidden col-span-4 -order-1 text-center text-[0.65rem] font-black uppercase tracking-wider text-base-content/60">{{ r.label }}<span v-if="r.win === null" class="ml-1 text-base-content/40" title="Empate">=</span></span>
+                        <span class="tabular-nums" :class="r.win === 'b' ? 'font-black text-(--b)' : r.win === null ? 'font-bold text-base-content/80' : 'text-base-content/65'">{{ r.bText }}</span>
+                        <span class="sm:hidden col-span-4 -order-1 text-center text-[0.6875rem] font-black uppercase tracking-wider text-base-content/65">{{ r.label }}<span v-if="r.win === null" class="ml-1 text-base-content/65" title="Empate">=</span></span>
                     </div>
                 </div>
             </SectionCard>
@@ -146,12 +146,12 @@
                 <SectionCard title="Logros" hint="Los de este club, por rareza, y lo que tiene uno y el otro no.">
                     <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center text-sm">
                         <template v-for="r in rarityRows" :key="r.rarity">
-                            <span class="text-right tabular-nums" :class="r.a > r.b ? 'font-black text-(--a)' : 'text-base-content/60'">{{ r.a }}</span>
+                            <span class="text-right tabular-nums" :class="r.a > r.b ? 'font-black text-(--a)' : 'text-base-content/65'">{{ r.a }}</span>
                             <span class="text-center text-xs font-black uppercase tracking-wider" :class="RARITY_TONE[r.rarity]">{{ ACHIEVEMENT_RARITY_LABELS[r.rarity] }}</span>
-                            <span class="tabular-nums" :class="r.b > r.a ? 'font-black text-(--b)' : 'text-base-content/60'">{{ r.b }}</span>
+                            <span class="tabular-nums" :class="r.b > r.a ? 'font-black text-(--b)' : 'text-base-content/65'">{{ r.b }}</span>
                         </template>
                         <span class="text-right tabular-nums font-black border-t border-base-content/10 pt-1.5" :class="points.a >= points.b && 'text-(--a)'">{{ points.a }}</span>
-                        <span class="text-center text-xs font-black uppercase tracking-wider border-t border-base-content/10 pt-1.5 text-base-content/60">Puntos</span>
+                        <span class="text-center text-xs font-black uppercase tracking-wider border-t border-base-content/10 pt-1.5 text-base-content/65">Puntos</span>
                         <span class="tabular-nums font-black border-t border-base-content/10 pt-1.5" :class="points.b >= points.a && 'text-(--b)'">{{ points.b }}</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
@@ -172,7 +172,7 @@
                                         @click="expanded[side.key] = !expanded[side.key]">{{ expanded[side.key] ? "Ver menos" : `+${side.list.length - 10}` }}</button>
                                 </li>
                             </ul>
-                            <p v-else class="text-xs text-base-content/60">Nada que no tenga el otro.</p>
+                            <p v-else class="text-xs text-base-content/65">Nada que no tenga el otro.</p>
                         </div>
                     </div>
                 </SectionCard>
@@ -190,19 +190,19 @@
                         <a :href="routes.match(m.matchId)" class="min-w-0 sm:col-start-1 col-span-2 sm:col-span-1 flex items-center gap-2 text-xs hover:text-primary">
                             <span class="size-2 rounded-full shrink-0" :class="m.result === 'win' ? 'bg-success' : m.result === 'loose' ? 'bg-error' : 'bg-base-content/40'" aria-hidden="true"></span>
                             <span class="font-black tabular-nums">{{ m.score }}</span>
-                            <span class="text-base-content/60 truncate sm:hidden">{{ m.rival }} · {{ m.date }}</span>
-                            <span class="text-base-content/60 hidden sm:inline">{{ m.date }}</span>
+                            <span class="text-base-content/65 truncate sm:hidden">{{ m.rival }} · {{ m.date }}</span>
+                            <span class="text-base-content/65 hidden sm:inline">{{ m.date }}</span>
                         </a>
                         <a :href="routes.match(m.matchId)" class="hidden sm:block text-sm text-base-content/70 truncate hover:text-primary">{{ m.rival }}</a>
                         <span class="flex items-center gap-3 justify-end col-span-2 sm:col-span-1">
                             <span class="flex items-center gap-1.5">
-                                <span class="text-[0.65rem] text-base-content/60 tabular-nums">{{ m.a.line }}</span>
+                                <span class="text-[0.6875rem] text-base-content/65 tabular-nums">{{ m.a.line }}</span>
                                 <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[RATING_TONE(m.a.rating), m.win === 'a' ? 'font-black ring-2 ring-(--a)' : '']">{{ fmt(m.a.rating, 1) }}</span>
                             </span>
-                            <span class="text-base-content/50 text-xs">vs</span>
+                            <span class="text-base-content/65 text-xs">vs</span>
                             <span class="flex items-center gap-1.5">
                                 <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[RATING_TONE(m.b.rating), m.win === 'b' ? 'font-black ring-2 ring-(--b)' : '']">{{ fmt(m.b.rating, 1) }}</span>
-                                <span class="text-[0.65rem] text-base-content/60 tabular-nums">{{ m.b.line }}</span>
+                                <span class="text-[0.6875rem] text-base-content/65 tabular-nums">{{ m.b.line }}</span>
                             </span>
                         </span>
                     </li>

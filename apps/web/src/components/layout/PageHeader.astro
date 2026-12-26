@@ -20,7 +20,7 @@ const { title, crumbs, eyebrow = CLUB.name, center = false } = Astro.props;
 ---
 
 <header class:list={["flex flex-col gap-3", center && "items-center text-center"]}>
-	<nav class="breadcrumbs text-sm py-0 text-base-content/60" aria-label="Migas de pan">
+	<nav class="breadcrumbs text-sm py-0 text-base-content/65" aria-label="Migas de pan">
 		<ul>
 			<li><a href="/" class="hover:text-primary">Inicio</a></li>
 			{crumbs.map((c, i) => i === crumbs.length - 1

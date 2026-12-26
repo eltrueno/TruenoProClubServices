@@ -120,7 +120,7 @@ const TONE: Record<Toast["tone"], string> = {
                 :class="[TONE[t.tone], t.href && 'hover:bg-base-200 dark:hover:bg-base-300']"
                 @mouseenter="hold(t.id)" @mouseleave="arm(t.id)" @focusin="hold(t.id)" @focusout="arm(t.id)">
                 <span class="flex-1 min-w-0">
-                    <span class="block text-[0.65rem] uppercase tracking-widest font-black text-base-content/60">{{ t.kicker ?? "En directo" }}</span>
+                    <span class="block text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">{{ t.kicker ?? "En directo" }}</span>
                     <span class="block font-black leading-tight">{{ t.title }}</span>
                     <span v-if="t.text" class="block text-sm text-base-content/75 truncate">{{ t.text }}<span v-if="t.external" aria-hidden="true"> ↗</span></span>
                 </span>

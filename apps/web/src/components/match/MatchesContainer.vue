@@ -194,7 +194,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                 <input v-model="query" type="search" placeholder="Buscar rival o id del partido" aria-label="Buscar rival o id del partido" />
             </label>
             <label class="select select-sm rounded-xl bg-base-100 border-base-content/10 w-auto focus-within:border-primary">
-                <span class="label text-[0.65rem] uppercase tracking-widest font-black text-base-content/65 hidden lg:inline">Orden</span>
+                <span class="label text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 hidden lg:inline">Orden</span>
                 <span class="w-1 h-4 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
                 <select v-model="sort" aria-label="Ordenar partidos" class="font-black text-primary">
                     <option v-for="o in MATCH_SORTS" :key="o.key" :value="o.key" class="text-base-content active:bg-primary! active:text-primary-content! active:shadow-none!">{{ o.label }}</option>
@@ -227,7 +227,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     </summary>
                     <div class="dropdown-content z-40 mt-2 w-72 rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10 flex flex-col gap-4">
                         <div>
-                            <p class="text-xs uppercase tracking-widest font-black text-base-content/60 mb-2">Resultado</p>
+                            <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Resultado</p>
                             <div class="flex gap-1">
                                 <button v-for="r in RESULTS" :key="r.value" type="button" :aria-pressed="results.includes(r.value)"
                                     class="btn btn-xs rounded-full font-bold flex-1" :class="results.includes(r.value) ? r.on : 'btn-ghost bg-base-200'" @click="toggleResult(r.value)">{{ r.label }}</button>
@@ -238,13 +238,13 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                             <label class="flex items-center justify-between gap-3 text-sm font-semibold cursor-pointer">Solo a penaltis <input v-model="penaltiesOnly" type="checkbox" class="toggle toggle-sm toggle-primary" /></label>
                         </div>
                         <div>
-                            <label class="flex items-center justify-between text-xs uppercase tracking-widest font-black text-base-content/60 mb-2" for="min-players">Mínimo de jugadores nuestros <span class="tabular-nums text-primary">{{ minPlayers || "—" }}</span></label>
+                            <label class="flex items-center justify-between text-xs uppercase tracking-widest font-black text-base-content/65 mb-2" for="min-players">Mínimo de jugadores nuestros <span class="tabular-nums text-primary">{{ minPlayers || "—" }}</span></label>
                             <input id="min-players" v-model.number="minPlayers" type="range" min="0" max="11" class="range range-xs range-primary" />
                         </div>
                     </div>
                 </details>
             </div>
-            <button v-if="activeFilters" type="button" class="hidden md:inline-flex btn btn-sm btn-ghost rounded-xl text-base-content/60" @click="clearFilters">Quitar filtros</button>
+            <button v-if="activeFilters" type="button" class="hidden md:inline-flex btn btn-sm btn-ghost rounded-xl text-base-content/65" @click="clearFilters">Quitar filtros</button>
             <!-- Pegada: el mes por el que vas y su balance, como segunda fila de la barra -->
             <div class="current-month absolute inset-x-0 top-full flex items-baseline justify-between gap-3 px-3 lg:px-5 py-2 rounded-b-2xl border-t border-base-content/10
                     bg-[color-mix(in_oklab,var(--toolbar-bg)_96%,transparent)] backdrop-blur-md shadow-lg shadow-black/25"
@@ -346,7 +346,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                         <span class="h-px flex-1 bg-base-content/10" aria-hidden="true"></span>
                         <p v-if="g.record.games" class="text-xs font-bold tabular-nums text-base-content/70">
                             <span class="text-success">{{ g.record.wins }}V</span> · {{ g.record.ties }}E · <span class="text-error">{{ g.record.losses }}D</span>
-                            <span class="hidden sm:inline text-base-content/50"> · {{ g.record.goalsFor }}–{{ g.record.goalsAgainst }}</span>
+                            <span class="hidden sm:inline text-base-content/65"> · {{ g.record.goalsFor }}–{{ g.record.goalsAgainst }}</span>
                         </p>
                     </header>
                     <ul class="flex flex-col gap-2">
@@ -373,7 +373,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
             <div class="modal-box flex flex-col gap-5">
                 <h3 id="match-filters-title" class="font-black text-lg">Filtros</h3>
                 <div>
-                    <p class="text-xs uppercase tracking-widest font-black text-base-content/60 mb-2">Tipo</p>
+                    <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Tipo</p>
                     <div class="flex flex-wrap gap-1">
                         <button v-for="t in TYPES" :key="t.value" type="button" :aria-pressed="types.includes(t.value)"
                             class="btn btn-sm rounded-full font-bold" :class="types.includes(t.value) ? 'btn-primary' : 'btn-ghost bg-base-200'"
@@ -381,16 +381,16 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     </div>
                 </div>
                 <div>
-                    <p class="text-xs uppercase tracking-widest font-black text-base-content/60 mb-2">Jugadores</p>
+                    <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Jugadores</p>
                     <PlayerPickerModal v-model="players" :items="pickerItems" multiple zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER"
                         title="Partidos en los que estuvieron…" placeholder="Todos" search-placeholder="Buscar jugador…" size="md" />
                 </div>
                 <div>
-                    <p class="text-xs uppercase tracking-widest font-black text-base-content/60 mb-2">Fechas</p>
+                    <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Fechas</p>
                     <DateRangePicker v-model="dates" size="md" placeholder="Cualquier fecha" />
                 </div>
                 <div>
-                    <p class="text-xs uppercase tracking-widest font-black text-base-content/60 mb-2">Resultado</p>
+                    <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Resultado</p>
                     <div class="flex gap-1">
                         <button v-for="r in RESULTS" :key="r.value" type="button" :aria-pressed="results.includes(r.value)"
                             class="btn btn-sm rounded-full font-bold flex-1" :class="results.includes(r.value) ? r.on : 'btn-ghost bg-base-200'" @click="toggleResult(r.value)">{{ r.label }}</button>
@@ -401,7 +401,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     <label class="flex items-center justify-between gap-3 text-sm font-semibold cursor-pointer">Solo a penaltis <input v-model="penaltiesOnly" type="checkbox" class="toggle toggle-sm toggle-primary" /></label>
                 </div>
                 <div>
-                    <label class="flex items-center justify-between text-xs uppercase tracking-widest font-black text-base-content/60 mb-2" for="min-players-m">Mínimo de jugadores nuestros <span class="tabular-nums text-primary">{{ minPlayers || "—" }}</span></label>
+                    <label class="flex items-center justify-between text-xs uppercase tracking-widest font-black text-base-content/65 mb-2" for="min-players-m">Mínimo de jugadores nuestros <span class="tabular-nums text-primary">{{ minPlayers || "—" }}</span></label>
                     <input id="min-players-m" v-model.number="minPlayers" type="range" min="0" max="11" class="range range-xs range-primary" />
                 </div>
                 <div class="modal-action">
@@ -439,7 +439,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
     display: flex;
     align-items: center;
     gap: 0.375rem;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.1em;

@@ -15,6 +15,10 @@ const rawRedirect = ref<string | null>(null)
 const loginError = ref<string | null>(null)
 const accepted = ref(false)
 const loggingIn = ref(false)
+/** Ha pulsado Entrar sin aceptar la privacidad: se le dice qué falta */
+const needsAccept = ref(false)
+const acceptBox = ref<HTMLInputElement | null>(null)
+watch(accepted, (yes) => { if (yes) needsAccept.value = false })
 const leaving = ref(false)
 
 // Login de desarrollo (pnpm dev:local): el auth local lo anuncia en /api/dev/status.
@@ -61,7 +65,12 @@ watch([isPending, isLoggedIn], ([pending, logged]) => {
 }, { immediate: true })
 
 const login = async () => {
-    if (!accepted.value || loggingIn.value) return
+    if (loggingIn.value) return
+    if (!accepted.value) {
+        needsAccept.value = true
+        acceptBox.value?.focus()
+        return
+    }
     loggingIn.value = true
     try {
         await loginWithTwitch(rawRedirect.value && target.value !== "/" ? target.value : null)
@@ -111,19 +120,23 @@ const login = async () => {
                         No se ha podido iniciar sesión con Twitch. Vuelve a intentarlo.
                     </div>
 
-                    <label class="flex items-center justify-center gap-2 cursor-pointer select-none text-xs text-base-content/75">
-                        <input v-model="accepted" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
+                    <div class="w-full">
+                    <label class="flex items-center justify-center gap-2 min-h-11 px-2 rounded-field cursor-pointer select-none text-sm text-base-content/75" :class="needsAccept && 'ring-1 ring-error bg-error/10'">
+                        <input ref="acceptBox" v-model="accepted" type="checkbox" required class="checkbox checkbox-primary checkbox-sm"
+                            :aria-invalid="needsAccept" :aria-describedby="needsAccept ? 'accept-error' : undefined" />
                         <span>
                             He leído y acepto la
                             <a href="/privacidad" target="_blank" rel="noopener" class="link link-primary font-bold">política de privacidad</a>
                         </span>
                     </label>
+                    <p v-if="needsAccept" id="accept-error" class="mt-1.5 text-sm text-error font-semibold">Marca la casilla para poder entrar.</p>
+                    </div>
 
-                    <div class="w-full" :class="{ 'tooltip tooltip-bottom': !accepted }" data-tip="Acepta la política de privacidad para continuar">
+                    <div class="w-full">
                         <button
                             type="button"
                             class="btn btn-block border-none text-white font-black tracking-wide gap-2 bg-[#9146FF] hover:bg-[#772ce8] disabled:bg-[#9146FF]/30 disabled:text-white/40"
-                            :disabled="!accepted || loggingIn"
+                            :disabled="loggingIn"
                             @click="login"
                         >
                             <span v-if="loggingIn" class="loading loading-spinner loading-sm"></span>

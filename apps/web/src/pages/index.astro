@@ -1,12 +1,10 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import ClubNumbers from "@components/home/ClubNumbers.vue";
 import ClubStory from "@components/home/ClubStory.astro";
 import JoinClubCta from "@components/home/JoinClubCta.astro";
 import MadeByCard from "@components/home/MadeByCard.astro";
 import HomeHero from "@components/home/HomeHero.astro";
 import ClubTicker from "@components/home/ClubTicker.vue";
-import ClubHighlights from "@components/home/ClubHighlights.vue";
 import ClubPulse from "@components/home/ClubPulse.vue";
 import TeamRecords from "@components/home/TeamRecords.vue";
 import ClubAwards from "@components/home/ClubAwards.vue";
@@ -38,44 +36,32 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 			<ClubTicker client:only="vue" />
 		</div>
 
-		<!-- Datos del club -->
+		<!-- Todos los números del club en una sola sección: cada dato, una vez -->
 		<section>
-			<SectionTitle id="datos" num="01">Datos, no opiniones</SectionTitle>
-			<ClubHighlights client:only="vue" />
+			<SectionTitle id="datos" num="01">El club en cifras</SectionTitle>
+			<ClubPulse client:only="vue" />
 			<noscript><ClubSummary club={club} /></noscript>
 		</section>
 
-		<!-- Todos los números (stats completas de EA) -->
+		<!-- Los mejores en cada cosa: cartas como las de la plantilla -->
 		<section>
-			<SectionTitle num="02">Todos los números</SectionTitle>
-			<ClubNumbers client:only="vue" />
-		</section>
-
-		<!-- El club en cifras: bento con el jugador del momento -->
-		<section>
-			<SectionTitle num="03">El club en cifras</SectionTitle>
-			<ClubPulse client:only="vue" />
+			<SectionTitle num="02">Los mejores en cada cosa</SectionTitle>
+			<ClubAwards client:only="vue" />
 		</section>
 
 		<!-- Récords del club: banda a todo el ancho del color del club -->
 		<section class="records-band full-bleed relative isolate text-primary-content">
 			<div class="max-w-[100rem] mx-auto px-3 sm:px-4 lg:px-8">
-				<SectionTitle num="04">Récords del club</SectionTitle>
+				<SectionTitle num="03">Récords del club</SectionTitle>
 				<TeamRecords client:only="vue" />
 			</div>
-		</section>
-
-		<!-- Los mejores en cada cosa: cartas como las de la plantilla -->
-		<section>
-			<SectionTitle num="05">Los mejores en cada cosa</SectionTitle>
-			<ClubAwards client:only="vue" />
 		</section>
 
 		<!-- Nuestra historia: la de cada club, de config/club.ts (si no tiene, no sale) -->
 		{CLUB.story && (
 			<section>
 				<ClubStory story={CLUB.story} gamesPlayed={club?.stats?.gamesPlayed} players={roster?.length}>
-					<SectionTitle slot="title" num="06">Nuestra historia</SectionTitle>
+					<SectionTitle slot="title" num="04">Nuestra historia</SectionTitle>
 				</ClubStory>
 			</section>
 		)}

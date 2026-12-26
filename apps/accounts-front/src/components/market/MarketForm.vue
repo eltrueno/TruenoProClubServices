@@ -92,12 +92,12 @@ async function save() {
                 <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Experiencia</span>
                     <textarea v-model="form.experience" class="textarea w-full" rows="3" :class="{ 'textarea-error': fieldError('experience') }" :maxlength="MARKET_LIMITS.experience" required placeholder="Dónde has jugado, en qué liga, cuánto tiempo…"></textarea>
-                    <span class="text-xs text-base-content/60 text-right tabular-nums">{{ form.experience?.length ?? 0 }}/{{ MARKET_LIMITS.experience }}</span>
+                    <span class="text-xs text-base-content/65 text-right tabular-nums">{{ form.experience?.length ?? 0 }}/{{ MARKET_LIMITS.experience }}</span>
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Qué buscas, horario y contacto</span>
                     <textarea v-model="form.lookingFor" class="textarea w-full" rows="3" :class="{ 'textarea-error': fieldError('lookingFor') }" :maxlength="MARKET_LIMITS.lookingFor" required></textarea>
-                    <span class="text-xs text-base-content/60 text-right tabular-nums">{{ form.lookingFor?.length ?? 0 }}/{{ MARKET_LIMITS.lookingFor }}</span>
+                    <span class="text-xs text-base-content/65 text-right tabular-nums">{{ form.lookingFor?.length ?? 0 }}/{{ MARKET_LIMITS.lookingFor }}</span>
                 </label>
             </template>
             <template v-else>
@@ -112,24 +112,24 @@ async function save() {
                         <button v-for="s in ([['competitive', 'Competitivo'], ['casual', 'No competitivo']] as const)" :key="s[0]" type="button" role="radio" :aria-checked="form.league === s[0]"
                             class="btn btn-sm join-item" :class="form.league === s[0] ? 'btn-neutral' : 'btn-ghost bg-base-200'" @click="form.league = s[0]">{{ s[1] }}</button>
                     </div>
-                    <span class="text-xs text-base-content/60">Decide en qué canal sale.</span>
+                    <span class="text-xs text-base-content/65">Decide en qué canal sale.</span>
                 </div>
                 <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Requisitos, liga, horario y contacto</span>
                     <textarea v-model="form.requirements" class="textarea w-full" rows="4" :class="{ 'textarea-error': fieldError('requirements') }" :maxlength="MARKET_LIMITS.requirements" required></textarea>
-                    <span class="text-xs text-base-content/60 text-right tabular-nums">{{ form.requirements?.length ?? 0 }}/{{ MARKET_LIMITS.requirements }}</span>
+                    <span class="text-xs text-base-content/65 text-right tabular-nums">{{ form.requirements?.length ?? 0 }}/{{ MARKET_LIMITS.requirements }}</span>
                 </label>
             </template>
 
             <div class="flex flex-col gap-1.5">
-                <span class="text-sm font-semibold">{{ isPlayer ? "Posiciones" : "Posiciones que necesitáis" }} <span class="font-normal text-xs text-base-content/60">(ninguna = cualquiera)</span></span>
+                <span class="text-sm font-semibold">{{ isPlayer ? "Posiciones" : "Posiciones que necesitáis" }} <span class="font-normal text-xs text-base-content/65">(ninguna = cualquiera)</span></span>
                 <div class="flex flex-wrap gap-1.5" role="group" aria-label="Posiciones">
                     <button v-for="p in POSITIONS" :key="p" type="button" class="btn btn-xs rounded-full" :aria-pressed="form.positions.includes(p)"
                         :class="form.positions.includes(p) ? 'btn-primary' : 'btn-ghost bg-base-200'" @click="toggle(form.positions, p)"><span class="size-2 rounded-full shrink-0" :class="LINE_DOT[positionLine(p)!]" aria-hidden="true"></span>{{ p }}</button>
                 </div>
             </div>
             <div class="flex flex-col gap-1.5">
-                <span class="text-sm font-semibold">Días disponibles <span class="font-normal text-xs text-base-content/60">(ninguno = cualquiera)</span></span>
+                <span class="text-sm font-semibold">Días disponibles <span class="font-normal text-xs text-base-content/65">(ninguno = cualquiera)</span></span>
                 <div class="flex flex-wrap gap-1.5" role="group" aria-label="Días">
                     <button v-for="d in DAYS" :key="d" type="button" class="btn btn-xs rounded-full" :aria-pressed="form.days.includes(d)"
                         :class="form.days.includes(d) ? 'btn-primary' : 'btn-ghost bg-base-200'" @click="toggle(form.days, d)">{{ d }}</button>

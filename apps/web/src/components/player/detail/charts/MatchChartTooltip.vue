@@ -8,12 +8,12 @@
             <!-- Header: Resultado + Fecha -->
             <div class="flex items-center justify-between gap-2">
             <span
-                class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0 result-badge"
+                class="w-5 h-5 rounded-full flex items-center justify-center text-[0.6875rem] font-black text-white shrink-0 result-badge"
                 :class="resultClass"
             >
                     {{ resultText }}
                 </span>
-                <span class="text-[10px] text-base-content/60 font-medium tabular-nums ml-auto">
+                <span class="text-[0.6875rem] text-base-content/65 font-medium tabular-nums ml-auto">
                     {{ date }}
                 </span>
             </div>
@@ -25,7 +25,7 @@
 
             <!-- Posición: badge outline, centrada -->
             <div v-if="position" class="flex items-center justify-center gap-1.5 py-0.5">
-                <span class="badge badge-xs p-2 badge-outline badge-primary font-bold uppercase rounded-full" style="font-size: 0.65rem">
+                <span class="badge badge-xs p-2 badge-outline badge-primary font-bold uppercase rounded-full" style="font-size: 0.6875rem">
                     {{ position }}
                 </span>
                 <MvpIcon v-if="manOfTheMatch" class="size-3.5" label="MVP del partido" />
@@ -34,11 +34,11 @@
             <!-- Stat + comparación con media (sin recuadro) -->
             <div class="flex flex-col gap-1 py-1 border-t border-b border-base-content/10">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black uppercase tracking-wide text-base-content/65">{{ metricLabel }}</span>
+                    <span class="text-[0.6875rem] font-black uppercase tracking-wide text-base-content/65">{{ metricLabel }}</span>
                     <span class="text-base font-black tabular-nums">{{ formattedValue }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] text-base-content/60 font-semibold">Su media: {{ formattedAverage }}</span>
+                    <span class="text-[11px] text-base-content/65 font-semibold">Su media: {{ formattedAverage }}</span>
                     <span class="text-xs font-black tabular-nums" :class="deltaClass">
                         {{ deltaSign }}{{ formattedDelta }}
                     </span>
@@ -102,7 +102,7 @@ const deltaSign = computed(() => (delta.value >= 0 ? '+' : '-'))
 const deltaClass = computed(() => {
     if (delta.value > 0) return 'text-green-500'
     if (delta.value < 0) return 'text-red-500'
-    return 'text-base-content/40'
+    return 'text-base-content/65'
 })
 
 const resultText = computed(() => {

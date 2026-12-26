@@ -1,7 +1,7 @@
 <template>
     <div class="w-full min-h-screen pb-2 rounded-xl" v-if="!isloading && !hasError && playerProfile">
         <!-- Breadcrumbs -->
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+        <nav class="breadcrumbs text-sm text-base-content/65" aria-label="Migas de pan">
             <ul>
                 <li><a href="/" class="hover:text-primary">Inicio</a></li>
                 <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
@@ -25,7 +25,7 @@
                 <span v-if="bannerRating" aria-hidden="true" class="absolute right-4 lg:right-8 flex flex-col items-end leading-none select-none -z-10"
                     :class="showClaimHint ? 'top-3 sm:top-12' : 'top-3 lg:top-5'">
                     <span class="banner-big font-black tracking-tighter tabular-nums">{{ bannerRating }}</span>
-                    <span class="-mt-1 lg:-mt-3 text-[0.65rem] lg:text-xs uppercase font-black tracking-[0.25em] text-white/50">de media</span>
+                    <span class="-mt-1 lg:-mt-3 text-[0.6875rem] lg:text-xs uppercase font-black tracking-[0.25em] text-white/75">de media</span>
                 </span>
 
                 <!-- Foto recortada, grande, apoyada abajo a la izquierda: la cara arriba y el cuerpo bajo el texto -->
@@ -40,7 +40,7 @@
 
                 <div class="banner-body relative flex flex-col justify-end">
                     <!-- Info: abajo, sobre un degradado oscuro (en móvil a todo el ancho; desde sm, a la derecha de la foto) -->
-                    <div class="banner-info min-w-0 text-left px-4 sm:px-6 lg:px-10 pt-16 pb-5 lg:pb-8">
+                    <div class="banner-info min-w-0 text-left px-4 sm:px-6 lg:px-10 pt-16 pb-4 lg:pb-8">
                         <!-- Cuenta vinculada (Twitch), solo si la hay. El nombre/avatar pueden estar ocultos por privacidad -->
                         <div v-if="linkedUser" class="mb-1.5 inline-flex items-center gap-2 rounded-full bg-black/30 pl-1 pr-3 py-1 text-xs lg:text-sm">
                             <div v-if="linkedUser.image" class="avatar">
@@ -56,9 +56,9 @@
                         </div>
 
                         <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. Clic = filtrar por esa posición -->
-                        <div class="flex flex-wrap items-center gap-2 mb-2 lg:mb-3">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-3 mb-2 lg:mb-3">
                             <button v-for="(pos, i) in topPositions" :key="pos.name" type="button"
-                                class="badge badge-sm lg:badge-lg border-0 uppercase font-bold py-2 lg:py-3 cursor-pointer select-none transition-all rounded-full"
+                                class="relative after:absolute after:-inset-x-1 after:-inset-y-1.5 badge badge-md lg:badge-lg border-0 uppercase font-bold py-2 lg:py-3 cursor-pointer select-none transition-all rounded-full"
                                 :class="[
                                     i === 0 ? 'bg-white text-neutral' : 'bg-black/35 text-white',
                                     posFilter === null ? '' : posFilter === Position[pos.name] ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : 'opacity-40 hover:opacity-70'
@@ -69,7 +69,7 @@
                                 {{ translatePosition(pos.name) }}
                                 <span class="ml-1.5 font-semibold italic text-[0.95em] opacity-80">{{ pos.percentage }}%</span>
                             </button>
-                            <span v-if="posFilter === null && topPositions.length > 1" class="hidden sm:inline-flex items-center gap-1 text-xs text-white/60">
+                            <span v-if="posFilter === null && topPositions.length > 1" class="hidden sm:inline-flex items-center gap-1 text-xs text-white/75">
                                 <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18l-7 8.25V19l-4 1.5v-7.75L3 4.5Z" />
                                 </svg>
@@ -83,16 +83,16 @@
                             <!-- Cuántos están viendo esta ficha (solo si hay alguien más) -->
                             <LiveViewers :sep="!!(memberSince || lastSeen)" :topic="playerId ? `player:${playerId}` : null" :label="playerProfile?.member.playerName" />
                         </p>
-                        <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-white/60">
+                        <p v-if="playerProfile.member.nameHistory?.length > 1" class="mt-1 text-xs text-white/75">
                             Antes: {{ playerProfile.member.nameHistory.filter(n => n !== playerProfile.member.playerName).join(", ") }}
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div class="mx-auto px-4 pb-6 lg:pb-10">
+            <div class="mx-auto px-4 pb-4 sm:pb-6 lg:pb-10">
                 <!-- Global Filter (+ el de posición, si hay) -->
-                <div class="mt-6 flex flex-wrap justify-center items-center gap-3">
+                <div class="mt-4 sm:mt-6 flex flex-wrap justify-center items-center gap-3">
                     <OptionToggle v-model="filterMode" :options="MATCH_SCOPE_OPTIONS" size="md" />
                     <button v-if="posFilterLabel" type="button" @click="posFilter = null"
                         class="btn btn-sm rounded-full dark:bg-base-100 bg-base-300 border-base-content/10 font-semibold gap-1.5"
@@ -108,39 +108,39 @@
                      entrada ligada al scroll se quedaba a medias si no bajabas -->
                 <!-- KPIs: planos, con un icono relleno cada uno (sin tarjeta), como en la ficha de partido:
                      los tres principales grandes y el resto en una fila más discreta -->
-                <div class="grid grid-cols-3 divide-x divide-base-content/10 mt-6 lg:mt-10">
+                <div class="grid grid-cols-3 divide-x divide-base-content/10 mt-4 sm:mt-6 lg:mt-10">
                     <div v-for="(kpi, i) in mainKpis" :key="kpi.label" class="load-in flex flex-col items-center text-center px-2 py-1" :style="{ '--d': `${150 + i * 80}ms` }">
-                        <svg class="size-7 sm:size-9 text-primary mb-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
+                        <svg class="hidden sm:block size-9 text-primary mb-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
                         <AnimatedNumber class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-none" :class="kpi.class"
                             :value="kpi.value" :decimals="kpi.decimals ?? 0" :suffix="kpi.suffix ?? ''" />
-                        <span class="mt-1.5 text-base-content/60 uppercase text-[0.65rem] sm:text-xs font-black tracking-widest">{{ kpi.label }}</span>
+                        <span class="mt-1.5 text-base-content/65 uppercase text-[0.6875rem] sm:text-xs font-black tracking-widest">{{ kpi.label }}</span>
                         <!-- Victorias / empates / derrotas -->
                         <div v-if="kpi.record" class="flex w-full max-w-36 h-1.5 rounded-full overflow-hidden bg-base-content/10 mt-1.5" aria-hidden="true">
                             <div class="bg-success" :style="{ flexGrow: kpi.record.wins }"></div>
                             <div class="bg-base-content/30" :style="{ flexGrow: kpi.record.ties }"></div>
                             <div class="bg-error" :style="{ flexGrow: kpi.record.losses }"></div>
                         </div>
-                        <span v-if="kpi.sub" class="text-[0.65rem] sm:text-xs text-base-content/60 font-medium mt-1 tabular-nums">{{ kpi.sub }}</span>
+                        <span v-if="kpi.sub" class="text-[0.6875rem] sm:text-xs text-base-content/65 font-medium mt-1 tabular-nums">{{ kpi.sub }}</span>
                     </div>
                 </div>
                 <!-- En el móvil, los cuatro en una sola fila compacta (icono, número y nombre corto, sin el
                      "por partido", que está en Estadísticas); desde sm, en fila con todo el detalle -->
-                <div class="grid grid-cols-4 sm:flex sm:justify-evenly mt-5 pt-4 sm:mt-6 sm:pt-5 border-t border-base-content/10">
+                <div class="grid grid-cols-4 sm:flex sm:justify-evenly mt-4 pt-3 sm:mt-6 sm:pt-5 border-t border-base-content/10">
                     <div v-for="(kpi, i) in secondaryKpis" :key="kpi.label" class="load-in flex justify-center px-1 sm:px-2 min-w-0" :style="{ '--d': `${390 + i * 70}ms` }">
                         <!-- Contenido alineado a la izquierda pero centrado en su hueco: así la fila se ve centrada -->
                         <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 min-w-0 text-center sm:text-left">
                             <MvpIcon v-if="kpi.icon === 'mvp'" class="size-5 sm:size-6" />
                             <!-- Gol y asistencia: el balón y la bota de todo el detalle de partido -->
-                            <GoalIcon v-else-if="kpi.icon === 'goals'" class="size-5 sm:size-6 shrink-0 text-base-content/45" />
-                            <AssistIcon v-else-if="kpi.icon === 'assists'" class="size-5 sm:size-6 shrink-0 text-base-content/45" />
+                            <GoalIcon v-else-if="kpi.icon === 'goals'" class="size-5 sm:size-6 shrink-0 text-base-content/65" />
+                            <AssistIcon v-else-if="kpi.icon === 'assists'" class="size-5 sm:size-6 shrink-0 text-base-content/65" />
                             <span v-else-if="kpi.icon === 'red'" class="w-3.5 h-5 sm:w-4 sm:h-6 shrink-0 rounded-[3px] bg-error mx-1" aria-hidden="true"></span>
-                            <svg v-else class="size-5 sm:size-6 shrink-0 text-base-content/45" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
+                            <svg v-else class="size-5 sm:size-6 shrink-0 text-base-content/65" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
                             <span class="min-w-0 leading-tight flex flex-col-reverse sm:flex-col">
-                                <span class="block text-base-content/65 uppercase text-[0.6rem] sm:text-[0.65rem] font-black tracking-wider sm:tracking-widest truncate">
+                                <span class="block text-base-content/65 uppercase text-[0.6875rem] font-black tracking-wider sm:tracking-widest truncate">
                                     <span class="sm:hidden" aria-hidden="true">{{ kpi.short ?? kpi.label }}</span><span class="sr-only sm:not-sr-only">{{ kpi.label }}</span>
                                 </span>
                                 <AnimatedNumber class="block text-lg sm:text-xl font-black" :value="kpi.value" />
-                                <span v-if="kpi.sub" class="hidden sm:block text-[0.65rem] text-base-content/60 font-medium tabular-nums">{{ kpi.sub }}</span>
+                                <span v-if="kpi.sub" class="hidden sm:block text-[0.6875rem] text-base-content/65 font-medium tabular-nums">{{ kpi.sub }}</span>
                             </span>
                         </div>
                     </div>
@@ -150,7 +150,7 @@
 
         <!-- Tab Navigation + Content (integrated block) -->
         <!-- En móvil, sin margen a los lados (como en el partido): las tarjetas van de borde a borde -->
-        <section class="mx-auto sm:px-1 pt-8">
+        <section class="mx-auto sm:px-1 pt-4 sm:pt-8">
             <!-- Al bajar, la barra de pestañas se queda arriba (bajo el menú) con el jugador en pequeño -->
             <div ref="tabSentinel" class="h-px -mb-px" aria-hidden="true"></div>
             <!-- Mismo esquema que la barra de controles de la plantilla: la barra (--tabs-bg) un tono más marcado que
@@ -174,11 +174,11 @@
                     </span>
                     <span class="min-w-0 hidden md:block">
                         <span class="block font-black text-sm leading-tight truncate max-w-40">{{ playerProfile.member.playerName }}</span>
-                        <span class="block text-xs text-base-content/50 tabular-nums">{{ stickySummary }}</span>
+                        <span class="block text-xs text-base-content/65 tabular-nums">{{ stickySummary }}</span>
                     </span>
                 </button>
 
-                <SegmentedTabs class="flex-1" :tabs="TABS" :model-value="activeTab" :compact="tabsStuck" labels="lg" @select="selectTab" />
+                <SegmentedTabs class="flex-1" :tabs="TABS" :model-value="activeTab" :compact="tabsStuck" @select="selectTab" />
 
                 <!-- Filtro (solo pegada y con sitio) -->
                 <div v-if="tabsStuck" class="hidden xl:block shrink-0">
@@ -223,7 +223,7 @@
 
     <!-- Error State -->
     <div class="flex flex-col h-full overflow-hidden" v-else>
-        <nav class="breadcrumbs text-sm text-base-content/60" aria-label="Migas de pan">
+        <nav class="breadcrumbs text-sm text-base-content/65" aria-label="Migas de pan">
             <ul>
                 <li><a href="/" class="hover:text-primary">Inicio</a></li>
                 <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
@@ -318,11 +318,11 @@
     const activeTab = ref(defaultTab)
 
     const TABS = [
-        { key: 'stats', label: 'Estadísticas', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-        { key: 'form', label: 'Forma', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
-        { key: 'chemistry', label: 'Química', icon: 'M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5' },
-        { key: 'achievements', label: 'Logros', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
-        { key: 'compare', label: 'Comparador', icon: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4' },
+        { key: 'stats', label: 'Estadísticas', short: 'Stats', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+        { key: 'form', label: 'Forma', short: 'Forma', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
+        { key: 'chemistry', label: 'Química', short: 'Química', icon: 'M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5' },
+        { key: 'achievements', label: 'Logros', short: 'Logros', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
+        { key: 'compare', label: 'Comparador', short: 'Comparar', icon: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4' },
     ] as const
 
     // ── Barra de pestañas pegada arriba al bajar ──

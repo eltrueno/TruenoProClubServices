@@ -157,9 +157,9 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
             <template #icon>
                 <svg class="size-6 text-primary" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6h16.5M3.75 12h10.5m-10.5 6h6.5" /></svg>
             </template>
-            <p class="text-xs text-base-content/60 tabular-nums mb-3">En todos sus partidos: {{ fmt(result.winRate) }} % de victorias · nota {{ fmt(result.rating, 1) }}</p>
+            <p class="text-xs text-base-content/65 tabular-nums mb-3">En todos sus partidos: {{ fmt(result.winRate) }} % de victorias · nota {{ fmt(result.rating, 1) }}</p>
             <!-- Leyenda del eje -->
-            <div class="grid grid-cols-[minmax(0,7rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] gap-3 text-[0.65rem] font-black uppercase tracking-widest mb-1.5" aria-hidden="true">
+            <div class="grid grid-cols-[minmax(0,7rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] gap-3 text-[0.6875rem] font-black uppercase tracking-widest mb-1.5" aria-hidden="true">
                 <span></span>
                 <span class="flex justify-between whitespace-nowrap"><span class="text-error">← <span class="hidden sm:inline">Le </span>cuesta</span><span class="text-success">Encaja →</span></span>
                 <span class="hidden sm:block"></span>
@@ -175,7 +175,7 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
                             </span>
                             <span class="min-w-0 leading-tight">
                                 <span class="block text-sm font-bold truncate">{{ m.playerName }}</span>
-                                <span class="block text-[0.7rem] text-base-content/60 tabular-nums">{{ m.games }} juntos</span>
+                                <span class="block text-[0.7rem] text-base-content/65 tabular-nums">{{ m.games }} juntos</span>
                             </span>
                         </span>
                         <span class="relative h-3 rounded-full bg-base-content/6">
@@ -185,7 +185,7 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
                         </span>
                         <span class="text-right tabular-nums leading-tight">
                             <span class="block text-sm font-black" :class="m.winDelta >= 0.5 ? 'text-success' : m.winDelta <= -0.5 ? 'text-error' : ''">{{ pct(m) }}</span>
-                            <span class="hidden sm:block text-[0.7rem] text-base-content/60">{{ fmt(m.winRate) }} % juntos</span>
+                            <span class="hidden sm:block text-[0.7rem] text-base-content/65">{{ fmt(m.winRate) }} % juntos</span>
                         </span>
                     </button>
                 </li>

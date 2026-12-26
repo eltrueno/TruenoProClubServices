@@ -137,7 +137,7 @@ const highlights = computed(() => {
                     <span v-else>{{ m.text }}</span>
                 </li>
             </ul>
-            <p v-else class="text-sm text-base-content/60">{{ match.voided ? "Partido nulo: no cuenta para rachas ni récords." : "Un partido más: sin rachas ni hitos que destacar." }}</p>
+            <p v-else class="text-sm text-base-content/65">{{ match.voided ? "Partido nulo: no cuenta para rachas ni récords." : "Un partido más: sin rachas ni hitos que destacar." }}</p>
         </SectionCard>
 
         <!-- Destacados -->
@@ -154,14 +154,14 @@ const highlights = computed(() => {
                             <span v-else class="size-full grid place-items-center font-black text-lg text-(--them)" aria-hidden="true">{{ h.who.p.playerName.slice(0, 2).toUpperCase() }}</span>
                         </span>
                         <span class="flex flex-col min-w-0">
-                            <span class="flex items-center gap-1 text-base-content/65 uppercase text-[0.65rem] sm:text-xs font-black tracking-widest">
+                            <span class="flex items-center gap-1 text-base-content/65 uppercase text-[0.6875rem] sm:text-xs font-black tracking-widest">
                                 <MvpIcon v-if="h.mvp" class="size-3.5" />
                                 {{ h.label }}
                             </span>
                             <span class="font-black truncate group-hover:text-primary transition-colors">{{ h.who.p.playerName }}<span v-if="h.who.p.playerId === myId" class="badge badge-xs badge-primary font-black tracking-widest ml-1 align-middle">TÚ</span></span>
                             <span class="flex items-baseline gap-1">
                                 <span class="text-2xl font-black tabular-nums leading-none">{{ h.big }}</span>
-                                <span class="text-xs text-base-content/50 font-semibold">{{ h.unit }}</span>
+                                <span class="text-xs text-base-content/65 font-semibold">{{ h.unit }}</span>
                             </span>
                         </span>
                     </component>
@@ -178,7 +178,7 @@ const highlights = computed(() => {
                 </div>
                 <!-- Posesión aproximada (reparto de pases) -->
                 <div>
-                    <div class="flex justify-between text-sm font-black tabular-nums mb-1"><span>{{ possession }}%</span><span class="text-xs text-base-content/60 font-semibold self-center">Posesión (por pases)</span><span>{{ 100 - possession }}%</span></div>
+                    <div class="flex justify-between text-sm font-black tabular-nums mb-1"><span>{{ possession }}%</span><span class="text-xs text-base-content/65 font-semibold self-center">Posesión (por pases)</span><span>{{ 100 - possession }}%</span></div>
                     <div class="flex h-3 gap-0.5 rounded-full overflow-hidden" role="img" :aria-label="`Reparto de pases: ${possession}% ${us.name}, ${100 - possession}% ${them.name}`">
                         <span class="h-full bg-(--us) grow-bar origin-left" :style="{ width: `${possession}%` }"></span>
                         <span class="h-full bg-(--them) grow-bar origin-right flex-1"></span>
@@ -186,12 +186,12 @@ const highlights = computed(() => {
                 </div>
                 <dl class="flex flex-col gap-3">
                     <div v-for="r in comparison" :key="r.key" class="grid grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)_3.25rem] sm:grid-cols-[3.75rem_minmax(0,1fr)_9rem_minmax(0,1fr)_3.75rem] items-center gap-x-2 gap-y-1">
-                        <dd class="text-right tabular-nums" :class="r.usBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.us) }}{{ r.pct ? "%" : "" }}<span v-if="r.usFrac" class="block text-[0.65rem] font-medium text-base-content/60 leading-none">{{ r.usFrac }}</span></dd>
+                        <dd class="text-right tabular-nums" :class="r.usBetter ? 'font-black' : 'text-base-content/65'">{{ fmt(r.us) }}{{ r.pct ? "%" : "" }}<span v-if="r.usFrac" class="block text-[0.6875rem] font-medium text-base-content/65 leading-none">{{ r.usFrac }}</span></dd>
                         <div class="flex justify-end"><span class="h-3 rounded-l-full bg-(--us) grow-bar origin-right" :class="!r.usBetter && 'opacity-50'" :style="{ width: `${r.usW}%` }"></span></div>
                         <!-- En móvil, la etiqueta encima de las barras (en medio no les dejaba sitio) -->
-                        <dt class="col-span-4 sm:col-span-1 order-first sm:order-none text-center text-xs uppercase tracking-wider text-base-content/60 font-bold">{{ r.label }}</dt>
+                        <dt class="col-span-4 sm:col-span-1 order-first sm:order-none text-center text-xs uppercase tracking-wider text-base-content/65 font-bold">{{ r.label }}</dt>
                         <div><span class="block h-3 rounded-r-full bg-(--them) grow-bar origin-left" :class="!r.themBetter && 'opacity-50'" :style="{ width: `${r.themW}%` }"></span></div>
-                        <dd class="tabular-nums" :class="r.themBetter ? 'font-black' : 'text-base-content/60'">{{ fmt(r.them) }}{{ r.pct ? "%" : "" }}<span v-if="r.themFrac" class="block text-[0.65rem] font-medium text-base-content/60 leading-none">{{ r.themFrac }}</span></dd>
+                        <dd class="tabular-nums" :class="r.themBetter ? 'font-black' : 'text-base-content/65'">{{ fmt(r.them) }}{{ r.pct ? "%" : "" }}<span v-if="r.themFrac" class="block text-[0.6875rem] font-medium text-base-content/65 leading-none">{{ r.themFrac }}</span></dd>
                     </div>
                 </dl>
             </SectionCard>
@@ -203,27 +203,27 @@ const highlights = computed(() => {
                 </div>
                 <template v-else-if="h2h.played > 1">
                     <div class="grid grid-cols-3 gap-2">
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-success tabular-nums">{{ h2h.wins }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Victorias</p></div>
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black tabular-nums">{{ h2h.ties }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Empates</p></div>
-                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-error tabular-nums">{{ h2h.losses }}</p><p class="text-[0.65rem] text-base-content/65 uppercase font-black tracking-widest">Derrotas</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-success tabular-nums">{{ h2h.wins }}</p><p class="text-[0.6875rem] text-base-content/65 uppercase font-black tracking-widest">Victorias</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black tabular-nums">{{ h2h.ties }}</p><p class="text-[0.6875rem] text-base-content/65 uppercase font-black tracking-widest">Empates</p></div>
+                        <div class="rounded-2xl dark:bg-base-100 bg-base-300 p-3 text-center"><p class="text-3xl font-black text-error tabular-nums">{{ h2h.losses }}</p><p class="text-[0.6875rem] text-base-content/65 uppercase font-black tracking-widest">Derrotas</p></div>
                     </div>
                     <div class="flex h-2 rounded-full overflow-hidden gap-0.5" role="img" :aria-label="`${h2h.wins} victorias, ${h2h.ties} empates y ${h2h.losses} derrotas`">
                         <span class="bg-success" :style="{ flex: h2h.wins }"></span><span class="bg-base-content/30" :style="{ flex: h2h.ties }"></span><span class="bg-error" :style="{ flex: h2h.losses }"></span>
                     </div>
                     <ul class="flex flex-col divide-y divide-base-content/10 text-sm">
-                        <li class="flex justify-between gap-2 py-2"><span class="text-base-content/60">Partidos jugados</span><b class="tabular-nums">{{ h2h.played }}</b></li>
-                        <li class="flex justify-between gap-2 py-2"><span class="text-base-content/60">Goles (a favor – en contra)</span><b class="tabular-nums">{{ h2h.goalsFor }} – {{ h2h.goalsAgainst }}</b></li>
+                        <li class="flex justify-between gap-2 py-2"><span class="text-base-content/65">Partidos jugados</span><b class="tabular-nums">{{ h2h.played }}</b></li>
+                        <li class="flex justify-between gap-2 py-2"><span class="text-base-content/65">Goles (a favor – en contra)</span><b class="tabular-nums">{{ h2h.goalsFor }} – {{ h2h.goalsAgainst }}</b></li>
                         <li v-if="h2h.previous" class="flex justify-between gap-2 py-2">
-                            <span class="text-base-content/60">El anterior</span>
-                            <a :href="routes.match(h2h.previous.matchId)" class="font-bold tabular-nums hover:text-primary">{{ h2h.previous.ourClub.matchStats.goals }}–{{ h2h.previous.opponentClub.matchStats.goals }} <span class="font-normal text-base-content/50">· {{ shortDate(h2h.previous.timestamp) }}</span></a>
+                            <span class="text-base-content/65">El anterior</span>
+                            <a :href="routes.match(h2h.previous.matchId)" class="font-bold tabular-nums hover:text-primary">{{ h2h.previous.ourClub.matchStats.goals }}–{{ h2h.previous.opponentClub.matchStats.goals }} <span class="font-normal text-base-content/65">· {{ shortDate(h2h.previous.timestamp) }}</span></a>
                         </li>
                         <li v-if="h2h.biggestWin && h2h.biggestWin.matchId !== match.matchId" class="flex justify-between gap-2 py-2">
-                            <span class="text-base-content/60">Mayor victoria</span>
-                            <a :href="routes.match(h2h.biggestWin.matchId)" class="font-bold tabular-nums hover:text-primary">{{ h2h.biggestWin.ourClub.matchStats.goals }}–{{ h2h.biggestWin.opponentClub.matchStats.goals }} <span class="font-normal text-base-content/50">· {{ shortDate(h2h.biggestWin.timestamp) }}</span></a>
+                            <span class="text-base-content/65">Mayor victoria</span>
+                            <a :href="routes.match(h2h.biggestWin.matchId)" class="font-bold tabular-nums hover:text-primary">{{ h2h.biggestWin.ourClub.matchStats.goals }}–{{ h2h.biggestWin.opponentClub.matchStats.goals }} <span class="font-normal text-base-content/65">· {{ shortDate(h2h.biggestWin.timestamp) }}</span></a>
                         </li>
                     </ul>
                 </template>
-                <p v-else class="text-sm text-base-content/60">Es el primer partido contra este rival.</p>
+                <p v-else class="text-sm text-base-content/65">Es el primer partido contra este rival.</p>
             </SectionCard>
         </div>
     </div>

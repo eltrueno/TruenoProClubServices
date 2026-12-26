@@ -102,7 +102,7 @@ onUnmounted(() => {
         <Transition name="bell-badge">
           <span v-if="newAchievements" :key="newAchievements" class="absolute -top-1.5 -right-2" aria-hidden="true">
             <span class="bell-halo absolute inset-0 rounded-full bg-warning"></span>
-            <span class="relative badge badge-warning badge-xs h-4 min-w-4 px-1 text-[0.6rem] font-black ring-2"
+            <span class="relative badge badge-warning badge-xs h-4 min-w-4 px-1 text-[0.6875rem] font-black ring-2"
               :class="brandPill ? 'ring-primary' : 'ring-white'">{{ newAchievements > 9 ? '9+' : newAchievements }}</span>
           </span>
         </Transition>
@@ -122,7 +122,7 @@ onUnmounted(() => {
         <a :href="loginHref" @click="closeDropdown" class="bell-item bell-cta btn btn-primary btn-sm w-full gap-2 relative overflow-hidden" style="--i: 4">
           <LogIn class="size-4" /> Entrar con Twitch
         </a>
-        <p class="px-2 pt-2 text-center text-[11px] text-base-content/60">Gratis, con tu cuenta de Twitch y en un momento.</p>
+        <p class="px-2 pt-2 text-center text-[11px] text-base-content/65">Gratis, con tu cuenta de Twitch y en un momento.</p>
       </template>
       <template v-else>
         <div class="bell-item flex items-center justify-between gap-2 px-2 pt-1 pb-2" style="--i: 0">
@@ -142,13 +142,13 @@ onUnmounted(() => {
           <p v-else-if="bellHistory.length" class="bell-item px-2 py-3 text-center text-sm font-semibold" style="--i: 1">Estás al día</p>
           <div v-else class="bell-item flex flex-col items-center gap-1 px-2 py-6 text-center" style="--i: 1">
             <span class="text-sm font-semibold">Estás al día</span>
-            <span class="text-xs text-base-content/60">Aquí saldrán tus logros, tus partidos y las rachas en cuanto pasen.</span>
+            <span class="text-xs text-base-content/65">Aquí saldrán tus logros, tus partidos y las rachas en cuanto pasen.</span>
             <a v-if="myMember" :href="routes.player(myMember.playerId, 'achievements')" @click="closeDropdown" class="link link-hover text-xs mt-2">Ver todos mis logros</a>
           </div>
 
           <!-- Historial: las últimas leídas, en gris -->
           <template v-if="bellHistory.length">
-            <p class="bell-item px-2 pt-3 pb-1 text-[0.65rem] uppercase tracking-widest font-black text-base-content/65" :style="{ '--i': bellItems.length + 1 }">Leídas</p>
+            <p class="bell-item px-2 pt-3 pb-1 text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65" :style="{ '--i': bellItems.length + 1 }">Leídas</p>
             <TransitionGroup tag="ul" name="bell-list" class="relative flex flex-col gap-1" aria-label="Notificaciones leídas">
               <li v-for="(it, i) in bellHistory" :key="it.id" class="bell-item" :style="{ '--i': bellItems.length + i + 2 }">
                 <BellItem :item="it" @navigate="closeDropdown" />
@@ -159,7 +159,7 @@ onUnmounted(() => {
         <!-- Todas (de todos los clubes, leídas o no) y qué sale aquí: en tu cuenta -->
         <div class="flex items-center justify-between gap-2 mt-1 pt-2 px-1 border-t border-base-content/10">
           <a :href="allHref" @click="closeDropdown" class="btn btn-ghost btn-xs font-bold">Ver todas</a>
-          <a :href="notifyHref" @click="closeDropdown" class="btn btn-ghost btn-xs gap-1.5 font-medium text-base-content/60 hover:text-base-content">
+          <a :href="notifyHref" @click="closeDropdown" class="btn btn-ghost btn-xs gap-1.5 font-medium text-base-content/65 hover:text-base-content">
             <SettingsIcon class="size-3.5" /> Elegir qué me avisa
           </a>
         </div>
@@ -200,7 +200,7 @@ onUnmounted(() => {
         <template v-if="isLoggedIn">
           <li class="menu-title cursor-default pointer-events-none my-1 flex flex-col items-center text-center">
             <span class="font-semibold text-base leading-tight text-base-content">{{ user?.name }}</span>
-            <span class="mt-1 badge badge-primary badge-sm uppercase text-[10px] font-bold">{{ user?.role ? translateRole(user.role) : 'Visitante' }}</span>
+            <span class="mt-1 badge badge-primary badge-sm uppercase text-[0.6875rem] font-bold">{{ user?.role ? translateRole(user.role) : 'Visitante' }}</span>
           </li>
 
           <li>
@@ -270,7 +270,7 @@ onUnmounted(() => {
         <!-- menu-title: DaisyUI no le pone hover ni cursor de enlace (como el nombre de arriba); el toggle sí se puede pulsar -->
         <!-- Como el nombre de arriba, la fila no recibe clics (si no, DaisyUI la ilumina al pulsar); solo el toggle -->
         <li class="menu-title pointer-events-none flex flex-row items-center justify-between gap-3 px-3 py-1.5 normal-case">
-          <span class="text-xs font-semibold text-base-content/60 select-none">Tema</span>
+          <span class="text-xs font-semibold text-base-content/65 select-none">Tema</span>
           <div class="pointer-events-auto">
             <OptionToggle :model-value="currentTheme" @update:model-value="setTheme" :options="THEME_OPTIONS" size="sm" />
           </div>

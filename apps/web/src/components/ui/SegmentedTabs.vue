@@ -1,17 +1,17 @@
 <script setup lang="ts" generic="K extends string">
 /**
  * Pestañas como control segmentado: un carril suave con una pastilla que se desliza bajo la activa
- * (fichas de jugador y de partido). `compact`: más bajas y con el icono al lado del texto (barra
- * pegada arriba al hacer scroll); `labels`: cuándo se ve el texto ("always" o desde "lg").
+ * (fichas de jugador y de partido). El nombre se ve siempre: bajo el icono y, desde sm, a su lado;
+ * `short`: nombre corto para cuando no cabe el entero. `compact`: más bajas (barra pegada arriba al
+ * hacer scroll), con el nombre al lado desde lg.
  * La pastilla se coloca midiendo el botón activo (y se recoloca si cambia el ancho).
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 const props = withDefaults(defineProps<{
-    tabs: readonly { key: K; label: string; icon: string }[]
+    tabs: readonly { key: K; label: string; short?: string; icon: string }[]
     compact?: boolean
-    labels?: "always" | "lg"
-}>(), { compact: false, labels: "always" })
+}>(), { compact: false })
 const model = defineModel<K>({ required: true })
 const emit = defineEmits<{ select: [key: K] }>()
 
@@ -46,13 +46,16 @@ function choose(key: K) {
             :aria-pressed="model === tab.key" :aria-label="tab.label" @click="choose(tab.key)"
             class="relative z-10 flex-1 min-w-0 flex items-center justify-center rounded-xl cursor-pointer transition-colors duration-200"
             :class="[
-                compact ? 'flex-row gap-2 py-2' : 'flex-col sm:flex-row gap-1 sm:gap-2 py-2.5 sm:py-3',
-                model === tab.key ? 'text-base-content' : 'text-base-content/60 hover:text-base-content',
+                compact ? 'flex-col lg:flex-row gap-0.5 lg:gap-2 py-1 lg:py-2' : 'flex-col sm:flex-row gap-1 sm:gap-2 py-2.5 sm:py-3',
+                model === tab.key ? 'text-base-content' : 'text-base-content/80 hover:text-base-content',
             ]">
             <svg class="size-5 shrink-0 transition-colors" :class="model === tab.key ? 'text-primary' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" :d="tab.icon" />
             </svg>
-            <span class="text-[0.7rem] sm:text-xs font-black uppercase tracking-wider truncate" :class="(compact || labels === 'lg') && 'hidden lg:block'">{{ tab.label }}</span>
+            <span class="max-w-full truncate leading-tight" :class="[tab.short ? 'text-[0.6875rem] font-bold lg:text-xs lg:font-black lg:uppercase lg:tracking-wider' : 'text-[0.7rem] font-black uppercase tracking-wider', compact ? 'lg:text-xs' : 'sm:text-xs']">
+                <template v-if="tab.short"><span class="lg:hidden">{{ tab.short }}</span><span class="hidden lg:inline">{{ tab.label }}</span></template>
+                <template v-else>{{ tab.label }}</template>
+            </span>
         </button>
     </div>
 </template>

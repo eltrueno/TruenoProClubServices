@@ -217,7 +217,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
     <div class="py-2">
     <SectionCard title="Jugadores" hint="Pulsa un jugador en el campo para ver su partido al detalle.">
         <template #actions>
-            <OptionToggle v-model="side" :options="sideOptions" tone="primary" size="sm" label="Equipo" />
+            <OptionToggle v-model="side" :options="sideOptions" size="sm" label="Equipo" />
         </template>
 
         <!-- Campo (protagonista) y ficha del elegido -->
@@ -244,13 +244,13 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                             <span v-if="player.playerId === myId" class="absolute -top-2 -left-2 badge badge-xs badge-primary font-black tracking-widest shadow">TÚ</span>
                         </span>
                         <div class="flex-1 min-w-0">
-                            <p class="text-[0.6rem] sm:text-xs uppercase tracking-wider sm:tracking-widest font-black text-base-content/65">{{ translatePosition(player.position) }} · {{ Math.round(player.minutesPlayed) }}'</p>
+                            <p class="text-[0.6875rem] sm:text-xs uppercase tracking-wider sm:tracking-widest font-black text-base-content/65">{{ translatePosition(player.position) }} · {{ Math.round(player.minutesPlayed) }}'</p>
                             <h3 class="text-base sm:text-2xl font-black leading-tight wrap-anywhere line-clamp-2">{{ player.playerName }}</h3>
-                            <a v-if="isMember(player.playerId)" :href="routes.player(player.playerId)" class="link link-hover text-xs sm:text-sm font-bold text-primary">Ver su perfil →</a>
+                            <a v-if="isMember(player.playerId)" :href="routes.player(player.playerId)" class="link link-hover inline-block py-1.5 text-xs sm:text-sm font-bold text-primary">Ver su perfil →</a>
                         </div>
                         <div class="shrink-0 flex flex-col items-center gap-1">
                             <span class="rating-pop rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-xl sm:text-4xl font-black tabular-nums leading-none shadow" :class="RATING_TONE(player.rating)">{{ fmt(player.rating, 1) }}</span>
-                            <span v-if="ratingDelta !== null" class="text-[0.6rem] sm:text-xs font-bold tabular-nums whitespace-nowrap" :class="ratingDelta === 0 ? 'text-base-content/50' : ratingDelta > 0 ? 'text-success' : 'text-error'" :title="`${signed(ratingDelta)} sobre su media`">{{ signed(ratingDelta) }}</span>
+                            <span v-if="ratingDelta !== null" class="text-[0.6875rem] sm:text-xs font-bold tabular-nums whitespace-nowrap" :class="ratingDelta === 0 ? 'text-base-content/65' : ratingDelta > 0 ? 'text-success' : 'text-error'" :title="`${signed(ratingDelta)} sobre su media`">{{ signed(ratingDelta) }}</span>
                         </div>
                     </header>
 
@@ -296,13 +296,13 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                                     <div v-for="r in g.rows" :key="r.label" class="py-1.5">
                                         <div class="flex items-baseline justify-between gap-3">
                                             <dt class="text-sm text-base-content/70 truncate">{{ r.label }}</dt>
-                                            <dd class="text-base font-black tabular-nums shrink-0">{{ r.value }}<span v-if="r.pct != null" class="ml-1.5 text-xs font-bold text-base-content/50">{{ r.pct }}%</span></dd>
+                                            <dd class="text-base font-black tabular-nums shrink-0">{{ r.value }}<span v-if="r.pct != null" class="ml-1.5 text-xs font-bold text-base-content/65">{{ r.pct }}%</span></dd>
                                         </div>
                                         <div v-if="r.pct != null" class="h-1 mt-1 rounded-full bg-base-content/8 overflow-hidden"><div class="h-full rounded-full" :class="ours ? 'bg-(--us)' : 'bg-(--them)'" :style="{ width: `${r.pct}%` }"></div></div>
-                                        <dd v-if="r.sub" class="text-[0.7rem] text-base-content/50 mt-0.5">{{ r.sub }}</dd>
+                                        <dd v-if="r.sub" class="text-[0.7rem] text-base-content/65 mt-0.5">{{ r.sub }}</dd>
                                     </div>
                                 </dl>
-                                <p v-if="g.key === 'gk' && saveTypes.length" class="mt-1 text-[0.7rem] text-base-content/55">
+                                <p v-if="g.key === 'gk' && saveTypes.length" class="mt-1 text-[0.7rem] text-base-content/65">
                                     <span v-for="(t, i) in saveTypes" :key="t.label">{{ i ? " · " : "" }}{{ t.n }} {{ t.label.toLowerCase() }}</span>
                                 </p>
                             </section>
@@ -315,14 +315,14 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                         <div v-if="!history" class="skeleton h-14 w-full"></div>
                         <ol v-else-if="lastGames" class="flex items-end gap-1.5 sm:gap-2 h-28" :aria-label="`Notas en sus últimos partidos: ${lastGames.map((g) => fmt(g.rating, 1)).join(', ')}`">
                             <li v-for="(g, i) in lastGames" :key="g.matchId" class="flex-1 h-full flex flex-col justify-end items-center gap-1">
-                                <span class="text-[0.7rem] font-black tabular-nums" :class="g.current ? 'text-base-content' : 'text-base-content/60'">{{ fmt(g.rating, 1) }}</span>
+                                <span class="text-[0.7rem] font-black tabular-nums" :class="g.current ? 'text-base-content' : 'text-base-content/65'">{{ fmt(g.rating, 1) }}</span>
                                 <span class="relative w-full flex-1 min-h-0">
                                     <span class="form-bar absolute inset-x-0 bottom-0 rounded-md" :class="[RATING_TONE(g.rating), !g.current && 'opacity-55']" :style="{ height: `${Math.max(10, ((g.rating - 4) / 6) * 100)}%`, '--k': i }"></span>
                                 </span>
-                                <span class="text-[0.6rem] uppercase font-black tracking-wider" :class="g.current ? 'text-primary' : 'text-transparent'" :aria-hidden="!g.current">Hoy</span>
+                                <span class="text-[0.6875rem] uppercase font-black tracking-wider" :class="g.current ? 'text-primary' : 'text-transparent'" :aria-hidden="!g.current">Hoy</span>
                             </li>
                         </ol>
-                        <p v-else class="text-xs text-base-content/50">Su primer partido con el club.</p>
+                        <p v-else class="text-xs text-base-content/65">Su primer partido con el club.</p>
                     </div>
 
                     <!-- Comparación -->
@@ -353,13 +353,13 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                                 </div>
                                 <dd class="text-right font-black tabular-nums">{{ fmtRow(r, r.value) }}</dd>
                                 <dd class="text-right text-xs tabular-nums font-bold">
-                                    <span :key="reference" class="delta inline-block" :class="r.ref === null ? 'text-base-content/30' : rowDiff(r) === 0 ? 'text-base-content/50' : rowDiff(r) > 0 ? 'text-success' : 'text-error'">
+                                    <span :key="reference" class="delta inline-block" :class="r.ref === null ? 'text-base-content/30' : rowDiff(r) === 0 ? 'text-base-content/65' : rowDiff(r) > 0 ? 'text-success' : 'text-error'">
                                         {{ r.ref === null ? "—" : signedText(rowDiff(r), rowDec(r)) }}
                                     </span>
                                 </dd>
                             </div>
                         </dl>
-                        <p class="text-xs text-base-content/50 mt-3">La raya marca {{ reference === "team" ? "la media del equipo en este partido" : reference === "position" ? `la media de un ${translatePosition(player.position).toLowerCase()} por partido` : "su media por partido" }}.</p>
+                        <p class="text-xs text-base-content/65 mt-3">La raya marca {{ reference === "team" ? "la media del equipo en este partido" : reference === "position" ? `la media de un ${translatePosition(player.position).toLowerCase()} por partido` : "su media por partido" }}.</p>
                     </div>
                 </article>
             </Transition>

@@ -102,12 +102,14 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 		<slot name="metadata" />
 	</head>
 	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content transition-colors duration-300 flex flex-col">
+		<!-- Con el teclado, lo primero: saltarse el menú -->
+		<a href="#contenido" class="btn btn-neutral sr-only focus:not-sr-only focus:fixed! focus:top-2 focus:left-2 focus:px-4! focus:py-2.5! focus:z-[100]">Saltar al contenido</a>
 		{isindex && <Mainheader />}
 		<Navbar isindex={isindex} />
 		<SiteNotice />
 		<!-- Avisos en directo (notifier): sigue viva entre páginas -->
 		<LiveToasts client:idle transition:persist="live-toasts" />
-		<main class="flex-1 w-full max-w-[100rem] 4xl:max-w-[112rem] 5xl:max-w-[125rem] mx-auto">
+		<main id="contenido" tabindex="-1" class="outline-none flex-1 w-full max-w-[100rem] 4xl:max-w-[112rem] 5xl:max-w-[125rem] mx-auto">
 			<!-- Sin JS solo se ve un resumen (ver lib/buildData.ts): por si es una persona, que sepa por qué -->
 			<noscript>
 				<div role="alert" class="alert alert-warning mx-4 mt-4 lg:mx-8">

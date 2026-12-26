@@ -149,15 +149,15 @@ onBeforeUnmount(() => {
         <!-- Las webs de los clubes (un solo menú para los dos botones) -->
         <div :id="menuId" ref="menu" popover="auto" @toggle="onToggle"
             class="clubs-menu w-64 rounded-box bg-base-100 shadow-xl ring-1 ring-base-content/10 p-2">
-            <p class="px-2 pt-1 pb-2 text-xs font-black uppercase tracking-widest text-base-content/60">Webs de los clubes</p>
+            <p class="px-2 pt-1 pb-2 text-xs font-black uppercase tracking-widest text-base-content/65">Webs de los clubes</p>
             <a v-for="c in BRAND_CLUBS" :key="c.id" :href="c.webUrl"
                 class="flex items-center gap-3 rounded-field px-2 py-2.5 hover:bg-base-content/5 transition-colors">
                 <img :src="c.logo" alt="" class="size-8 object-contain" width="32" height="32" />
                 <span class="flex-1 min-w-0">
                     <span class="block text-sm font-bold truncate">{{ c.name }}</span>
-                    <span class="block text-xs text-base-content/60 truncate">{{ c.webUrl.replace(/^https?:\/\//, "") }}</span>
+                    <span class="block text-xs text-base-content/65 truncate">{{ c.webUrl.replace(/^https?:\/\//, "") }}</span>
                 </span>
-                <svg class="size-4 text-base-content/50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.external" /></svg>
+                <svg class="size-4 text-base-content/65" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="ICONS.external" /></svg>
             </a>
         </div>
     </div>

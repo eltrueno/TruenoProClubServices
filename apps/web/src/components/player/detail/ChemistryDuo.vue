@@ -54,8 +54,8 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 <template>
     <article class="duo group relative isolate overflow-hidden rounded-3xl p-4 sm:p-6 text-white text-left flex flex-col gap-5" :class="kind">
         <div class="flex items-center justify-between gap-3">
-            <span class="rounded-full px-3 py-1 text-[0.65rem] font-black uppercase tracking-[0.18em] bg-black/30 backdrop-blur-sm ring-1 ring-white/15">{{ label }}</span>
-            <span v-if="few" class="text-[0.65rem] font-bold text-white/70" title="Con tan pocos partidos el dato cambia mucho de un partido a otro">Pocos partidos: tómalo con pinzas</span>
+            <span class="rounded-full px-3 py-1 text-[0.6875rem] font-black uppercase tracking-[0.18em] bg-black/30 backdrop-blur-sm ring-1 ring-white/15">{{ label }}</span>
+            <span v-if="few" class="text-[0.6875rem] font-bold text-white/70" title="Con tan pocos partidos el dato cambia mucho de un partido a otro">Pocos partidos: tómalo con pinzas</span>
         </div>
 
         <!-- Las dos caras con el corazón en medio (en móvil, los nombres debajo) -->
@@ -96,7 +96,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
                 </svg>
                 <span class="absolute inset-0 grid place-content-center text-center leading-none">
                     <span class="text-2xl sm:text-3xl font-black tabular-nums">{{ fmt(mate.winRate) }}%</span>
-                    <span class="mt-1 text-[0.6rem] font-black uppercase tracking-widest text-white/65">victorias</span>
+                    <span class="mt-1 text-[0.6875rem] font-black uppercase tracking-widest text-white/75">victorias</span>
                 </span>
             </div>
             <div class="min-w-0">
@@ -110,7 +110,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
         <div class="mt-auto flex items-center justify-between gap-3">
             <!-- El enlace se estira a toda la tarjeta (after); el botón queda por encima -->
             <a :href="href" :title="`Compararle con ${mate.playerName}`"
-                class="compare inline-flex items-center gap-1 text-[0.7rem] font-black uppercase tracking-widest text-white/65 group-hover:text-white transition-colors after:absolute after:inset-0">
+                class="compare inline-flex items-center gap-1 text-[0.7rem] font-black uppercase tracking-widest text-white/75 group-hover:text-white transition-colors after:absolute after:inset-0">
             Compararlos<span class="sr-only"> ({{ mate.playerName }})</span>
             <svg class="size-3.5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5" /></svg>
             </a>

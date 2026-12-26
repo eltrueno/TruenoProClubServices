@@ -82,7 +82,7 @@ const THUMB = "M7.493 18.5c-.425 0-.82-.236-.975-.632A7.48 7.48 0 0 1 6 15.125c0
                 </div>
             </header>
             <MarketTags :listing="l" />
-            <p class="text-sm leading-relaxed line-clamp-3 break-words" :class="excerpt ? 'text-base-content/85' : 'text-base-content/60'">{{ excerpt || "Sin más detalles" }}</p>
+            <p class="text-sm leading-relaxed line-clamp-3 break-words" :class="excerpt ? 'text-base-content/85' : 'text-base-content/65'">{{ excerpt || "Sin más detalles" }}</p>
             <MarketDates :listing="l" class="mt-auto pt-1" />
         </div>
 

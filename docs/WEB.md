@@ -65,12 +65,11 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Hero** (`HomeHero`): escudo enorme detrás que se inclina con el ratón, nombre con brillo y **marcador de estadio** del último partido (`HeroScoreboard`: goleadores de los dos lados, MVP y forma).
 - **Cinta LED** (`ClubTicker`) a todo el ancho: últimos resultados, racha, goleador, MVP y récords. Se para al pasar el ratón.
 - **Secciones numeradas** (`SectionTitle num="01"`) en este orden:
-  1. Datos, no opiniones.
-  2. Todos los números.
-  3. El club en cifras: bento con el jugador del momento (`ClubPulse`).
-  4. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido o a `/partidos` filtrado.
-  5. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
-  6. Nuestra historia.
+  1. El club en cifras (`ClubPulse`): la única sección de números, cada dato una sola vez. Jugador del momento, balance oficial y mejor división (EA), racha, cómo juega y quién marca los goles.
+  2. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
+  3. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido, a la ficha del jugador o a `/partidos` filtrado.
+  4. Nuestra historia.
+- **Animaciones de las cifras**: cada casilla se dibuja una vez al verse (`useDrawn`): el donut, el escudo que sube la escalera de divisiones, las barras y los goles sobre el campo.
 - **Fotos que vuelan a la ficha**: desde el jugador del momento y las cartas; el marcador del hero vuela al partido. El nombre de la transición se pone al pulsar (`flyPhotoOnClick`), porque un jugador puede salir varias veces.
 - **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale). Desde `md` se queda fija mientras se baja y los pasos se encienden uno a uno. El objetivo va en grande sobre la foto del estadio, con el viaje de nuestro escudo hasta allí (un avión que cruza al bajar; desde `sm`).
 - Todo va sobre el fondo animado de la web (`PageBackdrop` en `Layout`: luces y campo; en la portada, más vivo). Las tarjetas `.spot` iluminan el borde bajo el ratón.
@@ -104,7 +103,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - goles (por partido y diferencia) y racha (teñida de verde o rojo).
 - **Lista**: agrupada por mes (cada uno con su balance) cuando se ordena por fecha. Cada fila (`MatchRow.vue`) lleva:
   - la letra del resultado, el marcador (vuela a la cabecera del partido al pulsar), el rival, el tipo con su icono y «Derbi»;
-  - goleadores, asistentes y MVP;
+  - goleadores, asistentes y MVP con su nombre (en móvil, debajo del rival), y si es del otro equipo se dice;
   - «Jugaste» si estuviste, y avisos de nulo, penaltis, desconexión o prórroga.
 - **Calendario** (`?vista=calendario`, [`MatchCalendar.vue`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/components/match/MatchCalendar.vue), lógica en `src/lib/matchCalendar.ts`):
   - una rejilla de días como la de contribuciones de GitHub, con semanas de lunes a domingo;
@@ -129,8 +128,13 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - respeta el filtro de oficiales / amistosos; cada tarjeta lleva al Comparador con ese compañero;
   - **compartir**: cada pareja tiene su botón y su enlace (`&con=<playerId>`, con `&tipo=` si hay filtro), con una imagen propia de los dos. Al abrirlo baja directo a esa pareja;
   - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
-- **Logros**: los suyos por apartado. Los ocultos solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); los admins pueden verlos todos con «Ver ocultos».
-  - **Enlace a uno concreto**: `&logro=<achievementId>` baja hasta él y lo resalta unos segundos. Es a donde llevan las notificaciones de logros; cada tarjeta tiene un botón para copiar el suyo. Al cambiar de pestaña se quita de la URL.
+- **Logros**: cuántos tiene y sus puntos, los tres que están **a punto de caer** (con lo que falta), los tres **más difíciles** que tiene y, debajo, la lista entera.
+  - **Lista**: por tipo (a la izquierda; en móvil, una fila que se desliza), por rareza, y todos / conseguidos / los que le faltan.
+  - **Orden**: más recientes, tipo, rareza, lo que menos falta o los que tiene menos gente. Cada tarjeta dice cuánta gente lo tiene y, según el orden, la fecha o la rareza.
+  - **Ventana de cada logro**: medalla del color de su rareza (el aro es el progreso), puntos, fecha, cuánta gente lo tiene, ir al partido y compartir el enlace.
+  - **Ocultos**: solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); de los conseguidos se ve solo la rareza y la fecha. Los admins tienen «Ver ocultos» (marcado «Solo admin»), que los desvela todos. Los que faltan van juntos en una tarjeta.
+  - **Enlace a uno concreto**: `&logro=<achievementId>` abre su ventana, con su tarjeta detrás. Es a donde llevan las notificaciones de logros. Al cerrarla o cambiar de pestaña se quita de la URL.
+  - Lo que falta («Le faltan 7 victorias») sale de `achievementView.ts` (shared). `AchievementTile.vue` y `AchievementDetail.vue` son iguales en esta web y en la de cuentas.
 - **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` para compartirlo), con otro jugador del club y el mismo filtro de oficiales / amistosos:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
   - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
@@ -147,6 +151,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 `/partido`, en [`components/match/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/match/detail). Lo que sale del historial se calcula en `src/lib/matchInsights.ts` (tests en `test/matchInsights.test.ts`).
 
 - **Cabecera**: marcador sencillo (`ScoreDigits` en `plain`: números grandes, sin casillas) con el chip del resultado; escudos solo en el derbi (City–United), en el resto los nombres a los lados. Goleadores de cada lado, KPIs y anterior / siguiente.
+- **Prórroga**: solo la etiqueta bajo el marcador, sin aviso aparte.
 - **Pestañas**: control segmentado (`SegmentedTabs`); pegadas, enseñan el marcador en pequeño.
 - **Resumen**: momentos del partido (rachas, récords e hitos como debuts, partido N o primer gol), cara a cara de equipo, historial contra ese rival y destacados.
 - **Equipo**: ranking de notas de los dos equipos y quién llevó el peso.
@@ -163,13 +168,14 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - la sección actual se marca con una pastilla que se desliza entre enlaces al cambiar de página;
   - al bajar se compacta (casi opaca, con desenfoque) sin cambiar de alto.
 - **Navbar en móvil y tablet** (por debajo de `lg`): se esconde al bajar y vuelve al subir.
+  - Cada enlace lleva su nombre pequeño bajo el icono (por debajo de 360 px no cabe y solo lo dicen los lectores de pantalla).
   - `Navbar.astro` pone `data-nav-hidden` en `<html>` y mide su alto en `--nav-h`.
   - Las barras pegadas debajo (pestañas, filtros) usan `--nav-top` en CSS, o [`src/lib/navOffset.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/navOffset.ts) en JS.
 - **Piezas comunes** (`components/ui/`):
   - `ScoreDigits`: el marcador en casillas de videomarcador (brillo según el resultado) o sencillo (`plain`);
   - `ClubCrest`: escudo de un club de la comunidad o disco con las iniciales del rival;
-  - `SegmentedTabs`: pestañas de las fichas;
-  - `OptionToggle`: el selector de opciones de toda la web, con icono o SVG y teclado;
+  - `SegmentedTabs`: pestañas de las fichas, siempre con su nombre (`short`, uno corto para móvil);
+  - `OptionToggle`: el selector de opciones de toda la web, con icono o SVG y teclado. La opción elegida va siempre en el color del club;
   - `SectionCard`: tarjeta con título, pista, icono y acciones;
   - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
@@ -179,9 +185,13 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Vuelos entre páginas** ([`src/lib/vtHandoff.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/vtHandoff.ts)):
   - la foto del jugador a su ficha (plantilla y portada) y el marcador al partido (lista, hero de la portada); en el derbi, también el escudo del rival;
   - aterrizan en el esqueleto, que mide igual que la página final; el nombre de la transición se pone al pulsar.
-- **Contraste**: las etiquetas pequeñas en mayúsculas van al 60–65 % del color del texto (no al 50 %).
+- **Legibilidad** (también en accounts):
+  - el texto secundario, como mínimo `text-base-content/65` (más tenue, solo adornos);
+  - `text-primary` se aclara solo en el tema oscuro: el rojo de los botones no se lee como letra;
+  - nada por debajo de 11 px (`text-[0.6875rem]`), salvo el código apagado del TOTW;
+  - zonas de toque de 24 px como mínimo.
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
-- **Accesibilidad**: cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
+- **Accesibilidad**: con el teclado, lo primero es «Saltar al contenido»; cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;

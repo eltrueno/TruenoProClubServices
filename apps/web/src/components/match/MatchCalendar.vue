@@ -80,11 +80,11 @@ const DAY_LABELS = ["L", "", "X", "", "V", "", "D"]
                 <div class="grid grid-cols-[auto_1fr] gap-x-2 w-max mx-auto">
                     <!-- Meses -->
                     <span></span>
-                    <div class="relative h-5 text-[0.65rem] font-black uppercase tracking-wider text-base-content/65" aria-hidden="true">
+                    <div class="relative h-5 text-[0.6875rem] font-black uppercase tracking-wider text-base-content/65" aria-hidden="true">
                         <span v-for="m in cal.months" :key="`${m.col}-${m.label}`" class="absolute top-0" :style="{ left: `calc(${m.col} * (var(--cell) + var(--gap)))` }">{{ m.label }}</span>
                     </div>
                     <!-- Días de la semana -->
-                    <div class="days grid text-[0.6rem] font-bold text-base-content/60" aria-hidden="true">
+                    <div class="days grid text-[0.6875rem] font-bold text-base-content/65" aria-hidden="true">
                         <span v-for="(l, i) in DAY_LABELS" :key="i" class="leading-none flex items-center">{{ l }}</span>
                     </div>
                     <!-- Rejilla: columnas = semanas, filas = lunes…domingo -->
@@ -110,7 +110,7 @@ const DAY_LABELS = ["L", "", "X", "", "V", "", "D"]
             </div>
 
             <!-- Leyenda -->
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mt-3 text-[0.7rem] text-base-content/60">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mt-3 text-[0.7rem] text-base-content/65">
                 <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="flex items-center gap-1.5"><span class="cell-legend" style="background: var(--color-success)"></span>Más victorias</span>
                     <span class="flex items-center gap-1.5"><span class="cell-legend" style="background: var(--color-warning)"></span>Igualado</span>

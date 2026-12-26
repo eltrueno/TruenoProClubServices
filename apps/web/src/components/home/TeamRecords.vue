@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Récords de equipo de la portada, sobre la banda de color del club: mayor goleada, mejor racha de
- * victorias, partidos sin encajar y mejor partido. Todos llevan a algún sitio: a su partido, o a la
- * lista de partidos ya filtrada (la racha, con sus fechas y solo victorias). Debajo, curiosidades.
+ * victorias, partidos sin encajar, mejor partido, el de más goles y quien no se pierde una. Todos llevan
+ * a algún sitio: a su partido, a la ficha del jugador o a la lista de partidos ya filtrada (la racha, con sus fechas y solo victorias). Debajo, curiosidades.
  * Las tarjetas tienen un reflejo suave que sigue al ratón y se inclinan un poco (solo con ratón y sin
  * prefers-reduced-motion). Se oculta si todavía hay pocos partidos (los récords no significarían nada).
  */
@@ -90,6 +90,25 @@ const records = computed<TeamRecord[]>(() => {
     }
     if (top) out.push({ label: "Mejor partido", value: top.avg, decimals: 1, sub: `media del equipo · vs ${top.m.opponentClub.name}`, href: routes.match(top.m.matchId), cta: "Ver el partido" })
 
+    // Partido con más goles, entre los dos equipos
+    let wild: { total: number; m: Match } | null = null
+    for (const m of list) {
+        const total = m.ourClub.matchStats.goals + m.opponentClub.matchStats.goals
+        if (!wild || total > wild.total) wild = { total, m }
+    }
+    if (wild) out.push({ label: "Más goles en un partido", value: wild.total, sub: `${score(wild.m).replace(" : ", "–")} vs ${wild.m.opponentClub.name}`, href: routes.match(wild.m.matchId), cta: "Ver el partido" })
+
+    // Quien no se pierde una: más partidos jugados (su nombre, el del último)
+    const games = new Map<string, { n: number; name: string }>()
+    for (const m of list) {
+        for (const p of m.ourClub.players) {
+            if (!p.played || !p.playerId) continue
+            games.set(p.playerId, { n: (games.get(p.playerId)?.n ?? 0) + 1, name: p.playerName })
+        }
+    }
+    const regular = [...games.entries()].sort((a, b) => b[1].n - a[1].n)[0]
+    if (regular) out.push({ label: "No se pierde una", value: regular[1].n, sub: `partidos de ${regular[1].name} (${Math.round((regular[1].n / list.length) * 100)} %)`, href: routes.player(regular[0]), cta: "Ver su ficha" })
+
     return out
 })
 
@@ -138,9 +157,9 @@ function onLeave(e: PointerEvent) {
 
 <template>
     <div v-if="loading || enoughData" class="flex flex-col gap-8">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 reveal-stagger">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4 reveal-stagger">
             <template v-if="loading">
-                <div v-for="i in 4" :key="i" class="rounded-3xl bg-black/20 h-44"></div>
+                <div v-for="i in 6" :key="i" class="rounded-3xl bg-black/20 h-44"></div>
             </template>
             <a v-for="r in loading ? [] : records" :key="r.label" :href="r.href" @pointermove="onMove" @pointerleave="onLeave"
                 class="record glass-on-color group relative overflow-hidden rounded-3xl p-4 sm:p-5 lg:p-6 min-h-44 flex flex-col text-white
@@ -148,7 +167,7 @@ function onLeave(e: PointerEvent) {
                 <span class="text-[11px] uppercase tracking-widest font-black text-white/70">{{ r.label }}</span>
                 <AnimatedNumber class="mt-2 block text-4xl lg:text-5xl font-black tracking-tighter tabular-nums" :value="r.value" :decimals="r.decimals ?? 0" />
                 <span class="mt-1 text-xs text-white/75 line-clamp-2">{{ r.sub }}</span>
-                <span class="mt-auto pt-4 flex items-center gap-1 text-[0.68rem] uppercase font-black tracking-widest text-white/60 group-hover:text-white transition-colors">
+                <span class="mt-auto pt-4 flex items-center gap-1 text-[0.6875rem] uppercase font-black tracking-widest text-white/75 group-hover:text-white transition-colors">
                     {{ r.cta }}
                     <svg class="size-3.5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5 5 5-5 5" /></svg>
                 </span>

@@ -4,8 +4,8 @@
  * de tema de Mi cuenta: pista redondeada y un "pulgar" que se desliza hasta la opción activa.
  * Cada opción puede llevar icono, texto o ambos. v-model: el `value` de la opción activa.
  * El icono puede ser un componente SVG (`icon`) o el contenido de un SVG de 24×24 relleno (`svg`,
- * p. ej. un path de Heroicons o de lib/kpiIcons). `tone="primary"`: la pastilla en el color del club
- * (para elegir equipo, periodo… donde la opción activa tiene que destacar). Con el teclado, las
+ * p. ej. un path de Heroicons o de lib/kpiIcons). La opción elegida, siempre igual en toda la web: la
+ * pastilla en el color del club y el texto claro. Con el teclado, las
  * flechas (e Inicio / Fin) cambian de opción, como en un grupo de radios.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from "vue"
@@ -28,11 +28,9 @@ const props = withDefaults(defineProps<{
     size?: "xs" | "sm" | "md"
     /** reparte las opciones a todo el ancho */
     block?: boolean
-    /** "primary": pastilla en el color del club y texto claro en la activa */
-    tone?: "default" | "primary"
     /** nombre del grupo para lectores de pantalla */
     label?: string
-}>(), { size: "md", block: false, tone: "default" })
+}>(), { size: "md", block: false })
 const emit = defineEmits<{ (e: "update:modelValue", value: T): void }>()
 
 const track = ref<HTMLDivElement | null>(null)
@@ -76,7 +74,7 @@ function onKey(e: KeyboardEvent) {
 }
 
 const SIZES = {
-    xs: { pad: "p-0.5", thumb: "top-0.5 bottom-0.5", btn: "h-7 px-2.5 text-[10px] gap-1", icon: "size-3.5" },
+    xs: { pad: "p-0.5", thumb: "top-0.5 bottom-0.5", btn: "h-7 px-2.5 text-[0.6875rem] gap-1", icon: "size-3.5" },
     sm: { pad: "p-0.5", thumb: "top-0.5 bottom-0.5", btn: "h-8 px-3 text-[11px] gap-1.5", icon: "size-4" },
     md: { pad: "p-1", thumb: "top-1 bottom-1", btn: "h-10 px-4 text-xs gap-2", icon: "size-5" }
 }
@@ -94,8 +92,8 @@ const SIZES = {
         <!-- pulgar -->
         <span
             aria-hidden="true"
-            class="absolute rounded-2xl shadow-lg transition-[left,width] duration-300 ease-out"
-            :class="[tone === 'primary' ? 'bg-primary' : 'bg-base-100', SIZES[size].thumb, { 'opacity-0': !thumb.ready }]"
+            class="absolute rounded-2xl bg-primary shadow-lg transition-[left,width] duration-300 ease-out"
+            :class="[SIZES[size].thumb, { 'opacity-0': !thumb.ready }]"
             :style="{ left: `${thumb.left}px`, width: `${thumb.width}px` }"
         ></span>
 
@@ -116,8 +114,8 @@ const SIZES = {
                 block ? 'flex-1' : '',
                 o.iconOnly ? (size === 'md' ? 'w-14 px-0' : size === 'sm' ? 'w-10 px-0' : 'w-8 px-0') : '',
                 o.value === modelValue
-                    ? (tone === 'primary' ? 'text-primary-content' : 'text-primary')
-                    : 'text-base-content/60 hover:text-base-content'
+                    ? 'text-primary-content'
+                    : 'text-base-content/65 hover:text-base-content'
             ]"
             @click="select(o)"
         >

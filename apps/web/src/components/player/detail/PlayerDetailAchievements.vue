@@ -1,149 +1,169 @@
 <template>
-    <div class="flex flex-col gap-4 sm:gap-8 mt-1 text-left">
+    <div class="flex flex-col gap-3 sm:gap-5 mt-1 text-left">
         <!-- ═══ RESUMEN ═══ -->
-        <div class="card bg-base-200 shadow-md">
-            <div class="card-body px-3 py-4 sm:p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <h2 class="card-title text-xl font-black uppercase border-l-4 border-primary pl-4">Logros</h2>
-                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                        <!-- Solo admins: ver también los ocultos que no tienen -->
-                        <label v-if="isAdmin && hasHidden" class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                            <input v-model="revealAll" type="checkbox" class="toggle toggle-sm toggle-primary" />
-                            Ver ocultos
-                        </label>
-                        <OptionToggle :model-value="onlyUnlocked ? 'unlocked' : 'all'" :options="SHOW_OPTIONS" size="sm" label="Qué logros enseñar"
-                            @update:model-value="(v) => (onlyUnlocked = v === 'unlocked')" />
+        <SectionCard title="Logros">
+            <div class="grid grid-cols-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_auto_auto] items-start lg:items-end gap-x-6 lg:gap-x-10 gap-y-4">
+                <div class="col-span-2 lg:col-span-1">
+                    <p class="text-base-content/75">
+                        <span class="text-4xl font-black tabular-nums text-base-content">{{ clubUnlockedCount }}</span>
+                        <template v-if="clubDefinitions.length"> de {{ clubDefinitions.length }}</template> en este club
+                    </p>
+                    <div v-if="clubDefinitions.length" class="h-2.5 rounded-full bg-base-content/10 overflow-hidden mt-2" aria-hidden="true">
+                        <div class="club-bar h-full rounded-full bg-primary origin-left" :style="{ width: `${(clubUnlockedCount / clubDefinitions.length) * 100}%` }"></div>
                     </div>
-                </div>
-
-                <div class="flex flex-wrap items-end gap-x-10 gap-y-3 mt-3">
-                    <p>
-                        <span class="text-5xl font-black tabular-nums text-primary">{{ clubPoints }}</span>
-                        <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">puntos en este club</span>
-                    </p>
-                    <p>
-                        <span class="text-4xl font-black tabular-nums">{{ clubUnlockedCount }}</span>
-                        <span v-if="clubDefinitions.length" class="text-xl font-black text-base-content/60 tabular-nums"> / {{ clubDefinitions.length }}</span>
-                        <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">logros</span>
-                    </p>
-                    <p v-if="profile.account">
-                        <span class="text-4xl font-black tabular-nums">{{ profile.account.points.total }}</span>
-                        <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">puntos en total</span>
+                    <p v-if="latest" class="text-sm text-base-content/75 mt-2">
+                        Último: <button type="button" class="link link-hover font-semibold text-base-content" @click="open(latest.id)">{{ latest.def.name }}</button>, el {{ longDate(latest.unlockedAt) }}
                     </p>
                 </div>
-
-                <!-- Filtro por rareza (con lo conseguido de cada una) -->
-                <div class="flex flex-wrap gap-2 mt-3">
-                    <button v-for="r in ACHIEVEMENT_RARITIES" :key="r" type="button"
-                        class="badge badge-md font-bold gap-1 cursor-pointer border"
-                        :class="[RARITY_STYLE[r].badge, rarityFilter && rarityFilter !== r ? 'opacity-40' : '']"
-                        :aria-pressed="rarityFilter === r"
-                        @click="rarityFilter = rarityFilter === r ? null : r">
-                        {{ ACHIEVEMENT_RARITY_LABELS[r] }} · {{ rarityCount[r].unlocked }}/{{ rarityCount[r].total }}
-                    </button>
-                </div>
+                <p>
+                    <span class="text-3xl font-black tabular-nums text-primary">{{ clubPoints }}</span>
+                    <span class="block text-sm text-base-content/75">puntos en este club</span>
+                </p>
+                <p v-if="profile.account">
+                    <span class="text-3xl font-black tabular-nums">{{ profile.account.points.total }}</span>
+                    <span class="block text-sm text-base-content/75">en total: {{ totalDetail }}</span>
+                </p>
             </div>
-        </div>
+        </SectionCard>
 
         <div v-if="loadError" role="alert" class="alert alert-warning alert-soft text-sm">
             No se ha podido cargar la lista completa de logros; se enseñan solo los conseguidos.
         </div>
 
-        <!-- ═══ APARTADOS ═══ -->
-        <!-- content-visibility: los apartados fuera de pantalla no se pintan (ni se animan sus halos) hasta acercarse -->
-        <!-- (yendo a un logro concreto se pintan todos: con el alto estimado se quedaría corto o largo) -->
-        <div v-for="group in groups" :key="group.key" class="card bg-base-200 shadow-md" :class="target ? '' : 'achievement-group'">
-            <div class="card-body px-3 py-4 sm:p-6">
-                <div class="flex items-baseline justify-between gap-3 mb-3">
-                    <h3 class="text-lg font-black uppercase border-l-4 pl-3" :class="'border-primary'">
-                        {{ group.label }}
-                        <span v-if="group.account" class="badge badge-xs badge-primary align-middle ml-1">Cuenta</span>
-                    </h3>
-                    <span class="text-xs font-bold text-base-content/50 tabular-nums">{{ group.unlocked }} / {{ group.items.length }}</span>
-                </div>
-
-                <ul class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <li v-for="item in group.visible" :id="`logro-${item.id}`" :key="item.id" class="flex rounded-xl" :class="highlighted === item.id ? 'achievement-target' : ''">
-                        <AchievementTile class="w-full" :item="item" :match-href="item.matchId ? matchUrl(item.matchId) : undefined"
-                            :share-url="shareUrls.achievement(profile.member.playerId, item.id)" />
-                    </li>
+        <!-- ═══ LO MÁS CERCA Y LO MEJOR ═══ -->
+        <div v-if="near.length || best.length" class="grid grid-cols-1 gap-3 sm:gap-5" :class="near.length && best.length ? 'lg:grid-cols-2' : ''">
+            <SectionCard v-if="near.length" title="A punto de caer">
+                <ul class="flex flex-col gap-2">
+                    <li v-for="(item, n) in near" :key="item.id" class="flex"><AchievementTile class="tile-in" :style="{ '--i': n }" :item="item" :you="isOwnProfile" @open="open" /></li>
                 </ul>
-                <EmptyState v-if="group.visible.length === 0" compact icon="trophy" title="Todavía ninguno en este apartado" text="Cuando caiga el primero, aparecerá aquí." />
-            </div>
+            </SectionCard>
+            <SectionCard v-if="best.length" title="Los más difíciles que tiene">
+                <ul class="flex flex-col gap-2">
+                    <li v-for="(item, n) in best" :key="item.id" class="flex"><AchievementTile class="tile-in" :style="{ '--i': n }" :item="item" @open="open" /></li>
+                </ul>
+            </SectionCard>
         </div>
 
-        <p v-if="!profile.account" class="text-sm text-base-content/50 text-center px-4">
+        <!-- ═══ TODOS ═══ -->
+        <SectionCard title="Todos los logros">
+            <template #actions>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Solo admins: desvela todos los ocultos, los tenga o no el jugador. Los demás no lo ven -->
+                    <label v-if="isAdmin && hasHidden" class="flex items-center gap-2 min-h-9 pl-1.5 pr-3 rounded-full border border-dashed border-warning/60 bg-warning/10 text-sm font-semibold cursor-pointer"
+                        title="Solo lo ves tú y el resto de admins">
+                        <span class="badge badge-sm badge-warning font-bold">Solo admin</span>
+                        Ver ocultos
+                        <input v-model="revealAll" type="checkbox" class="toggle toggle-sm toggle-warning" />
+                    </label>
+                    <OptionToggle v-model="show" :options="SHOW_OPTIONS" size="sm" label="Qué logros enseñar" />
+                </div>
+            </template>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,1fr)] gap-4 lg:gap-6">
+                <!-- Tipos: en móvil, una fila que se desliza -->
+                <div role="group" aria-label="Tipo de logro" class="flex lg:flex-col gap-1.5 lg:gap-0.5 overflow-x-auto lg:overflow-visible -mx-3 px-3 py-1 sm:mx-0 sm:px-0.5 [scrollbar-width:none]">
+                    <template v-for="c in categories" :key="c.key ?? 'all'">
+                        <p v-if="c.firstOfAccount" class="hidden lg:block grow-0 text-xs font-bold text-base-content/65 px-3 pt-3 pb-1">De la cuenta</p>
+                        <button type="button" :aria-pressed="category === c.key" :data-category="c.key ?? 'all'"
+                            class="shrink-0 flex items-center justify-between gap-2 min-h-10 lg:min-h-9 px-3.5 lg:px-3 rounded-full lg:rounded-lg text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                            :class="category === c.key ? 'bg-primary text-primary-content' : 'bg-base-300 lg:bg-transparent hover:bg-base-content/10'"
+                            @click="pickCategory(c.key)">
+                            {{ c.label }}
+                            <span class="text-xs tabular-nums" :class="category === c.key ? '' : 'text-base-content/65'">{{ c.unlocked }}/{{ c.total }}</span>
+                        </button>
+                    </template>
+                </div>
+
+                <div class="min-w-0 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="select select-sm rounded-xl bg-base-100 border-base-content/10 w-full sm:w-72 focus-within:border-primary">
+                            <span class="label text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">Ordenar por</span>
+                            <select v-model="sort" aria-label="Ordenar los logros" class="font-black text-primary">
+                                <option v-for="o in sortOptions" :key="o.value" :value="o.value" class="text-base-content active:bg-primary! active:text-primary-content! active:shadow-none!">{{ o.label }}</option>
+                            </select>
+                        </label>
+                        <!-- Rareza (con lo conseguido de cada una en el tipo elegido) -->
+                        <div role="group" aria-label="Rareza" class="flex flex-wrap gap-1.5">
+                            <button v-for="r in rarities" :key="r.key" type="button"
+                                class="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border text-xs font-bold cursor-pointer transition-opacity"
+                                :class="[RARITY_CHIP[r.key], rarity === r.key ? 'ring-2 ring-current' : rarity ? 'opacity-60' : '']"
+                                :aria-pressed="rarity === r.key" @click="rarity = rarity === r.key ? null : r.key">
+                                {{ ACHIEVEMENT_RARITY_LABELS[r.key] }} <span class="tabular-nums">{{ r.unlocked }}/{{ r.total }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-for="g in groups" :key="g.key" class="flex flex-col gap-2">
+                        <h3 v-if="g.label" class="font-bold mt-2">{{ g.label }}</h3>
+                        <!-- Al reordenar o filtrar, las que siguen se deslizan a su sitio y las nuevas entran en cascada -->
+                        <TransitionGroup tag="ul" name="logros" :move-class="arriving ? 'no-move' : undefined" :duration="0" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            <li v-for="(item, n) in g.items" :id="`logro-${item.id}`" :key="item.id" class="flex rounded-xl" :class="highlighted === item.id ? 'achievement-target' : ''">
+                                <AchievementTile class="tile-in" :style="{ '--i': n % PAGE }" :item="item" :meta="metaOf(item)" :you="isOwnProfile" @open="open" />
+                            </li>
+                            <li v-if="g.hidden.length" key="hidden" class="flex"><AchievementTile class="tile-in" :item="g.hidden[0]" :hidden-count="g.hidden.length" /></li>
+                        </TransitionGroup>
+                    </div>
+                    <EmptyState v-if="!groups.length" compact icon="trophy" :title="show === 'missing' ? 'Aquí no le falta ninguno' : 'Todavía ninguno'"
+                        :text="show === 'missing' ? 'Los tiene todos.' : 'Prueba con otro tipo u otra rareza.'" />
+
+                    <button v-if="rest > 0" type="button" class="btn rounded-xl self-center bg-base-300 border-base-content/10" @click="limit += PAGE">Ver más (quedan {{ rest }})</button>
+                </div>
+            </div>
+        </SectionCard>
+
+        <p v-if="!profile.account" class="text-sm text-base-content/65 text-center px-4">
             Los logros de cuenta (entre clubes, Twitch, Discord…) son solo para jugadores con la cuenta vinculada.
             <a :href="accountsUrl('mi-jugador')" class="link">Vincula la tuya</a>.
         </p>
+
+        <AchievementDetail :item="openItem" :you="isOwnProfile" :match-href="openItem?.matchId ? matchUrl(openItem.matchId) : undefined"
+            :share-url="openItem ? shareUrls.achievement(profile.member.playerId, openItem.id) : undefined" @close="close" />
     </div>
 </template>
 
 <script setup lang="ts">
 /**
  * Pestaña "Logros" de la ficha del jugador: los de club (de este club) y, si el jugador
- * tiene cuenta vinculada, los de cuenta (comunes a todos los clubes), por apartados.
- * Los que faltan se enseñan apagados; los hitos que se repiten, con las veces conseguidas.
+ * tiene cuenta vinculada, los de cuenta (comunes a todos los clubes). Primero lo importante (cuántos
+ * tiene, los que están a punto de caer y los más difíciles) y debajo la lista entera, con tipo,
+ * rareza y orden. Cada tarjeta abre una ventana con el resto de datos.
  *
- * Con `&logro=<id>` en la URL (las notificaciones y «Copiar enlace» de cada logro) se baja hasta ese y
- * se resalta un momento.
+ * Con `&logro=<id>` en la URL (las notificaciones y «Compartir» de cada logro) se abre la ventana de
+ * ese logro, con su tarjeta detrás. Mientras hay una ventana abierta, la URL lleva el suyo.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAuth } from "@/composables/useAuth"
 import {
     ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS,
-    achievementOwnershipLabel,
-    type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue
+    achievementOwnershipLabel, achievementRatio, isAchievementNear,
+    type AchievementCategory, type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue
 } from "@trueno-proclub-services/shared"
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import { tpcsApi } from "@/lib/api"
 import { useAchievementDefinitions } from "@/composables/useAchievementDefinitions"
 import { accountsUrl } from "@/lib/accounts"
-import { getQueryParam, shareUrls } from "@/lib/query"
-import AchievementTile from "@/components/achievements/AchievementTile.vue"
+import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query"
+import AchievementTile, { type AchievementTileItem } from "@/components/achievements/AchievementTile.vue"
+import AchievementDetail from "@/components/achievements/AchievementDetail.vue"
 import OptionToggle, { type ToggleOption } from "@/components/ui/OptionToggle.vue"
-import { KPI_ICONS } from "@/lib/kpiIcons"
+import SectionCard from "@/components/ui/SectionCard.vue"
 import EmptyState from "@/components/ui/EmptyState.vue"
 
 const props = defineProps<{ profile: PlayerProfileEntity }>()
 
 type Definition = Omit<IAchievementDefinitionWithStats, "_id" | "unlockedCount" | "unlockedPercent"> & Partial<Pick<IAchievementDefinitionWithStats, "unlockedCount" | "unlockedPercent">>
-interface Item {
-    id: string
-    def: Definition
-    unlocked: boolean
-    /** oculto y sin conseguir: se ve que existe, pero no qué es */
-    secret: boolean
-    /** veces conseguido (los hitos que se repiten) */
-    times: number
-    reached?: number
-    unlockedAt?: Date | string
-    /** partido en que se consiguió (el último, en los hitos); no lo tienen los de cuenta */
-    matchId?: string
-    /** cuánto le falta (o al siguiente escalón de un hito) */
-    progress?: IAchievementProgressValue
-    /** "Lo tiene el 12 % (3 jugadores)" */
-    ownership?: string
-}
+type Item = AchievementTileItem & { def: Definition }
 
-const RARITY_STYLE: Record<AchievementRarity, { card: string, icon: string, text: string, badge: string }> = {
-    common: { card: "border-base-content/15 bg-base-100", icon: "bg-base-300 text-base-content", text: "text-base-content/60", badge: "badge-ghost border-base-content/20" },
-    rare: { card: "border-sky-500/40 bg-sky-500/5", icon: "bg-sky-500/20 text-sky-700 dark:text-sky-300", text: "text-sky-700 dark:text-sky-300", badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
-    epic: { card: "border-violet-500/40 bg-violet-500/5", icon: "bg-violet-500/20 text-violet-700 dark:text-violet-300", text: "text-violet-700 dark:text-violet-300", badge: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30" },
-    legendary: { card: "border-amber-500/50 bg-amber-500/10", icon: "bg-amber-500/25 text-amber-800 dark:text-amber-300", text: "text-amber-800 dark:text-amber-300", badge: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30" },
+const RARITY_CHIP: Record<AchievementRarity, string> = {
+    common: "border-base-content/20 bg-base-content/5",
+    rare: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+    epic: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
+    legendary: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
 }
+const RARITY_RANK: Record<AchievementRarity, number> = { legendary: 3, epic: 2, rare: 1, common: 0 }
 
-/** Orden dentro de cada apartado: conseguidos primero y, dentro, los más especiales */
-const RARITY_RANK: Record<string, number> = { legendary: 3, epic: 2, rare: 1, common: 0 }
-const onlyUnlocked = ref(false)
-/** Todos / solo los conseguidos (con el icono de la insignia con check) */
-const SHOW_OPTIONS: ToggleOption<"all" | "unlocked">[] = [
-    { value: "all", label: "Todos" },
-    { value: "unlocked", label: "Conseguidos", svg: KPI_ICONS.games },
-]
-const rarityFilter = ref<AchievementRarity | null>(null)
 const matchUrl = (matchId: string) => `/partido?id=${encodeURIComponent(matchId)}&player=${encodeURIComponent(props.profile.member.playerId)}`
-const { data: definitions, hasError: loadError, load: loadDefinitions } = useAchievementDefinitions()
+const { data: definitions, hasError: loadError, loaded: definitionsLoaded, load: loadDefinitions } = useAchievementDefinitions()
 const clubDefinitions = computed(() => definitions.value.club)
 const accountDefinitions = computed(() => definitions.value.account)
 onMounted(() => loadDefinitions())
@@ -159,7 +179,7 @@ const revealAll = ref(false)
 /** Logros (de club y de cuenta) de quien mira; vacío sin sesión */
 const viewerUnlocked = ref<Set<string>>(new Set())
 const isOwnProfile = computed(() => !!myMember.value && myMember.value.playerId === props.profile.member.playerId)
-const viewerCanSee = (id: string) => revealAll.value || isOwnProfile.value || viewerUnlocked.value.has(id)
+const viewerCanSee = (id: string) => isOwnProfile.value || viewerUnlocked.value.has(id)
 
 async function loadViewer() {
     if (!isLoggedIn.value) { viewerUnlocked.value = new Set(); return }
@@ -197,8 +217,8 @@ function buildItems(definitions: IAchievementDefinitionWithStats[], unlocks: Unl
         return {
             id, def,
             unlocked: mine.length > 0,
-            // Oculto: si no lo tiene, o si lo tiene pero quien mira no (para no destripárselo)
-            secret: !!def.hidden && (mine.length === 0 || !viewerCanSee(id)),
+            // Oculto: si no lo tiene, o si lo tiene pero quien mira no (para no destripárselo). Con «Ver ocultos», ninguno
+            secret: !!def.hidden && !revealAll.value && (mine.length === 0 || !viewerCanSee(id)),
             times: mine.length,
             reached: mine.reduce<number | undefined>((max, u) => (u.reached && u.reached > (max ?? 0) ? u.reached : max), undefined),
             unlockedAt: last?.unlockedAt,
@@ -212,87 +232,189 @@ function buildItems(definitions: IAchievementDefinitionWithStats[], unlocks: Unl
 const clubItems = computed(() => buildItems(clubDefinitions.value, props.profile.achievements, props.profile.progress, { one: "jugador", many: "jugadores" }))
 const accountItems = computed(() => (props.profile.account ? buildItems(accountDefinitions.value, props.profile.account.achievements, props.profile.account.progress ?? {}, { one: "cuenta", many: "cuentas" }) : []))
 
-const groups = computed(() =>
-    ACHIEVEMENT_CATEGORIES.map((key) => {
-        const account = ["account", "global", "collection"].includes(key)
-        const items = (account ? accountItems.value : clubItems.value)
-            .filter((i) => i.def.category === key)
-            // Conseguidos primero; dentro, los que más valen
-            .sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || Number(a.secret) - Number(b.secret) || RARITY_RANK[b.def.rarity] - RARITY_RANK[a.def.rarity] || b.def.points - a.def.points || a.def.name.localeCompare(b.def.name))
-        return {
-            key, account, items,
-            label: ACHIEVEMENT_CATEGORY_LABELS[key],
-            unlocked: items.filter((i) => i.unlocked).length,
-            visible: items.filter((i) => (!onlyUnlocked.value || i.unlocked) && (!rarityFilter.value || i.def.rarity === rarityFilter.value)),
-        }
-    }).filter((g) => g.visible.length > 0)
-)
+const allItems = computed(() => [...clubItems.value, ...accountItems.value])
 
-/*
- * Ir a un logro (`&logro=`): la lista cambia de orden mientras llegan las definiciones y lo que tiene
- * quien mira (los ocultos se desvelan y suben), así que se vuelve a colocar con cada cambio de los
- * primeros segundos, salvo que la persona ya se haya movido.
- */
-const FOLLOW_MS = 5000
-const HIGHLIGHT_MS = 4000
-const target = ref(getQueryParam("logro"))
-const highlighted = ref<string | null>(null)
-let following = !!target.value
-let followTimer: ReturnType<typeof setTimeout> | undefined
-let highlightTimer: ReturnType<typeof setTimeout> | undefined
-const MOVES = ["wheel", "touchmove", "keydown", "pointerdown"] as const
-
-function stopFollowing() {
-    following = false
-    clearTimeout(followTimer)
-    for (const e of MOVES) window.removeEventListener(e, stopFollowing)
-}
-async function goToTarget() {
-    if (!following) return
-    await nextTick()
-    const el = document.getElementById(`logro-${target.value}`)
-    if (!following || !el) return
-    // De golpe, como un ancla: puede estar a miles de píxeles
-    el.scrollIntoView({ block: "center", behavior: "instant" })
-    highlighted.value = target.value
-    clearTimeout(highlightTimer)
-    highlightTimer = setTimeout(() => (highlighted.value = null), HIGHLIGHT_MS)
-}
-onMounted(() => {
-    if (!following) return
-    for (const e of MOVES) window.addEventListener(e, stopFollowing, { passive: true })
-    followTimer = setTimeout(stopFollowing, FOLLOW_MS)
-    void goToTarget()
-})
-watch(groups, goToTarget)
-onBeforeUnmount(() => { stopFollowing(); clearTimeout(highlightTimer) })
-
-const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinitions.value].some((d) => d.hidden))
+// ── Resumen ──
+const time = (i: Item) => (i.unlockedAt ? new Date(i.unlockedAt).getTime() : 0)
+const ratioOf = (i: Item) => (i.progress && !i.secret ? achievementRatio(i.def, i.progress) : 0)
 const clubUnlockedCount = computed(() => clubItems.value.filter((i) => i.unlocked).length)
 const clubPoints = computed(() => clubItems.value.reduce((sum, i) => sum + i.def.points * i.times, 0))
-const rarityCount = computed(() => {
-    const all = [...clubItems.value, ...accountItems.value]
-    return Object.fromEntries(ACHIEVEMENT_RARITIES.map((r) => {
-        const of = all.filter((i) => i.def.rarity === r)
-        return [r, { unlocked: of.filter((i) => i.unlocked).length, total: of.length }]
-    })) as Record<AchievementRarity, { unlocked: number, total: number }>
+const latest = computed(() => clubItems.value.filter((i) => i.unlocked && !i.secret).sort((a, b) => time(b) - time(a))[0])
+/** De dónde salen los puntos del total: «350 aquí, 315 en otros clubes y 305 de la cuenta» */
+const totalDetail = computed(() => {
+    const p = props.profile.account?.points
+    if (!p) return ""
+    const elsewhere = p.total - p.account - clubPoints.value
+    return elsewhere > 0 ? `estos, ${elsewhere} en otros clubes y ${p.account} de la cuenta` : `estos y ${p.account} de la cuenta`
 })
 
-const dateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" })
-const formatDate = (value?: Date | string) => (value ? dateFormat.format(new Date(value)) : "")
+const TOP = 3
+/** Los que menos le faltan; uno por métrica (100 y 250 partidos serían el mismo dos veces) */
+const near = computed(() => {
+    const seen = new Set<string>()
+    return allItems.value
+        .filter((i) => !i.secret && i.progress && isAchievementNear(i.def, i.progress))
+        .sort((a, b) => ratioOf(b) - ratioOf(a))
+        .filter((i) => !seen.has(i.def.metric) && seen.add(i.def.metric))
+        .slice(0, TOP)
+})
+/** Los de más rareza de este club y, a igual rareza, los que tiene menos gente (los hitos no cuentan: caen solos jugando) */
+const best = computed(() => clubItems.value
+    .filter((i) => i.unlocked && !i.secret && i.def.mode !== "infinite" && i.def.rarity !== "common")
+    .sort((a, b) => RARITY_RANK[b.def.rarity] - RARITY_RANK[a.def.rarity] || (a.def.unlockedPercent ?? 100) - (b.def.unlockedPercent ?? 100))
+    .slice(0, TOP))
+
+// ── Lista: qué se enseña ──
+type Show = "all" | "unlocked" | "missing"
+const SHOW_OPTIONS: ToggleOption<Show>[] = [
+    { value: "all", label: "Todos" },
+    { value: "unlocked", label: "Conseguidos" },
+    { value: "missing", label: "Le faltan" },
+]
+const show = ref<Show>("all")
+const rarity = ref<AchievementRarity | null>(null)
+/** null = todos los tipos */
+const category = ref<AchievementCategory | null>(null)
+const isAccountCategory = (c: AchievementCategory) => ["account", "global", "collection"].includes(c)
+const labelOf = (c: AchievementCategory) => (c === "account" ? "Cuenta" : ACHIEVEMENT_CATEGORY_LABELS[c])
+
+const categories = computed(() => {
+    const count = (items: Item[]) => ({ unlocked: items.filter((i) => i.unlocked).length, total: items.length })
+    const list = ACHIEVEMENT_CATEGORIES.map((key) => ({ key: key as AchievementCategory | null, label: labelOf(key), ...count(allItems.value.filter((i) => i.def.category === key)), firstOfAccount: false }))
+        .filter((c) => c.total > 0)
+    const first = list.find((c) => c.key && isAccountCategory(c.key))
+    if (first) first.firstOfAccount = true
+    return [{ key: null as AchievementCategory | null, label: "Todos", ...count(allItems.value), firstOfAccount: false }, ...list]
+})
+const inCategory = computed(() => allItems.value.filter((i) => !category.value || i.def.category === category.value))
+const rarities = computed(() => ACHIEVEMENT_RARITIES.map((key) => {
+    const of = inCategory.value.filter((i) => i.def.rarity === key)
+    return { key, unlocked: of.filter((i) => i.unlocked).length, total: of.length }
+}).filter((r) => r.total > 0 || r.key === rarity.value))
+
+// ── Orden ──
+type Sort = "recent" | "type" | "rarity" | "near" | "owners"
+const SORTS: { value: Sort, label: string }[] = [
+    { value: "recent", label: "Más recientes" },
+    { value: "type", label: "Tipo" },
+    { value: "rarity", label: "Rareza" },
+    { value: "near", label: "Lo que menos falta" },
+    { value: "owners", label: "Los tiene menos gente" },
+]
+const sort = ref<Sort>("recent")
+/** Con un tipo ya elegido, ordenar por tipo no hace nada */
+const sortOptions = computed(() => SORTS.filter((s) => s.value !== "type" || !category.value))
+function pickCategory(key: AchievementCategory | null) {
+    category.value = key
+    if (key && sort.value === "type") sort.value = "recent"
+}
+
+const byName = (a: Item, b: Item) => a.def.name.localeCompare(b.def.name)
+/** Conseguidos primero (del último al primero) y después lo que falta, de lo más cercano a lo más lejano */
+const byRecent = (a: Item, b: Item) => Number(b.unlocked) - Number(a.unlocked) || time(b) - time(a) || ratioOf(b) - ratioOf(a) || a.def.points - b.def.points || byName(a, b)
+const COMPARE: Record<Sort, (a: Item, b: Item) => number> = {
+    recent: byRecent,
+    type: (a, b) => ACHIEVEMENT_CATEGORIES.indexOf(a.def.category) - ACHIEVEMENT_CATEGORIES.indexOf(b.def.category) || byRecent(a, b),
+    rarity: (a, b) => RARITY_RANK[b.def.rarity] - RARITY_RANK[a.def.rarity] || byRecent(a, b),
+    near: (a, b) => ratioOf(b) - ratioOf(a) || byRecent(a, b),
+    // Un oculto sin desvelar, al final: no dice cuánta gente lo tiene
+    owners: (a, b) => Number(a.secret) - Number(b.secret) || (a.def.unlockedPercent ?? 101) - (b.def.unlockedPercent ?? 101) || byRecent(a, b),
+}
+
+const matching = computed(() => inCategory.value.filter((i) =>
+    (show.value === "all" || i.unlocked === (show.value === "unlocked")) && (!rarity.value || i.def.rarity === rarity.value)))
+/** Los ocultos sin conseguir van aparte, juntos en una tarjeta */
+const isHiddenYet = (i: Item) => i.secret && !i.unlocked
+const listed = computed(() => matching.value.filter((i) => !isHiddenYet(i)).sort(COMPARE[sort.value]))
+
+const PAGE = 12
+const limit = ref(PAGE)
+watch([category, rarity, show, sort], () => (limit.value = PAGE), { flush: "sync" })
+const rest = computed(() => listed.value.length - limit.value)
+
+const groups = computed(() => {
+    const visible = listed.value.slice(0, limit.value)
+    const hidden = matching.value.filter(isHiddenYet)
+    const done = rest.value <= 0
+    if (sort.value !== "type") return visible.length || hidden.length ? [{ key: "all", label: "", items: visible, hidden: done ? hidden : [] }] : []
+    return ACHIEVEMENT_CATEGORIES.map((key) => {
+        const items = visible.filter((i) => i.def.category === key)
+        // Los ocultos de un tipo salen cuando ya se ven todos los demás del mismo
+        const complete = items.length === listed.value.filter((i) => i.def.category === key).length && (items.length > 0 || done)
+        return { key: key as string, label: labelOf(key), items, hidden: complete ? hidden.filter((i) => i.def.category === key) : [] }
+    }).filter((g) => g.items.length || g.hidden.length)
+})
+
+const thisYear = new Date().getFullYear()
+const shortDate = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" })
+const fullDate = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" })
+const longDateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" })
+const longDate = (value?: Date | string) => (value ? longDateFormat.format(new Date(value)) : "")
+/** El dato por el que están ordenados, si la tarjeta no lo lleva ya (cuánta gente lo tiene sale siempre) */
+function metaOf(i: Item): string | undefined {
+    if (sort.value === "rarity") return ACHIEVEMENT_RARITY_LABELS[i.def.rarity]
+    if (sort.value === "owners" || !i.unlockedAt) return undefined
+    const date = new Date(i.unlockedAt)
+    return (date.getFullYear() === thisYear ? shortDate : fullDate).format(date)
+}
+
+// ── Ventana de un logro ──
+const openId = ref<string | null>(null)
+const openItem = computed(() => allItems.value.find((i) => i.id === openId.value) ?? null)
+function open(id: string) {
+    openId.value = id
+    setQueryParams({ logro: id })
+}
+function close() {
+    openId.value = null
+    setQueryParams({ logro: null })
+}
+
+/*
+ * Llegar a un logro (`&logro=`): se elige su tipo, se baja hasta su tarjeta (de golpe, como un ancla) y
+ * se abre su ventana. Espera a las definiciones: hasta entonces solo están los conseguidos y, al llegar el
+ * resto, la página crece y la tarjeta se iría de su sitio.
+ */
+const HIGHLIGHT_MS = 4000
+const highlighted = ref<string | null>(null)
+let target = getQueryParam("logro")
+/** Mientras se llega, sin deslizar las tarjetas: a medio camino, la suya aún no está en su sitio y se bajaba de más */
+const arriving = ref(!!target)
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+async function goToTarget() {
+    if (!definitionsLoaded.value && !loadError.value) return
+    const item = target ? allItems.value.find((i) => i.id === target) : undefined
+    if (!item) return
+    target = ""
+    pickCategory(item.def.category)
+    limit.value = Infinity
+    await nextTick()
+    document.getElementById(`logro-${item.id}`)?.scrollIntoView({ block: "center", behavior: "instant" })
+    arriving.value = false
+    highlighted.value = item.id
+    highlightTimer = setTimeout(() => (highlighted.value = null), HIGHLIGHT_MS)
+    openId.value = item.id
+}
+onMounted(goToTarget)
+watch([allItems, definitionsLoaded, loadError], goToTarget)
+onBeforeUnmount(() => clearTimeout(highlightTimer))
+
+const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinitions.value].some((d) => d.hidden))
 </script>
 
 <style scoped>
-.achievement-group {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 40rem;
-}
+.logros-leave-active { display: none; }
 /* El logro al que se ha venido (`&logro=`): un anillo que late un par de veces y se va */
 .achievement-target {
     outline: 3px solid var(--color-primary);
     outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
+    .club-bar { animation: club-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes club-bar { from { scale: 0 1; } }
+    .tile-in { animation: tile-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 35ms) both; }
+    @keyframes tile-in { from { opacity: 0; translate: 0 1rem; } }
+    .logros-move { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
     .achievement-target { animation: achievement-target 4s ease-out both; }
     @keyframes achievement-target {
         0%, 30%, 60% { outline-color: var(--color-primary); outline-offset: 3px; }

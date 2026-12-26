@@ -185,7 +185,7 @@ defineExpose({ open, close })
             </div>
 
             <div v-if="isOpen" class="overflow-y-auto flex-1 min-h-0 p-3">
-                <p v-if="filtered.length === 0" class="text-center text-sm opacity-50 py-10">{{ emptyText }}</p>
+                <p v-if="filtered.length === 0" class="text-center text-sm text-base-content/65 py-10">{{ emptyText }}</p>
                 <TransitionGroup v-else tag="ul" name="list-fade" class="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                     <li v-for="item in filtered" :key="item.id">
                         <button
@@ -216,7 +216,7 @@ defineExpose({ open, close })
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <p class="font-bold text-sm truncate">{{ item.name }}</p>
-                                    <p v-if="item.subtitle" class="text-xs opacity-60 truncate">{{ item.subtitle }}</p>
+                                    <p v-if="item.subtitle" class="text-xs text-base-content/65 truncate">{{ item.subtitle }}</p>
                                     <p v-if="item.hint" class="text-xs text-warning truncate">{{ item.hint }}</p>
                                 </div>
                             </template>
@@ -228,7 +228,7 @@ defineExpose({ open, close })
             </div>
 
             <div class="px-5 py-3 border-t border-base-300 shrink-0 flex items-center justify-between gap-2">
-                <span class="text-xs opacity-60">
+                <span class="text-xs text-base-content/65">
                     <template v-if="multiple">{{ draft.length }} seleccionado{{ draft.length === 1 ? "" : "s" }}</template>
                     <template v-else>{{ filtered.length }} de {{ items.length }}</template>
                 </span>

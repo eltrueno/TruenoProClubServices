@@ -42,8 +42,9 @@
   name: "dark";
   prefersdark: true;
   color-scheme: dark;
-  /* Texto gris claro como en DaisyUI 4 (v5 lo pone casi blanco) */
-  --color-base-content: #a6adbb;
+  /* Texto gris claro, sin llegar al casi blanco de DaisyUI 5. Con este tono, el texto secundario
+     (text-base-content/65, el mínimo para letra) llega al contraste de 4,5:1 */
+  --color-base-content: #c0c6d2;
   --color-primary: #c80d0d;
   --color-primary-content: #ffffff;
   --color-secondary: #0037ff;
@@ -69,6 +70,16 @@
 @source "../";
 /* Clases construidas dinámicamente en los componentes */
 @source inline("{bg,text,border}-{base,primary}-{100,200,300}");
+
+/* Texto (e iconos) en el color principal. En el oscuro, el rojo de los botones se queda en 2,8:1 como letra:
+   se usa el mismo tono más claro. Los rellenos (bg-primary) no cambian */
+@utility text-primary {
+  color: var(--color-primary);
+  [data-theme="dark"] & { color: oklch(from var(--color-primary) 0.68 c h); }
+}
+
+/* El rojo aclarado de text-primary, también en las etiquetas suaves */
+[data-theme="dark"] .badge-soft.badge-primary { color: oklch(from var(--color-primary) 0.72 c h); }
 
 /* Checkbox: sin la animación del tick (clip-path/rotación/desplazamiento) que trae DaisyUI 5.
    El relieve y el ruido ya van a 0 con --depth/--noise en los temas. */
@@ -397,7 +408,7 @@
    sitio). Igual en todos los anchos: la foto grande a la izquierda y el texto abajo, encima, sobre un
    degradado oscuro translúcido. Desde sm la banda es más ancha que alta: la foto se recorta a lo
    ancho (cara y hombros) y el degradado también entra un poco desde la izquierda */
-.banner-body { min-height: 22rem; }
+.banner-body { min-height: 17rem; }
 /* En móvil, la foto acercada a la cara (las fotos son de medio cuerpo y muchas vienen cortadas por la
    derecha): más grande desde arriba, recortada en su caja, y con el borde derecho fundido */
 .banner-photo {
@@ -441,4 +452,14 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Diálogos modales: que el desplazamiento dentro del diálogo o sobre el fondo no mueva la
+   página de detrás (sin tocar el overflow de html/body, que quita la barra y desplaza todo) */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
