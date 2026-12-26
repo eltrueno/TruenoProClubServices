@@ -20,7 +20,7 @@
             <div class="vs-mini absolute inset-x-0 sm:-mx-2 top-0 rounded-b-2xl border-t border-base-content/10 backdrop-blur-md shadow-lg shadow-black/25
                     [--ctl-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))]
                     dark:[--ctl-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]
-                    bg-[color-mix(in_oklab,var(--ctl-bg)_88%,transparent)]"
+                    bg-[color-mix(in_oklab,var(--ctl-bg)_var(--bar-alpha,88%),transparent)]"
                 :data-show="miniVisible" :aria-hidden="!miniVisible">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 px-3 py-2">
                     <span class="flex items-center gap-2 min-w-0 justify-end">

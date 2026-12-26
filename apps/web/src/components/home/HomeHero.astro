@@ -38,8 +38,9 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 	</div>
 
 	<div class="load-in mt-8 flex flex-wrap gap-3 justify-center items-center" style="--d: 380ms">
-		<!-- aura: el anillo giratorio de DaisyUI 5, solo en la llamada principal -->
-		<span class="aura aura-dual text-primary">
+		<!-- halo (global.css): el borde que gira, solo en la llamada principal -->
+		<span class="cta-halo halo">
+			<span class="halo-ring" aria-hidden="true"></span>
 			<a href="/plantilla" class="btn btn-primary btn-lg rounded-2xl font-bold">Ver plantilla</a>
 		</span>
 		<a href="/partidos" class="btn btn-outline btn-lg rounded-2xl font-bold">Todos los partidos</a>
@@ -99,6 +100,13 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 		/* El fondo recorta el texto: sin este hueco se come el rabo de la «y» */
 		padding-bottom: 0.2em;
 	}
+	.cta-halo {
+		display: inline-block;
+		--halo-size: 2px;
+		--halo-radius: 1rem;
+		--halo-glow: var(--color-primary);
+		--halo-image: repeating-conic-gradient(transparent 0%, transparent 40%, var(--color-primary) 50%);
+	}
 	@keyframes hero-shine {
 		0%, 55% { background-position: 100% 0; }
 		85%, 100% { background-position: 0% 0; }
@@ -111,12 +119,9 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 		.hero-title {
 			animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards, hero-shine 7s ease-in-out 1.2s infinite;
 		}
-		/* En móvil sin el brillo continuo (anima background-position: repinta el título en cada frame)
-		   ni el giro del aura del botón (DaisyUI gira un degradado con dos capas desenfocadas: también
-		   repinta en cada frame, para siempre) */
+		/* En móvil sin el brillo continuo (anima background-position: repinta el título en cada frame) */
 		@media (hover: none), (pointer: coarse) {
 			.hero-title { animation: load-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards; }
-			.aura, .aura::before, .aura::after { animation: none; }
 		}
 		@supports (animation-timeline: scroll()) {
 			.hero-crest-wrap {

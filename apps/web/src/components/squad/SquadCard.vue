@@ -145,6 +145,10 @@ onBeforeUnmount(() => atropos?.destroy())
 .rank-medal { background-size: 250% 100%; background-position: 100% 0; }
 @media (prefers-reduced-motion: no-preference) {
     .rank-medal { animation: medal-shine 4.5s ease-in-out 0.8s infinite; }
+    /* En móvil, una sola vez: repinta en cada frame */
+    @media (hover: none), (pointer: coarse) {
+        .rank-medal { animation-iteration-count: 1; }
+    }
     .big-in { animation: big-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
     .big-in-late { animation-delay: 80ms; }
     /* La foto se acerca un poco con el ratón */

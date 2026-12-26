@@ -9,11 +9,10 @@
  * - Los hitos que se repiten no llevan la marca (nunca se acaban): dicen cuántas veces van y lo que
  *   falta para el siguiente.
  * - Ocultos sin conseguir: `hiddenCount` los junta en una sola tarjeta con candado, que no se pulsa.
- * - Los especiales lucen más, con efectos de daisyUI: legendario conseguido = borde dorado que
- *   gira (`aura-gold`) y, al pasar el ratón, se amplía un poco con un brillo dorado y un reflejo
- *   que la cruza (sin inclinación 3D: con muchas tarjetas iba a tirones); muy raro (lo tiene
- *   menos del 5 % y lo tienes; no en los hitos que se repiten) = halo con el degradado de la
- *   marca (`aura-brand`, abajo). Si el sistema pide menos movimiento, daisyUI ya ralentiza el borde.
+ * - Los especiales lucen más, con un borde que gira (`.halo`, en global.css): legendario conseguido =
+ *   dorado y, al pasar el ratón, se amplía un poco con un brillo dorado y un reflejo que la cruza (sin
+ *   inclinación 3D: con muchas tarjetas iba a tirones); muy raro (lo tiene menos del 5 % y lo tienes; no
+ *   en los hitos que se repiten) = con el degradado de la marca (`halo-brand`, abajo).
  */
 import { computed } from "vue"
 import {
@@ -98,7 +97,8 @@ const remaining = computed(() => {
     <!-- Legendario: al pasar el ratón se amplía con brillo dorado y un reflejo (ver .legend, abajo) -->
     <div class="w-full" :class="legendary ? 'legend' : ''">
         <!-- Borde animado solo en los especiales; el resto, tarjeta normal -->
-        <div class="w-full h-full" :class="legendary ? 'aura aura-gold aura-sm' : veryRare ? 'aura aura-sm aura-brand' : ''" :style="special ? '--aura-radius: 0.75rem' : undefined">
+        <div class="w-full h-full" :class="legendary ? 'halo halo-gold' : veryRare ? 'halo halo-brand' : ''">
+            <span v-if="special" class="halo-ring" aria-hidden="true"></span>
             <!-- Dentro del borde animado, fondo opaco (si no, el brillo se ve a través) -->
             <component :is="hiddenCount ? 'div' : 'button'" :type="hiddenCount ? undefined : 'button'" :aria-haspopup="hiddenCount ? undefined : 'dialog'"
                 class="tile w-full h-full rounded-xl border p-3 flex gap-3 items-center text-left"
@@ -146,11 +146,15 @@ const remaining = computed(() => {
 .tile { transition: border-color 0.2s, scale 0.2s; }
 @media (prefers-reduced-motion: no-preference) {
     /* La barra se llena al aparecer; el icono da un saltito al pasar el ratón y la tarjeta se hunde al pulsar */
-    .tile-bar { animation: tile-bar 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+    .tile-bar { animation: tile-bar 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s backwards; }
     .tile-icon { transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
     button.tile:hover .tile-icon,
     button.tile:focus-visible .tile-icon { scale: 1.12; rotate: -6deg; }
     button.tile:active { scale: 0.98; }
+}
+/* En móvil, sin animar la barra: serían decenas de capas a la vez */
+@media (hover: none), (pointer: coarse) {
+    .tile-bar { animation: none; }
 }
 @keyframes tile-bar { from { scale: 0 1; } }
 
@@ -158,14 +162,11 @@ const remaining = computed(() => {
  * Colores de la marca: rojo del City → granate del United (los de accounts). En accounts
  * salen de sus variables; en la web de los clubes, de estos valores.
  */
-.aura-brand {
+.halo-brand {
     --brand-a: var(--brand-from, #c80d0d);
     --brand-b: var(--brand-to, #b90a34);
-}
-
-/* Halo de daisyUI (`aura`) con los dos colores de la marca en vez de uno solo */
-.aura-brand {
-    background-image: conic-gradient(from var(--aura-angle), transparent 200deg, var(--brand-a) 290deg, var(--brand-b));
+    --halo-glow: var(--brand-a);
+    --halo-image: conic-gradient(transparent 160deg, var(--brand-a) 290deg, var(--brand-b));
 }
 
 /*

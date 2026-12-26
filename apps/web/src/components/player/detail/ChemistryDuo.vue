@@ -65,6 +65,8 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
                     <img :src="imageFor(playerId)" alt="" class="w-full h-full object-contain object-top scale-[1.6] origin-top" @error="onPlayerImageError" />
                 </span>
                 <span class="heart -mx-3 z-10 size-9 rounded-full grid place-items-center ring-4" aria-hidden="true">
+                    <!-- Se anima este span y no el svg: así el movimiento lo hace la gráfica, sin repintar -->
+                    <span class="beat">
                     <!-- Corazón -->
                     <svg v-if="kind === 'good'" class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z" /></svg>
                     <!-- Corazón roto: el mismo corazón con una grieta del color del fondo -->
@@ -74,6 +76,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
                     </svg>
                     <!-- Ni fu ni fa: un enlace -->
                     <svg v-else class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
+                    </span>
                 </span>
                 <span class="face size-16 sm:size-20 rounded-full overflow-hidden ring-4 bg-black/30">
                     <img :src="imageFor(mate.playerId)" alt="" class="w-full h-full object-contain object-top scale-[1.6] origin-top" @error="onPlayerImageError" />
@@ -147,8 +150,8 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 @keyframes shake { 0%, 100% { rotate: 0deg; } 25% { rotate: -10deg; } 75% { rotate: 10deg; } }
 @media (prefers-reduced-motion: no-preference) {
     .ring-fill { animation: fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
-    .duo.good .heart svg { animation: beat 1.6s ease-in-out infinite; }
-    .duo.bad .heart svg { animation: shake 2.4s ease-in-out infinite; }
+    .duo.good .beat { animation: beat 1.6s ease-in-out infinite; }
+    .duo.bad .beat { animation: shake 2.4s ease-in-out infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
     .duo { transition: none; }

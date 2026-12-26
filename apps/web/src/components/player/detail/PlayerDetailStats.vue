@@ -6,7 +6,7 @@
                 [--ctl-bg:color-mix(in_oklab,var(--color-base-200)_94%,var(--color-base-content))]
                 dark:[--ctl-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]"
             :class="controlsStuck
-                ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--ctl-bg)_88%,transparent)] backdrop-blur-md shadow-lg shadow-black/25'
+                ? 'rounded-b-2xl bg-[color-mix(in_oklab,var(--ctl-bg)_var(--bar-alpha,88%),transparent)] backdrop-blur-md shadow-lg shadow-black/25'
                 : 'rounded-b-2xl bg-(--ctl-bg)'">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
                 <span class="text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65 shrink-0">Periodo</span>

@@ -412,9 +412,15 @@ const hasHidden = computed(() => [...clubDefinitions.value, ...accountDefinition
 @media (prefers-reduced-motion: no-preference) {
     .club-bar { animation: club-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
     @keyframes club-bar { from { scale: 0 1; } }
-    .tile-in { animation: tile-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 35ms) both; }
+    .tile-in { animation: tile-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 35ms) backwards; }
     @keyframes tile-in { from { opacity: 0; translate: 0 1rem; } }
     .logros-move { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    /* En móvil entran todas a la vez con la pestaña y se recolocan de golpe: animar cada tarjeta le da
+       su propia capa, y con decenas a la vez Android se queda sin memoria gráfica y las deja en blanco */
+    @media (hover: none), (pointer: coarse) {
+        .tile-in { animation: none; }
+        .logros-move { transition: none; }
+    }
     .achievement-target { animation: achievement-target 4s ease-out both; }
     @keyframes achievement-target {
         0%, 30%, 60% { outline-color: var(--color-primary); outline-offset: 3px; }

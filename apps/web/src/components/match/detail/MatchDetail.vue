@@ -450,7 +450,7 @@ async function setVoided(voided: boolean | null) {
                     dark:[--tabs-bg:color-mix(in_oklab,var(--color-base-200)_92%,var(--color-base-content))]"
                 :style="{ marginBottom: `${barComp}px` }"
                 :class="tabsStuck
-                    ? 'rounded-b-2xl overflow-hidden bg-[color-mix(in_oklab,var(--tabs-bg)_88%,transparent)] backdrop-blur-md shadow-lg shadow-black/25'
+                    ? 'rounded-b-2xl overflow-hidden bg-[color-mix(in_oklab,var(--tabs-bg)_var(--bar-alpha,88%),transparent)] backdrop-blur-md shadow-lg shadow-black/25'
                     : 'rounded-t-3xl bg-(--tabs-bg)'">
                 <!-- Marcador compacto, encima de las pestañas: al pegarse la barra se despliega hacia abajo y
                      queda como su primera fila (todo el ancho, separado de las pestañas por una raya) -->
