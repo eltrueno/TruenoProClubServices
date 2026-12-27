@@ -115,10 +115,17 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 ### Ficha de jugador
 
-`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail). Cabecera como el «jugador del momento» de la portada: banda del color del club (oscura en los dos temas), la foto recortada en grande a la izquierda, su media enorme arriba a la derecha y el nombre abajo, encima de la foto, sobre un degradado oscuro translúcido. En móvil la foto va acercada a la cara (muchas vienen cortadas por la derecha) y ese borde se funde. Desde tablet la banda es más ancha que alta: la foto se recorta en cara y hombros y su borde derecho se funde con la banda. Los estilos de la banda (`.player-banner`, `.banner-*`) están en `global.css` porque el esqueleto los usa iguales; debajo, en cristal, los KPIs principales (partidos, valoración, victorias) y los secundarios (goles, asistencias, MVP, rojas; en móvil, en una sola fila), y pestañas pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
+`/jugador`, en [`components/player/detail/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/player/detail).
 
+- **Cabecera** como la presentación de un jugador en la tele, oscura en los dos temas:
+  - a la izquierda, su título, el nombre con el escudo del nivel y las posiciones; él en el centro; su media en grande a la derecha; abajo, los seis números (en móvil, de tres en tres);
+  - en móvil, la foto arriba a la derecha con la media al lado, y el nombre debajo de la cara;
+  - detrás, su fondo (o el color del club) y alrededor, su marco. Un degradado quieto funde la foto y deja leer el texto;
+  - los estilos (`.player-banner`, `.banner-*`) están en `global.css` porque el esqueleto los usa iguales: la foto que vuela desde la plantilla aterriza en su sitio.
+- **Debajo de la cabecera**, qué partidos cuentan: de qué tipo y, si ha jugado de varias cosas, de qué posición. Vale para la cabecera y las pestañas.
+- **Pestañas** pegadas al bajar (control segmentado `SegmentedTabs`, con una pastilla que se desliza).
 - **Estadísticas** (`PlayerDetailStats.vue`):
-  - periodo (histórico, últimos 5 o 10) y referencia (la media del club, la de su posición o su otro periodo). Por defecto, el club (un portero, los porteros); al elegir una posición en la ficha, la media de esa posición. Lo explica el «?» del título (`ui/HelpTip.vue`: al pasar el ratón o al tocarlo);
+  - periodo (histórico, últimos 5 o 10) y referencia (la media del club, la de su posición o su otro periodo). Por defecto, el club (un portero, los porteros); al elegir una posición en el selector de la ficha, la media de esa posición. Lo explica el «?» del título (`ui/HelpTip.vue`: al pasar el ratón o al tocarlo);
   - un radar él contra la referencia, con la tabla de sus ocho ejes enlazada y «dónde más destaca / flojea»;
   - sus números por bloques (partidos, ataque, con el balón, defensa y portería) con total y por partido, barra, raya de la referencia, diferencia y tooltip (también al tocar el nombre con la (i)).
 - **Forma**: su evolución partido a partido.
@@ -184,7 +191,9 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
 - **Niveles y marcos** (`components/levels/`, iguales en accounts):
   - el nivel sale de los CasePuntos (`useRanking`, `GET /ranking`); si no llegan, no se pinta nada;
-  - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos). Cada nivel suma piezas al anterior;
+  - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). Cada nivel suma piezas al anterior;
+  - tres marcos no son de nivel, se ganan con un logro. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
+  - los iconos propios de algunos logros están en `achievementIconsOwn.ts`;
   - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
   - en las webs, `PlayerFace` pinta la foto de un jugador por su id, ya con su aspecto. Quien no es del club sigue con sus iniciales;
   - donde el jugador va sobre un fondo (ficha, cartas, jugador del momento, Editar perfil), un degradado casi negro lo funde con él. Del color del club no: ensucia los fondos verdes y amarillos;
@@ -367,6 +376,8 @@ Reglas:
 - **Se llega** desde «Editar perfil», en tu ficha de cualquier club y en Mi cuenta.
 - **Vista previa** que cambia al elegir: cabecera de la ficha, carta y fotos pequeñas (en móvil, solo la cabecera, pegada arriba).
 - **Por conseguir**: con lo que falta para cada cosa. Lo que da un logro oculto solo se cuenta, sin decir cuál.
+- **Países y equipos**: fondos aparte, plegados. Los de países, para todos; los de equipos, desde Plata.
+- **Subs**: el fondo «Directo» y el título «Sub · N meses», mientras lo sean ([API](API#casepuntos-y-ranking)).
 - **Guardar**: cada cambio va al api del club que puede comprobarlo. Las webs lo enseñan en un minuto como mucho.
 
 ### Historial de notificaciones

@@ -4,7 +4,7 @@
  * nivel de cada uno. Pública; con sesión, tu puesto arriba y tu fila marcada. Debajo, cómo van los niveles.
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { LEVELS, casePoints, formatPoints, levelArtUrl, lookOf, titleOf } from "@trueno-proclub-services/shared"
+import { LEVELS, casePoints, formatPoints, levelArtUrl, lookOf } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { useRanking } from "@/composables/useRanking"
 import { CLUBS } from "@/config/site"
@@ -108,7 +108,7 @@ const levels = LEVELS.filter((l) => !l.secret)
                             <span class="block font-bold truncate">{{ p.playerName }}<span v-if="p.playerId === myId" class="badge badge-xs badge-primary font-bold ml-1.5">Tú</span></span>
                             <span class="flex items-center gap-1.5 min-w-0 text-xs text-base-content/75">
                                 <LevelBadge :points="p.total" label />
-                                <span v-if="titleOf(p.style?.title)" class="truncate">· {{ titleOf(p.style?.title)!.name }}</span>
+                                <span v-if="lookOf(p.total, p.style).title" class="truncate">· {{ lookOf(p.total, p.style).title!.name }}</span>
                             </span>
                         </span>
                         <span class="hidden sm:flex gap-1.5">

@@ -1,7 +1,7 @@
 import type { BackgroundShape } from "../backgroundArt.js"
 import type { AchievementRarity } from "../constants.js"
-import type { LevelArtKind } from "../levelArt.js"
-import type { LevelKey } from "../levels.js"
+import type { FrameArtKind, LevelArtKind } from "../levelArt.js"
+import type { FrameKey, LevelKey, SpecialFrameKey } from "../levels.js"
 import type { BackgroundKey, Unlock } from "../playerStyle.js"
 
 /**
@@ -9,6 +9,7 @@ import type { BackgroundKey, Unlock } from "../playerStyle.js"
  * resueltos y los dibujos como URLs de SVG. Las webs no lo usan: tienen shared. Ver docs/API.md › Aspecto.
  */
 export type LevelImages = Record<LevelArtKind, string>
+export type FrameImages = Record<FrameArtKind, string>
 export type BackgroundImages = Record<BackgroundShape, string>
 
 /** Con qué se consigue: `unlock` para programas y `how` para personas */
@@ -17,7 +18,10 @@ interface Obtainable { unlock: Unlock; how: string }
 /** `GET /styles`: todo lo que hay. Sin el nivel secreto ni lo que da un logro oculto */
 export interface IStyleCatalog {
     levels: { key: LevelKey; name: string; min: number; color: string; images: LevelImages }[]
-    backgrounds: ({ key: BackgroundKey; name: string; images: BackgroundImages } & Obtainable)[]
+    /** los que se ganan con un logro, sin escudo (el escudo es siempre el del nivel) */
+    frames: ({ key: SpecialFrameKey; name: string; color: string; images: FrameImages } & Obtainable)[]
+    /** `group`: los de países y los de equipos van juntos */
+    backgrounds: ({ key: BackgroundKey; name: string; group: "country" | "team" | null; images: BackgroundImages } & Obtainable)[]
     titles: ({ key: string; name: string; rarity: AchievementRarity } & Obtainable)[]
 }
 
@@ -31,8 +35,8 @@ export interface IPlayerAppearance {
     level: { key: LevelKey; name: string }
     /** el siguiente nivel y lo que le falta; null si ya no hay más */
     next: { key: LevelKey; name: string; left: number } | null
-    /** el que lleva puesto: el de su nivel o uno anterior */
-    frame: { key: LevelKey; name: string; color: string; images: LevelImages }
+    /** el que lleva puesto: el de su nivel, uno anterior o el de un logro (`images.badge` es entonces el escudo de su nivel) */
+    frame: { key: FrameKey; name: string; color: string; images: LevelImages }
     background: { key: BackgroundKey; name: string; images: BackgroundImages } | null
     title: { key: string; name: string; rarity: AchievementRarity } | null
 }

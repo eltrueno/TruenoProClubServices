@@ -492,54 +492,52 @@
         radial-gradient(90% 120% at 15% 0%, color-mix(in oklab, var(--color-primary) 70%, transparent), transparent 70%),
         linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 55%, #0b0c10), color-mix(in oklab, var(--color-primary) 18%, #0b0c10));
 }
-/* La media enorme, como la del jugador del momento de la portada */
-.banner-big {
-    font-size: clamp(5.5rem, 22vw, 10rem);
-    color: rgb(255 255 255 / 0.2);
-}
-/* Sobre un fondo elegido, con más cuerpo: si no, se pierde entre los dibujos */
-.player-banner:has(> picture) .banner-big { color: rgb(255 255 255 / 0.5); }
-/* Banda con alto mínimo fijo (el esqueleto usa el mismo, para que la foto que vuela aterrice en su
-   sitio). Igual en todos los anchos: la foto grande a la izquierda y el texto abajo, encima, sobre un
-   degradado oscuro translúcido. Desde sm la banda es más ancha que alta: la foto se recorta a lo
-   ancho (cara y hombros) y el degradado también entra un poco desde la izquierda */
-.banner-body { min-height: 17rem; }
-/* En móvil, la foto acercada a la cara (las fotos son de medio cuerpo y muchas vienen cortadas por la
-   derecha): más grande desde arriba, recortada en su caja, y con el borde derecho fundido */
-.banner-photo {
-  height: 100%;
-  width: 72%;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, #000 55%, transparent 95%);
-}
-.banner-photo img { scale: 1.9; transform-origin: 45% 0; }
-/* Para que el jugador se funda con su fondo, dos degradados quietos: uno detrás de la foto (solo con fondo elegido), que lo apaga
-   donde ella se difumina y sigue hasta la derecha, para que se lea la media, y otro delante, desde abajo. Casi negros, como en las cartas: el color del club
-   ensuciaba los fondos verdes y amarillos */
-.player-banner:has(> picture)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -20;
-  background: linear-gradient(to right, rgb(8 9 12 / 0.3), rgb(8 9 12 / 0.75) 50%, rgb(8 9 12 / 0.6));
-}
+/* La presentación del jugador (PlayerDetail.vue y su esqueleto, que comparte las medidas para que la foto que
+   vuela desde la plantilla aterrice en su sitio). En móvil, la foto arriba a la derecha con la media y los
+   botones a su izquierda, y el nombre debajo; desde sm, todo en una fila. Los degradados son quietos: uno
+   detrás de la foto, solo con un fondo elegido, para que se lea lo de los lados, y otro delante, desde abajo.
+   Casi negros: el color del club ensuciaba los fondos verdes y amarillos */
+.banner-big { font-size: 4.25rem; text-shadow: 0 2px 12px rgb(0 0 0 / 0.45); }
+.banner-rating { left: 1.25rem; top: 1.25rem; align-items: flex-start; }
+.banner-actions { left: 1.25rem; top: 8.25rem; }
+.banner-photo { right: 0; top: 0.5rem; height: 16.5rem; width: 76%; overflow: hidden; mask-image: linear-gradient(to right, transparent, #000 22%); }
+/* Las fotos son de medio cuerpo: algo más cerca, que se vea bien la cara */
+.banner-photo img { scale: 1.25; transform-origin: 50% 0; }
+.banner-info { padding-top: 14.25rem; }
+/* `balance` donde lo haya: si no caben, dos y dos en vez de una suelta */
+.banner-chips { flex-wrap: wrap; flex-wrap: balance; }
 .banner-body::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -10;
-  background: linear-gradient(to top, rgb(8 9 12 / 0.92), rgb(8 9 12 / 0.66) 35%, rgb(8 9 12 / 0.3) 58%, transparent 78%);
+  background: linear-gradient(to bottom, transparent 8rem, rgb(8 9 12 / 0.55) 13rem, rgb(8 9 12 / 0.95) 16.5rem);
+}
+.player-banner:has(> picture)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  background: linear-gradient(to right, rgb(8 9 12 / 0.6), rgb(8 9 12 / 0.1) 50%);
 }
 @media (min-width: 640px) {
-  .banner-body { min-height: 18rem; }
-  /* El borde derecho de la foto se funde con la banda */
-  .banner-photo { height: 100%; width: 50%; mask-image: linear-gradient(to right, #000 65%, transparent); }
-  .banner-photo img { object-position: 50% 0; scale: none; }
-  .player-banner:has(> picture)::after { background: linear-gradient(to right, rgb(8 9 12 / 0.15), rgb(8 9 12 / 0.85) 34%, rgb(8 9 12 / 0.7) 65%, rgb(8 9 12 / 0.5)); }
+  .banner-big { font-size: clamp(5.5rem, 12vw, 9.5rem); }
+  .banner-rating { left: auto; right: 2rem; top: 4.5rem; align-items: flex-end; }
+  .banner-actions { left: auto; right: 1.5rem; top: 1.25rem; }
+  .banner-body { min-height: 22rem; }
+  .banner-info { width: 46%; padding-top: 4rem; }
+  /* En el centro, con los dos lados fundidos: muchas fotos vienen cortadas por el brazo */
+  .banner-photo { left: 34%; right: auto; top: 1rem; bottom: 6rem; height: auto; width: 38%; mask-image: linear-gradient(to right, transparent, #000 16%, #000 80%, transparent); }
+  .banner-photo img { scale: none; }
+  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 6.5rem, rgb(8 9 12 / 0.5) 9.5rem, transparent 14rem); }
+  .player-banner:has(> picture)::after { background: linear-gradient(to right, rgb(8 9 12 / 0.92) 12%, rgb(8 9 12 / 0.4) 44%, rgb(8 9 12 / 0.05) 56%, rgb(8 9 12 / 0.75) 84%); }
 }
 @media (min-width: 1024px) {
-  .banner-body { min-height: 21rem; }
-  .banner-photo { width: 40%; }
+  .banner-body { min-height: 27rem; }
+  .banner-rating { right: 3rem; top: 5.5rem; }
+  .banner-actions { right: 2.5rem; top: 2rem; }
+  .banner-photo { bottom: 7.5rem; }
+  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 8rem, rgb(8 9 12 / 0.5) 11rem, transparent 16rem); }
 }
 
 /* ── Accesibilidad: «reducir movimiento» del sistema / navegador ──

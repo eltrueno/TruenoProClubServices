@@ -8,34 +8,21 @@
                 <li><span aria-current="page" class="text-base-content font-semibold">{{ playerProfile.member.playerName }}</span></li>
             </ul>
         </nav>
-        <!-- Cabecera como una carta de la plantilla en grande: banda con el color del club (oscura en los
-             dos temas), la foto sin marco apoyada abajo y su valoración media gigante al fondo. Debajo, en
-             la tarjeta de cristal, el filtro y los KPIs. PlayerDetailSkeleton reproduce la banda al píxel:
+        <!-- Cabecera como la presentación de un jugador en la tele: quién es a la izquierda, él en el centro, su
+             media a la derecha y los números abajo, todo dentro de la banda (oscura en los dos temas). En móvil,
+             la foto arriba a la derecha y el nombre debajo de la cara. PlayerDetailSkeleton reproduce la banda:
              la foto que vuela desde la plantilla aterriza en su hueco (lib/playerPhotoTransition.ts) -->
         <section class="glass-card relative rounded-3xl overflow-hidden">
             <div class="player-banner relative isolate overflow-hidden rounded-b-3xl text-white">
-                <!-- El fondo que ha elegido, detrás de todo, y el marco de su nivel por encima. Imágenes quietas -->
+                <!-- El fondo que ha elegido, detrás de todo, y su marco por encima. Imágenes quietas -->
                 <picture v-if="look?.background">
                     <source media="(min-width: 640px)" :srcset="backgroundUrl(look.background, 'banner')" />
-                    <img :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+                    <!-- En móvil, solo arriba y sin recortar: lo de abajo ya es casi negro -->
+                    <img :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-x-0 top-0 -z-20 w-full sm:h-full sm:object-cover" />
                 </picture>
                 <LevelEdge v-if="look" :frame="look.frame" class="z-10 [--edge:2.5rem] lg:[--edge:4rem]" size="var(--edge)" />
-                <!-- Jugador sin cuenta vinculada: invitación discreta a vincularla, solo a quien aún no tiene
-                     jugador (o no ha entrado). Arriba a la derecha y en absoluto: no mueve nada al aparecer -->
-                <a v-if="showClaimHint" :href="claimHref"
-                    class="claim-hint absolute top-3 right-3 z-20 hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/35 backdrop-blur-sm text-white/80 ring-1 ring-white/15 hover:text-white hover:ring-white/50 transition-colors">
-                    <LinkIcon class="size-3.5" />
-                    ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
-                </a>
-                <!-- La valoración media, enorme arriba a la derecha (como el jugador del momento de la portada) -->
-                <span v-if="bannerRating" aria-hidden="true" class="absolute right-4 lg:right-8 flex flex-col items-end leading-none select-none"
-                    :class="showClaimHint ? 'top-3 sm:top-12' : 'top-3 lg:top-5'">
-                    <span class="banner-big font-black tracking-tighter tabular-nums">{{ bannerRating }}</span>
-                    <span class="-mt-1 lg:-mt-3 text-[0.6875rem] lg:text-xs uppercase font-black tracking-[0.25em] text-white/75">de media</span>
-                </span>
 
-                <!-- Foto recortada, grande, apoyada abajo a la izquierda: la cara arriba y el cuerpo bajo el texto -->
-                <div :style="{ viewTransitionName: staticVtName(playerPhotoName(playerProfile.member.playerId)) }" class="banner-photo absolute bottom-0 left-0 -z-10">
+                <div :style="{ viewTransitionName: staticVtName(playerPhotoName(playerProfile.member.playerId)) }" class="banner-photo absolute -z-10">
                     <img
                         :src="playerImage"
                         :alt="playerProfile.member.playerName"
@@ -44,54 +31,55 @@
                     />
                 </div>
 
+                <!-- La valoración media: en móvil arriba a la izquierda, junto a la cara; desde sm, a la derecha -->
+                <p v-if="bannerRating" class="banner-rating absolute flex flex-col leading-none">
+                    <span class="banner-big font-black tracking-tighter tabular-nums">{{ bannerRating }}</span>
+                    <span class="mt-1.5 sm:mt-2 text-[0.6875rem] lg:text-xs uppercase font-black tracking-[0.2em] text-white/85">de media</span>
+                </p>
+
+                <div class="banner-actions absolute z-20 flex items-center gap-2">
+                    <a v-if="playerId && playerId === myPlayerId" :href="editProfileUrl()" title="Cambiar el marco, el fondo y el título" aria-label="Editar perfil"
+                        class="btn btn-sm btn-circle sm:w-auto sm:px-3 sm:rounded-full gap-1.5 font-bold shrink-0 border-0 bg-white/90 hover:bg-white text-neutral">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.88 1.88 0 1 1 2.65 2.65L7.5 19.16 3 20.5l1.34-4.5L16.86 4.49Zm0 0 2.65 2.65" /></svg>
+                        <span class="hidden sm:inline">Editar perfil</span>
+                    </a>
+                    <ShareButton v-if="playerId" variant="glass" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
+                </div>
+
                 <div class="banner-body relative flex flex-col justify-end">
-                    <!-- Info: abajo, sobre un degradado oscuro (en móvil a todo el ancho; desde sm, a la derecha de la foto) -->
-                    <div class="banner-info min-w-0 text-left px-4 sm:px-6 lg:px-10 pt-16 pb-4 lg:pb-8">
+                    <!-- Crece hacia arriba: la cuenta, que llega después, no mueve el nombre -->
+                    <div class="banner-info min-w-0 text-left px-5 sm:px-8 lg:px-12">
                         <!-- Cuenta vinculada (Twitch), solo si la hay. El nombre/avatar pueden estar ocultos por privacidad -->
-                        <div v-if="linkedUser" class="mb-1.5 inline-flex items-center gap-2 rounded-full bg-black/30 pl-1 pr-3 py-1 text-xs lg:text-sm">
+                        <div v-if="linkedUser" class="mb-2 inline-flex items-center gap-2 rounded-full bg-black/40 pl-1 pr-3 py-1 text-xs lg:text-sm">
                             <div v-if="linkedUser.image" class="avatar">
                                 <div class="w-6 rounded-full"><img :src="linkedUser.image" :alt="linkedUser.name ?? 'Usuario Anónimo'" /></div>
                             </div>
                             <LinkIcon v-else class="size-4 ml-1.5 text-white/80" />
                             <span class="font-semibold">{{ linkedUser.name ?? "Usuario Anónimo" }}</span>
                         </div>
-                        <!-- Nombre y, al lado, Compartir -->
-                        <div class="mb-2 lg:mb-4 flex items-center gap-3">
-                            <h1 class="min-w-0 text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
-                            <LevelBadge v-if="levelPoints !== null" :points="levelPoints" label class="text-lg lg:text-3xl max-sm:[&>span]:sr-only [&>span]:text-sm lg:[&>span]:text-lg" />
-                            <a v-if="playerId && playerId === myPlayerId" :href="editProfileUrl()" title="Cambiar el marco, el fondo y el título" aria-label="Editar perfil"
-                                class="btn btn-sm btn-circle sm:w-auto sm:px-3 sm:rounded-full gap-1.5 font-bold shrink-0 border-0 bg-white/90 hover:bg-white text-neutral">
-                                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.88 1.88 0 1 1 2.65 2.65L7.5 19.16 3 20.5l1.34-4.5L16.86 4.49Zm0 0 2.65 2.65" /></svg>
-                                <span class="hidden sm:inline">Editar perfil</span>
-                            </a>
-                            <ShareButton v-if="playerId" variant="glass" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
+                        <!-- Jugador sin cuenta vinculada: invitación discreta, solo a quien aún no tiene jugador (o no ha entrado) -->
+                        <a v-if="showClaimHint" :href="claimHref"
+                            class="claim-hint mb-3 hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/40 text-white/85 ring-1 ring-white/15 hover:text-white hover:ring-white/50 transition-colors">
+                            <LinkIcon class="size-3.5" />
+                            ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
+                        </a>
+                        <!-- Su título -->
+                        <p v-if="look?.title" class="mb-0.5 lg:mb-1.5"><PlayerTitle :title="look.title" class="text-sm lg:text-xl" /></p>
+                        <div class="mb-3 lg:mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <h1 class="min-w-0 text-3xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
+                            <LevelBadge v-if="levelPoints !== null" :points="levelPoints" label class="text-xl lg:text-3xl max-sm:[&>span]:sr-only [&>span]:text-sm lg:[&>span]:text-lg" />
                         </div>
 
-                        <!-- Su título -->
-                        <p v-if="look?.title" class="-mt-1 mb-2.5 lg:-mt-2 lg:mb-4"><PlayerTitle :title="look.title" class="text-sm lg:text-xl" /></p>
-
-                        <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. Clic = filtrar por esa posición -->
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-3 mb-2 lg:mb-3">
-                            <button v-for="(pos, i) in topPositions" :key="pos.name" type="button"
-                                class="relative after:absolute after:-inset-x-1 after:-inset-y-1.5 badge badge-md lg:badge-lg border-0 uppercase font-bold py-2 lg:py-3 cursor-pointer select-none transition-all rounded-full"
-                                :class="[
-                                    i === 0 ? 'bg-white text-neutral' : 'bg-black/35 text-white',
-                                    posFilter === null ? '' : posFilter === Position[pos.name] ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : 'opacity-40 hover:opacity-70'
-                                ]"
-                                :aria-pressed="posFilter === Position[pos.name]"
-                                :title="posFilter === Position[pos.name] ? 'Quitar el filtro' : `Ver solo sus partidos de ${translatePosition(pos.name).toLowerCase()}`"
-                                @click="handlePosFilter(Position[pos.name])">
-                                {{ translatePosition(pos.name) }}
+                        <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. El filtro está debajo, con el de partidos -->
+                        <div class="banner-chips flex items-center gap-x-2 gap-y-3 mb-2 lg:mb-3">
+                            <span v-for="(pos, i) in topPositions" :key="pos.name" :title="`${pos.percentage}% de sus partidos de ${translatePosition(pos.name).toLowerCase()}`"
+                                class="badge badge-md lg:badge-lg border-0 uppercase font-bold py-2 lg:py-3 rounded-full" :class="i === 0 ? 'bg-white text-neutral' : 'bg-black/45 text-white'">
+                                <!-- Cortas por debajo de lg: caben las cuatro en una línea -->
+                                <span class="lg:hidden" aria-hidden="true">{{ POSITION_SHORT[pos.name] }}</span><span class="sr-only lg:not-sr-only">{{ translatePosition(pos.name) }}</span>
                                 <span class="ml-1.5 font-semibold italic text-[0.95em] opacity-80">{{ pos.percentage }}%</span>
-                            </button>
-                            <span v-if="posFilter === null && topPositions.length > 1" class="hidden sm:inline-flex items-center gap-1 text-xs text-white/75">
-                                <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18l-7 8.25V19l-4 1.5v-7.75L3 4.5Z" />
-                                </svg>
-                                Pulsa una para filtrar
                             </span>
                         </div>
-                        <p v-if="memberSince || lastSeen" class="text-white/70 text-sm lg:text-base">
+                        <p v-if="memberSince || lastSeen" class="text-white/75 text-sm lg:text-base">
                             <span v-if="memberSince">Desde {{ memberSince }}</span>
                             <span v-if="memberSince && lastSeen"> · </span>
                             <span v-if="lastSeen" class="text-white/90" :title="lastSeen.exact">Jugó {{ lastSeen.relative }}</span>
@@ -102,64 +90,26 @@
                             Antes: {{ playerProfile.member.nameHistory.filter(n => n !== playerProfile.member.playerName).join(", ") }}
                         </p>
                     </div>
+
+                    <!-- Los números. Entran al cargar (load-in), no con el scroll -->
+                    <dl class="banner-kpis grid grid-cols-3 sm:grid-cols-6 gap-y-4 mx-4 sm:mx-8 lg:mx-12 mt-4 lg:mt-6 pt-3 lg:pt-5 pb-5 sm:pb-6 lg:pb-9 border-t border-white/20">
+                        <div v-for="(kpi, i) in kpis" :key="kpi.label" class="load-in flex flex-col items-center sm:items-start min-w-0" :style="{ '--d': `${120 + i * 60}ms` }">
+                            <dt class="order-2 mt-1.5 max-w-full uppercase text-[0.6875rem] sm:text-xs font-black tracking-wide sm:tracking-widest text-white/75">
+                                {{ kpi.label }}
+                            </dt>
+                            <dd class="order-1 text-3xl lg:text-4xl font-black tracking-tight leading-none">
+                                <AnimatedNumber :value="kpi.value" :suffix="kpi.suffix ?? ''" />
+                            </dd>
+                            <dd v-if="kpi.sub" class="order-3 hidden md:block mt-1 text-xs font-medium text-white/75 tabular-nums">{{ kpi.sub }}</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
 
-            <div class="mx-auto px-4 pb-4 sm:pb-6 lg:pb-10">
-                <!-- Global Filter (+ el de posición, si hay) -->
-                <div class="mt-4 sm:mt-6 flex flex-wrap justify-center items-center gap-3">
-                    <OptionToggle v-model="filterMode" :options="MATCH_SCOPE_OPTIONS" size="md" />
-                    <button v-if="posFilterLabel" type="button" @click="posFilter = null"
-                        class="btn btn-sm rounded-full dark:bg-base-100 bg-base-300 border-base-content/10 font-semibold gap-1.5"
-                        aria-label="Quitar el filtro de posición">
-                        Filtrando: {{ posFilterLabel }}
-                        <svg class="size-3.5 opacity-60" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                <!-- Entran al cargar (load-in), no con el scroll: en móvil quedan abajo de la pantalla y la
-                     entrada ligada al scroll se quedaba a medias si no bajabas -->
-                <!-- KPIs: planos, con un icono relleno cada uno (sin tarjeta), como en la ficha de partido:
-                     los tres principales grandes y el resto en una fila más discreta -->
-                <div class="grid grid-cols-3 divide-x divide-base-content/10 mt-4 sm:mt-6 lg:mt-10">
-                    <div v-for="(kpi, i) in mainKpis" :key="kpi.label" class="load-in flex flex-col items-center text-center px-2 py-1" :style="{ '--d': `${150 + i * 80}ms` }">
-                        <svg class="hidden sm:block size-9 text-primary mb-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
-                        <AnimatedNumber class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-none" :class="kpi.class"
-                            :value="kpi.value" :decimals="kpi.decimals ?? 0" :suffix="kpi.suffix ?? ''" />
-                        <span class="mt-1.5 text-base-content/65 uppercase text-[0.6875rem] sm:text-xs font-black tracking-widest">{{ kpi.label }}</span>
-                        <!-- Victorias / empates / derrotas -->
-                        <div v-if="kpi.record" class="flex w-full max-w-36 h-1.5 rounded-full overflow-hidden bg-base-content/10 mt-1.5" aria-hidden="true">
-                            <div class="bg-success" :style="{ flexGrow: kpi.record.wins }"></div>
-                            <div class="bg-base-content/30" :style="{ flexGrow: kpi.record.ties }"></div>
-                            <div class="bg-error" :style="{ flexGrow: kpi.record.losses }"></div>
-                        </div>
-                        <span v-if="kpi.sub" class="text-[0.6875rem] sm:text-xs text-base-content/65 font-medium mt-1 tabular-nums">{{ kpi.sub }}</span>
-                    </div>
-                </div>
-                <!-- En el móvil, los cuatro en una sola fila compacta (icono, número y nombre corto, sin el
-                     "por partido", que está en Estadísticas); desde sm, en fila con todo el detalle -->
-                <div class="grid grid-cols-4 sm:flex sm:justify-evenly mt-4 pt-3 sm:mt-6 sm:pt-5 border-t border-base-content/10">
-                    <div v-for="(kpi, i) in secondaryKpis" :key="kpi.label" class="load-in flex justify-center px-1 sm:px-2 min-w-0" :style="{ '--d': `${390 + i * 70}ms` }">
-                        <!-- Contenido alineado a la izquierda pero centrado en su hueco: así la fila se ve centrada -->
-                        <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 min-w-0 text-center sm:text-left">
-                            <MvpIcon v-if="kpi.icon === 'mvp'" class="size-5 sm:size-6" />
-                            <!-- Gol y asistencia: el balón y la bota de todo el detalle de partido -->
-                            <GoalIcon v-else-if="kpi.icon === 'goals'" class="size-5 sm:size-6 shrink-0 text-base-content/65" />
-                            <AssistIcon v-else-if="kpi.icon === 'assists'" class="size-5 sm:size-6 shrink-0 text-base-content/65" />
-                            <span v-else-if="kpi.icon === 'red'" class="w-3.5 h-5 sm:w-4 sm:h-6 shrink-0 rounded-[3px] bg-error mx-1" aria-hidden="true"></span>
-                            <svg v-else class="size-5 sm:size-6 shrink-0 text-base-content/65" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" v-html="KPI_ICONS[kpi.icon]"></svg>
-                            <span class="min-w-0 leading-tight flex flex-col-reverse sm:flex-col">
-                                <span class="block text-base-content/65 uppercase text-[0.6875rem] font-black tracking-wider sm:tracking-widest truncate">
-                                    <span class="sm:hidden" aria-hidden="true">{{ kpi.short ?? kpi.label }}</span><span class="sr-only sm:not-sr-only">{{ kpi.label }}</span>
-                                </span>
-                                <AnimatedNumber class="block text-lg sm:text-xl font-black" :value="kpi.value" />
-                                <span v-if="kpi.sub" class="hidden sm:block text-[0.6875rem] text-base-content/65 font-medium tabular-nums">{{ kpi.sub }}</span>
-                            </span>
-                        </div>
-                    </div>
-                </div>
+            <!-- Qué partidos cuentan, para los números de arriba y las pestañas: de qué tipo y, si ha jugado de varias cosas, de qué -->
+            <div class="px-4 py-3 sm:py-4 flex flex-wrap justify-center items-center gap-x-6 gap-y-2">
+                <OptionToggle v-model="filterMode" :options="MATCH_SCOPE_OPTIONS" size="sm" label="Partidos" />
+                <OptionToggle v-if="positionOptions.length > 2" v-model="positionChoice" :options="positionOptions" size="sm" label="Posición" />
             </div>
         </section>
 
@@ -250,10 +200,6 @@
 
 <script setup lang="ts">
 import { reducedMotion } from "@/lib/fx"
-    import MvpIcon from "@/components/ui/MvpIcon.vue"
-    import GoalIcon from "@/components/ui/GoalIcon.vue"
-    import AssistIcon from "@/components/ui/AssistIcon.vue"
-    import { KPI_ICONS, type KpiIcon } from "@/lib/kpiIcons"
     import { ref, computed, defineAsyncComponent, onBeforeMount, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
     import PlayerProfileService from "@/services/PlayerProfileService";
     import { useMatches } from "@/composables/useMatches";
@@ -420,18 +366,16 @@ import { reducedMotion } from "@/lib/fx"
     watch(activeTab, (newTab) => setQueryParams({ tab: newTab, logro: null, con: null }))
     const posFilter = ref<Position | null>(null)
 
-    function handlePosFilter(position: Position) {
-        if (posFilter.value === position) {
-            posFilter.value = null 
-        } else {
-            posFilter.value = position
-        }
-    }
-    /** Nombre de la posición por la que se filtra (para el chip de "Filtrando") */
-    const posFilterLabel = computed(() => {
-        if (posFilter.value === null) return ''
-        const name = Object.keys(Position).find(k => Position[k as keyof typeof Position] === posFilter.value)
-        return name ? translatePosition(name) : ''
+    const POSITION_SHORT: Record<string, string> = { goalkeeper: 'POR', defender: 'DEF', midfielder: 'MED', forward: 'DEL' }
+    /** Las posiciones en las que ha jugado, sean oficiales o amistosos: el selector no cambia al cambiar de partidos */
+    const positionOptions = computed(() => {
+        const { official, friendly } = playerProfile.value.stats
+        const played = new Set([...official, ...friendly].filter((s) => s.gamesPlayed).map((s) => s.position as string))
+        return [{ value: 'all', label: 'Todas' }, ...Object.keys(POSITION_SHORT).filter((p) => played.has(p)).map((p) => ({ value: p, label: POSITION_SHORT[p]! }))]
+    })
+    const positionChoice = computed({
+        get: () => Object.keys(POSITION_SHORT).find((p) => Position[p as keyof typeof Position] === posFilter.value) ?? 'all',
+        set: (value: string) => { posFilter.value = value === 'all' ? null : Position[value as keyof typeof Position] },
     })
 
     const fetchData = async () => {
@@ -573,48 +517,26 @@ import { reducedMotion } from "@/lib/fx"
         const played = activeStats.value.gamesPlayed ?? 0
         return played ? `${number(n / played, 1)} / p` : ""
     }
-    /** Color de la valoración media: verde si es buena, rojo si es floja */
-    const ratingClass = (r: number) => (r >= 8 ? "text-success" : r > 0 && r < 6.5 ? "text-error" : "")
-    /** La valoración media para el fondo de la cabecera ("7,4"); nada si no ha jugado */
+    /** La valoración media, en grande en la cabecera ("7,4"); nada si no ha jugado */
     const bannerRating = computed(() => {
         const s = activeStats.value
         return s.gamesPlayed ? (s.ratingAve ?? 0).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : ""
     })
 
-    interface MainKpi {
-        label: string
-        value: number | string
-        decimals?: number
-        suffix?: string
-        class?: string
-        sub?: string
-        record?: { wins: number; ties: number; losses: number }
-        icon: KpiIcon
-    }
-
-    const mainKpis = computed<MainKpi[]>(() => {
+    interface Kpi { label: string; value: number | string; suffix?: string; sub?: string }
+    const kpis = computed<Kpi[]>(() => {
         const s = activeStats.value
         const played = s.gamesPlayed ?? 0
-        // Sin partidos no hay media ni porcentaje: un guion en vez de un 0
-        if (!played) return [{ label: 'Partidos', value: 0, icon: 'games' }, { label: 'Valoración', value: '—', icon: 'rating' }, { label: 'Victorias', value: '—', icon: 'wins' }]
         return [
-            { label: 'Partidos', icon: 'games', value: played, sub: `${number(s.minutesPlayed ?? 0)} min` },
-            { label: 'Valoración', icon: 'rating', value: s.ratingAve ?? 0, decimals: 1, class: ratingClass(s.ratingAve ?? 0), sub: 'media' },
-            {
-                label: 'Victorias', icon: 'wins', value: s.winRate ?? 0, suffix: '%',
-                record: { wins: s.wins ?? 0, ties: s.ties ?? 0, losses: s.losses ?? 0 },
-                sub: `${s.wins ?? 0} V · ${s.ties ?? 0} E · ${s.losses ?? 0} D`,
-            },
-        ]
-    })
-
-    const secondaryKpis = computed<{ label: string; short?: string; icon: string; value: number; sub?: string }[]>(() => {
-        const s = activeStats.value
-        return [
-            { label: 'Goles', icon: 'goals', value: s.goals ?? 0, sub: perMatch(s.goals ?? 0) },
-            { label: 'Asistencias', short: 'Asist.', icon: 'assists', value: s.assists ?? 0, sub: perMatch(s.assists ?? 0) },
-            { label: 'MVP', value: s.manOfTheMatch ?? 0, icon: 'mvp' },
-            { label: 'Rojas', value: s.redCards ?? 0, icon: 'red' },
+            { label: 'Partidos', value: played, sub: played ? `${number(s.minutesPlayed ?? 0)} min` : '' },
+            // Sin partidos no hay porcentaje: un guion en vez de un 0
+            played
+                ? { label: 'Victorias', value: s.winRate ?? 0, suffix: '%', sub: `${s.wins ?? 0} V · ${s.ties ?? 0} E · ${s.losses ?? 0} D` }
+                : { label: 'Victorias', value: '—' },
+            { label: 'Goles', value: s.goals ?? 0, sub: perMatch(s.goals ?? 0) },
+            { label: 'Asistencias', value: s.assists ?? 0, sub: perMatch(s.assists ?? 0) },
+            { label: 'MVP', value: s.manOfTheMatch ?? 0, sub: perMatch(s.manOfTheMatch ?? 0) },
+            { label: 'Rojas', value: s.redCards ?? 0 },
         ]
     })
 

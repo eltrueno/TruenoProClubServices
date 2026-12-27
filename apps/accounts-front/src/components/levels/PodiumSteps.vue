@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Podio de CasePuntos: los tres primeros, con el aro y el color de su nivel. Igual en web y accounts */
 import { computed } from "vue"
-import { formatPoints, levelColor, lookOf, type IPlayerStyle } from "@trueno-proclub-services/shared"
+import { formatPoints, levelColor, lookOf, type IShownStyle } from "@trueno-proclub-services/shared"
 import LevelAvatar from "./LevelAvatar.vue"
 import LevelBadge from "./LevelBadge.vue"
 import CasePointsIcon from "./CasePointsIcon.vue"
@@ -13,7 +13,7 @@ export interface PodiumPlayer {
     href: string
     /** los de siempre: dan el nivel */
     total: number
-    style?: IPlayerStyle | null
+    style?: IShownStyle | null
     /** los que cuentan en esta clasificación */
     value: number
     rank: number

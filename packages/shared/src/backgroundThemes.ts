@@ -1,0 +1,118 @@
+import { base, dice, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
+import { CASE_POINTS_ICON } from "./levels.js"
+import type { BackgroundKey } from "./playerStyle.js"
+
+/** Fondos de un logro concreto y el de los subs. Traen su color */
+const stache = (paint: string) => `<path d="${CASE_POINTS_ICON}" fill="${paint}"/>`
+const HEART = "M12 20.5C4 15 2 11.5 2.5 8 3 5 5.3 3.5 7.7 3.5 9.5 3.5 11.2 4.5 12 6.2 12.8 4.5 14.5 3.5 16.3 3.5 18.7 3.5 21 5 21.5 8 22 11.5 20 15 12 20.5Z"
+
+const SPADE = "M12 3C13.5 7 20 9.5 20 14.3A4 4 0 0 1 13.2 16.8L14.5 21H9.5L10.8 16.8A4 4 0 0 1 4 14.3C4 9.5 10.5 7 12 3Z"
+
+/** Cifras de palo seco (10×16 cada una): el texto de un SVG depende de las fuentes de quien lo pinta */
+const SEVEN = "M0 0H10V3L5 16H1.2L6 3.5H0Z"
+const ONE = "M0 3L4 0H7V16H3.5V4.5L0 6Z"
+
+const live: Art = (b) => {
+    const { w, h, u } = b
+    let rings = ""
+    for (let i = 1; i <= Math.ceil((w + h) / (u * 2.6)); i++) rings += `<circle cx="${n(w / 2)}" cy="${n(h * 0.38)}" r="${n(i * u * 1.25)}" opacity="${n(Math.max(1, 5.5 - i) * 10) / 100}"/>`
+    const bubble = `<path d="M4 3H20Q22.5 3 22.5 5.5V14Q22.5 16.5 20 16.5H10L5 21V16.5H4Q1.5 16.5 1.5 14V5.5Q1.5 3 4 3Z" fill="#a56bff" stroke="#e2d2ff" stroke-width=".9"/><g transform="translate(5.4 3.2) scale(.55)">${stache("#fff")}</g>`
+    return base(b, "#6d28d9", "#1b0b3b") + `<g fill="none" stroke="#c9adff" stroke-width="${n(u * 0.06)}">${rings}</g>` +
+        scatter(b, (i) => [bubble, stache("#fff"), `<path d="${HEART}" fill="#ff5fa8"/>`][i % 3]!, { turn: 16, gap: 1.6, seed: 37 })
+}
+
+const galaxy: Art = (b) => {
+    const { w, h, u } = b
+    const roll = dice(43)
+    // Puntos de tres tamaños, cada uno en un solo trazado: son muchos
+    const sky = ["", "", ""]
+    for (let i = 0; i < Math.round((w * h) / (u * u) * 2.6); i++) sky[i % 3] += `M${Math.round(roll() * w)} ${Math.round(roll() * h)}h.1`
+    const stars = sky.map((d, i) => `<path d="${d}" stroke-width="${n(u * [0.03, 0.05, 0.08][i]!)}" stroke-opacity="${[0.5, 0.75, 0.95][i]}"/>`).join("")
+    const [cx, cy] = [w / 2, h * 0.42]
+    const nebula = (rx: number, ry: number) => `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="url(#n)"/>`
+    const r = u * 0.55
+    const [px, py] = w > h * 1.2 ? [w * 0.72, h * 0.27] : [w * 0.79, h * 0.2]
+    return base(b, "#1d1152", "#05030f") + grad("p", [[0, "#ffd48a"], [1, "#b9512a"]]) + grad("q", [[0, "#7fe3f5"], [1, "#1f6fa3"]]) +
+        `<radialGradient id="n"><stop offset="0" stop-color="#ff8ade" stop-opacity=".8"/><stop offset=".5" stop-color="#6b5bff" stop-opacity=".42"/><stop offset="1" stop-color="#6b5bff" stop-opacity="0"/></radialGradient>` +
+        `<g transform="rotate(${w > h * 1.5 ? -12 : -28} ${n(cx)} ${n(cy)})">${nebula(w * 0.75, h * 0.24)}${nebula(w * 0.32, h * 0.08)}</g><g stroke="#fff" stroke-linecap="round">${stars}</g>` +
+        `<circle cx="${n(px)}" cy="${n(py)}" r="${n(r)}" fill="url(#p)"/><ellipse cx="${n(px)}" cy="${n(py)}" rx="${n(r * 1.75)}" ry="${n(r * 0.4)}" fill="none" stroke="#ffe7bd" stroke-width="${n(r * 0.14)}" transform="rotate(-18 ${n(px)} ${n(py)})"/>` +
+        `<circle cx="${n(w * 0.15)}" cy="${n(h * 0.72)}" r="${n(u * 0.3)}" fill="url(#q)"/>`
+}
+
+const cardTable: Art = (b) => {
+    const card = (red: boolean) => `<rect x="4.5" y="1.5" width="15" height="21" rx="1.9" fill="#fbf8ef" stroke="#000" stroke-opacity=".3" stroke-width=".5"/>` +
+        `<g fill="${red ? "#c81e2c" : "#16181d"}"><path transform="translate(6.6 6.2) scale(.45)" d="${red ? HEART : SPADE}"/><path transform="translate(5.5 2.6) scale(.16)" d="${red ? HEART : SPADE}"/><path transform="translate(18.5 21.4) scale(-.16)" d="${red ? HEART : SPADE}"/></g>`
+    return base(b, "#17814f", "#052a1a") + glow("l", "#c9ffb8", 0.22) + `<circle cx="${n(b.w / 2)}" cy="${n(b.h * 0.35)}" r="${n(Math.max(b.w, b.h) * 0.55)}" fill="url(#l)"/>` +
+        scatter({ ...b, u: b.u * 1.45 }, (i) => card(i % 2 === 0), { turn: 24, gap: 1.18, seed: 47 })
+}
+
+const brickWall: Art = ({ w, h, u }) => {
+    const roll = dice(53)
+    const [bw, bh, gap] = [u * 1.2, u * 0.52, u * 0.06]
+    // Una pieza por tono: hay muchos ladrillos y así el dibujo pesa la mitad
+    const tones = ["#b5482f", "#a33e28", "#c25539", "#94361f"].map((c) => [c, ""] as [string, string])
+    for (let r = 0; r * bh < h; r++) for (let c = 0; c * bw < w + bw; c++)
+        tones[Math.floor(roll() * tones.length)]![1] += `M${n(c * bw - (r % 2 ? bw / 2 : 0))} ${n(r * bh)}h${n(bw - gap)}v${n(bh - gap)}h${n(gap - bw)}Z`
+    const wide = w > h * 1.2
+    const size = Math.min(w, h) * (wide ? 0.62 : 0.7)
+    const count = Math.max(1, Math.round(w / (h * 1.15)))
+    let paint = ""
+    for (let i = 0; i < count; i++) paint += `<g transform="translate(${n((w / count) * (i + 0.5) - size / 2)} ${n(h * (wide ? 0.36 : 0.17) - size / 2)}) scale(${n((size / 24) * 100) / 100})" opacity=".92">${stache("#fff4e4")}</g>`
+    return `<rect width="${w}" height="${h}" fill="#4a1a12"/>` + tones.map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join("") + paint +
+        grad("v", [[0, "#000", 0], [1, "#1a0502", 0.6]]) + `<rect width="${w}" height="${h}" fill="url(#v)"/>`
+}
+
+const mineirazo: Art = (b) => {
+    const { w, h, u } = b
+    const roll = dice(59)
+    const wide = w > h * 1.2
+    const [cx, cy] = [w / 2, h * (wide ? 0.44 : 0.38)]
+    const ry = wide ? h * 0.42 : h * 0.33
+    const rx = wide ? ry * 1.5 : w * 0.47
+    const r = Math.min(rx, ry) * 0.56
+    let rain = ""
+    for (let i = 0; i < Math.round((w * h) / (u * u) * 1.6); i++) rain += `M${n(roll() * w * 1.1)} ${n(roll() * h)}l${n(-u * 0.13)} ${n(u * 0.45)}`
+    let crack = `M${n(cx + rx * 0.35)} 0`
+    for (let i = 1; i <= 7; i++) crack += `L${n(cx + rx * (0.18 + (i % 2 ? -0.26 : 0.2) - i * 0.03))} ${n((h / 7) * i)}`
+    const k = r / 17
+    return base(b, "#128541", "#04331a") + `<path d="M${n(cx)} ${n(cy - ry)}L${n(cx + rx)} ${n(cy)} ${n(cx)} ${n(cy + ry)} ${n(cx - rx)} ${n(cy)}Z" fill="#f2c31d"/><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="#14357d"/>` +
+        `<path d="${crack}" fill="none" stroke="#02150a" stroke-width="${n(u * 0.1)}" stroke-linejoin="bevel"/>` +
+        `<g transform="translate(${n(cx - 13 * k)} ${n(cy - 8 * k)}) scale(${n(k * 100) / 100})" fill="#fff"><path d="${SEVEN}"/><path d="M11.5 7H16.5V10H11.5Z"/><path transform="translate(18.5 0)" d="${ONE}"/></g>` +
+        `<path d="${rain}" fill="none" stroke="#d6ecff" stroke-opacity=".5" stroke-width="${n(u * 0.03)}" stroke-linecap="round"/>`
+}
+
+/** Un equipo a cada lado, partidos por un rayo */
+const derby: Art = (b) => {
+    const { w, h, u } = b
+    const lean = Math.min(w, h) * 0.24
+    const [top, bottom] = [w / 2 + lean, w / 2 - lean]
+    let light = ""
+    for (let x = -h * 0.4; x < w; x += u * 1.1) light += `M${n(x)} ${h}L${n(x + h * 0.4)} 0H${n(x + h * 0.4 + u * 0.4)}L${n(x + u * 0.4)} ${h}Z`
+    const z = u * 0.22
+    const at = (t: number, dx: number) => `${n(top + (bottom - top) * t + dx)} ${n(h * t)}`
+    return `<path d="M0 0H${n(top)}L${n(bottom)} ${h}H0Z" fill="#b5121b"/><path d="M${n(top)} 0H${w}V${h}H${n(bottom)}Z" fill="#e6eaf0"/><path d="${light}" fill="#000" fill-opacity=".09"/>` +
+        `<path d="M${at(0, -z)}L${at(0.46, -z * 2.6)} ${at(0.43, z * 0.4)} ${at(1, -z)} ${at(0.54, z * 2.6)} ${at(0.57, -z * 0.4)} ${at(0, z * 1.6)}Z" fill="#ffd23c" stroke="#7a1b00" stroke-width="${n(u * 0.09)}" stroke-linejoin="round"/>`
+}
+
+const grapes: Art = (b) => {
+    const { w, h, u } = b
+    const roll = dice(61)
+    const COLORS = ["#ffd75e", "#ff6fa5", "#69e0ff"]
+    let rockets = ""
+    const step = u * 2.5
+    for (let y = step * 0.45, r = 0; y < h; y += step * 0.95, r++) for (let x = step * (r % 2 ? 0.95 : 0.4), c = r; x < w + step * 0.3; x += step * 1.1, c++) {
+        rockets += `<use href="#rocket" stroke="${COLORS[c % 3]}" transform="translate(${n(x)} ${n(y)}) scale(${n((0.75 + roll() * 0.45) * 100) / 100})"/>`
+    }
+    let sparks = ""
+    let dots = ""
+    for (let i = 0; i < 14; i++) {
+        const at = (k: number) => `${n(Math.cos((Math.PI * i) / 7) * u * k)} ${n(Math.sin((Math.PI * i) / 7) * u * k)}`
+        sparks += `M${at(0.3)}L${at(0.85)}`
+        dots += `M${at(1.05)}h.01`
+    }
+    const rocket = `<defs><g id="rocket" stroke-linecap="round" fill="none"><path d="${sparks}" stroke-width="${n(u * 0.065)}"/><path d="${dots}" stroke-width="${n(u * 0.11)}"/></g></defs>`
+    const bunch = `<g fill="#a6d84a" stroke="#1d3d12" stroke-width=".8">${[[7, 10], [12, 10], [17, 10], [9.5, 14.5], [14.5, 14.5], [12, 19]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.9"/>`).join("")}<path d="M12 7Q12 3.5 15 2.5" fill="none" stroke="#5d8f2c" stroke-width="1.4"/></g>`
+    return base(b, "#101a4a", "#2b0f3f") + rocket + rockets + scatter(b, (i) => (i % 3 === 0 ? bunch : ""), { turn: 14, gap: 1.5, seed: 67 })
+}
+
+export const THEME_ART = { live, galaxy, cardTable, brickWall, mineirazo, derby, grapes } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>

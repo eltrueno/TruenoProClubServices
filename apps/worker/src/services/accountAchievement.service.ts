@@ -1,4 +1,4 @@
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, accountMetrics, levelFor, levelRank, type AccountInfo, type IAccountAchievementUnlocked, type IPlayerClubTotals, type LevelKey } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, accountMetrics, levelFor, levelRank, type AccountInfo, type IAccountAchievementUnlocked, type IPlayerClubTotals, type ISubSpan, type LevelKey } from "@trueno-proclub-services/shared"
 
 export { accountMetrics, type AccountInfo }
 import {
@@ -120,15 +120,16 @@ async function fetchAccounts(userIds: string[]): Promise<Map<string, AccountInfo
  * nuevos. `getAccounts` se puede sustituir en los tests. Devuelve cuántos ha desbloqueado.
  */
 export async function evaluateAccountAchievements(getAccounts: typeof fetchAccounts = fetchAccounts, now = new Date()): Promise<number> {
-    const identities = (await PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1 }).lean())
-        .flatMap((i) => (i.userId ? [{ playerId: i.playerId, userId: i.userId }] : []))
+    const identities = (await PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1, sub: 1 }).lean())
+        .flatMap((i) => (i.userId ? [{ playerId: i.playerId, userId: i.userId, sub: i.sub }] : []))
     if (identities.length === 0) return 0
 
     const [accounts, totals, unlocked] = await Promise.all([
         getAccounts(identities.map((i) => i.userId)),
         PlayerClubTotalsModel.find({ playerId: { $in: identities.map((i) => i.playerId) } }).lean(),
-        AccountAchievementUnlockedModel.find({ userId: { $in: identities.map((i) => i.userId) } }, { userId: 1, achievementId: 1, reached: 1 }).lean(),
+        AccountAchievementUnlockedModel.find({ userId: { $in: identities.map((i) => i.userId) } }, { userId: 1, achievementId: 1, reached: 1, unlockedAt: 1 }).lean(),
     ])
+    if (accounts) await syncSubs(identities, accounts, unlocked, now)
 
     const newUnlocks: IAccountAchievementUnlocked[] = []
     for (const { playerId, userId } of identities) {
@@ -151,6 +152,31 @@ export async function evaluateAccountAchievements(getAccounts: typeof fetchAccou
     }
     if (newUnlocks.length > 0) console.info(`[Account achievements] ${newUnlocks.length} nuevos (${[...new Set(newUnlocks.map((u) => u.userId))].length} cuentas)`)
     return newUnlocks.length
+}
+
+interface LinkedPlayer { playerId: string; userId: string; sub?: ISubSpan | null }
+
+/**
+ * Apunta en el jugador si su cuenta es sub ahora y desde cuándo (de ahí salen el fondo y el título de sub). Al
+ * dejarlo, o si retira el permiso de Twitch (`twitchNeedsReauth`), se guardan los días que llevaba y vuelve a
+ * contar si vuelve. Twitch no dice cuántos meses lleva: quien ya lo era cuenta desde que consiguió el logro.
+ * El filtro lleva lo que había: si lo miran dos workers a la vez, solo escribe uno.
+ */
+async function syncSubs(players: LinkedPlayer[], accounts: Map<string, AccountInfo>, unlocked: Pick<IAccountAchievementUnlocked, "userId" | "achievementId" | "unlockedAt">[], now: Date) {
+    for (const { playerId, userId, sub } of players) {
+        const account = accounts.get(userId)
+        const isSub = !!account?.twitchSub && !account.twitchNeedsReauth
+        const known = sub?.userId === userId ? sub : null
+        if (isSub === !!known?.since) continue
+        let next: ISubSpan
+        if (isSub) {
+            const first = known ? null : unlocked.find((u) => u.userId === userId && u.achievementId === "account_sub")?.unlockedAt
+            next = { userId, since: first ?? now, days: known?.days ?? 0 }
+        } else {
+            next = { userId, since: null, days: known!.days + Math.max(0, now.getTime() - new Date(known!.since!).getTime()) / 86_400_000 }
+        }
+        await PlayerIdentityModel.updateOne({ playerId, userId, "sub.since": sub?.since ?? null }, { $set: { sub: next } })
+    }
 }
 
 export interface LevelUp { userId: string; playerId: string; level: LevelKey; points: number }

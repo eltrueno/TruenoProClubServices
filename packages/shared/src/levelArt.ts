@@ -1,23 +1,26 @@
-import type { LevelKey } from "./levels.js"
+import { SPECIAL_FRAME_KEYS, type FrameKey, type LevelKey, type SpecialFrameKey } from "./levels.js"
 
 /**
  * Los dibujos de cada nivel, en SVG: el marco de una carta (3:4), el aro de un avatar y el escudo. Cada
  * nivel gana piezas sobre el anterior, no solo color. Son texto para que los usen igual las webs (como
- * imagen, sin nodos en la página) y las imágenes para compartir.
+ * imagen, sin nodos en la página) y las imágenes para compartir. Al final, los marcos que se ganan con un logro.
  */
 interface Metal { light: string; base: string; dark: string; glint: string; deep: string }
-const METAL: Record<LevelKey, Metal> = {
+const METAL: Record<FrameKey, Metal> = {
     bronze: { light: "#f4cba4", base: "#bd7643", dark: "#6e3b1c", glint: "#e3a778", deep: "#2c160a" },
     silver: { light: "#ffffff", base: "#b4c0cf", dark: "#667489", glint: "#eef3f9", deep: "#1b222d" },
     gold: { light: "#fff4c2", base: "#f0b32e", dark: "#96590a", glint: "#ffe48a", deep: "#332003" },
     elite: { light: "#efe7ff", base: "#9a6bff", dark: "#4320a3", glint: "#cbb0ff", deep: "#170a3d" },
     legend: { light: "#ffe9ad", base: "#f0442e", dark: "#7c0b1b", glint: "#ffb64a", deep: "#2b0308" },
     myth: { light: "#d2fbff", base: "#6f7cff", dark: "#1a1838", glint: "#ff9fe9", deep: "#07060f" },
+    wreath: { light: "#fff0b8", base: "#d9a22f", dark: "#7a4c08", glint: "#ffe08a", deep: "#2f1d02" },
+    ice: { light: "#f2feff", base: "#8fdcf5", dark: "#2a7fb0", glint: "#c9f3ff", deep: "#06283d" },
+    barbedWire: { light: "#f3f5f8", base: "#a9b2be", dark: "#4a1013", glint: "#d6dbe2", deep: "#1d0507" },
 }
 const TIER: Record<LevelKey, number> = { bronze: 0, silver: 1, gold: 2, elite: 3, legend: 4, myth: 5 }
 
-/** Color del nivel para textos, barras y resplandores (sobre fondo oscuro, `light`) */
-export const levelColor = (key: LevelKey): { base: string; light: string; dark: string } => METAL[key]
+/** Color del nivel o del marco para textos, barras y resplandores (sobre fondo oscuro, `light`) */
+export const levelColor = (key: FrameKey): { base: string; light: string; dark: string } => METAL[key]
 
 const defs = (m: Metal) => `<defs>
 <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.light}"/><stop offset=".22" stop-color="${m.base}"/><stop offset=".45" stop-color="${m.dark}"/><stop offset=".62" stop-color="${m.glint}"/><stop offset=".8" stop-color="${m.base}"/><stop offset="1" stop-color="${m.dark}"/></linearGradient>
@@ -55,7 +58,8 @@ function cornerPieces(m: Metal, tier: number): [piece: string, scale: number][] 
 }
 
 /** Marco de una carta de 300×400. Va encima de la carta, sin tapar nada de dentro */
-export function levelFrameSvg(key: LevelKey): string {
+export function levelFrameSvg(key: FrameKey): string {
+    if (isSpecial(key)) return SPECIAL[key].frame(METAL[key])
     const m = METAL[key]
     const tier = TIER[key]
     const t = 6 + Math.min(tier, 3)
@@ -82,10 +86,11 @@ export function levelFrameSvg(key: LevelKey): string {
 
 /** Aro de un avatar redondo, de 100×100: la foto ocupa el 76 % del centro (LEVEL_RING_PHOTO) */
 export const LEVEL_RING_PHOTO = 0.76
-export function levelRingSvg(key: LevelKey): string {
+const spin = (n: number, from: number, piece: string) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${from + (360 / n) * i} 50 50)">${piece}</g>`).join("")
+export function levelRingSvg(key: FrameKey): string {
+    if (isSpecial(key)) return SPECIAL[key].ring(METAL[key])
     const m = METAL[key]
     const tier = TIER[key]
-    const spin = (n: number, from: number, piece: string) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${from + (360 / n) * i} 50 50)">${piece}</g>`).join("")
     let s = `<circle cx="50" cy="50" r="41.5" fill="none" stroke="url(#m)" stroke-width="7"/><circle cx="50" cy="50" r="38.2" fill="none" stroke="${m.deep}" stroke-width="1" opacity=".8"/><circle cx="50" cy="50" r="44.6" fill="none" stroke="${m.light}" stroke-width=".8" opacity=".6"/>`
     if (tier >= 1) s += `<circle cx="50" cy="50" r="41.5" fill="none" stroke="${m.deep}" stroke-width=".9" opacity=".55"/>`
     if (tier >= 2) s += spin(4, 45, `<path d="M50 2L55 8.5 50 15 45 8.5Z" fill="url(#v)" stroke="${m.deep}" stroke-width=".9"/>`)
@@ -114,7 +119,8 @@ export function levelBadgeSvg(key: LevelKey): string {
  * esquinas como son y estira solo los lados. LEVEL_EDGE_SLICE es lo que ocupa cada esquina de los 220.
  */
 export const LEVEL_EDGE_SLICE = 90
-export function levelEdgeSvg(key: LevelKey): string {
+export function levelEdgeSvg(key: FrameKey): string {
+    if (isSpecial(key)) return SPECIAL[key].edge(METAL[key])
     const m = METAL[key]
     const tier = TIER[key]
     const S = 220
@@ -129,8 +135,10 @@ export function levelEdgeSvg(key: LevelKey): string {
     return svg(S, S, m, s)
 }
 
+const stretch = (s: string) => s.replace("<svg ", `<svg preserveAspectRatio="none" `)
 /** Marco de una foto pequeña casi cuadrada (100×117): más grueso, y solo con lo que se distingue a ese tamaño */
-export function levelTileSvg(key: LevelKey): string {
+export function levelTileSvg(key: FrameKey): string {
+    if (isSpecial(key)) return stretch(SPECIAL[key].tile(METAL[key]))
     const m = METAL[key]
     const tier = TIER[key]
     const [w, h] = [100, 117]
@@ -141,18 +149,90 @@ export function levelTileSvg(key: LevelKey): string {
     if (tier >= 2) s += four(`<path d="M12 4L20 12 12 20 4 12Z" fill="${m.light}" stroke="${m.deep}" stroke-width="1.2"/>`)
     if (tier === 3) s += `<path d="M38 0H62L66 8 50 21 34 8Z" fill="url(#m)" stroke="${m.deep}" stroke-width="1.4"/><path d="M38 0L44 8 50 21 34 8Z" fill="${m.light}" opacity=".6"/>`
     if (tier >= 4) s += `<path d="M30 1L35 21H65L70 1 59 10 50 -1 41 10Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1.6" stroke-linejoin="round"/>`
-    return svg(w, h, m, s).replace("<svg ", `<svg preserveAspectRatio="none" `)
+    return stretch(svg(w, h, m, s))
+}
+
+// ── Los que se ganan con un logro: laurel, hielo y alambrada ──
+const isSpecial = (key: FrameKey): key is SpecialFrameKey => (SPECIAL_FRAME_KEYS as readonly string[]).includes(key)
+
+/** Una pieza de esquina repetida en las cuatro de una caja de w×h */
+const four = (w: number, h: number, piece: string) =>
+    ["", `translate(${w} 0) scale(-1 1)`, `translate(0 ${h}) scale(1 -1)`, `translate(${w} ${h}) scale(-1 -1)`].map((t) => `<g transform="${t}">${piece}</g>`).join("")
+/** La misma pieza en los dos lados de la esquina: hacia abajo y hacia la derecha */
+const both = (piece: string) => `${piece}<g transform="matrix(0 1 1 0 0 0)">${piece}</g>`
+const boxed = (w: number, h: number, t: number, r: number, m: Metal) =>
+    `<path fill="${m.base}" fill-rule="evenodd" d="M0 0H${w}V${h}H0ZM${t + r} ${t}A${r} ${r} 0 0 0 ${t} ${t + r}V${h - t - r}A${r} ${r} 0 0 0 ${t + r} ${h - t}H${w - t - r}A${r} ${r} 0 0 0 ${w - t} ${h - t - r}V${t + r}A${r} ${r} 0 0 0 ${w - t - r} ${t}Z"/>` +
+    [[t, r, m.deep, 1.4], [1, r + t / 2, m.light, 1.4]].map(([i, rx, c, sw]) => `<rect x="${i}" y="${i}" width="${w - Number(i) * 2}" height="${h - Number(i) * 2}" rx="${rx}" fill="none" stroke="${c}" stroke-width="${sw}" opacity=".8"/>`).join("")
+
+/** Hojas a lo largo de un lado, hasta `reach` */
+function leaves(m: Metal, reach: number, size: number, from = size * 0.9): string {
+    let out = ""
+    for (let y = from; y + size * 0.6 <= reach; y += size * 0.78)
+        for (const tilt of [38, -14]) out += `<path transform="translate(${size * 0.24} ${y.toFixed(1)}) rotate(${tilt}) scale(${(size / 24).toFixed(2)})" d="M0 -3C8 -1 9 11 0 21-9 11-8 -1 0 -3Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1.3"/>`
+    return out
+}
+const iceShards = (m: Metal) =>
+    `<path d="M0 0H84L58 12 40 11 30 27 13 34 11 54 0 90Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1"/><path d="M0 0H84L40 11Z" fill="${m.light}" opacity=".75"/><path d="M0 0L30 27 13 34Z" fill="#fff" opacity=".55"/><path d="M0 0L13 34 11 54 0 90Z" fill="${m.dark}" opacity=".35"/>`
+/** Alambre recto con su trenza y púas cada `every`, hacia abajo */
+function wire(m: Metal, x: number, to: number, every: number, k = 1): string {
+    let twist = ""
+    for (let y = 0; y < to; y += 7 * k) twist += `M${x - 2.4 * k} ${y}l${4.8 * k} ${3.5 * k}`
+    let barbs = ""
+    for (let y = every * 0.8; y < to - 4 * k; y += every) barbs += `M${x - 9 * k} ${y - 5 * k}L${x + 9 * k} ${y + 5 * k}M${x - 9 * k} ${y + 5 * k}L${x + 9 * k} ${y - 5 * k}M${x - 4 * k} ${y}H${x + 4 * k}`
+    const line = (color: string, extra: number) => `<g fill="none" stroke="${color}" stroke-linecap="round"><path d="M${x} 0V${to}" stroke-width="${(3.4 + extra) * k}"/><path d="${barbs}" stroke-width="${(2.4 + extra) * k}"/></g>`
+    return line(m.deep, 2) + line(m.base, 0) + `<path d="${twist}" stroke="${m.light}" stroke-width="${1.2 * k}"/>`
+}
+
+interface SpecialArt { frame(m: Metal): string; ring(m: Metal): string; edge(m: Metal): string; tile(m: Metal): string }
+/** En `edge`, los adornos solo en la esquina (90 de 220): lo del medio se estira */
+const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
+    wreath: {
+        frame: (m) => svg(W, H, m, boxed(W, H, 8, 18, m) + four(W, H, both(leaves(m, 148, 25)))),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="41.5" fill="none" stroke="${m.dark}" stroke-width="5"/>` +
+            spin(14, 0, `<path transform="translate(50 8.5) rotate(68) scale(.52)" d="M0 -14C9 -8 9 8 0 16-9 8-9 -8 0 -14Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1.8"/>`) +
+            `<path d="M50 2L55.5 9 50 16 44.5 9Z" fill="${m.light}" stroke="${m.deep}" stroke-width="1"/>`),
+        edge: (m) => svg(220, 220, m, boxed(220, 220, 8, 18, m) + four(220, 220, both(leaves(m, 90, 25)))),
+        tile: (m) => svg(100, 117, m, boxed(100, 117, 7, 11, m) + four(100, 117, both(leaves(m, 46, 21)))),
+    },
+    ice: {
+        frame: (m) => svg(W, H, m, boxed(W, H, 8, 8, m) + four(W, H, iceShards(m)) +
+            sides(`<path d="M0 150L17 178 9 196 19 214 0 246Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1"/><path d="M0 150L17 178 0 196Z" fill="#fff" opacity=".6"/>`) +
+            `<path d="M104 0H196L176 10 164 9 152 24 140 9 126 11Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1"/><path d="M104 0H196L140 9Z" fill="#fff" opacity=".6"/>`),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="41.5" fill="none" stroke="url(#m)" stroke-width="7"/><circle cx="50" cy="50" r="38" fill="none" stroke="${m.deep}" stroke-width="1" opacity=".8"/>` +
+            spin(6, 30, `<path d="M40 5L46 1 50 -1 56 3 61 6 55 9 50 16 46 9Z" fill="url(#v)" stroke="${m.deep}" stroke-width=".8"/><path d="M40 5L50 -1V16L46 9Z" fill="#fff" opacity=".65"/>`)),
+        edge: (m) => svg(220, 220, m, boxed(220, 220, 8, 8, m) + four(220, 220, iceShards(m))),
+        tile: (m) => svg(100, 117, m, boxed(100, 117, 7, 6, m) + four(100, 117, `<g transform="scale(.5)">${iceShards(m)}</g>`)),
+    },
+    barbedWire: {
+        frame: (m) => svg(W, H, m, `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="16" fill="none" stroke="${m.dark}" stroke-width="12"/>` +
+            sides(wire(m, 11, H, 46)) + `<g transform="matrix(0 1 1 0 0 0)">${wire(m, 11, W, 46)}</g><g transform="matrix(0 -1 1 0 0 ${H})">${wire(m, 11, W, 46)}</g>`),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="41.5" fill="none" stroke="${m.dark}" stroke-width="7"/><circle cx="50" cy="50" r="41.5" fill="none" stroke="${m.base}" stroke-width="2.6"/><circle cx="50" cy="50" r="41.5" fill="none" stroke="${m.light}" stroke-width="2.6" stroke-dasharray="2 3"/>` +
+            spin(9, 0, `<path d="M45 4.5L55 12.5M45 12.5L55 4.5" stroke="${m.deep}" stroke-width="4" stroke-linecap="round"/><path d="M45 4.5L55 12.5M45 12.5L55 4.5" stroke="${m.light}" stroke-width="2" stroke-linecap="round"/>`)),
+        edge: (m) => svg(220, 220, m, `<rect x="5" y="5" width="210" height="210" rx="16" fill="none" stroke="${m.dark}" stroke-width="12"/><rect x="11" y="11" width="198" height="198" fill="none" stroke="${m.deep}" stroke-width="5.4"/><rect x="11" y="11" width="198" height="198" fill="none" stroke="${m.base}" stroke-width="3.4"/>` +
+            four(220, 220, both(wire(m, 11, 90, 40)))),
+        tile: (m) => svg(100, 117, m, `<rect x="4" y="4" width="92" height="109" rx="10" fill="none" stroke="${m.dark}" stroke-width="9"/>` +
+            sides(wire(m, 7, 117, 27, 0.8), 100) + `<g transform="matrix(0 1 1 0 0 0)">${wire(m, 7, 100, 27, 0.8)}</g><g transform="matrix(0 -1 1 0 0 117)">${wire(m, 7, 100, 27, 0.8)}</g>`),
+    },
 }
 
 const DRAW = { frame: levelFrameSvg, ring: levelRingSvg, badge: levelBadgeSvg, edge: levelEdgeSvg, tile: levelTileSvg }
 export type LevelArtKind = keyof typeof DRAW
 export const LEVEL_ART_KINDS = Object.keys(DRAW) as LevelArtKind[]
-export const levelArtSvg = (kind: LevelArtKind, key: LevelKey): string => DRAW[kind](key)
+/** Los marcos de un logro no tienen escudo: ese es siempre el del nivel */
+export type FrameArtKind = Exclude<LevelArtKind, "badge">
+export const FRAME_ART_KINDS = LEVEL_ART_KINDS.filter((k): k is FrameArtKind => k !== "badge")
+export function levelArtSvg(kind: "badge", key: LevelKey): string
+export function levelArtSvg(kind: FrameArtKind, key: FrameKey): string
+export function levelArtSvg(kind: LevelArtKind, key: FrameKey): string {
+    return kind === "badge" ? levelBadgeSvg(key as LevelKey) : DRAW[kind](key)
+}
 const urls = new Map<string, string>()
 /** El dibujo como imagen (`<img src>`): uno por nivel, y el navegador lo pinta una vez y lo reutiliza */
-export function levelArtUrl(kind: LevelArtKind, key: LevelKey): string {
+export function levelArtUrl(kind: "badge", key: LevelKey): string
+export function levelArtUrl(kind: FrameArtKind, key: FrameKey): string
+export function levelArtUrl(kind: LevelArtKind, key: FrameKey): string {
     const id = `${kind}-${key}`
     let url = urls.get(id)
-    if (!url) urls.set(id, (url = `data:image/svg+xml,${encodeURIComponent(DRAW[kind](key))}`))
+    if (!url) urls.set(id, (url = `data:image/svg+xml,${encodeURIComponent(kind === "badge" ? levelBadgeSvg(key as LevelKey) : DRAW[kind](key))}`))
     return url
 }

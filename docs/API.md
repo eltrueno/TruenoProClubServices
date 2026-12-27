@@ -57,7 +57,7 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 | `GET` | `/members/me/link-request` | sesión | Solicitud de vinculación pendiente de la cuenta (`ILinkRequest` o `null`). |
 | `POST` | `/members/me/link-request` | sesión | Body `{ "playerId": string }`. Crea la solicitud (sustituye a la pendiente anterior si la había). `404` si el jugador no existe, `409 ALREADY_LINKED` si la cuenta ya tiene jugador, `409 PLAYER_TAKEN` si el jugador ya tiene cuenta. |
 | `DELETE` | `/members/me/link-request` | sesión | Cancela la solicitud pendiente. `{ cancelled: boolean }`. |
-| `GET` | `/members/me/style` | sesión | Marco, fondo y título de mi jugador y lo que tengo para elegir en este club (`IMyPlayerStyle`). `null` sin jugador vinculado. |
+| `GET` | `/members/me/style` | sesión | Marco, fondo y título de mi jugador, lo que tengo para elegir en este club y mis meses de sub (`IMyPlayerStyle`; `subMonths` es `null` si no lo soy). `null` sin jugador vinculado. |
 | `PATCH` | `/members/me/style` | sesión | Body `{ "frame"?, "background"?, "title"? }`. Los cambia (`null` = automático o ninguno; lo que no venga no se toca). 403 `STYLE_LOCKED` si no está desbloqueado, 409 `NOT_LINKED` sin jugador. |
 | `GET` | `/members/by-user?ids=a,b` | — | Jugador vinculado a cada cuenta: `[{ userId, playerId }]`, solo las que tienen uno (las demás no vienen). Máx. 100 ids; `400` sin ids o con más. La vinculación es global: responde lo mismo el api de cualquier club. Lo usa el auth service para `GET /api/v1/accounts`. |
 | `GET` | `/members/:playerId` | — | Perfil completo (`IPlayerProfile`): `{ member, stats: { official, friendly }, achievements, progress, account, totw }`. `achievements` son sus logros de club en este club; `account`, sus logros de cuenta y puntos (`IAccountAchievements`), o `null` si no tiene cuenta vinculada o la base compartida no responde. 404 si no existe. |
@@ -118,7 +118,9 @@ Cada worker, al arrancar y después de cada sincronización (`WORKER_INTERVAL`),
 - **Niveles** (`packages/shared/src/levels.ts`): salen del `total`. Bronce 0, Plata 100, Oro 300, Élite 750 y Leyenda 1.500, más uno secreto. Funcionan sin cuenta vinculada.
 - **Aspecto** (`style`; claves en `packages/shared/src/playerStyle.ts`): marco, fondo y título.
   - Uno para todos los clubes, guardado con la vinculación: si la cuenta cambia de jugador, deja de valer.
-  - Se desbloquea por nivel o con un logro concreto. Cada api solo comprueba los logros de su club, así que cada cosa se guarda en el api del club donde se consiguió.
+  - Se desbloquea por nivel, con un logro concreto o siendo sub del canal. Cada api solo comprueba los logros de su club, así que cada cosa se guarda en el api del club donde se consiguió.
+  - **Lo de sub** (el fondo «Directo» y el título «Sub · N meses») solo se ve mientras lo es. La elección se guarda: si vuelve, sale sola.
+  - **Los meses** (`subMonths`) los cuenta la web desde que sabe que es sub (Twitch no los da), sin los ratos en que no lo ha sido. Lo apunta el worker en `players.sub` (base compartida), también si la cuenta retira el permiso de Twitch. Puede tardar unas 7 horas: lo que tarda el auth en volver a preguntar.
 - **Caché**: se calcula como mucho una vez por minuto. Si la base compartida no responde, el total es solo lo de este club.
 
 ### Aspecto para otros servicios
@@ -127,10 +129,10 @@ Para pintar el nivel, el marco, el fondo y el título de un jugador **sin usar `
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/styles` | Todo lo que hay (`IStyleCatalog`): `levels[]`, `backgrounds[]` y `titles[]`, con cómo se consigue cada cosa (`unlock` para programas, `how` para personas). Los secretos no salen. Caché de 1 h. |
+| `GET` | `/styles` | Todo lo que hay (`IStyleCatalog`): `levels[]`, `frames[]` (los marcos que se ganan con un logro), `backgrounds[]` (`group`: `country`, `team` o `null`) y `titles[]`, con cómo se consigue cada cosa (`unlock` para programas, `how` para personas). Los secretos no salen. Caché de 1 h. |
 | `GET` | `/styles/players?ids=a,b` | Cómo se pinta cada jugador (`IPlayerAppearance[]`): `points`, `level`, `next`, `frame`, `background` y `title`. Vale para quien no juega en ese club. Máx. 100; los que no existen no vienen. Caché de 1 min. |
 | `GET` | `/styles/players?users=a,b` | Lo mismo por id de cuenta. Solo vienen las que tienen jugador. `400` si se mandan `ids` y `users` a la vez, ninguno o más de 100. |
-| `GET` | `/styles/art/level/:kind/:key.svg` | Dibujo de un nivel. Caché de 1 día. |
+| `GET` | `/styles/art/level/:kind/:key.svg` | Dibujo de un nivel o de un marco de logro (estos, sin `badge`). Caché de 1 día. |
 | `GET` | `/styles/art/background/:shape/:key.svg` | Dibujo de un fondo. Caché de 1 día. |
 
 ```json
@@ -155,6 +157,9 @@ Para pintar el nivel, el marco, el fondo y el título de un jugador **sin usar `
 
 - **Orden de las capas**: fondo, foto y marco encima. Los fondos generales son semitransparentes: cogen el color que tengan debajo.
 - **`frame` puede ser menor que `level`**: es el que ha elegido llevar. Para el nivel, `level`.
+- **`frame` puede ser de un logro** (`wreath`, `ice`, `barbedWire`): no lo compares con los niveles. Su `badge` es el escudo del nivel del jugador.
+- **`unlock`**: `{ "level": … }`, `{ "achievement": … }` o `{ "sub": true }`.
+- **Lo de sub** llega ya resuelto: si ha dejado de serlo, `background` y `title` vienen a `null`. El nombre del título («Sub · 7 meses») cambia cada mes.
 - **Claves**: `key` no cambia; los nombres y los dibujos sí pueden. Guarda la clave o el `playerId`, no la URL ni el nombre.
 - **De Discord o Twitch al aspecto**: `GET /api/v1/accounts?discordIds=` en el auth (con token de API) y, con esas cuentas, `/styles/players?users=`.
 - **Desde el navegador**: el origen del servicio tiene que estar en `ALLOWED_ORIGINS` del api. De servidor a servidor y en `<img>` no hace falta nada.

@@ -9,8 +9,8 @@
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
 import {
-    BACKGROUNDS, LEVELS, NO_STYLE, PLAYER_TITLES, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf, titleOf, unlockHint,
-    type IMyPlayerStyle, type IPlayerStyle, type LevelKey, type Unlock
+    BACKGROUNDS, LEVELS, NO_STYLE, PLAYER_TITLES, SPECIAL_FRAMES, SUB_TITLE, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf,
+    specialFrameOf, subTitleName, titleOf, unlockHint, type Background, type FrameKey, type IMyPlayerStyle, type IPlayerStyle, type Unlock
 } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { CLUBS, type ClubLink } from "@/config/site"
@@ -65,27 +65,44 @@ const player = computed(() => {
 const points = computed(() => player.value.points)
 const unlocked = computed(() => new Set(answers.value.flatMap((a) => a.mine.unlocked)))
 const missing = computed(() => (state.value === "ready" ? CLUBS.filter((c) => !answers.value.some((a) => a.club.id === c.id)) : []))
-const look = computed(() => lookOf(points.value, draft))
+/** Meses de sub; 0 si ahora no lo es */
+const months = computed(() => Math.max(0, ...answers.value.map((a) => a.mine.subMonths ?? 0)))
+const look = computed(() => lookOf(points.value, { ...draft, subMonths: months.value }))
 
 const split = <T extends { unlock: Unlock }>(list: readonly T[]) => {
-    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value))
+    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value))
     const rest = list.filter((x) => !mine.includes(x))
     return { mine, locked: rest.filter((x) => !isSecretUnlock(x.unlock)), secrets: rest.filter((x) => isSecretUnlock(x.unlock)).length }
 }
 const backgrounds = computed(() => split(BACKGROUNDS))
+/** Los que tiene, en grupos: primero los suyos, y los de países y equipos (muchos y parecidos) aparte */
+const backgroundGroups = computed(() => {
+    const of = (group?: Background["group"]) => backgrounds.value.mine.filter((b) => b.group === group)
+    // Abierto si llevas puesto (guardado) uno de los suyos; con el elegido, se movería al pulsar
+    const group = (title: string, list: Background[]) => ({ title, list, open: list.some((b) => b.key === saved.value.background) })
+    return [group("", of()), group("Países", of("country")), group("Equipos", of("team"))].filter((g) => !g.title || g.list.length)
+})
+/** Por conseguir: los de un grupo que se abren a la vez van en una sola línea */
+const lockedBackgrounds = computed(() => {
+    const list = backgrounds.value.locked
+    const teams = list.filter((b) => b.group === "team")
+    return [...list.filter((b) => b.group !== "team").map((b) => ({ ...b, more: 0 })), ...teams.slice(0, 1).map((b) => ({ ...b, name: "Equipos", more: teams.length }))]
+})
+const titleLabel = (t: { key: string; name: string }) => (t.key === SUB_TITLE.key && months.value ? subTitleName(months.value) : t.name)
+const specialFrames = computed(() => split(SPECIAL_FRAMES))
 const titles = computed(() => split(PLAYER_TITLES))
 /** El secreto no sale hasta tenerlo */
 const frames = computed(() => LEVELS.filter((l) => !l.secret || hasLevel(points.value, l.key)))
 const ownLevel = computed(() => levelFor(points.value))
 /** Elegir el de tu nivel es dejarlo en automático: al subir, sube solo */
-const pickFrame = (key: LevelKey) => { draft.frame = key === ownLevel.value.key ? null : key }
+const pickFrame = (key: FrameKey) => { draft.frame = key === ownLevel.value.key ? null : key }
 
 const FIELDS = ["frame", "background", "title"] as const
 const changed = computed(() => FIELDS.filter((f) => draft[f] !== saved.value[f]))
 
 /** El api que puede comprobar lo elegido: el del club donde consta el logro; si no depende de uno, cualquiera */
 function judgeOf(field: (typeof FIELDS)[number]): ClubLink {
-    const unlock = field === "background" ? backgroundOf(draft.background)?.unlock : field === "title" ? titleOf(draft.title)?.unlock : null
+    const unlock = field === "background" ? backgroundOf(draft.background)?.unlock : field === "title" ? titleOf(draft.title)?.unlock : specialFrameOf(draft.frame)?.unlock
     const found = unlock && "achievement" in unlock ? answers.value.find((a) => a.mine.unlocked.includes(unlock.achievement)) : null
     return (found ?? answers.value[0]!).club
 }
@@ -171,20 +188,25 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
 
                 <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="fondo">
                     <h2 id="fondo" class="text-xl font-black">Fondo</h2>
-                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 mt-4">
-                        <button type="button" class="option" :aria-pressed="draft.background === null" @click="draft.background = null">
+                    <!-- Países y equipos, plegados: con ellos abiertos, el título y el marco quedaban muy abajo en móvil -->
+                    <component :is="g.title ? 'details' : 'div'" v-for="g in backgroundGroups" :key="g.title" :open="g.title ? g.open : undefined" :class="{ 'mt-5': g.title }">
+                        <summary v-if="g.title" class="font-bold cursor-pointer py-1">{{ g.title }} ({{ g.list.length }})</summary>
+                        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3" :class="g.title ? 'mt-3' : 'mt-4'">
+                        <button v-if="!g.title" type="button" class="option" :aria-pressed="draft.background === null" @click="draft.background = null">
                             <span class="swatch preview"></span>Liso
                         </button>
-                        <button v-for="b in backgrounds.mine" :key="b.key" type="button" class="option" :aria-pressed="draft.background === b.key" @click="draft.background = b.key">
+                        <button v-for="b in g.list" :key="b.key" type="button" class="option" :aria-pressed="draft.background === b.key" @click="draft.background = b.key">
                             <span class="swatch preview"><img :src="backgroundUrl(b.key)" alt="" loading="lazy" class="absolute inset-0 size-full object-cover" /></span>{{ b.name }}
+                            <span v-if="'sub' in b.unlock" class="block text-xs font-normal text-base-content/75">Mientras seas sub</span>
                         </button>
-                    </div>
+                        </div>
+                    </component>
                     <template v-if="backgrounds.locked.length || backgrounds.secrets">
                         <h3 class="font-bold mt-6">Por conseguir</h3>
                         <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3">
-                            <li v-for="b in backgrounds.locked" :key="b.key" class="flex items-center gap-3">
+                            <li v-for="b in lockedBackgrounds" :key="b.key" class="flex items-center gap-3">
                                 <span class="preview relative w-12 aspect-[3/4] shrink-0 rounded-lg overflow-hidden"><img :src="backgroundUrl(b.key)" alt="" loading="lazy" class="absolute inset-0 size-full object-cover" /></span>
-                                <span class="min-w-0"><span class="block font-bold text-sm">{{ b.name }}</span><span class="block text-xs text-base-content/75">{{ unlockHint(b.unlock, points) }}</span></span>
+                                <span class="min-w-0"><span class="block font-bold text-sm">{{ b.name }}<template v-if="b.more"> ({{ b.more }} fondos)</template></span><span class="block text-xs text-base-content/75">{{ unlockHint(b.unlock, points) }}</span></span>
                             </li>
                         </ul>
                         <p v-if="backgrounds.secrets" class="text-sm text-base-content/75 mt-4">Y {{ backgrounds.secrets === 1 ? "un fondo secreto, que se consigue" : `${backgrounds.secrets} fondos secretos, que se consiguen` }} con logros ocultos.</p>
@@ -196,7 +218,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                     <p class="text-sm text-base-content/75 mt-1">Sale bajo tu nombre.</p>
                     <div class="flex flex-wrap gap-2 mt-4">
                         <button type="button" class="chip" :aria-pressed="draft.title === null" @click="draft.title = null">Sin título</button>
-                        <button v-for="t in titles.mine" :key="t.key" type="button" class="chip" :aria-pressed="draft.title === t.key" @click="draft.title = t.key">{{ t.name }}</button>
+                        <button v-for="t in titles.mine" :key="t.key" type="button" class="chip" :aria-pressed="draft.title === t.key" @click="draft.title = t.key">{{ titleLabel(t) }}</button>
                     </div>
                     <details v-if="titles.locked.length || titles.secrets" class="mt-5">
                         <summary class="font-bold cursor-pointer py-1">Por conseguir ({{ titles.locked.length + titles.secrets }})</summary>
@@ -209,7 +231,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
 
                 <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="marco">
                     <h2 id="marco" class="text-xl font-black">Marco</h2>
-                    <p class="text-sm text-base-content/75 mt-1">Va con tu nivel. Con el del tuyo puesto, cambia solo al subir.</p>
+                    <p class="text-sm text-base-content/75 mt-1">Va con tu nivel: con el del tuyo puesto, cambia solo al subir. Unos pocos se ganan con un logro.</p>
                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-3 mt-4">
                         <button v-for="l in frames" :key="l.key" type="button" class="option" :disabled="!hasLevel(points, l.key)" :aria-pressed="look.frame === l.key" @click="pickFrame(l.key)">
                             <span class="swatch preview"><img :src="levelArtUrl('frame', l.key)" alt="" class="absolute inset-0 size-full" /></span>
@@ -217,7 +239,22 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                             <span v-if="l.key === ownLevel.key" class="block text-xs font-normal text-base-content/75">Tu nivel</span>
                             <span v-else-if="!hasLevel(points, l.key)" class="block text-xs font-normal text-base-content/75">{{ unlockHint({ level: l.key }, points).split(": ")[1] }}</span>
                         </button>
+                        <button v-for="f in specialFrames.mine" :key="f.key" type="button" class="option" :aria-pressed="look.frame === f.key" @click="pickFrame(f.key)">
+                            <span class="swatch preview"><img :src="levelArtUrl('frame', f.key)" alt="" class="absolute inset-0 size-full" /></span>
+                            {{ f.name }}
+                            <span class="block text-xs font-normal text-base-content/75">De un logro</span>
+                        </button>
                     </div>
+                    <template v-if="specialFrames.locked.length || specialFrames.secrets">
+                        <h3 class="font-bold mt-6">Por conseguir</h3>
+                        <ul v-if="specialFrames.locked.length" class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3">
+                            <li v-for="f in specialFrames.locked" :key="f.key" class="flex items-center gap-3">
+                                <span class="preview relative w-12 aspect-[3/4] shrink-0 rounded-lg overflow-hidden"><img :src="levelArtUrl('frame', f.key)" alt="" loading="lazy" class="absolute inset-0 size-full" /></span>
+                                <span class="min-w-0"><span class="block font-bold text-sm">{{ f.name }}</span><span class="block text-xs text-base-content/75">{{ unlockHint(f.unlock, points) }}</span></span>
+                            </li>
+                        </ul>
+                        <p v-if="specialFrames.secrets" class="text-sm text-base-content/75 mt-4">{{ specialFrames.locked.length ? "Y " : "Hay " }}{{ specialFrames.secrets === 1 ? "un marco secreto, que se consigue" : `${specialFrames.secrets} marcos secretos, que se consiguen` }} con logros ocultos.</p>
+                    </template>
                 </section>
             </div>
         </div>

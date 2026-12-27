@@ -26,14 +26,14 @@ export const ACCOUNT_ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
     once("account")({ _id: "account_playerLinked", name: "Fichado", description: "Vincula tu cuenta a tu jugador", metric: "playerLinked", threshold: 1, points: 20 }),
     once("account")({ _id: "account_discordLinked", name: "En el grupo", description: "Conecta tu Discord", metric: "discordLinked", threshold: 1, points: 10 }),
     once("account")({ _id: "account_follower", icon: "heart", name: "De la casa", description: "Sigue el canal de Twitch", metric: "twitchFollower", threshold: 1, points: 5 }),
-    once("account")({ _id: "account_sub", name: "Socio", description: "Suscríbete al canal de Twitch (con una vez vale)", metric: "twitchSub", threshold: 1, points: 25 }),
+    once("account")({ _id: "account_sub", icon: "moustache", name: "Socio", description: "Suscríbete al canal de Twitch (con una vez vale)", metric: "twitchSub", threshold: 1, points: 25 }),
     once("account")({ _id: "account_subHighTier", name: "Socio de oro", description: "Suscríbete al canal con nivel 2 o 3", metric: "twitchSubHighTier", threshold: 1, points: 40 }),
     once("account")({ _id: "account_fullPack", name: "Pack completo", description: "Jugador vinculado, Discord conectado, siguiendo el canal y sub, todo a la vez", metric: "fullPack", threshold: 1, points: 30 }),
     once("account")({ _id: "account_age365", icon: "cake", name: "Un año por aquí", description: "Un año con cuenta", metric: "accountAgeDays", threshold: 365, points: 20 }),
     once("account")({ _id: "account_age730", icon: "cake", name: "De toda la vida", description: "Dos años con cuenta", metric: "accountAgeDays", threshold: 730, points: 40 }),
 
     // ---- Entre clubes ----
-    once("global")({ _id: "global_2clubs", name: "Doble agente", description: "Juega en dos clubes de Casemuro", metric: "clubsPlayed", threshold: 2, points: 30 }),
+    once("global")({ _id: "global_2clubs", icon: "splitShield", name: "Doble agente", description: "Juega en dos clubes de Casemuro", metric: "clubsPlayed", threshold: 2, points: 30 }),
     once("global")({ _id: "global_50each", name: "Arraigado", description: "Juega 50 partidos en cada uno de dos clubes", metric: "minGamesPerClub", threshold: 50, points: 50 }),
     once("global")({ _id: "global_scored2clubs", name: "Goleador en dos escudos", description: "Marca en dos clubes", metric: "clubsScored", threshold: 2, points: 20 }),
     once("global")({ _id: "global_100goalsEach", name: "Killer global", description: "Marca 100 goles en cada uno de dos clubes", metric: "minGoalsPerClub", threshold: 100, points: 100 }),
@@ -43,7 +43,7 @@ export const ACCOUNT_ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
     milestone("global")({ _id: "global_assists_milestone", name: "Asistente global", description: "Cada 100 asistencias entre todos los clubes", metric: "totalAssists", step: 100, points: 20 }),
     milestone("global")({ _id: "global_wins_milestone", name: "Ganador en serie", description: "Cada 100 victorias entre todos los clubes", metric: "totalWins", step: 100, points: 20 }),
     once("global")({ _id: "global_500games", name: "Veterano", description: "Juega 500 partidos entre todos los clubes", metric: "totalGamesPlayed", threshold: 500, points: 75 }),
-    once("global")({ _id: "global_1000games", name: "Inmortal", description: "Juega 1000 partidos entre todos los clubes", metric: "totalGamesPlayed", threshold: 1000, points: 150 }),
+    once("global")({ _id: "global_1000games", icon: "infinity", name: "Inmortal", description: "Juega 1000 partidos entre todos los clubes", metric: "totalGamesPlayed", threshold: 1000, points: 150 }),
 
     // ---- Colección ----
     once("collection")({ _id: "collection_10", name: "Empezando la colección", description: "Desbloquea 10 logros de club", metric: "clubAchievements", threshold: 10, points: 10 }),

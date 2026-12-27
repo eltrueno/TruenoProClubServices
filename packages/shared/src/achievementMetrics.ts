@@ -57,6 +57,7 @@ export function progressMetrics(p: IAchievementProgress): Metrics {
         weekDaysPlayed: p.weekDays.length,
         weekendPlayed: p.weekDays.includes(6) && p.weekDays.includes(7) ? 1 : 0,
         daysSinceLastMatch: p.daysSinceLastMatch,
+        derbyWins: p.derbyWins ?? 0,
         daysSinceFirstMatch: p.firstMatchAt && p.lastMatchAt ? localDay(p.lastMatchAt).index - localDay(p.firstMatchAt).index : 0,
     }
 }
@@ -71,6 +72,8 @@ export interface AccountInfo {
     twitchFollowing?: boolean
     twitchSub?: boolean
     twitchSubTier?: string | null
+    /** ha retirado el permiso de Twitch (o ha caducado): ya no se sabe si es sub */
+    twitchNeedsReauth?: boolean
     discordId?: string | null
     createdAt?: string | Date | null
 }

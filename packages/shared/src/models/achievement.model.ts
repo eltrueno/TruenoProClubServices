@@ -66,7 +66,8 @@ const achievementProgressSchema = new Schema<IAchievementProgress>(
         weekDays: { type: [Number], default: [] },
         firstMatchAt: { type: Number, default: null },
         lastMatchAt: { type: Number, default: null },
-        daysSinceLastMatch: { type: Number, default: 0 }
+        daysSinceLastMatch: { type: Number, default: 0 },
+        derbyWins: { type: Number, default: 0 }
     },
     { timestamps: true, versionKey: false, collection: "achievements_progress" }
 )

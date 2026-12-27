@@ -1,6 +1,16 @@
 import type { LevelKey } from "../levels.js"
 import type { IPlayerStyle } from "../playerStyle.js"
 
+/** Desde cuándo es sub la cuenta. Lo lleva el worker con lo que dice el auth; de aquí salen los meses (subMonths) */
+export interface ISubSpan {
+    /** la cuenta a la que se refiere: si el jugador cambia de cuenta, no se hereda */
+    userId: string
+    /** inicio de la etapa actual; null si ahora no lo es */
+    since: Date | string | null
+    /** días de etapas anteriores */
+    days: number
+}
+
 /**
  * Identidad global de un jugador de EA, común a todos los clubes (vive en la
  * base compartida, no en la de cada club). `playerId` es el personaId de EA,
@@ -18,6 +28,8 @@ export interface IPlayerIdentity {
     style?: (IPlayerStyle & { userId: string }) | null
     /** el nivel más alto del que ya se ha avisado a su cuenta (lo lleva el worker); el nivel real sale de sus CasePuntos */
     notifiedLevel?: LevelKey | null
+    /** si es sub del canal y desde cuándo */
+    sub?: ISubSpan | null
     createdAt?: Date | string
     updatedAt?: Date | string
 }

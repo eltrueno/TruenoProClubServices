@@ -1,4 +1,4 @@
-import { localDay, progressMetrics, type IAchievementProgress, type IMatch, type IMatchPlayer, type Metrics } from "@trueno-proclub-services/shared"
+import { isCommunityClub, localDay, progressMetrics, type IAchievementProgress, type IMatch, type IMatchPlayer, type Metrics } from "@trueno-proclub-services/shared"
 
 export { localDay, progressMetrics }
 
@@ -135,7 +135,7 @@ export const emptyProgress = (playerId: string): IAchievementProgress => ({
     positionsPlayed: [], positionsScored: [],
     day: null, dayMatches: 0, dayWins: 0, dayLosses: 0, dayGoals: 0, daysPlayed: 0,
     week: null, weekStreak: 0, weekDays: [],
-    firstMatchAt: null, lastMatchAt: null, daysSinceLastMatch: 0,
+    firstMatchAt: null, lastMatchAt: null, daysSinceLastMatch: 0, derbyWins: 0,
 })
 
 const withItem = <T>(list: T[], item: T): T[] => (list.includes(item) ? list : [...list, item])
@@ -179,5 +179,6 @@ export function advanceProgress(prev: IAchievementProgress | null | undefined, m
         firstMatchAt: p.firstMatchAt ?? match.timestamp,
         lastMatchAt: match.timestamp,
         daysSinceLastMatch: p.lastMatchAt ? Math.max(0, day.index - localDay(p.lastMatchAt).index) : 0,
+        derbyWins: (p.derbyWins ?? 0) + (win && isCommunityClub(match.localClub.name) && isCommunityClub(match.awayClub.name) ? 1 : 0),
     }
 }

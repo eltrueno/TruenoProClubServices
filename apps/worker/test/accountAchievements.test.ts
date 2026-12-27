@@ -194,6 +194,37 @@ describe("evaluateAccountAchievements", () => {
         expect(await unlocked("u1")).toEqual(before)
     })
 
+    it("sub: cuenta desde el logro, para al dejarlo o al retirar el permiso, y sigue si vuelve", async () => {
+        const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000)
+        const span = async () => (await PlayerIdentityModel.findOne({ playerId: "p1" }).lean())!.sub
+        const check = (o: Partial<AccountInfo>, at: Date) => evaluateAccountAchievements(auth([{ id: "u1", twitchFollowing: true, twitchSub: true, discordId: null, ...o }]), at)
+        await AccountAchievementUnlockedModel.collection.insertOne({ userId: "u1", playerId: "p1", achievementId: "account_sub", unlockedAt: day(-40) } as any)
+
+        await check({ twitchSub: false }, NOW)
+        expect(await span()).toBeFalsy()
+        await check({}, NOW)
+        expect(await span()).toEqual({ userId: "u1", since: day(-40), days: 0 })
+        await check({}, day(5)) // sigue igual: no se toca
+        expect(await span()).toEqual({ userId: "u1", since: day(-40), days: 0 })
+
+        // Sin auth no se sabe nada: se queda como estaba
+        vi.spyOn(console, "warn").mockImplementation(() => undefined)
+        await evaluateAccountAchievements(async () => null, day(6))
+        expect((await span())!.since).toEqual(day(-40))
+
+        await check({ twitchNeedsReauth: true }, day(10)) // le quita el permiso a la web
+        expect(await span()).toEqual({ userId: "u1", since: null, days: 50 })
+        await check({}, day(20))
+        expect(await span()).toEqual({ userId: "u1", since: day(20), days: 50 })
+        await check({ twitchSub: false }, day(23))
+        expect(await span()).toEqual({ userId: "u1", since: null, days: 53 })
+
+        // Si el jugador pasa a otra cuenta, empieza de cero
+        await PlayerIdentityModel.updateOne({ playerId: "p1" }, { $set: { userId: "u7" } })
+        await check({ id: "u7" }, day(30))
+        expect(await span()).toEqual({ userId: "u7", since: day(30), days: 0 })
+    })
+
     it("si el auth no responde, da solo los de juego y no afirma nada de la cuenta", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined)
         await evaluateAccountAchievements(async () => null, NOW)

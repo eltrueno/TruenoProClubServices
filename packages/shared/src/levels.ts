@@ -5,6 +5,11 @@
 export const LEVEL_KEYS = ["bronze", "silver", "gold", "elite", "legend", "myth"] as const
 export type LevelKey = (typeof LEVEL_KEYS)[number]
 
+/** Los marcos que no van con el nivel: se consiguen con un logro (ver SPECIAL_FRAMES) */
+export const SPECIAL_FRAME_KEYS = ["wreath", "ice", "barbedWire"] as const
+export type SpecialFrameKey = (typeof SPECIAL_FRAME_KEYS)[number]
+export type FrameKey = LevelKey | SpecialFrameKey
+
 export interface Level {
     key: LevelKey
     name: string
