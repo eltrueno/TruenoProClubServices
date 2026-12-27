@@ -4,20 +4,21 @@ import { MongoMemoryServer } from "mongodb-memory-server"
 import express from "express"
 import type { AddressInfo } from "node:net"
 import mongoose from "mongoose"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, monthOf, raceTitleName } from "@trueno-proclub-services/shared"
 
 const mongod = await MongoMemoryServer.create()
 process.env.CLUBID = "1"
-const { AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, PlayerClubTotalsModel, PlayerIdentityModel } =
+const { AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, PlayerClubTotalsModel, PlayerIdentityModel } =
     await import("@trueno-proclub-services/shared/models")
 const { computeRanking } = await import("../src/services/ranking.service.js")
 const { getMine, parsePatch, setMine } = await import("../src/services/playerStyle.service.js")
+const { getClubPeriod, getClubTitles } = await import("../src/services/titles.service.js")
 const { default: stylesRouter } = await import("../src/routes/styles.js")
 
 const NOW = new Date("2026-12-15T12:00:00Z")
 const account = ACCOUNT_ACHIEVEMENT_DEFINITIONS[0]!
 const unlock = (playerId: string, achievementId: string, unlockedAt: string) => ({ playerId, playerName: playerId, achievementId, unlockedAt: new Date(unlockedAt) })
-const models = [AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, PlayerClubTotalsModel, PlayerIdentityModel]
+const models = [AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, PlayerClubTotalsModel, PlayerIdentityModel]
 
 beforeAll(async () => { await mongoose.connect(mongod.getUri(), { dbName: "api_ranking_test" }) })
 afterAll(async () => { await mongoose.disconnect(); await mongod.stop() })
@@ -80,6 +81,30 @@ describe("aspecto del jugador", () => {
         await expect(setMine("u1", { frame: "legend" })).rejects.toThrow("STYLE_LOCKED")
         await setMine("u1", { background: null })
         expect((await styleOf("a"))!.background).toBeNull()
+    })
+
+    it("un título en juego: solo quien lo tiene y, si se lo quitan, el de antes", async () => {
+        const month = monthOf(Date.now())
+        const none = { holder: null, table: [] }
+        const hold = (playerId: string) => ClubTitlesModel.updateOne({ clubId: 2, period: month }, { $set: { clubName: "Casemuro United", games: 6, races: {
+            goals: { holder: { playerId, playerName: playerId, value: 9, gamesPlayed: 6, since: "2026-12-01T00:00:00.000Z" }, table: [] }, assists: none, cleanSheets: none, motm: none } } }, { upsert: true })
+        await AchievementUnlockedModel.collection.insertOne(unlock("a", "scoringStreak10_achievement", "2026-12-02T10:00:00Z") as any)
+        await setMine("u1", { title: "scoringStreak10_achievement" })
+
+        await hold("b")
+        await expect(setMine("u1", { title: "goals:month:2" })).rejects.toThrow("STYLE_LOCKED")
+        await hold("a")
+        expect((await getMine("u1"))!.titles!.map((t) => t.key)).toEqual(["goals:month:2"])
+        expect((await setMine("u1", { title: "goals:month:2" }))!.style.title).toBe("goals:month:2")
+        // Es de otro club y se ve igual en este
+        expect(await styleOf("a")).toMatchObject({ title: "goals:month:2", titleName: raceTitleName("goals", month, "Casemuro United") })
+
+        await hold("b")
+        expect(await styleOf("a")).toMatchObject({ title: "scoringStreak10_achievement" })
+        expect((await getClubTitles(2)).month.races.goals.holder!.playerId).toBe("b")
+        expect((await getClubTitles(1)).season).toMatchObject({ games: 0, races: { motm: none } })
+        expect(await getClubPeriod(2, "2020-01")).toBeNull()
+        expect(parsePatch({ title: "goals:month" })).toBeNull()
     })
 
     it("no se hereda si el jugador pasa a otra cuenta, y sin jugador no hay nada que elegir", async () => {

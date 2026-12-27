@@ -1,4 +1,4 @@
-import { achievementPath } from "@trueno-proclub-services/shared"
+import { achievementPath, titleRankingPath, type TitleRaceKey } from "@trueno-proclub-services/shared"
 
 /**
  * Lectura de query string en cliente. La web es 100% estática (GitHub Pages),
@@ -43,6 +43,8 @@ export const shareUrls = {
     /** Un jugador contra otro en el comparador (con el filtro de oficiales / amistosos) */
     compare: (playerId: string, otherId: string, scope = "all") =>
         `${window.location.origin}${routes.player(playerId, "compare")}&vs=${encodeURIComponent(otherId)}${scope === "all" ? "" : `&tipo=${scope}`}`,
+    /** El ranking de títulos de un periodo, entero o uno solo (con el mes puesto: el enlace no cambia cuando acabe) */
+    ranking: (period: string, race?: TitleRaceKey | null) => `${window.location.origin}${titleRankingPath(period, race, { fixed: true })}`,
     /** Un logro en la ficha de un jugador: abre la pestaña de logros, baja hasta él y lo resalta */
     achievement: (playerId: string, achievementId: string) => `${window.location.origin}${achievementPath(playerId, achievementId)}`,
 }

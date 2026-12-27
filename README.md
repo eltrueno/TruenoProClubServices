@@ -66,6 +66,7 @@ Sobre los logros:
 - **De cuenta** (`shared/achievements.account.ts`): comunes a todos los clubes, solo para cuentas vinculadas, y no se pierden.
 - **CasePuntos** (`shared/levels.ts`): la suma de todos. Dan el nivel, con su marco, y el puesto en el ranking. Otros servicios lo leen ya resuelto en [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
 - **Editar perfil** (`/perfil` en accounts): marco, fondo y título del jugador, que se desbloquean con niveles, logros o siendo sub.
+- **Títulos en juego** (`shared/titles.ts`): Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada ([reglas](docs/API.md#títulos-en-juego)).
 
 #### `/apps`
 
@@ -83,6 +84,7 @@ Sobre los logros:
 ##### **worker** — Cálculo
 - Procesa lo que guarda el ingest **por orden de fecha**: da de alta a los miembros, acumula stats y evalúa logros.
 - Avisa por RabbitMQ: partidos nuevos (con sus momentos), logros y TOTW.
+- **Títulos en juego**: quién va primero este mes y en la temporada, y avisa a quien gana o pierde uno.
 - **Logros de cuenta**: tras procesar y cada `WORKER_INTERVAL`, con los datos de cada cuenta que da el auth (`AUTH_API_TOKEN`).
 - **TOTW** el domingo (se puede apagar desde el panel).
 - Contesta al panel por RPC: recalcular, rehacer un TOTW y mantenimientos, como trabajos que se siguen hasta que acaban.
@@ -96,7 +98,7 @@ Sobre los logros:
 ##### **web** — Web del club
 - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **estática**, en GitHub Pages.
 - **Un club por build** (`PUBLIC_CLUB`): los demás clubes tienen un repo satélite que la compila con su club.
-- Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, y TOTW.
+- Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, ranking de títulos y TOTW.
 - **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
 - **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTW) en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
 - **Con directo en Twitch**: arriba en la portada, con lo que lleva el club en ese directo, y «En directo» en el menú.
@@ -511,7 +513,8 @@ About achievements:
 - **Club** ones (`shared/achievements.definitions.ts`): one line each (what it measures, how much, points and category; rarity comes from points, called CasePuntos). They count every match the player played for the club.
 - **Account** ones (`shared/achievements.account.ts`): shared across clubs, only for linked accounts, never lost.
 - **CasePuntos** (`shared/levels.ts`): the sum of them all. They set the level, with its frame, and the ranking position. Other services can read it all resolved from [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
-- **Edit profile** (`/perfil` in accounts): the player\'s frame, background and title, unlocked with levels, achievements or by being a sub.
+- **Edit profile** (`/perfil` in accounts): the player's frame, background and title, unlocked with levels, achievements or by being a sub.
+- **Live titles** (`shared/titles.ts`): top scorer, assists, passes, best defender, clean sheets (defenders and keepers) and MVP of each club, per month and per season ([rules](docs/API.md#títulos-en-juego)).
 
 #### `/apps`
 
@@ -527,6 +530,7 @@ About achievements:
 - **worker** — Computation.
   - Processes what the ingest stored **in date order**: registers members, accumulates stats and evaluates achievements.
   - Announces over RabbitMQ: new matches (with their moments), achievements and the TOTW.
+  - Works out who holds the live titles and notifies whoever wins or loses one.
   - Account achievements are evaluated after processing and every `WORKER_INTERVAL`.
   - Sunday TOTW (can be switched off from the panel).
   - Answers the panel over RPC: recalculate, redo a TOTW and maintenance, as jobs followed until they finish.
@@ -538,7 +542,7 @@ About achievements:
 - **web** — Club site.
   - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **static**, on GitHub Pages.
   - **One club per build** (`PUBLIC_CLUB`); other clubs have a satellite repo that builds it with their club.
-  - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages and TOTW.
+  - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages, titles ranking and TOTW.
   - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
   - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your notifications (achievements, matches, streaks, TOTW) in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
   - **While live on Twitch**: the stream on top of the home page with the club's results during it, and an "En directo" badge in the menu.

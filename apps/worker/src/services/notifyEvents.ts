@@ -5,6 +5,7 @@ import {
 import { ClubMemberModel, MatchModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import { isRecent, ourSide, summarizeMatch } from "./matchAnnouncement.js"
 import { getMqManager } from "../events/index.js"
+import type { TitleNotice } from "./titles.service.js"
 
 /**
  * Lo que el notifier convierte en notificaciones de cada cuenta (campana y push), calculado aquí al
@@ -12,7 +13,8 @@ import { getMqManager } from "../events/index.js"
  * - `player.match`: a cada jugador vinculado que ha jugado (y le cuenta), su partido y sus rachas;
  * - `team.streak`: las rachas del equipo (victorias y sin perder), para las cuentas del club;
  * - `totw.player`: a cada jugador vinculado del equipo de la semana;
- * - `account.update` (`level`): a quien sube de nivel de CasePuntos (ver accountAchievement.service).
+ * - `account.update` (`level`): a quien sube de nivel de CasePuntos (ver accountAchievement.service);
+ * - `account.update` (`title`, `titleLost`, `titleWon`): los títulos en juego (ver titles.service).
  * Solo de partidos recientes (como `match.new`): al ponerse al día tras días sin sincronizar no se
  * avisa de lo viejo. Lo puro (rachas a partir de los partidos) tiene tests.
  */
@@ -112,6 +114,18 @@ export async function publishLevelUps(ups: Pick<IAccountEventPayload, "userId" |
     const nameOf = new Map(members.map((m) => [m.playerId, m.playerName]))
     for (const up of ups) {
         const event: IAccountEventPayload = { kind: "level", ...up, playerName: nameOf.get(up.playerId) ?? "", at: new Date().toISOString() }
+        await publish(EVENT_KEYS.accountUpdate, event)
+    }
+}
+
+/** A quien se lleva un título en juego, a quien se lo quitan y a quien lo gana al acabar el mes, si tienen cuenta */
+export async function publishTitleNotices(notices: TitleNotice[]): Promise<void> {
+    if (!notices.length) return
+    const accounts = await linkedAccounts([...new Set(notices.map((n) => n.playerId))])
+    for (const notice of notices) {
+        const userId = accounts.get(notice.playerId)
+        if (!userId) continue
+        const event: IAccountEventPayload = { ...notice, userId, at: new Date().toISOString() }
         await publish(EVENT_KEYS.accountUpdate, event)
     }
 }

@@ -30,6 +30,11 @@ describe("Worker de vistas previas", () => {
             ["/jugador?id=1&tab=chemistry&con=2", "quimica/1/2"],
             ["/jugador?id=1&tab=compare&vs=2", "comparar/1/2"],
             ["/jugador?id=1&tab=achievements&logro=100goal_achievement", "logro/1/100goal_achievement"],
+            ["/ranking", "ranking/mes"],
+            ["/ranking?ver=temporada", "ranking/temporada"],
+            ["/ranking?ver=2026-11&titulo=pichichi", "ranking/2026-11/pichichi"],
+            ["/ranking?titulo=muro", "ranking/mes/muro"],
+            ["/ranking?titulo=mariscal", "ranking/mes/mariscal"],
         ]
         for (const [from, to] of cases) {
             asked.length = 0
@@ -48,6 +53,10 @@ describe("Worker de vistas previas", () => {
             asked.length = 0
             expect((await open(path)).path).toBe("https://api.test/share/jugador/1")
         }
+    })
+
+    it("un ranking con algo raro, el del mes", async () => {
+        expect((await open("/ranking?ver=../x&titulo=../y"))).toEqual({ path: "https://api.test/share/ranking/mes", tipo: null, canonical: `${WEB}/ranking` })
     })
 
     it("a las personas, la web tal cual", async () => {

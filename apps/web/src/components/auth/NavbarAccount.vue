@@ -4,12 +4,15 @@ import { useAuth } from '@/composables/useAuth';
 import { translateRole } from '@/i18n/translations';
 import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
-import { accountsAdminUrl, accountsLoginUrl, accountsUrl, notificationsUrl } from '@/lib/accounts';
+import { accountsAdminUrl, accountsLoginUrl, accountsUrl, notificationsUrl, rankingUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
 import { getEffects, setEffects } from '@/lib/fx';
 import type { EffectsChoice } from '@trueno-proclub-services/shared';
 import { useNotifications } from '@/composables/useNotifications';
 import BellItem from './BellItem.vue';
+import LevelBadge from '@/components/levels/LevelBadge.vue';
+import { casePoints, levelProgress } from '@trueno-proclub-services/shared';
+import { useRanking } from '@/composables/useRanking';
 
 import ChevronDown from '@/icons/chevron-down.svg?component';
 import UserRound from '@/icons/user-circle.svg?component';
@@ -29,6 +32,15 @@ const { isLoggedIn, isPending, user, logout, isAdmin, myMember, myPlayerId, myMe
 // club, el botón sale desactivado; sin vincular, lleva a accounts para pedirlo
 watch(isLoggedIn, (logged) => { if (logged) loadMyMember(); }, { immediate: true });
 const linkedElsewhere = computed(() => !myMember.value && !!myPlayerId.value);
+
+// Su nivel, en el menú. El ranking se pide al ir a abrirlo (casi siempre ya lo ha cargado la página)
+const { pointsOf, load: loadRanking } = useRanking();
+const points = computed(() => pointsOf(myPlayerId.value));
+const levelNext = computed(() => {
+  const { next, left } = levelProgress(points.value ?? 0);
+  return next ? `${left === 1 ? 'Falta' : 'Faltan'} ${left} para ${next.name}` : 'El nivel más alto';
+});
+const onMenuOpen = () => { if (isLoggedIn.value) void loadRanking(); };
 
 // Campana (a la izquierda de la pastilla, con su propio menú): tus notificaciones de este club (logros,
 // partidos, rachas tuyas y del equipo, TOTW, tu cuenta; qué llega, en tu cuenta › Notificaciones). Las
@@ -188,7 +200,7 @@ onUnmounted(() => {
   </div>
   <!-- Separador vertical -->
   <span v-if="showBell && !isPending" class="w-px h-5 bg-current opacity-20" aria-hidden="true"></span>
-  <div class="dropdown dropdown-end">
+  <div class="dropdown dropdown-end" @pointerenter="onMenuOpen" @focusin="onMenuOpen">
     <!-- Cargando sesión -->
     <div v-if="isPending" class="btn btn-sm h-9 rounded-full border-none px-2 cursor-default" :class="pillPendingClass">
       <div class="skeleton size-7 rounded-full shrink-0 bg-base-300"></div>
@@ -221,6 +233,14 @@ onUnmounted(() => {
           <li class="menu-title cursor-default pointer-events-none my-1 flex flex-col items-center text-center">
             <span class="font-semibold text-base leading-tight text-base-content">{{ user?.name }}</span>
             <span class="mt-1 badge badge-primary badge-sm uppercase text-[0.6875rem] font-bold">{{ user?.role ? translateRole(user.role) : 'Visitante' }}</span>
+          </li>
+
+          <!-- Su nivel y lo que le falta para el siguiente; lleva al ranking de CasePuntos -->
+          <li v-if="points !== null">
+            <a :href="rankingUrl()" @click="closeDropdown" class="flex flex-col items-stretch gap-1 rounded-field bg-base-300/60 px-3 py-2">
+              <span class="flex items-center justify-between gap-2 text-sm"><LevelBadge :points="points" label /><span class="font-bold tabular-nums">{{ casePoints(points) }}</span></span>
+              <span class="text-xs text-base-content/75">{{ levelNext }}</span>
+            </a>
           </li>
 
           <li>

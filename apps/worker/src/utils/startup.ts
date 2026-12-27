@@ -4,6 +4,7 @@ import { PlayerStatsOfficialModel } from "@trueno-proclub-services/shared/models
 import { computePlayerStatsAverages } from "../services/averageStats.service.js";
 import { migrateVoidMatches } from "../services/voidMatches.service.js";
 import { syncAccountAchievements } from "../services/accountAchievement.service.js";
+import { syncTitles, titlesDue } from "../services/titles.service.js";
 import { runExclusive } from "./exclusive.js";
 import { setWorkerStatus } from "../services/workerStatus.service.js";
 import { drainPending, markLegacyProcessed } from "../services/processor.service.js";
@@ -65,6 +66,7 @@ function startWorker() {
         // Resumen de este club a la base compartida y logros de cuenta (no falla: avisa y sigue; si había
         // pendientes, ya lo ha hecho drainPending)
         if (!drained) await syncAccountAchievements(CLUBID)
+        if (titlesDue()) await syncTitles(CLUBID)
     }, "startup").catch((err: unknown) => {
         console.error("[Worker] Startup error:", err)
     })
@@ -74,6 +76,8 @@ function startWorker() {
     setInterval(() => {
         void runExclusive(async () => {
             if (!(await drainPending(CLUBID))) await syncAccountAchievements(CLUBID)
+            // Sin partidos nuevos, solo si ha cambiado el mes o hay un aviso esperando
+            if (titlesDue()) await syncTitles(CLUBID)
         }, "periodic").catch((err: unknown) => console.error("[Worker] Vuelta periódica:", err))
     }, WORKER_INTERVAL * 1000)
 }

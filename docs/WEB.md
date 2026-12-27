@@ -11,6 +11,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
   - [Partidos](#partidos)
   - [Ficha de jugador](#ficha-de-jugador)
   - [Ficha de partido](#ficha-de-partido)
+  - [Ranking de títulos](#ranking-de-títulos)
   - [TOTW](#totw)
   - [Navbar, piezas comunes y directo](#navbar-piezas-comunes-y-directo)
 - [Accounts](#accounts)
@@ -40,9 +41,9 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
 - **`<head>`**: todo en `SeoHead.astro` (props `breadcrumb`, `jsonLd`, `ogImage` y `ogImageAlt` del `Layout`), con título y descripción propios por página.
 - **Imágenes para compartir**, generadas en el build ([`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)), al estilo de la web: banda oscura con luces del color del club, el escudo con halo a la izquierda y el texto a la derecha, con el dominio abajo.
   - `/og.png`: el nombre del club en grande. Un escudo de un solo color (`logoMono`, United) sale en blanco, que en su color se perdía.
-  - `/og/<página>.png` para plantilla, partidos y TOTW: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
-  - Las fichas y los partidos (`?id=`) tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
-    - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*` y `/partido*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
+  - `/og/<página>.png` para plantilla, partidos, ranking y TOTW: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
+  - Las fichas, los partidos (`?id=`) y el ranking tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
+    - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*`, `/partido*` y `/ranking*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
     - **la Química** (`&tab=chemistry`) tiene la suya: la de la pareja de `con` o, sin él, la de su mejor socio;
     - **el botón Compartir** (en la ficha, junto al nombre; en el partido, a la altura del resultado; en móvil solo el icono) comparte esa URL normal, limpia (sin pestaña ni filtros). En el móvil abre el menú de compartir; si no, copia el enlace. Los enlaces `/share/…` del api siguen valiendo, también sin el Worker.
     - **pestañas con imagen propia**: Química (`&tab=chemistry&con=…`), Comparador (`&tab=compare&vs=…`) y cada logro (`&logro=…`), con su propio Compartir.
@@ -60,6 +61,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 | `/partido` | `id=<matchId>`, `player=<playerId>`, `tab=…` |
 | `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
 | `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |
+| `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp`) |
 | `/totw` | `semana=<iso>`, `tipo=best\|worst` |
 
 ### Portada
@@ -73,7 +75,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Cinta LED** (`ClubTicker`) a todo el ancho: últimos resultados, racha, goleador, MVP y récords. Se para al pasar el ratón.
 - **Secciones numeradas** (`SectionTitle num="01"`) en este orden:
   1. El club en cifras (`ClubPulse`): la única sección de números, cada dato una sola vez. Jugador del momento, balance oficial y mejor división (EA), racha, cómo juega y quién marca los goles.
-  2. Los mejores en cada cosa: cartas como las de la plantilla, con el premio de título encima (`ClubAwards` + `AwardCard`).
+  2. Los mejores en cada cosa: cartas como las de la plantilla, con el premio de título encima (`ClubAwards` + `AwardCard`), y enlace al ranking del mes.
   3. Los que más CasePuntos tienen: podio con el aro del nivel de cada uno (`PointsPodium`) y enlace al ranking de accounts.
   4. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido, a la ficha del jugador o a `/partidos` filtrado.
   5. Nuestra historia.
@@ -173,6 +175,17 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Equipo**: ranking de notas de los dos equipos y quién llevó el peso.
 - **Jugadores**: campo y lista de los dos equipos; por jugador, su forma en los últimos 5 partidos y sus números comparados con su media, la de su posición o el equipo ese día.
 
+### Ranking de títulos
+
+`/ranking`, en `components/ranking/`: quién lleva cada título del club ([reglas](API#títulos-en-juego)). No es el de CasePuntos, que está en accounts y es de todos los clubes.
+
+- **Este mes, temporada o un mes anterior**: los siete títulos (`TitleRaceCard`), con el podio (`PodiumSteps`, el mismo que el de CasePuntos) y los demás debajo. Tu fila sale siempre, y a quien no llega al mínimo se le dice cuántos partidos le faltan.
+- **Uno solo** (`&titulo=pichichi`): el podio y la tabla entera. Se llega pulsando su nombre, desde el palmarés, la ficha y los avisos.
+- **Compartir**, el ranking entero o un título: el enlace lleva siempre el mes, para que no cambie al acabar. La imagen es el podio ([API](API)).
+- **Palmarés**: quién ganó cada mes ya acabado, del último al primero.
+- **En la ficha**, pestaña Logros: los títulos que lleva ese jugador y los meses que ha ganado en el club.
+- **Datos**: `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.
+
 ### TOTW
 
 El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamente» del **TOTW del derbi** (el once de la semana contando solo los partidos City vs United). El componente anterior (`components/totw/TotwContainer.vue`) sigue en el código para recuperarlo; al pulsar un jugador del campo, su carta crece hasta el modal (`lib/flyWithin.ts`).
@@ -182,8 +195,11 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Navbar**:
   - el escudo se inclina con un brillo al pasar el ratón;
   - la sección actual se marca con una pastilla que se desliza entre enlaces al cambiar de página;
-  - al bajar se compacta (casi opaca, con desenfoque) sin cambiar de alto.
+  - al bajar se compacta (casi opaca, con desenfoque) sin cambiar de alto;
+  - Plantilla lleva un menú con la plantilla y el ranking: con ratón se abre al pasar por encima; en el móvil, al tocar;
+  - el menú de la cuenta enseña tu nivel, tus CasePuntos y lo que falta para el siguiente.
 - **Navbar en móvil y tablet** (por debajo de `lg`): se esconde al bajar y vuelve al subir.
+  - Inicio (es el escudo) no cabe: sale desde `md`.
   - Cada enlace lleva su nombre pequeño bajo el icono (por debajo de 360 px no cabe y solo lo dicen los lectores de pantalla).
   - `Navbar.astro` pone `data-nav-hidden` en `<html>` y mide su alto en `--nav-h`.
   - Las barras pegadas debajo (pestañas, filtros) usan `--nav-top` en CSS, o [`src/lib/navOffset.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/navOffset.ts) en JS.
@@ -385,6 +401,7 @@ Reglas:
 - **Por conseguir**: con lo que falta para cada cosa. Lo que da un logro oculto solo se cuenta, sin decir cuál.
 - **Países y equipos**: fondos aparte, plegados. Los de países, para todos; los de equipos, desde Plata.
 - **Subs**: el fondo «Directo» y el título «Sub · N meses», mientras lo sean ([API](API#casepuntos-y-ranking)).
+- **Títulos en juego**: aparte, los que llevas ahora y los meses que has ganado, de todos los clubes. Si te quitan el que llevas, vuelves al de antes ([API](API#títulos-en-juego)).
 - **Guardar**: cada cambio va al api del club que puede comprobarlo. Las webs lo enseñan en un minuto como mucho.
 
 ### Historial de notificaciones

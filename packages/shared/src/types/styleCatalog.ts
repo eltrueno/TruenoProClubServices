@@ -3,6 +3,7 @@ import type { AchievementRarity } from "../constants.js"
 import type { FrameArtKind, LevelArtKind } from "../levelArt.js"
 import type { FrameKey, LevelKey, SpecialFrameKey } from "../levels.js"
 import type { BackgroundKey, Unlock } from "../playerStyle.js"
+import type { HeldTitle } from "../titles.js"
 
 /**
  * El aspecto de los jugadores para servicios que no comparten este código (GET /styles…): nombres y textos ya
@@ -39,4 +40,6 @@ export interface IPlayerAppearance {
     frame: { key: FrameKey; name: string; color: string; images: LevelImages }
     background: { key: BackgroundKey; name: string; images: BackgroundImages } | null
     title: { key: string; name: string; rarity: AchievementRarity } | null
+    /** los títulos en juego que lleva ahora y los meses que ha ganado, los tenga puestos o no */
+    held: HeldTitle[]
 }
