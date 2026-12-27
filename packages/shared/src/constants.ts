@@ -41,7 +41,7 @@ export const ACHIEVEMENT_METRICS = [
     "winStreak", "unbeatenStreak", "lossStreak", "scoringStreak", "assistStreak", "forwardDrought", "sameScoreStreak",
     "positionsPlayed", "positionsScored",
     "dayMatches", "dayPerfectWins", "dayAllLosses", "dayGoals", "daysPlayed", "weekStreak", "weekDaysPlayed", "weekendPlayed",
-    "daysSinceLastMatch", "daysSinceFirstMatch",
+    "daysSinceLastMatch", "daysSinceFirstMatch", "derbyWins",
     // --- de un partido: del jugador ---
     "rating", "lowRating", "pass_accuracy", "shot_accuracy", "debutGoal", "hattrickMotm", "oneNilWinner",
     "gkGoals", "gkAssists", "defenderGoals", "perfectHattrick", "goalAssistMotm", "goalsAndAssists", "cleanSheetSaves",

@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { MongoMemoryServer } from "mongodb-memory-server"
 import mongoose from "mongoose"
-import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_METRICS, rarityFromPoints, type IMatch } from "@trueno-proclub-services/shared"
+import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_METRICS, COMMUNITY_CLUB_NAMES, rarityFromPoints, type IMatch } from "@trueno-proclub-services/shared"
 import {
     AchievementDefinitionModel, AchievementProgressModel, AchievementUnlockedModel, MatchModel, MemberTotwAppearancesModel,
     PlayerStatsFriendlyModel, PlayerStatsOfficialModel
@@ -129,6 +129,21 @@ describe("definiciones", () => {
 
 describe("logros por partido", () => {
     beforeEach(async () => { await syncAchievementDefinitions() })
+
+    it("Rey del derbi: 5 derbis ganados, sin contar empates ni otros rivales", async () => {
+        const against = (name: string, score: [number, number]) => {
+            const m = match({}, { score }) as any
+            m.localClub.name = COMMUNITY_CLUB_NAMES[0]
+            m.awayClub.name = name
+            return play(m)
+        }
+        for (let i = 0; i < 4; i++) await against(COMMUNITY_CLUB_NAMES[1]!, [1, 0])
+        await against(COMMUNITY_CLUB_NAMES[1]!, [1, 1])
+        await against("Otro club", [3, 0])
+        expect(await unlocked()).not.toContain("derbyWins5_achievement")
+        await against(COMMUNITY_CLUB_NAMES[1]!, [2, 1])
+        expect(await unlocked()).toContain("derbyWins5_achievement")
+    })
 
     it("oficiales y amistosos suman juntos", async () => {
         // 13 goles en liga + 12 en amistosos = 25: el hito de goles salta en el amistoso

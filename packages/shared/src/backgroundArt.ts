@@ -1,3 +1,7 @@
+import { BAT, base, dice, fill, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
+import { COLOR_ART } from "./backgroundColors.js"
+import { TEAM_ART, cholismo } from "./backgroundTeams.js"
+import { THEME_ART } from "./backgroundThemes.js"
 import { CASE_POINTS_ICON } from "./levels.js"
 import type { BackgroundKey } from "./playerStyle.js"
 
@@ -10,43 +14,6 @@ const SHAPES = { card: [300, 400], face: [100, 100], panel: [480, 350], banner: 
 export type BackgroundShape = keyof typeof SHAPES
 export const BACKGROUND_SHAPES = Object.keys(SHAPES) as BackgroundShape[]
 
-interface Box { w: number; h: number; /** lado del motivo que se repite */ u: number }
-type Art = (b: Box) => string
-
-const n = (v: number) => Math.round(v * 10) / 10
-/** Siempre la misma tirada: el dibujo no cambia entre páginas */
-const dice = (seed: number) => () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-}
-const grad = (id: string, stops: [offset: number, color: string, opacity?: number][], attrs = `x1="0" y1="0" x2="0" y2="1"`) =>
-    `<linearGradient id="${id}" ${attrs}>${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`
-const glow = (id: string, color: string, opacity: number) =>
-    `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`
-const fill = ({ w, h }: Box, paint: string) => `<rect width="${w}" height="${h}" fill="${paint}"/>`
-/** Base opaca de los fondos con color propio */
-const base = (b: Box, top: string, bottom: string) => grad("b", [[0, top], [1, bottom]]) + fill(b, "url(#b)")
-
-/** Un motivo de 24×24 al tresbolillo, con el giro y el tamaño alternados */
-function scatter({ w, h, u }: Box, piece: (i: number) => string, { gap = 1.75, turn = 16, seed = 7 } = {}): string {
-    const roll = dice(seed)
-    const step = u * gap
-    const cols = Math.ceil(w / step) + 1
-    const rows = Math.ceil(h / (step * 0.8)) + 1
-    let out = ""
-    // Cada motivo se dibuja una vez y se repite con <use>: el texto queda mucho más corto
-    const drawn = new Map<string, number>()
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const svg = piece(r * 7 + c)
-        if (!drawn.has(svg)) drawn.set(svg, drawn.size)
-        const size = u * (0.75 + roll() * 0.5)
-        const x = (c + (r % 2 ? 0.5 : 0)) * step
-        const y = r * step * 0.8 + step * 0.15
-        out += `<g transform="translate(${n(x)} ${n(y)}) rotate(${n((roll() - 0.5) * 2 * turn)}) scale(${n((size / 24) * 100) / 100}) translate(-12 -12)"><use href="#p${drawn.get(svg)}"/></g>`
-    }
-    return `<defs>${[...drawn].map(([svg, i]) => `<g id="p${i}">${svg}</g>`).join("")}</defs>${out}`
-}
-
 /** Balón: el pentágono del centro, los cinco del borde y las costuras entre ellos */
 const BALL = (() => {
     const at = (deg: number, r: number) => `${n(12 + Math.cos((deg * Math.PI) / 180) * r)} ${n(12 + Math.sin((deg * Math.PI) / 180) * r)}`
@@ -58,7 +25,6 @@ const BALL = (() => {
 const GLOVE = `<path d="M6.2 12.5V5.6a1.5 1.5 0 0 1 3 0V10h.5V3.6a1.5 1.5 0 0 1 3 0V10h.5V4.4a1.5 1.5 0 0 1 3 0V11l.4.2 1.6-2.4a1.5 1.5 0 0 1 2.5 1.6l-3.3 6.1c-.5 1-1.2 1.5-2.4 1.5H8.6c-1.5 0-2.4-.9-2.4-2.4Z"/><path d="M7 19.4h9.4V22H7Z"/>`
 const FLAKE = `<path d="M12 2V22M3.3 7L20.7 17M20.7 7L3.3 17M12 6L9.2 3.6M12 6L14.8 3.6M12 18L9.2 20.4M12 18L14.8 20.4M6.8 9L3 9.6M6.8 9L5.6 5.4M17.2 15L21 14.4M17.2 15L18.4 18.6M17.2 9L21 9.6M17.2 9L18.4 5.4M6.8 15L3 14.4M6.8 15L5.6 18.6"/>`
 const PUMPKIN = `<path d="M11 6C11 4 12 2.6 14 2.200L14.6 3.800C13.4 4.2 13 5 13 6Z" fill="#5f8a2c"/><ellipse cx="6.5" cy="13.5" rx="4.8" ry="6.8" fill="#c2520a"/><ellipse cx="17.5" cy="13.5" rx="4.8" ry="6.8" fill="#c2520a"/><ellipse cx="12" cy="13.5" rx="5.6" ry="7.6" fill="#ee7a16"/><path d="M6 12.500L8 9.5 10 12.500ZM14 12.500L16 9.5 18 12.500ZM5.5 15.500L8 16.5 9.5 15.3 12 16.7 14.5 15.3 16 16.5 18.5 15.500C17.5 18.8 15 20 12 20S6.5 18.8 5.5 15.500Z" fill="#ffd84a"/>`
-const BAT = `<path d="M12 9.500L13 8 13.6 9.800C16 8.5 19.5 8.2 23 10 20.5 10.6 19.8 12 19.6 13.8 18 12.7 16.3 13 15.2 14.6 14.3 13.7 13 14 12 16.5 11 14 9.7 13.7 8.8 14.6 7.7 13 6 12.7 4.4 13.8 4.2 12 3.5 10.6 1 10 4.5 8.2 8 8.5 10.4 9.800L11 8Z"/>`
 
 const stripes: Art = ({ w, h, u }) => {
     let out = ""
@@ -222,23 +188,6 @@ const chains: Art = (b) => {
     return base(b, "#3a4654", "#0d1116") + grad("m", [[0, "#f2f6fb"], [0.5, "#8f9dae"], [1, "#4b5766"]]) + links + out
 }
 
-const bus: Art = (b) => {
-    const { w, h, u } = b
-    const top = h * 0.1
-    const tall = h * 0.52
-    const win = Math.max(u * 1.35, h * 0.2)
-    let net = ""
-    for (let x = 0; x <= w; x += u * 0.4) net += `M${n(x)} 0V${h}`
-    for (let y = 0; y <= h; y += u * 0.4) net += `M0 ${n(y)}H${w}`
-    let windows = ""
-    for (let x = -win * 0.35; x < w; x += win * 1.12) windows += `<rect x="${n(x)}" y="${n(top + tall * 0.14)}" width="${n(win)}" height="${n(tall * 0.42)}" rx="${n(u * 0.12)}" fill="url(#g)"/><path d="M${n(x + win * 0.18)} ${n(top + tall * 0.56)}L${n(x + win * 0.5)} ${n(top + tall * 0.14)}H${n(x + win * 0.72)}L${n(x + win * 0.4)} ${n(top + tall * 0.56)}Z" fill="#fff" fill-opacity=".16"/>`
-    const wheel = (x: number) => { const r = tall * 0.2; return `<circle cx="${n(x)}" cy="${n(top + tall)}" r="${n(r)}" fill="#0b0d11"/><circle cx="${n(x)}" cy="${n(top + tall)}" r="${n(r * 0.55)}" fill="#8b95a3"/><circle cx="${n(x)}" cy="${n(top + tall)}" r="${n(r * 0.2)}" fill="#20252d"/>` }
-    return base(b, "#17324a", "#0a141d") + grad("y", [[0, "#ffd24a"], [1, "#d98a0c"]]) + grad("g", [[0, "#26435c"], [1, "#0d1a26"]]) +
-        `<path d="${net}" stroke="#fff" stroke-opacity=".16" stroke-width="${n(Math.max(0.6, u * 0.025))}"/>` +
-        `<rect x="${n(-u)}" y="${n(top)}" width="${n(w + u * 2)}" height="${n(tall)}" fill="url(#y)"/><rect x="${n(-u)}" y="${n(top)}" width="${n(w + u * 2)}" height="${n(tall * 0.05)}" fill="#fff" fill-opacity=".5"/><rect x="${n(-u)}" y="${n(top + tall * 0.68)}" width="${n(w + u * 2)}" height="${n(tall * 0.09)}" fill="#a3230f"/>` +
-        windows + wheel(w * 0.16) + wheel(w * 0.84)
-}
-
 const gloves: Art = (b) => base(b, "#0f5a4c", "#062019") + scatter(b, (i) => `<g fill="${i % 2 ? "#4ff0bd" : "#ffe45c"}" fill-opacity="${i % 2 ? 0.5 : 0.8}">${i % 2 ? GLOVE : `<g transform="translate(24 0) scale(-1 1)">${GLOVE}</g>`}</g>`, { turn: 28, gap: 1.6, seed: 3 })
 
 const redCards: Art = (b) => base(b, "#4a0a10", "#160305") + grad("c", [[0, "#ff5a4e"], [1, "#c40f1c"]]) +
@@ -296,7 +245,8 @@ const pumpkins: Art = (b) => {
 
 const ART: Record<BackgroundKey, Art> = {
     stripes, moustaches, pitch, balls, burst, lightning, floodlights, stainedGlass,
-    flames, chains, bus, gloves, redCards, laurel, snow, pumpkins,
+    flames, chains, bus: cholismo, gloves, redCards, laurel, snow, pumpkins,
+    ...THEME_ART, ...COLOR_ART, ...TEAM_ART,
 }
 
 export function backgroundSvg(key: BackgroundKey, shape: BackgroundShape = "card"): string {

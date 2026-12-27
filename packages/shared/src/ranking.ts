@@ -1,4 +1,4 @@
-import type { IPlayerStyle } from "./playerStyle.js"
+import type { IShownStyle } from "./playerStyle.js"
 
 /**
  * Ranking de CasePuntos. El api de cada club da sus jugadores (GET /ranking) y accounts junta los de todos.
@@ -24,8 +24,8 @@ export interface IRankingPlayer {
     month: number
     /** su puesto por `total` entre todos los clubes; null si todavía no tiene CasePuntos */
     standing: Standing | null
-    /** el marco, el fondo y el título que ha elegido; null si no ha elegido nada (o el api aún no lo da) */
-    style?: IPlayerStyle | null
+    /** el marco, el fondo y el título que se le ven; null si no ha elegido nada (o el api aún no lo da) */
+    style?: IShownStyle | null
 }
 
 export interface IRanking {

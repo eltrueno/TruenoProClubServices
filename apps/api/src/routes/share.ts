@@ -137,7 +137,7 @@ const loadPlayer = async (playerId: string) => {
     // Sin `type` devuelve los dos grupos (documentos de mongoose: se leen igual que los objetos)
     const points = row?.total ?? null
     // Cambia con su aspecto: la imagen guardada (aquí y en los bots) deja de valer
-    const look = [row?.style?.background, row?.style?.title].map((x) => x ?? "").join("-")
+    const look = [row?.style?.background, row?.style?.title, row?.style?.subMonths].map((x) => x ?? "").join("-")
     return { member, points, style: row?.style ?? null, look, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
 }
 

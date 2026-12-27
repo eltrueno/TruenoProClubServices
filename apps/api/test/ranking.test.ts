@@ -90,6 +90,32 @@ describe("aspecto del jugador", () => {
         expect(await setMine("u1", { background: "stripes" })).toBeNull()
     })
 
+    it("lo de sub: solo mientras lo es, y vuelve solo", async () => {
+        const sub = (since: Date | null, days = 0) => PlayerIdentityModel.updateOne({ playerId: "a" }, { $set: { sub: { userId: "u1", since, days } } })
+        await expect(setMine("u1", { background: "live" })).rejects.toThrow("STYLE_LOCKED")
+        await sub(new Date(Date.now() - 45 * 86_400_000))
+        expect((await getMine("u1"))!.subMonths).toBe(2)
+        await setMine("u1", { background: "live", title: "sub" })
+        expect(await styleOf("a")).toEqual({ frame: null, background: "live", title: "sub", subMonths: 2 })
+
+        await sub(null, 45)
+        expect(await styleOf("a")).toMatchObject({ background: null, title: null })
+        expect(await getMine("u1")).toMatchObject({ subMonths: null, style: { background: null, title: null } })
+        // Cambiar otra cosa mientras tanto no borra lo que tenía
+        expect((await setMine("u1", { frame: "bronze" }))!.style).toEqual({ frame: "bronze", background: null, title: null })
+        await sub(new Date(), 45)
+        expect(await styleOf("a")).toEqual({ frame: "bronze", background: "live", title: "sub", subMonths: 2 })
+    })
+
+    it("un marco de logro se elige teniendo el logro, no por nivel", async () => {
+        await PlayerClubTotalsModel.collection.updateOne({ playerId: "a" }, { $set: { points: 5000 } })
+        await expect(setMine("u1", { frame: "wreath" })).rejects.toThrow("STYLE_LOCKED")
+        await AchievementUnlockedModel.collection.insertOne(unlock("a", "unbeatenStreak30_achievement", "2026-12-02T10:00:00Z") as any)
+        await setMine("u1", { frame: "wreath" })
+        expect((await styleOf("a"))!.frame).toBe("wreath")
+        expect(parsePatch({ frame: "constructor" })).toBeNull()
+    })
+
     it("rechaza lo que no existe", () => {
         expect(parsePatch({ background: "no-existe" })).toBeNull()
         expect(parsePatch({ title: { $ne: 1 } })).toBeNull()
@@ -109,15 +135,17 @@ describe("aspecto para otros servicios (/styles)", () => {
     afterAll(() => { server.close() })
 
     it("catálogo sin secretos, y todos sus dibujos existen", async () => {
-        const { levels, backgrounds, titles } = await json("")
+        const { levels, frames, backgrounds, titles } = await json("")
         expect(levels.map((l: any) => l.key)).toEqual(["bronze", "silver", "gold", "elite", "legend"])
         expect(backgrounds.find((b: any) => b.key === "burst").how).toBe("Nivel Oro (300 CasePuntos)")
-        expect([...backgrounds, ...titles].some((x: any) => x.how.includes("oculto"))).toBe(false)
-        for (const url of [...levels, ...backgrounds].flatMap((x: any) => Object.values(x.images) as string[])) {
+        expect(frames.map((f: any) => f.name)).toEqual(["Alambrada"]) // los otros dos salen de logros ocultos
+        expect(backgrounds.find((b: any) => b.key === "spain").group).toBe("country")
+        expect([...frames, ...backgrounds, ...titles].some((x: any) => x.how.includes("oculto"))).toBe(false)
+        for (const url of [...levels, ...frames, ...backgrounds].flatMap((x: any) => Object.values(x.images) as string[])) {
             const res = await fetch(url)
             expect([url, res.status, res.headers.get("content-type")]).toEqual([url, 200, "image/svg+xml; charset=utf-8"])
         }
-        for (const bad of ["/art/level/ring/no.svg", "/art/level/no/gold.svg", "/art/otro/ring/gold.svg", "/art/background/constructor/flames.svg"]) expect((await get(bad)).status).toBe(404)
+        for (const bad of ["/art/level/ring/no.svg", "/art/level/no/gold.svg", "/art/level/badge/wreath.svg", "/art/otro/ring/gold.svg", "/art/background/constructor/flames.svg"]) expect((await get(bad)).status).toBe(404)
     })
 
     it("cada jugador ya resuelto, por jugador o por cuenta, aunque no juegue en este club", async () => {
@@ -130,6 +158,14 @@ describe("aspecto para otros servicios (/styles)", () => {
         expect(out).toMatchObject({ playerId: "fuera", userId: null, level: { name: "Mito" }, next: null, frame: { key: "myth" }, background: null })
         expect((await fetch(out.frame.images.ring)).status).toBe(200)
         expect(await json("/players?users=u1,u9")).toEqual([a])
+
+        // Con marco de logro, el escudo sigue siendo el de su nivel
+        await AchievementUnlockedModel.collection.insertOne(unlock("a", "unbeatenStreak30_achievement", "2026-12-02T10:00:00Z") as any)
+        await setMine("u1", { frame: "wreath" })
+        const [wreath] = await json("/players?ids=a")
+        expect(wreath.frame).toMatchObject({ key: "wreath", name: "Laurel" })
+        expect(wreath.frame.images.badge).toMatch(/\/badge\/gold\.svg$/)
+        for (const url of Object.values(wreath.frame.images) as string[]) expect((await fetch(url)).status).toBe(200)
         for (const bad of ["/players", "/players?ids=", "/players?ids=a&users=u1", `/players?ids=${Array.from({ length: 101 }, (_, i) => i)}`]) expect((await get(bad)).status).toBe(400)
     })
 })

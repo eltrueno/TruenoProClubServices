@@ -1,5 +1,5 @@
 import sharp from "sharp"
-import { CHEMISTRY_MIN_GAMES, backgroundSvg, casePoints, chemistryKind, levelBadgeSvg, levelColor, levelFor, lookOf, type ChemistryKind, type IClubMember, type IPlayerStats, type IPlayerStyle, type Mate } from "@trueno-proclub-services/shared"
+import { CHEMISTRY_MIN_GAMES, backgroundSvg, casePoints, chemistryKind, levelBadgeSvg, levelColor, levelFor, lookOf, type ChemistryKind, type IClubMember, type IPlayerStats, type IShownStyle, type Mate } from "@trueno-proclub-services/shared"
 
 /**
  * Vistas previas de enlaces de fichas, partidos y química (og:image), al estilo de las de la web
@@ -229,7 +229,7 @@ export async function playerPhoto(url: string | null | undefined, W = 520, side:
     return sharp(photo).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer()
 }
 
-export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, points: number | null = null, style: IPlayerStyle | null = null): Promise<Buffer> {
+export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, points: number | null = null, style: IShownStyle | null = null): Promise<Buffer> {
     const c = await getClub()
     const accent = mixWithWhite(c.primary, 0.45)
     const [photo, logo] = await Promise.all([playerPhoto(member.imageUrl), crest(c.logo, c.logoMono, 44)])

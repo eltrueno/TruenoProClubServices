@@ -73,6 +73,8 @@ export interface IAchievementProgress {
     lastMatchAt: number | null
     /** días entre el último partido y el anterior */
     daysSinceLastMatch: number
+    /** derbis ganados (contra otro club de la comunidad) */
+    derbyWins: number
 }
 
 /**
