@@ -1,0 +1,36 @@
+---
+/**
+ * Al final de los partidos: el balance del club y sus goleadores en texto, con los datos del build. Propio de cada
+ * club, para que un buscador no vea dos páginas iguales (ver SquadAbout.astro).
+ */
+import type { IClub } from "@trueno-proclub-services/shared";
+import { CLUB } from "@/config/club";
+import { formatDay, type RosterEntry } from "@/lib/buildData";
+import { playerPagePath } from "@/lib/playerSlug";
+
+interface Props {
+    club: IClub | null;
+    roster: RosterEntry[] | null;
+}
+
+const { club, roster } = Astro.props;
+const s = club?.stats;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const scorers = (roster ?? []).filter((p) => p.slug && p.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 3);
+---
+
+{s?.gamesPlayed ? (
+    <section class="mt-6 lg:mt-10 border-t border-base-content/10 pt-6 lg:pt-8 text-base-content/75">
+        <h2 class="text-lg font-black tracking-tight text-base-content mb-2">El balance de {CLUB.name}</h2>
+        <p class="max-w-prose text-pretty">
+            A {formatDay(Math.floor(Date.now() / 1000))}, {CLUB.name} lleva {plural(s.gamesPlayed, "partido oficial", "partidos oficiales")} en Clubes Pro: {plural(s.wins, "victoria", "victorias")}, {plural(s.ties, "empate", "empates")} y {plural(s.losses, "derrota", "derrotas")}, con {s.goals} goles a favor y {s.goalsAgainst} en contra.
+            {scorers.length === 3 && (
+                <>
+                    {" "}Sus máximos goleadores son {scorers.map((p, i) => (
+                        <>{i === 1 ? ", " : i === 2 ? " y " : ""}<a class="link link-hover font-semibold" href={playerPagePath(p.slug!)}>{p.name}</a> ({p.goals})</>
+                    ))}, contando los amistosos.
+                </>
+            )}
+        </p>
+    </section>
+) : null}

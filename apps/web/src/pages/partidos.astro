@@ -4,10 +4,11 @@ import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/layout/PageHeader.astro";
 import { CLUB } from "@/config/club";
 import MatchesSummary from "@components/seo/MatchesSummary.astro";
-import { buildLatestMatches } from "@/lib/buildData";
+import MatchesAbout from "@components/seo/MatchesAbout.astro";
+import { buildClub, buildLatestMatches, buildRoster } from "@/lib/buildData";
 
 // Resumen para quien no ejecuta JS, con los datos del build (ver lib/buildData.ts)
-const latestMatches = await buildLatestMatches(20);
+const [latestMatches, club, roster] = await Promise.all([buildLatestMatches(20), buildClub(), buildRoster()]);
 
 // /partidos?q=&tipo=liga,playoff,amistoso&jugadores=&desde=&hasta=&min=&pagina= (los lee MatchesContainer en cliente;
 // también los de antes: ?id, ?liga, ?playoff, ?amistoso, ?player)
@@ -47,5 +48,6 @@ const crumbs = [{ name: "Partidos", path: "/partidos" }];
 			<style>#matches-app { display: none; }</style>
 			<MatchesSummary matches={latestMatches} />
 		</noscript>
+		<MatchesAbout club={club} roster={roster} />
 	</div>
 </Layout>

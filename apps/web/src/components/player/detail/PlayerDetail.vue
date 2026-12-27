@@ -254,8 +254,11 @@ import { reducedMotion } from "@/lib/fx"
     const PlayerDetailCompare = defineAsyncComponent(TAB_LOADERS.compare)
     const prefetchTabs = () => { for (const load of Object.values(TAB_LOADERS)) load().catch(() => { /* se reintenta al abrirla */ }) }
 
+    /** El jugador, en su página propia (/jugadores/<slug>); sin él, el de la URL */
+    const props = defineProps<{ forPlayer?: string }>()
+
     // /jugador?id=<playerId>&tab=stats|form|chemistry|achievements|compare&tipo=official|friendly
-    const playerId = getQueryParam("id")
+    const playerId = props.forPlayer || getQueryParam("id")
 
     const playerProfileService = new PlayerProfileService(playerId)
     const playerProfile = playerProfileService.getData()

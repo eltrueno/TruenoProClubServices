@@ -1,0 +1,61 @@
+---
+/**
+ * /jugadores/<gamertag>: la ficha de un jugador habitual con dirección propia, para que salga en los
+ * buscadores (título, descripción, imagen y datos suyos en el HTML). Es la misma ficha que /jugador?id=…,
+ * que sigue siendo la que se usa en toda la web y la que se comparte.
+ *
+ * Se generan en el build con los datos del api: quien llega a habitual tiene la suya desde el siguiente
+ * despliegue. Un gamertag de antes redirige al de ahora.
+ */
+import type { GetStaticPaths } from "astro";
+import Layout from "@layouts/Layout.astro";
+import PlayerDetail from "@components/player/detail/PlayerDetail.vue";
+import PlayerDetailSkeleton from "@components/player/detail/PlayerDetailSkeleton.vue";
+import PlayerSummary from "@components/seo/PlayerSummary.astro";
+import { CLUB } from "@/config/club";
+import { translatePosition } from "@/i18n/translations";
+import { buildRoster, type RosterEntry } from "@/lib/buildData";
+import { oldSlugs, playerPagePath } from "@/lib/playerSlug";
+import { playerJsonLd } from "@/lib/structuredData";
+
+export const getStaticPaths = (async () => {
+	const players = ((await buildRoster()) ?? []).filter((p): p is RosterEntry & { slug: string } => !!p.slug);
+	return [
+		...players.map((player) => ({ params: { slug: player.slug }, props: { player, redirectTo: null } })),
+		...[...oldSlugs(players)].map(([slug, to]) => ({ params: { slug }, props: { player: null, redirectTo: playerPagePath(to) } })),
+	];
+}) satisfies GetStaticPaths;
+
+interface Props {
+	player: (RosterEntry & { slug: string }) | null;
+	redirectTo: string | null;
+}
+const { player, redirectTo } = Astro.props;
+if (!player) return Astro.redirect(redirectTo ?? "/plantilla", 301);
+
+const position = player.position ? translatePosition(player.position) : "Jugador";
+const path = playerPagePath(player.slug);
+const description = `Ficha de ${player.name}, ${position.toLowerCase()} de ${CLUB.name} en Clubes Pro de EA SPORTS FC: ${player.gamesPlayed} partidos, ${player.goals} goles, ${player.assists} asistencias, forma, logros y química con sus compañeros.`;
+---
+
+<Layout
+	title={`${player.name} · ${position} de ${CLUB.name}`}
+	isindex={false}
+	description={description}
+	breadcrumb={[{ name: "Plantilla", path: "/plantilla" }, { name: player.name, path }]}
+	jsonLd={[playerJsonLd({ name: player.name, path, position, image: player.imageUrl })]}
+	ogImage={`${CLUB.apiUrl}/og/jugador/${player.playerId}.jpg`}
+	ogImageAlt={`Ficha de ${player.name} en ${CLUB.name}`}
+>
+	<div class="w-full max-w-[90rem] mx-auto px-2 sm:px-4 lg:px-8 py-4 text-center">
+		<div id="player-app">
+			<PlayerDetail client:only="vue" forPlayer={player.playerId}>
+				<PlayerDetailSkeleton slot="fallback" />
+			</PlayerDetail>
+		</div>
+		<noscript>
+			<style>#player-app { display: none; }</style>
+			<PlayerSummary player={player} position={position} />
+		</noscript>
+	</div>
+</Layout>

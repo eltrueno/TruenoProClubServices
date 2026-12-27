@@ -33,8 +33,13 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
 
 ### Buscadores y vistas previas
 
-- **Resumen sin JS**: el build lee el api del club ([`src/lib/buildData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/buildData.ts)) y mete en el HTML, dentro de `<noscript>`, un resumen con datos reales (balance y últimos partidos en la portada, partidos y plantilla). Solo lo ve quien no ejecuta JS. Si el api no responde, el build sigue sin resumen.
-- **JSON-LD** en cada página: `SportsTeam` y `WebSite` en la portada, `BreadcrumbList` en las interiores ([`src/lib/structuredData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/structuredData.ts)).
+- **Resumen sin JS**: el build lee el api del club ([`src/lib/buildData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/buildData.ts)) y mete en el HTML, dentro de `<noscript>`, un resumen con datos reales (balance y últimos partidos en la portada, partidos, plantilla y cada jugador). Solo lo ve quien no ejecuta JS.
+- **Si el api no responde al compilar**: en local, el build sigue sin esos datos. En GitHub Actions lo reintenta unos dos minutos (suele estar reiniciándose por un despliegue) y, si no vuelve, **falla y se queda publicada la web de antes**: sin datos no habría páginas de jugador y Google las quitaría. Se vuelve a lanzar con *Re-run all jobs*. Para publicar de todas formas, `WEB_BUILD_ALLOW_NO_API=true`.
+- **Una página por jugador habitual** (10 partidos o más): `/jugadores/<gamertag>` ([`pages/jugadores/[slug].astro`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/pages/jugadores/%5Bslug%5D.astro)), la misma ficha que `/jugador?id=…` pero con título, descripción, imagen y datos suyos en el HTML.
+  - Son las que se indexan y van en el sitemap. En la web se sigue enlazando y compartiendo `/jugador?id=…`.
+  - Se crean en el build: quien llega a habitual la tiene desde el siguiente despliegue. Un gamertag de antes redirige al de ahora ([`lib/playerSlug.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/playerSlug.ts)).
+- **Texto propio de cada club** al final de Plantilla (quién juega y la lista de habituales, que enlaza a sus páginas) y de Partidos (el balance y los goleadores): sin él, las dos webs eran casi iguales para un buscador.
+- **JSON-LD** en cada página: `SportsTeam` y `WebSite` en la portada, `BreadcrumbList` en las interiores y `ProfilePage` en las de jugador ([`src/lib/structuredData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/structuredData.ts)).
 - **`<head>`**: todo en `SeoHead.astro` (props `breadcrumb`, `jsonLd`, `ogImage` y `ogImageAlt` del `Layout`), con título y descripción propios por página.
 - **Imágenes para compartir**, generadas en el build ([`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)), al estilo de la web: banda oscura con luces del color del club, el escudo con halo a la izquierda y el texto a la derecha, con el dominio abajo.
   - `/og.png`: el nombre del club en grande. Un escudo de un solo color (`logoMono`, United) sale en blanco, que en su color se perdía.
@@ -46,7 +51,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
     - **pestañas con imagen propia**: Química (`&tab=chemistry&con=…`), Comparador (`&tab=compare&vs=…`) y cada logro (`&logro=…`), con su propio Compartir.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
 - **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
-- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`, y las fichas de jugador y de partido en `noindex`.
+- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`, y `/jugador?id=…` y `/partido?id=…` en `noindex`.
 
 ### Rutas
 
@@ -55,6 +60,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 | Ruta | Parámetros |
 |---|---|
 | `/jugador` | `id=<playerId>`, `tab=…`, `vs=<playerId>` (comparador) |
+| `/jugadores/<gamertag>` | la ficha de un habitual con dirección propia (estática); admite los mismos `tab=…` y `vs=…` |
 | `/partido` | `id=<matchId>`, `player=<playerId>`, `tab=…` |
 | `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
 | `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |

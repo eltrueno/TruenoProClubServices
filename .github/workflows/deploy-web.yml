@@ -56,6 +56,8 @@ jobs:
           PUBLIC_AUTH_URL: ${{ vars.PUBLIC_AUTH_URL }}
           # Avisos en directo (apps/notifier); sin ella la web va igual, sin directo
           PUBLIC_NOTIFIER_URL: ${{ vars.PUBLIC_NOTIFIER_URL }}
+          # "true": publicar aunque el api no responda (saldría sin las páginas de los jugadores)
+          WEB_BUILD_ALLOW_NO_API: ${{ vars.WEB_BUILD_ALLOW_NO_API }}
 
       - name: Dominio personalizado (CNAME)
         # Pages lee el dominio del artefacto; el host sale de PUBLIC_SITE_URL para que cada club publique en el suyo

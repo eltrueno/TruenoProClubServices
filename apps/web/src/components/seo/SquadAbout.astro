@@ -1,0 +1,48 @@
+---
+/**
+ * Al final de la plantilla: un texto propio de cada club con sus datos del build y la lista de habituales, cada
+ * uno a su página (/jugadores/…). Es lo que diferencia las dos webs para un buscador y el camino por
+ * el que llega a esas páginas: la rejilla de cartas enlaza a /jugador?id=…, que no se indexa.
+ */
+import { CLUB } from "@/config/club";
+import type { RosterEntry } from "@/lib/buildData";
+import { playerPagePath } from "@/lib/playerSlug";
+import { REGULAR_MIN_GAMES } from "@/lib/squad";
+
+interface Props {
+    roster: RosterEntry[] | null;
+}
+
+const { roster } = Astro.props;
+const regulars = (roster ?? []).filter((p) => p.slug);
+const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+const byName = [...regulars].sort((a, b) => collator.compare(a.name, b.name));
+const best = (value: (p: RosterEntry) => number) => regulars.reduce((a, b) => (value(b) > value(a) ? b : a), regulars[0]!);
+
+const LINES = [["goalkeeper", "portero", "porteros"], ["defender", "defensa", "defensas"], ["midfielder", "centrocampista", "centrocampistas"], ["forward", "delantero", "delanteros"]] as const;
+const lines = LINES.map(([key, one, many]) => {
+    const n = regulars.filter((p) => p.position === key).length;
+    return n ? `${n} ${n === 1 ? one : many}` : null;
+}).filter((l) => l !== null);
+const list = new Intl.ListFormat("es", { type: "conjunction" });
+const most = regulars.length ? { games: best((p) => p.gamesPlayed), goals: best((p) => p.goals), assists: best((p) => p.assists) } : null;
+---
+
+{most && (
+    <section class="mt-6 lg:mt-10 border-t border-base-content/10 pt-6 lg:pt-8 text-base-content/75">
+        <h2 class="text-lg font-black tracking-tight text-base-content mb-2">Quién juega en {CLUB.name}</h2>
+        <p class="max-w-prose text-pretty">
+            Por {CLUB.name} han pasado {roster!.length} jugadores de la comunidad de Mr Casemuro. {regulars.length} son habituales, con {REGULAR_MIN_GAMES} partidos o más: {list.format(lines)}.
+            Quien más ha jugado es <a class="link link-hover font-semibold" href={playerPagePath(most.games.slug!)}>{most.games.name}</a>;{" "}
+            {most.goals === most.assists
+                ? <>quien más goles y más asistencias lleva, <a class="link link-hover font-semibold" href={playerPagePath(most.goals.slug!)}>{most.goals.name}</a>.</>
+                : <>quien más goles ha marcado, <a class="link link-hover font-semibold" href={playerPagePath(most.goals.slug!)}>{most.goals.name}</a>, y quien más ha asistido, <a class="link link-hover font-semibold" href={playerPagePath(most.assists.slug!)}>{most.assists.name}</a>.</>}
+        </p>
+        <details class="mt-4">
+            <summary class="cursor-pointer w-fit py-2 font-semibold text-base-content">Todos los habituales, de la A a la Z</summary>
+            <ul class="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4">
+                {byName.map((p) => <li class="min-w-0"><a class="link link-hover block truncate py-2" href={playerPagePath(p.slug!)}>{p.name}</a></li>)}
+            </ul>
+        </details>
+    </section>
+)}
