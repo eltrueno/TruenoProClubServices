@@ -14,7 +14,7 @@
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
 import { onBeforeUnmount, onMounted, ref } from "vue"
-import { decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
+import { casePoints, decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
@@ -80,7 +80,7 @@ function handle(e: LiveEvent) {
         // Solo los propios
         if (!myPlayerId.value || e.playerId !== myPlayerId.value || !toastsOn()) return
         const name = e.name ? `«${e.name}»` : "un logro oculto"
-        push({ tone: "gold", title: "¡Has conseguido un logro!", text: `${name}${e.milestone && e.reached ? ` (${e.reached})` : ""} · +${e.points} pts`, href: routes.player(e.playerId, "achievements") })
+        push({ tone: "gold", title: "¡Has conseguido un logro!", text: `${name}${e.milestone && e.reached ? ` (${e.reached})` : ""} · +${casePoints(e.points)}`, href: routes.player(e.playerId, "achievements") })
     } else if (e.type === "notice") {
         window.dispatchEvent(new CustomEvent("tpcs:notice", { detail: e.notice }))
     }

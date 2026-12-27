@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import EditProfilePage from "../components/EditProfilePage.vue";
+---
+
+<!-- El marco, el fondo y el título del jugador vinculado (GET y PATCH /members/me/style del api de cada club) -->
+<Layout title="Editar perfil · Casemuro" description="Elige el marco, el fondo y el título de tu jugador en los clubes de la comunidad Casemuro." wide>
+	<EditProfilePage client:only="vue" />
+</Layout>

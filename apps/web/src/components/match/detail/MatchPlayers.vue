@@ -5,8 +5,9 @@
  * media, con la media de su posición o con el equipo en este partido (barra con una raya de
  * referencia y la diferencia escrita). Del rival no hay historial: solo posición y equipo.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
 import type AverageStatsEntity from "@/model/AverageStatsEntity"
@@ -14,8 +15,9 @@ import { playerForm, playerStreaks } from "@/lib/matchInsights"
 import { playerPhrase } from "@/lib/matchPhrases"
 import { translatePosition } from "@/i18n/translations"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import { routes } from "@/lib/query"
+import LevelBadge from "@/components/levels/LevelBadge.vue"
+import { useRanking } from "@/composables/useRanking"
 import MatchPitch from "./MatchPitch.vue"
 import { KPI_ICONS } from "@/lib/kpiIcons"
 import SectionCard from "@/components/ui/SectionCard.vue"
@@ -34,7 +36,9 @@ const props = defineProps<{
     initialPlayer: string | null
     myId?: string | null
 }>()
-const { imageFor, memberFor } = useMembers()
+const { memberFor } = useMembers()
+const { pointsOf, load: loadRanking } = useRanking()
+onMounted(() => loadRanking())
 /** Es de nuestra plantilla (puede haber jugado ese día con el rival): foto y enlace a su perfil */
 const isMember = (playerId: string) => !!memberFor(playerId)
 
@@ -236,17 +240,16 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                     <header class="flex items-center gap-3 sm:gap-4">
                         <!-- Cara; el MVP y el «TÚ» van encima (como en el campo) para dejar sitio al nombre -->
                         <span class="relative shrink-0">
-                            <span class="block size-14 sm:size-24 rounded-full overflow-hidden outline-2"
-                                :class="[player.playerId === myId ? 'outline-primary' : ours ? 'outline-(--us)' : 'outline-(--them)', isMember(player.playerId) ? (ours ? 'bg-(--us)/45' : 'bg-(--them)/45') : (ours ? 'bg-(--us)' : 'bg-(--them)')]">
-                                <img v-if="isMember(player.playerId)" :src="imageFor(player.playerId)" alt="" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                                <span v-else class="size-full grid place-items-center text-xl sm:text-3xl font-black text-white" aria-hidden="true">{{ player.playerName.slice(0, 2).toUpperCase() }}</span>
+                            <PlayerFace v-if="isMember(player.playerId)" :player-id="player.playerId" class="size-17 sm:size-28" :class="ours ? '[--face:color-mix(in_oklab,var(--us)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--them)_45%,transparent)]'" />
+                            <span v-else class="block size-14 sm:size-24 rounded-full overflow-hidden outline-2" :class="ours ? 'outline-(--us) bg-(--us)' : 'outline-(--them) bg-(--them)'">
+                                <span class="size-full grid place-items-center text-xl sm:text-3xl font-black text-white" aria-hidden="true">{{ player.playerName.slice(0, 2).toUpperCase() }}</span>
                             </span>
                             <MvpIcon v-if="player.manOfTheMatch" class="absolute -top-1 -right-1.5 size-5 sm:size-6 drop-shadow" label="MVP" />
                             <span v-if="player.playerId === myId" class="absolute -top-2 -left-2 badge badge-xs badge-primary font-black tracking-widest shadow">TÚ</span>
                         </span>
                         <div class="flex-1 min-w-0">
                             <p class="text-[0.6875rem] sm:text-xs uppercase tracking-wider sm:tracking-widest font-black text-base-content/65">{{ translatePosition(player.position) }} · {{ Math.round(player.minutesPlayed) }}'</p>
-                            <h3 class="text-base sm:text-2xl font-black leading-tight wrap-anywhere line-clamp-2">{{ player.playerName }}</h3>
+                            <h3 class="text-base sm:text-2xl font-black leading-tight wrap-anywhere line-clamp-2">{{ player.playerName }} <LevelBadge v-if="pointsOf(player.playerId) !== null" :points="pointsOf(player.playerId)!" class="align-[-0.2em]" /></h3>
                             <a v-if="isMember(player.playerId)" :href="routes.player(player.playerId)" class="link link-hover inline-block py-1.5 text-xs sm:text-sm font-bold text-primary">Ver su perfil →</a>
                         </div>
                         <div class="shrink-0 flex flex-col items-center gap-1">

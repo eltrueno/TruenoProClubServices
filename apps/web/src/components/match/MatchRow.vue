@@ -6,12 +6,12 @@
  * goleadores y asistentes, y a la derecha avisos (Jugaste, nulo, penaltis, desconexión, prórroga)
  * y el MVP. Al pasar por encima se levanta un poco (neutro: el color de marca es para "Jugaste").
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { routes } from "@/lib/query"
 import { hasExtraTime } from "@/lib/matchList"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import { OTHER_CLUBS } from "@/config/club"
 import { flyMatchOnClick } from "@/lib/matchTransition"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
@@ -19,7 +19,7 @@ import GoalIcon from "@/components/ui/GoalIcon.vue"
 import AssistIcon from "@/components/ui/AssistIcon.vue"
 
 const props = defineProps<{ match: ClubMatchEntity; myId?: string | null }>()
-const { memberFor, imageFor } = useMembers()
+const { memberFor } = useMembers()
 
 const m = computed(() => props.match)
 const us = computed(() => m.value.ourClub)
@@ -121,9 +121,9 @@ const extraTime = computed(() => hasExtraTime(m.value))
                     <span v-if="!mvpOurs" class="block text-base-content/65">del rival</span>
                 </span>
                 <span class="relative">
-                    <span class="block size-9 rounded-full overflow-hidden outline-2" :class="mvpOurs ? 'outline-warning bg-primary/45' : 'outline-base-content/20 bg-base-content/10'">
-                        <img v-if="memberFor(mvp.playerId)" :src="imageFor(mvp.playerId)" alt="" loading="lazy" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                        <span v-else class="size-full grid place-items-center text-xs font-black text-base-content/65" aria-hidden="true">{{ mvp.playerName.slice(0, 2).toUpperCase() }}</span>
+                    <PlayerFace v-if="memberFor(mvp.playerId)" :player-id="mvp.playerId" class="size-11 [--face:color-mix(in_oklab,var(--color-primary)_45%,transparent)]" />
+                    <span v-else class="block size-9 m-1 rounded-full overflow-hidden outline-2" :class="mvpOurs ? 'outline-warning bg-primary/45' : 'outline-base-content/20 bg-base-content/10'">
+                        <span class="size-full grid place-items-center text-xs font-black text-base-content/65" aria-hidden="true">{{ mvp.playerName.slice(0, 2).toUpperCase() }}</span>
                     </span>
                     <MvpIcon class="absolute -top-1.5 -right-1.5 size-4 drop-shadow" />
                 </span>

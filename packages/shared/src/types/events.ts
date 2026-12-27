@@ -2,6 +2,7 @@ import type { IAchievementDefinition, IAchievementUnlocked } from "./achievement
 import type { IMatch } from "./match.js"
 import type { ITOTW } from "./totw.js"
 import type { PlayerPosition } from "../constants.js"
+import type { LevelKey } from "../levels.js"
 import type { EndedStreak, Streak } from "../streaks.js"
 
 /** Payloads publicados por el worker en RabbitMQ y consumidos por el bot */
@@ -60,18 +61,22 @@ export interface IStatsRecalculatePayload {
 }
 
 /**
- * `account.update` (api → notifier): algo ha cambiado en el jugador vinculado de una cuenta, para
- * avisar al dueño por push. Nunca sale a las webs (lleva el userId).
+ * `account.update` (api y worker → notifier): algo ha cambiado en el jugador vinculado de una cuenta, para
+ * avisar al dueño. Nunca sale a las webs (lleva el userId).
  * - `linked` / `unlinked`: un admin ha vinculado o desvinculado la cuenta (o ha aprobado la solicitud);
  * - `linkRejected`: han rechazado tu solicitud de vínculo;
- * - `photo`: te han cambiado la foto del jugador.
+ * - `photo`: te han cambiado la foto del jugador;
+ * - `level` (worker): ha subido de nivel de CasePuntos, con `level` y `points`.
  */
-export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo"
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level"
 export interface IAccountEventPayload {
     kind: AccountEventKind
     userId: string
     playerId: string
     playerName: string
+    /** solo en `level`: el nivel al que llega y sus CasePuntos */
+    level?: LevelKey
+    points?: number
     /** ISO */
     at: string
 }

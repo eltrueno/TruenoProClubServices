@@ -13,7 +13,7 @@ describe("notificationView", () => {
         const v = notificationView(item({ kind: "achievement", data: {
             playerId: "p1", playerName: "Fulano", achievementId: "goals_10", name: "Goleador", rarity: "epic", points: 40, reached: 50, milestone: true, category: "milestones",
         } }), accounts)
-        expect(v).toMatchObject({ tag: "Hito", title: "Goleador · 50", tone: "epic", rarityLabel: "Épico", sub: "+40 pts · ayer", external: false })
+        expect(v).toMatchObject({ tag: "Hito", title: "Goleador · 50", tone: "epic", rarityLabel: "Épico", sub: "+40 CasePuntos · ayer", external: false })
         expect(v.href).toBe("https://city.test/jugador?id=p1&tab=achievements&logro=goals_10")
         expect(v.icon.svg).toBeTruthy()
         expect(achievementPath("a&b", "c d")).toBe("/jugador?id=a%26b&tab=achievements&logro=c%20d")
@@ -25,6 +25,8 @@ describe("notificationView", () => {
             .toMatchObject({ href: "/totw?semana=2026-W50", sub: "Semana 50 · media 8,4", tone: "star" })
         expect(notificationView(item({ kind: "account", data: { event: "linked", playerId: "p1", playerName: "F" } }), ctx).href).toBe("https://accounts.test/#mi-jugador")
         expect(notificationView(item({ kind: "account", data: { event: "photo", playerId: "p1", playerName: "F" } }), ctx).href).toBe("/jugador?id=p1")
+        expect(notificationView(item({ kind: "account", data: { event: "level", playerId: "p1", playerName: "", level: "legend", points: 1500 } }), ctx))
+            .toMatchObject({ title: "¡Ya eres nivel Leyenda!", sub: "Desbloqueas el marco Leyenda y el fondo «Vidriera» · ayer", href: "https://accounts.test/perfil" })
     })
 
     it("mercado: al chat de Discord, al anuncio, o al mercado si ya no está", () => {

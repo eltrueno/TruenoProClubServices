@@ -47,6 +47,15 @@ describe("buildSquad", () => {
     })
 })
 
+describe("CasePuntos", () => {
+    it("ordenan la plantilla; quien no los tiene, al final", () => {
+        const points: Record<string, number> = { "2": 1485, "3": 40 }
+        const squad = buildSquad(members, stats, "all", (id) => points[id] ?? null)
+        expect(sortSquad(squad, "casepuntos", "desc").map((p) => [p.member.playerId, p.points])).toEqual([["2", 1485], ["3", 40], ["1", null]])
+        expect(formatStat(sortByKey("casepuntos"), 1485)).toBe("1.485")
+    })
+})
+
 describe("filterSquad", () => {
     const squad = buildSquad(members, stats, "all")
     it("busca sin tildes ni mayúsculas, también por el nombre del pro", () => {

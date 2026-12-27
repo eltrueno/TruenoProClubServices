@@ -16,14 +16,15 @@
                     </p>
                 </div>
                 <p>
-                    <span class="text-3xl font-black tabular-nums text-primary">{{ clubPoints }}</span>
-                    <span class="block text-sm text-base-content/75">puntos en este club</span>
+                    <span class="text-3xl font-black tabular-nums text-primary">{{ formatPoints(clubPoints) }}</span>
+                    <span class="block text-sm text-base-content/75">CasePuntos en este club</span>
                 </p>
                 <p v-if="profile.account">
-                    <span class="text-3xl font-black tabular-nums">{{ profile.account.points.total }}</span>
+                    <span class="text-3xl font-black tabular-nums">{{ formatPoints(profile.account.points.total) }}</span>
                     <span class="block text-sm text-base-content/75">en total: {{ totalDetail }}</span>
                 </p>
             </div>
+            <LevelSummary v-if="standingRow" class="mt-5 pt-5 border-t border-base-content/10" :points="standingRow.total" :standing="standingRow.standing" :ranking-href="rankingUrl()" :you="isOwnProfile" />
         </SectionCard>
 
         <div v-if="loadError" role="alert" class="alert alert-warning alert-soft text-sm">
@@ -136,13 +137,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAuth } from "@/composables/useAuth"
 import {
     ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS,
-    achievementOwnershipLabel, achievementRatio, isAchievementNear,
+    achievementOwnershipLabel, achievementRatio, formatPoints, isAchievementNear,
     type AchievementCategory, type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue
 } from "@trueno-proclub-services/shared"
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import { tpcsApi } from "@/lib/api"
 import { useAchievementDefinitions } from "@/composables/useAchievementDefinitions"
-import { accountsUrl } from "@/lib/accounts"
+import { accountsUrl, rankingUrl } from "@/lib/accounts"
+import { useRanking } from "@/composables/useRanking"
+import LevelSummary from "@/components/levels/LevelSummary.vue"
 import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query"
 import AchievementTile, { type AchievementTileItem } from "@/components/achievements/AchievementTile.vue"
 import AchievementDetail from "@/components/achievements/AchievementDetail.vue"
@@ -168,6 +171,10 @@ const { data: definitions, hasError: loadError, loaded: definitionsLoaded, load:
 const clubDefinitions = computed(() => definitions.value.club)
 const accountDefinitions = computed(() => definitions.value.account)
 onMounted(() => loadDefinitions())
+// Su nivel y su puesto
+const { rowOf, load: loadRanking } = useRanking()
+const standingRow = computed(() => rowOf(props.profile.member.playerId))
+onMounted(() => loadRanking())
 
 /*
  * Logros ocultos: solo se desvelan a quien también los tiene. En el perfil de otro, uno oculto
@@ -241,7 +248,7 @@ const ratioOf = (i: Item) => (i.progress && !i.secret ? achievementRatio(i.def, 
 const clubUnlockedCount = computed(() => clubItems.value.filter((i) => i.unlocked).length)
 const clubPoints = computed(() => clubItems.value.reduce((sum, i) => sum + i.def.points * i.times, 0))
 const latest = computed(() => clubItems.value.filter((i) => i.unlocked && !i.secret).sort((a, b) => time(b) - time(a))[0])
-/** De dónde salen los puntos del total: «350 aquí, 315 en otros clubes y 305 de la cuenta» */
+/** De dónde salen los CasePuntos del total: «350 aquí, 315 en otros clubes y 305 de la cuenta» */
 const totalDetail = computed(() => {
     const p = props.profile.account?.points
     if (!p) return ""

@@ -1,5 +1,5 @@
 import sharp from "sharp"
-import { CHEMISTRY_MIN_GAMES, chemistryKind, type ChemistryKind, type IClubMember, type IPlayerStats, type Mate } from "@trueno-proclub-services/shared"
+import { CHEMISTRY_MIN_GAMES, backgroundSvg, casePoints, chemistryKind, levelBadgeSvg, levelColor, levelFor, lookOf, type ChemistryKind, type IClubMember, type IPlayerStats, type IPlayerStyle, type Mate } from "@trueno-proclub-services/shared"
 
 /**
  * Vistas previas de enlaces de fichas, partidos y química (og:image), al estilo de las de la web
@@ -229,7 +229,7 @@ export async function playerPhoto(url: string | null | undefined, W = 520, side:
     return sharp(photo).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer()
 }
 
-export async function renderPlayerImage(member: IClubMember, p: PlayerSummary): Promise<Buffer> {
+export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, points: number | null = null, style: IPlayerStyle | null = null): Promise<Buffer> {
     const c = await getClub()
     const accent = mixWithWhite(c.primary, 0.45)
     const [photo, logo] = await Promise.all([playerPhoto(member.imageUrl), crest(c.logo, c.logoMono, 44)])
@@ -249,12 +249,19 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary): 
     // El club va abajo (sin dominio: no cabrían los dos y ya sale en la vista previa); arriba a la
     // derecha está la media en grande
     const LOGO_TOP = FOOTER_Y - 34
+    // El nivel, encima del nombre (la media en grande queda a su derecha)
+    const level = points === null ? null : levelFor(points)
+    const look = points === null ? null : lookOf(points, style)
+    const LEVEL_TOP = 318 - nameSize - 56
     const kickerX = logo ? textX + logo.info.width + 14 : textX
 
     const text = svg(`
         ${p.rating !== null ? `
         <text x="${OG_WIDTH - MARGIN + 8}" y="${196}" text-anchor="end" font-family="${FONT}" font-size="180" font-weight="900" letter-spacing="-8" fill="#fff" fill-opacity="0.16">${num(p.rating, 1)}</text>
         <text x="${OG_WIDTH - MARGIN}" y="${234}" text-anchor="end" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="6" fill="#fff" fill-opacity="0.5">DE MEDIA</text>` : ""}
+        ${level ? `
+        <text x="${textX + 62}" y="${LEVEL_TOP + 25}" font-family="${FONT}" font-size="26" font-weight="900" fill="${levelColor(level.key).light}">${level.name}</text>
+        <text x="${textX + 62}" y="${LEVEL_TOP + 48}" font-family="${FONT}" font-size="18" font-weight="700" fill="#fff" fill-opacity="0.7">${escapeXml(look?.title ? `«${look.title.name}»` : casePoints(points!))}</text>` : ""}
         <text x="${kickerX}" y="${FOOTER_Y}" font-family="${FONT}" font-size="22" font-weight="800" letter-spacing="4" fill="${accent}">${escapeXml(c.name.toUpperCase())}</text>
         <text x="${textX - 3}" y="${318}" font-family="${FONT}" font-size="${nameSize}" font-weight="900" letter-spacing="-2" fill="#fff">${escapeXml(p.name)}</text>
         <text x="${textX}" y="${366}" font-family="${FONT}" font-size="28" font-weight="600" fill="#fff" fill-opacity="0.75">${escapeXml(positions)}</text>
@@ -265,8 +272,14 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary): 
         `)
 
     const layers: Overlay[] = [{ input: background(c.primary, OG_WIDTH - 230), left: 0, top: 0 }]
+    if (look?.background) {
+        layers.push({ input: await sharp(Buffer.from(backgroundSvg(look.background, "share"))).png().toBuffer(), left: 0, top: 0 })
+        // Oscurecido hacia el texto, para que se lea encima de cualquiera
+        layers.push({ input: svg(`<defs><linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0.25" stop-color="#0b0c10" stop-opacity="0"/><stop offset="0.5" stop-color="#0b0c10" stop-opacity="0.82"/><stop offset="1" stop-color="#0b0c10" stop-opacity="0.72"/></linearGradient></defs><rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#shade)"/>`), left: 0, top: 0 })
+    }
     if (photo) layers.push({ input: photo, left: 0, top: 0 })
     if (logo) layers.push({ input: logo.data, left: textX, top: LOGO_TOP })
+    if (level) layers.push({ input: await sharp(Buffer.from(levelBadgeSvg(level.key)), { density: 288 }).resize(52, 52).png().toBuffer(), left: textX, top: LEVEL_TOP })
     layers.push({ input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }

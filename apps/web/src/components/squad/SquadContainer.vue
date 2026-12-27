@@ -8,10 +8,12 @@
  * El orden, la dirección, las posiciones, el ámbito, "todos" y la página van en la URL
  * (?orden=&dir=&pos=defender,midfielder&tipo=&todos=&pagina=).
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { PlayerPosition } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
+import { useRanking } from "@/composables/useRanking"
 import { usePlayerStats } from "@/composables/usePlayerStats"
 import { useAuth } from "@/composables/useAuth"
 import OptionToggle from "@/components/ui/OptionToggle.vue"
@@ -19,7 +21,6 @@ import SquadCard from "./SquadCard.vue"
 import Paginator from "@/components/Paginator.vue"
 import { MATCH_SCOPE_OPTIONS, type MatchScope } from "@/lib/matchScope"
 import { getQueryParam, routes, setQueryParams } from "@/lib/query"
-import { playerImage } from "@/lib/playerImage"
 import { paginate } from "@/lib/pagination"
 import EmptyState from "@/components/ui/EmptyState.vue"
 import { navTop } from "@/lib/navOffset"
@@ -33,6 +34,8 @@ const legacyDetailId = getQueryParam("id")
 
 const { members, load: loadMembers, loaded: membersLoaded } = useMembers()
 const playerStats = usePlayerStats()
+// CasePuntos: el marco de cada carta y un orden más. Si no llegan, las cartas salen sin marco
+const { pointsOf, load: loadRanking } = useRanking()
 const { isLoggedIn, myMember, loadMyMember } = useAuth()
 
 const loading = computed(() => !membersLoaded.value || playerStats.loading.value || !playerStats.loaded.value)
@@ -80,7 +83,7 @@ watch([sortKey, direction, positions, scope, onlyRegulars, page], () =>
 const sort = computed(() => sortByKey(sortKey.value))
 
 // ── La plantilla ──
-const squad = computed(() => buildSquad(members.value, playerStats.stats.value, scope.value))
+const squad = computed(() => buildSquad(members.value, playerStats.stats.value, scope.value, pointsOf))
 const filtered = computed(() => sortSquad(filterSquad(squad.value, { search: search.value, positions: positions.value }), sortKey.value, direction.value))
 const shown = computed(() => (onlyRegulars.value ? filtered.value.filter(isRegular) : filtered.value))
 const casuals = computed(() => (onlyRegulars.value ? filtered.value.filter((p) => !isRegular(p)) : []))
@@ -180,6 +183,7 @@ const filtersDialog = ref<HTMLDialogElement | null>(null)
 onMounted(() => {
     if (legacyDetailId) window.location.replace(routes.player(legacyDetailId))
     loadMembers()
+    loadRanking()
     playerStats.load()
 })
 
@@ -318,9 +322,7 @@ const HALO = ["halo-gold", "halo-silver", "halo-bronze"]
             :data-visible="String(!mineVisible)" :data-dir="mineInGrid && mineAbove ? 'up' : 'down'" @click="goToMine">
             <span class="relative shrink-0">
                 <!-- Recortada a la cabeza: la foto es de cuerpo entero, así que se amplía desde arriba -->
-                <span class="go-face block size-10 rounded-full overflow-hidden bg-base-300 ring-2 ring-primary">
-                    <img :src="playerImage(myMember)" alt="" class="size-full object-cover object-top scale-[2.6] origin-[50%_6%]" />
-                </span>
+                <PlayerFace :player-id="myMember?.playerId" class="go-face size-13" />
                 <span class="go-arrow absolute -bottom-0.5 -right-0.5 size-4 rounded-full bg-primary text-primary-content grid place-items-center ring-2 ring-base-200">
                     <svg class="size-2.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
                 </span>

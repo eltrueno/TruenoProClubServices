@@ -68,8 +68,9 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Secciones numeradas** (`SectionTitle num="01"`) en este orden:
   1. El club en cifras (`ClubPulse`): la única sección de números, cada dato una sola vez. Jugador del momento, balance oficial y mejor división (EA), racha, cómo juega y quién marca los goles.
   2. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
-  3. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido, a la ficha del jugador o a `/partidos` filtrado.
-  4. Nuestra historia.
+  3. Los que más CasePuntos tienen: podio con el aro del nivel de cada uno (`PointsPodium`) y enlace al ranking de accounts.
+  4. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido, a la ficha del jugador o a `/partidos` filtrado.
+  5. Nuestra historia.
 - **Animaciones de las cifras**: cada casilla se dibuja una vez al verse (`useDrawn`): el donut, el escudo que sube la escalera de divisiones, las barras y los goles sobre el campo.
 - **Fotos que vuelan a la ficha**: desde el jugador del momento y las cartas; el marcador del hero vuela al partido. El nombre de la transición se pone al pulsar (`flyPhotoOnClick`), porque un jugador puede salir varias veces.
 - **«Nuestra historia»** (línea de tiempo + objetivo) lleva el nombre de cada club (`story` en `club.ts`; sin ella no sale). Desde `md` se queda fija mientras se baja y los pasos se encienden uno a uno. El objetivo va en grande sobre la foto del estadio, con el viaje de nuestro escudo hasta allí (un avión que cruza al bajar; desde `sm`).
@@ -83,7 +84,8 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 `/plantilla`, en [`components/squad/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web/src/components/squad), con la lógica en `src/lib/squad.ts` (tests en `test/squad.test.ts`).
 
-- **Cartas** con la foto de fondo y, detrás y en grande, el dato por el que se ordena: partidos, goles, asistencias, G+A, valoración, % de victorias, MVP, porterías a cero o rojas. Parallax sutil con Atropos.
+- **Cartas** con la foto de fondo y, detrás y en grande, el dato por el que se ordena: partidos, goles, asistencias, G+A, valoración, % de victorias, MVP, porterías a cero, rojas o CasePuntos. Parallax sutil con Atropos.
+- **Marco, fondo y título** de cada jugador en su carta (ver «Niveles y marcos»).
 - **Los tres primeros** van solos en la primera fila (en escritorio), con halo y puesto en oro, plata y bronce.
 - **Filtros**: posición (una o varias, contando cualquiera en la que haya jugado), oficiales / amistosos / todos, y habituales (10 partidos o más; el resto va plegado en «Han pasado por el club»). Todo queda en la URL.
 - **20 por página**, con el paginador común (`components/Paginator.vue`, lógica en `src/lib/pagination.ts`, también lo usan los partidos).
@@ -129,7 +131,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - respeta el filtro de oficiales / amistosos; cada tarjeta lleva al Comparador con ese compañero;
   - **compartir**: cada pareja tiene su botón y su enlace (`&con=<playerId>`, con `&tipo=` si hay filtro), con una imagen propia de los dos. Al abrirlo baja directo a esa pareja;
   - en desarrollo, `?quimicamin=2` baja el mínimo para probar con pocos partidos.
-- **Logros**: cuántos tiene y sus puntos, los tres que están **a punto de caer** (con lo que falta), los tres **más difíciles** que tiene y, debajo, la lista entera.
+- **Logros**: cuántos tiene y sus CasePuntos, su nivel con lo que falta para el siguiente y su puesto en el ranking, los tres que están **a punto de caer** (con lo que falta), los tres **más difíciles** que tiene y, debajo, la lista entera.
   - **Lista**: por tipo (a la izquierda; en móvil, una fila que se desliza), por rareza, y todos / conseguidos / los que le faltan.
   - **Orden**: más recientes, tipo, rareza, lo que menos falta o los que tiene menos gente. Cada tarjeta dice cuánta gente lo tiene y, según el orden, la fecha o la rareza.
   - **Ventana de cada logro**: medalla del color de su rareza (el aro es el progreso), puntos, fecha, cuánta gente lo tiene, ir al partido y compartir el enlace.
@@ -140,7 +142,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
   - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
   - lo que han jugado juntos (récord, goles y nota de cada uno) y partido a partido (quién tuvo mejor nota);
-  - sus logros (por rareza, puntos y los que tiene uno y el otro no);
+  - sus logros (por rareza, CasePuntos y los que tiene uno y el otro no);
   - una barra compacta pegada con las caras y el tanto a tanto al bajar;
   - avisos si alguno tiene pocos partidos o juegan en posiciones distintas.
 - **Radares**: escala completa o ajustada (cada eje hasta el mayor valor que se pinta en él; `src/lib/radarScale.ts`). Por defecto, ajustada.
@@ -180,6 +182,14 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `SectionCard`: tarjeta con título, pista, icono y acciones;
   - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
+- **Niveles y marcos** (`components/levels/`, iguales en accounts):
+  - el nivel sale de los CasePuntos (`useRanking`, `GET /ranking`); si no llegan, no se pinta nada;
+  - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos). Cada nivel suma piezas al anterior;
+  - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
+  - en las webs, `PlayerFace` pinta la foto de un jugador por su id, ya con su aspecto. Quien no es del club sigue con sus iniciales;
+  - donde el jugador va sobre un fondo (ficha, cartas, jugador del momento, Editar perfil), un degradado casi negro lo funde con él. Del color del club no: ensucia los fondos verdes y amarillos;
+  - van como `<img>` quieta: ni nodos de más ni capas propias en móvil;
+  - `LevelBadge` (escudo) sale en la ficha, el comparador, la química y el jugador de un partido; también en la imagen para compartir la ficha.
 - **Fondo de toda la web**: `components/layout/PageBackdrop.astro`, lo pone `Layout`. Luces del color del club, el campo (baja con el scroll; en táctil, fijo en el centro de la pantalla) y un punteado; en la portada más vivo, en el resto quieto y tenue.
 - **Clases comunes** (`global.css`): `.spot` (borde que se ilumina bajo el ratón), `.glass-card` (cristal sobre el fondo), `.glass-on-color` (cristal oscuro sobre bandas de color), `.full-bleed`, `.load-in` y las `.reveal*`.
 - **Cambio de página**: el contenido sale hacia arriba y entra desde abajo con un desenfoque corto, igual en toda la web (al volver atrás, al revés). La navbar tiene nombre propio y no se anima: no parpadea.
@@ -272,7 +282,7 @@ Reglas:
 
 ### Menú
 
-- **`SiteNav.vue`**: Mi cuenta · Notificaciones (con `PUBLIC_NOTIFIER_URL`) · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
+- **`SiteNav.vue`**: Mi cuenta · Notificaciones (con `PUBLIC_NOTIFIER_URL`) · Ranking · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
 - En escritorio va en la cabecera (en tablet, solo iconos); **en móvil (menos de 768 px), una barra fija abajo**. Su alto es `--nav-h` (global.css): el body deja ese hueco y lo fijo de abajo (avisos, la barra de guardar del panel) se pone encima.
 - **«← City»**: si se llega desde la web de un club (el referrer, o el `redirect` del login), se recuerda en la pestaña y sale un botón para volver.
 
@@ -340,6 +350,24 @@ Reglas:
 - el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s):
   - filtros: Jugadores, Partidos, Cuentas, **Mercado** (anuncios movidos o borrados por un admin, desde la web o desde Discord) y Sistema (sincronizar, recalcular, ajustes, prueba del bot, avisos a las webs);
 - la conexión con el notifier se vigila como en las webs: si pasan 70 s sin su `ping` (pestaña en segundo plano, corte de Cloudflare), reconecta sola y vuelve a pedir el estado.
+
+### Ranking
+
+`/ranking` (pública), en `src/components/RankingPage.vue`: los CasePuntos de los jugadores de todos los clubes.
+
+- **Total o este mes** (`?ver=mes`), con podio, buscador y de 50 en 50. El mes solo cuenta logros de club.
+- **Con sesión**, tu puesto arriba y lo que te falta para el siguiente. También sale en Mi cuenta, en «Mis logros».
+- **Datos**: `GET /ranking` del api de cada club, juntados en `composables/useRanking.ts`. Si uno no responde, salen los del otro y se avisa.
+- **Niveles**: al final, los cinco con su marco. El secreto no se menciona.
+
+### Editar perfil
+
+`/perfil` (con sesión y jugador vinculado), en `src/components/EditProfilePage.vue`: marco, fondo y título, comunes a todos los clubes.
+
+- **Se llega** desde «Editar perfil», en tu ficha de cualquier club y en Mi cuenta.
+- **Vista previa** que cambia al elegir: cabecera de la ficha, carta y fotos pequeñas (en móvil, solo la cabecera, pegada arriba).
+- **Por conseguir**: con lo que falta para cada cosa. Lo que da un logro oculto solo se cuenta, sin decir cuál.
+- **Guardar**: cada cambio va al api del club que puede comprobarlo. Las webs lo enseñan en un minuto como mucho.
 
 ### Historial de notificaciones
 

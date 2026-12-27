@@ -13,7 +13,7 @@ import {
 } from "@trueno-proclub-services/shared/models"
 
 const mongod = await MongoMemoryServer.create()
-const { accountMetrics, evaluateAccountAchievements, refreshClubTotals } = await import("../src/services/accountAchievement.service.js")
+const { accountMetrics, evaluateAccountAchievements, refreshClubTotals, takeLevelUps } = await import("../src/services/accountAchievement.service.js")
 type AccountInfo = import("../src/services/accountAchievement.service.js").AccountInfo
 
 const NOW = new Date("2027-06-01T12:00:00Z")
@@ -113,6 +113,33 @@ describe("refreshClubTotals", () => {
         })
         expect((await PlayerClubTotalsModel.findOne({ playerId: "p1", clubId: 2 }).lean())?.gamesPlayed).toBe(99)
         expect(await PlayerClubTotalsModel.exists({ playerId: "viejo" })).toBeNull()
+    })
+})
+
+describe("takeLevelUps", () => {
+    const setPoints = (clubId: number, points: number) => PlayerClubTotalsModel.updateOne({ playerId: "p1", clubId }, { $set: { points } }, { upsert: true })
+
+    it("la primera vez solo se apunta; después avisa una vez de cada nivel, sumando clubes y cuenta", async () => {
+        await PlayerIdentityModel.collection.insertMany([{ playerId: "p1", userId: "u1" }, { playerId: "p2", userId: null }] as any[])
+        await setPoints(1, 250)
+        await PlayerClubTotalsModel.collection.insertOne({ playerId: "p2", clubId: 1, points: 900 } as any)
+        expect(await takeLevelUps()).toEqual([])
+        expect(await takeLevelUps()).toEqual([])
+
+        await setPoints(2, 60)
+        // Dos workers a la vez: solo avisa uno
+        const both = (await Promise.all([takeLevelUps(), takeLevelUps()])).flat()
+        expect(both).toEqual([{ userId: "u1", playerId: "p1", level: "gold", points: 310 }])
+
+        // Un recálculo que baja y vuelve a subir no avisa otra vez
+        await setPoints(2, 0)
+        expect(await takeLevelUps()).toEqual([])
+        await setPoints(2, 60)
+        expect(await takeLevelUps()).toEqual([])
+
+        await setPoints(1, 745)
+        await AccountAchievementUnlockedModel.collection.insertOne({ userId: "u1", playerId: "p1", achievementId: "account_playerLinked" } as any)
+        expect((await takeLevelUps())[0]).toMatchObject({ level: "elite" })
     })
 })
 

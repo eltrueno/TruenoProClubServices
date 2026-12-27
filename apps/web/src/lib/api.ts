@@ -1,6 +1,6 @@
 import type {
     ApiResponse, IAchievementDefinitionWithStats, IAverageStats, IClub, IClubMember, ILinkRequest,
-    IMatch, IPlayerProfile, IPlayerStats, IPublicUser, ITOTW, IMemberTotwAppearances
+    IMatch, IPlayerProfile, IPlayerStats, IRanking, IPublicUser, ITOTW, IMemberTotwAppearances
 } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
@@ -100,6 +100,9 @@ export const tpcsApi = {
         getSchedule: () => api<{ cron: string; timezone: string; nextDate: string | null }>("/totw/schedule"),
         getAppearances: () => api<IMemberTotwAppearances[]>("/totw/appearances"),
     },
+
+    /** CasePuntos de los jugadores del club (total, este mes y puesto) */
+    ranking: () => api<IRanking>("/ranking"),
 
     averages: {
         getAll: () => api<IAverageStats[]>("/playeraverages"),

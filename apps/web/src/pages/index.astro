@@ -6,6 +6,7 @@ import MadeByCard from "@components/home/MadeByCard.astro";
 import HomeHero from "@components/home/HomeHero.astro";
 import ClubTicker from "@components/home/ClubTicker.vue";
 import ClubPulse from "@components/home/ClubPulse.vue";
+import PointsPodium from "@components/home/PointsPodium.vue";
 import TeamRecords from "@components/home/TeamRecords.vue";
 import ClubAwards from "@components/home/ClubAwards.vue";
 import SectionTitle from "@components/layout/SectionTitle.astro";
@@ -49,10 +50,16 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 			<ClubAwards client:only="vue" />
 		</section>
 
+		<!-- Podio de CasePuntos, con el nivel de cada uno; lleva al ranking de todos los clubes -->
+		<section>
+			<SectionTitle num="03">Los que más CasePuntos tienen</SectionTitle>
+			<PointsPodium client:visible={{ rootMargin: "600px" }} />
+		</section>
+
 		<!-- Récords del club: banda a todo el ancho del color del club -->
 		<section class="records-band full-bleed relative isolate text-primary-content">
 			<div class="max-w-[100rem] mx-auto px-3 sm:px-4 lg:px-8">
-				<SectionTitle num="03">Récords del club</SectionTitle>
+				<SectionTitle num="04">Récords del club</SectionTitle>
 				<TeamRecords client:only="vue" />
 			</div>
 		</section>
@@ -61,7 +68,7 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 		{CLUB.story && (
 			<section>
 				<ClubStory story={CLUB.story} gamesPlayed={club?.stats?.gamesPlayed} players={roster?.length}>
-					<SectionTitle slot="title" num="04">Nuestra historia</SectionTitle>
+					<SectionTitle slot="title" num="05">Nuestra historia</SectionTitle>
 				</ClubStory>
 			</section>
 		)}

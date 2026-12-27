@@ -497,6 +497,8 @@
     font-size: clamp(5.5rem, 22vw, 10rem);
     color: rgb(255 255 255 / 0.2);
 }
+/* Sobre un fondo elegido, con más cuerpo: si no, se pierde entre los dibujos */
+.player-banner:has(> picture) .banner-big { color: rgb(255 255 255 / 0.5); }
 /* Banda con alto mínimo fijo (el esqueleto usa el mismo, para que la foto que vuela aterrice en su
    sitio). Igual en todos los anchos: la foto grande a la izquierda y el texto abajo, encima, sobre un
    degradado oscuro translúcido. Desde sm la banda es más ancha que alta: la foto se recorta a lo
@@ -511,13 +513,29 @@
   mask-image: linear-gradient(to right, #000 55%, transparent 95%);
 }
 .banner-photo img { scale: 1.9; transform-origin: 45% 0; }
-.banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 60%, transparent); }
+/* Para que el jugador se funda con su fondo, dos degradados quietos: uno detrás de la foto (solo con fondo elegido), que lo apaga
+   donde ella se difumina y sigue hasta la derecha, para que se lea la media, y otro delante, desde abajo. Casi negros, como en las cartas: el color del club
+   ensuciaba los fondos verdes y amarillos */
+.player-banner:has(> picture)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  background: linear-gradient(to right, rgb(8 9 12 / 0.3), rgb(8 9 12 / 0.75) 50%, rgb(8 9 12 / 0.6));
+}
+.banner-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  background: linear-gradient(to top, rgb(8 9 12 / 0.92), rgb(8 9 12 / 0.66) 35%, rgb(8 9 12 / 0.3) 58%, transparent 78%);
+}
 @media (min-width: 640px) {
   .banner-body { min-height: 18rem; }
   /* El borde derecho de la foto se funde con la banda */
   .banner-photo { height: 100%; width: 50%; mask-image: linear-gradient(to right, #000 65%, transparent); }
   .banner-photo img { object-position: 50% 0; scale: none; }
-  .banner-info { background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.45) 55%, transparent); }
+  .player-banner:has(> picture)::after { background: linear-gradient(to right, rgb(8 9 12 / 0.15), rgb(8 9 12 / 0.85) 34%, rgb(8 9 12 / 0.7) 65%, rgb(8 9 12 / 0.5)); }
 }
 @media (min-width: 1024px) {
   .banner-body { min-height: 21rem; }

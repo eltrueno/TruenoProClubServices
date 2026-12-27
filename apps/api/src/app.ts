@@ -35,6 +35,8 @@ import achievementRouter from "./routes/achievement.js"
 import totwRouter from "./routes/totw.js"
 import playerAveragesRouter from "./routes/playeraverages.js"
 import adminRouter from "./routes/admin.js"
+import { getClubRanking } from "./controllers/ranking.controller.js"
+import stylesRouter from "./routes/styles.js"
 
 app.use("/club", clubRouter);
 app.use("/members", membersRouter);
@@ -42,6 +44,8 @@ app.use("/achievements", achievementRouter)
 app.use("/totw", totwRouter)
 app.use("/playeraverages", playerAveragesRouter)
 app.use("/admin", adminRouter)
+app.get("/ranking", getClubRanking)
+app.use("/styles", stylesRouter)
 
 // Lo público de los ajustes del club (el aviso de la web)
 import { getPublicSettings } from "./controllers/adminSettings.controller.js"
@@ -97,6 +101,19 @@ app.get("/", async function (req, res) {
             {
                 "/achievements": [
                     { "/": "List of all achievements definitions" },
+                ]
+            },
+            {
+                "/ranking": [
+                    { "/": "CasePuntos ranking of club members (total across clubs and current month)" },
+                ]
+            },
+            {
+                "/styles": [
+                    { "/": "Levels, backgrounds and titles, with their images" },
+                    { "/players?ids=a,b | ?users=a,b": "Resolved look of each player: points, level, frame, background and title" },
+                    { "/art/level/{kind}/{key}.svg": "Level art" },
+                    { "/art/background/{shape}/{key}.svg": "Background art" }
                 ]
             },
             {

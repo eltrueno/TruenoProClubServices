@@ -7,10 +7,12 @@
  */
 import { computed, onMounted, ref } from "vue"
 import ClubCrest from "../admin/ClubCrest.vue"
-import type { IClubMember, ILinkRequest } from "@trueno-proclub-services/shared"
+import { lookOf, type IClubMember, type ILinkRequest } from "@trueno-proclub-services/shared"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { ApiError, clubApi } from "@/lib/api"
 import { PLAYER_PLACEHOLDER } from "@/lib/format"
+import { useRanking } from "@/composables/useRanking"
+import LevelAvatar from "../levels/LevelAvatar.vue"
 import PlayerPicker, { type PickerItem } from "./PlayerPicker.vue"
 
 interface Membership {
@@ -34,6 +36,13 @@ const busy = ref(false)
 const errorText = ref("")
 
 const linked = computed(() => memberships.value[0]?.member ?? null)
+/** Su marco, su fondo y su título */
+const { players, load: loadRanking } = useRanking()
+onMounted(() => loadRanking())
+const look = computed(() => {
+    const row = players.value.find((p) => p.playerId === linked.value?.playerId)
+    return row ? lookOf(row.total, row.style) : null
+})
 /** Sumando todos sus clubes */
 const totalGames = computed(() => memberships.value.reduce((sum, m) => sum + (m.games ?? 0), 0))
 const mainPosition = computed(() => {
@@ -159,11 +168,6 @@ async function cancelRequest() {
 }
 
 const playerUrl = (club: ClubLink, playerId: string) => `${club.webUrl}/jugador?id=${encodeURIComponent(playerId)}`
-const onImgError = (e: Event) => {
-    const img = e.target as HTMLImageElement
-    if (!img.src.endsWith(PLAYER_PLACEHOLDER)) img.src = PLAYER_PLACEHOLDER
-}
-
 onMounted(load)
 </script>
 
@@ -186,15 +190,18 @@ onMounted(load)
         <!-- Vinculado: quién es, y una fila por club con su ficha -->
         <div v-else-if="linked">
             <div class="flex items-center gap-3">
-                <img :src="linked.imageUrl || PLAYER_PLACEHOLDER" :alt="linked.playerName" class="w-12 h-14 rounded-lg object-cover object-top bg-base-300" @error="onImgError" />
-                <div class="min-w-0">
+                <LevelAvatar :src="linked.imageUrl" :look="look" class="size-18" />
+                <div class="min-w-0 flex-1">
                     <p class="font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="truncate">{{ linked.playerName }}</span>
                         <span class="badge badge-xs badge-success badge-soft">Vinculado</span>
                     </p>
+                    <p v-if="look?.title" class="text-sm font-bold">{{ look.title.name }}</p>
                     <p v-if="summary" class="text-xs text-base-content/75 mt-0.5">{{ summary }}</p>
                 </div>
+                <a href="/perfil" class="btn btn-sm btn-primary font-bold max-sm:hidden">Editar perfil</a>
             </div>
+            <a href="/perfil" class="btn btn-primary btn-block font-bold mt-4 sm:hidden">Editar perfil</a>
 
             <ul class="mt-4 divide-y divide-base-content/10 rounded-box border border-base-content/10 bg-base-100 overflow-hidden">
                 <li v-for="m in memberships" :key="m.club.id">

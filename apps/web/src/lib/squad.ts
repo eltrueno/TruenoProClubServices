@@ -1,4 +1,4 @@
-import type { IClubMember, PlayerPosition } from "@trueno-proclub-services/shared"
+import { formatPoints, type IClubMember, type PlayerPosition } from "@trueno-proclub-services/shared"
 import PlayerStatsEntity from "../model/PlayerStatsEntity"
 import type { MatchScope } from "./matchScope"
 
@@ -16,9 +16,11 @@ export interface SquadPlayer {
     stats: PlayerStatsEntity
     /** de más a menos partidos en el ámbito elegido */
     positions: PlayerPosition[]
+    /** CasePuntos (de siempre, sin mirar el ámbito); null si no se saben */
+    points: number | null
 }
 
-export type SquadSortKey = "partidos" | "goles" | "asistencias" | "ga" | "valoracion" | "victorias" | "mvp" | "porterias" | "rojas"
+export type SquadSortKey = "partidos" | "casepuntos" | "goles" | "asistencias" | "ga" | "valoracion" | "victorias" | "mvp" | "porterias" | "rojas"
 
 export interface SquadSort {
     key: SquadSortKey
@@ -26,13 +28,14 @@ export interface SquadSort {
     label: string
     /** debajo del número grande de la carta */
     unit: string
-    value: (s: PlayerStatsEntity) => number
+    value: (s: PlayerStatsEntity, points: number) => number
     decimals?: number
     suffix?: string
 }
 
 export const SQUAD_SORTS: SquadSort[] = [
     { key: "partidos", label: "Partidos", unit: "partidos", value: (s) => s.gamesPlayed },
+    { key: "casepuntos", label: "CasePuntos", unit: "CasePuntos", value: (_, points) => points },
     { key: "goles", label: "Goles", unit: "goles", value: (s) => s.goals },
     { key: "asistencias", label: "Asistencias", unit: "asistencias", value: (s) => s.assists },
     { key: "ga", label: "Goles + asistencias", unit: "G+A", value: (s) => s.goalsPlusAssists },
@@ -47,12 +50,12 @@ export const sortByKey = (key: string | null | undefined) => SQUAD_SORTS.find((s
 
 /** El valor de una stat listo para enseñar ("7,4", "70%") */
 export function formatStat(sort: Pick<SquadSort, "decimals" | "suffix">, value: number): string {
-    const n = sort.decimals ? value.toLocaleString("es-ES", { minimumFractionDigits: sort.decimals, maximumFractionDigits: sort.decimals }) : String(Math.round(value))
+    const n = sort.decimals ? value.toLocaleString("es-ES", { minimumFractionDigits: sort.decimals, maximumFractionDigits: sort.decimals }) : formatPoints(Math.round(value))
     return `${n}${sort.suffix ?? ""}`
 }
 
 /** Une miembros y stats (un doc por jugador y posición) en el ámbito elegido. Solo quien ha jugado */
-export function buildSquad(members: IClubMember[], stats: { official: PlayerStatsEntity[]; friendly: PlayerStatsEntity[] }, scope: MatchScope): SquadPlayer[] {
+export function buildSquad(members: IClubMember[], stats: { official: PlayerStatsEntity[]; friendly: PlayerStatsEntity[] }, scope: MatchScope, pointsOf: (playerId: string) => number | null = () => null): SquadPlayer[] {
     const docs = scope === "official" ? stats.official : scope === "friendly" ? stats.friendly : [...stats.official, ...stats.friendly]
     const byPlayer = new Map<string, PlayerStatsEntity[]>()
     for (const d of docs) {
@@ -70,7 +73,7 @@ export function buildSquad(members: IClubMember[], stats: { official: PlayerStat
         const games = new Map<string, number>()
         for (const d of list) games.set(d.position, (games.get(d.position) ?? 0) + d.gamesPlayed)
         const positions = [...games.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p as PlayerPosition)
-        squad.push({ member, stats: aggregated, positions })
+        squad.push({ member, stats: aggregated, positions, points: pointsOf(member.playerId) })
     }
     return squad
 }
@@ -98,7 +101,7 @@ export function sortSquad(squad: SquadPlayer[], key: SquadSortKey, direction: "a
     const factor = direction === "asc" ? 1 : -1
     const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true })
     return [...squad].sort((a, b) =>
-        factor * (sort.value(a.stats) - sort.value(b.stats)) ||
+        factor * (sort.value(a.stats, a.points ?? 0) - sort.value(b.stats, b.points ?? 0)) ||
         b.stats.gamesPlayed - a.stats.gamesPlayed ||
         collator.compare(a.member.playerName, b.member.playerName))
 }

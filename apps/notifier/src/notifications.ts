@@ -1,5 +1,5 @@
 import {
-    EVENT_KEYS, MARKET_NOTIFY_EVENTS, achievementPath, decimal, marketNotificationPath, streakText,
+    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, levelRewardsLabel, marketNotificationPath, rewardsLabel, streakText,
     type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
@@ -15,7 +15,7 @@ import type { PushJob } from "./push.js"
  * - Tu partido (`player.match`): el partido y tus rachas (en marcha y cortadas).
  * - Rachas del equipo (`team.streak`), a las cuentas del club.
  * - TOTW (`totw.player`): sales en el equipo de la semana.
- * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto.
+ * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo.
  * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
  *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
@@ -109,6 +109,7 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
             const milestone = routingKey === EVENT_KEYS.achievementMilestone
             // Al dueño se le dice el nombre aunque sea oculto: es suyo
             const name = milestone && a.reached ? `${a.name} (${a.reached})` : a.name
+            const rewards = rewardsLabel(a.achievementId)
             return [{
                 userId: a.userId, group: null,
                 notification: {
@@ -120,7 +121,7 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 },
                 push: {
                     title: milestone ? "📈 ¡Nuevo hito!" : "🏆 ¡Logro conseguido!",
-                    body: `${name} · +${a.points} pts en el ${clubLabel(club)}`,
+                    body: `${name} · +${casePoints(a.points)} en el ${clubLabel(club)}${rewards && `. Desbloqueas ${rewards}`}`,
                     url: `${web}${achievementPath(a.playerId, a.achievementId)}`,
                     tag: `achievement-${club}-${a.achievementId}-${a.reached ?? 0}`,
                     merge: { club, label: name, achievement: true },
@@ -187,6 +188,15 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 case "unlinked": return make("account-link", "Cuenta desvinculada", `Tu cuenta ya no está vinculada a ${who}.`, account, "account-link")
                 case "linkRejected": return make("account-link", "Solicitud de vínculo rechazada", `No se ha aprobado tu solicitud para ${who}. Si es un error, habla con un admin.`, account, "account-link")
                 case "photo": return make("account-photo", "📸 Foto nueva", `Han actualizado la foto de ${who}.`, player(e.playerId), `account-photo-${e.playerId}`)
+                case "level": {
+                    const level = LEVELS.find((l) => l.key === e.level)
+                    if (!level) return []
+                    return [{
+                        userId: e.userId, group: "account-level",
+                        notification: { kind: "account", data: { event: e.kind, playerId: e.playerId, playerName: e.playerName, level: level.key, points: e.points } },
+                        push: { title: `⬆️ ¡Nivel ${level.name}!`, body: `Desbloqueas ${levelRewardsLabel(level.key)}.`, url: `${urls.accounts}/perfil`, tag: "account-level" },
+                    }]
+                }
                 default: return []
             }
         }

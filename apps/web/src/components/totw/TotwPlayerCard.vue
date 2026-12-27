@@ -5,6 +5,10 @@
       <div class="atropos-rotate">
         <div class="atropos-inner card-inner relative overflow-hidden rounded-xl" :class="variant" style="aspect-ratio: 8/9;">
 
+          <!-- Su fondo, detrás de la foto, y el marco de su nivel por encima -->
+          <img v-if="look?.background" :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 size-full object-cover" />
+          <LevelEdge v-if="look" :frame="look.frame" size="1.75rem" class="z-20 rounded-xl" />
+
           <div class="absolute inset-0" data-atropos-offset="3">
             <img
               :src="topImage"
@@ -23,7 +27,7 @@
           />
 
           <!-- rating + posición -->
-          <div class="absolute top-2.5 left-2.5 flex flex-col items-center" data-atropos-offset="4">
+          <div class="absolute top-4 left-4 flex flex-col items-center" data-atropos-offset="4">
             <span class="text-2xl font-black leading-none text-white drop-shadow-md">
               {{ decimal(player.avgRating) }}
             </span>
@@ -39,7 +43,7 @@
           </div>
 
           <!-- MOTM + tarjeta roja -->
-          <div class="absolute top-2.5 right-2.5 flex flex-col gap-4 items-end" data-atropos-offset="5">
+          <div class="absolute top-4 right-4 flex flex-col gap-4 items-end" data-atropos-offset="5">
             <span v-if="player.manOfTheMatch > 0" class="text-xs font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-500/40">
               <MvpIcon class="size-3 inline -mt-0.5" label="MVP" /> {{ player.manOfTheMatch }}
             </span>
@@ -50,7 +54,7 @@
           </div>
 
           <!-- nombre + stats -->
-          <div class="absolute bottom-0 left-0 right-0 px-2.5 pb-2.5 pt-6 card-bottom" data-atropos-offset="3">
+          <div class="absolute bottom-0 left-0 right-0 px-3.5 pb-3.5 pt-6 card-bottom" data-atropos-offset="3">
             <p class="text-xs font-black tracking-wider text-white truncate text-center mb-1.5 drop-shadow">
               {{ player.playerName }}
             </p>
@@ -71,7 +75,9 @@
 </template>
 
 <script setup>
-import { decimal } from "@trueno-proclub-services/shared"
+import { backgroundUrl, decimal } from "@trueno-proclub-services/shared"
+import LevelEdge from "@/components/levels/LevelEdge.vue"
+import { useRanking } from "@/composables/useRanking"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import Atropos from 'atropos'
@@ -90,6 +96,9 @@ const props = defineProps({
 
 const { imageFor, load: loadMembers } = useMembers()
 loadMembers()
+const { lookOf, load: loadRanking } = useRanking()
+loadRanking()
+const look = computed(() => lookOf(props.player.playerId))
 const topImage = computed(() => imageFor(props.player.playerId))
 const defaultTopImage = onPlayerImageError
 

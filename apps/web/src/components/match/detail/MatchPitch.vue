@@ -5,17 +5,17 @@
  * la cara del jugador (las del rival, sus iniciales), su nota y su nombre; la elegida se marca.
  * Sin Atropos: un campo plano, ligero y que se lee bien en móvil.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import AssistIcon from "@/components/ui/AssistIcon.vue"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 
 const props = defineProps<{ players: MatchPlayerEntity[]; selected: string | null; rival?: boolean; myId?: string | null }>()
 const emit = defineEmits<{ select: [playerId: string] }>()
-const { imageFor, memberFor } = useMembers()
+const { memberFor } = useMembers()
 
 const ROW_Y: Record<string, number> = { forward: 13, midfielder: 37, defender: 66, goalkeeper: 88 }
 const placed = computed(() => {
@@ -55,16 +55,18 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
             :style="{ left: `${x}%`, top: `${y}%`, width: `${w}%`, '--k': i }" :aria-pressed="selected === p.playerId"
             :aria-label="`${p.playerName}: nota ${fmt1(p.rating)}`" @click="emit('select', p.playerId)">
             <span class="face relative">
-                <span class="block sm:size-16 rounded-full overflow-hidden outline-2 shadow-lg transition-[box-shadow,scale] duration-300"
-                    :class="[small ? 'size-10' : 'size-12', p.playerId === myId ? 'outline-primary' : rival ? 'outline-(--them)' : 'outline-(--us)', memberFor(p.playerId) ? (rival ? 'bg-(--them)/45' : 'bg-(--us)/45') : (rival ? 'bg-(--them)' : 'bg-(--us)'), selected === p.playerId && 'outline-white!']">
-                    <img v-if="memberFor(p.playerId)" :src="imageFor(p.playerId)" alt="" loading="lazy" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                    <span v-else class="size-full grid place-items-center font-black text-white text-sm sm:text-base" aria-hidden="true">{{ p.playerName.slice(0, 2).toUpperCase() }}</span>
+                <!-- Los del club, con su marco; el resto, sus iniciales en el color del equipo -->
+                <PlayerFace v-if="memberFor(p.playerId)" :player-id="p.playerId" class="sm:size-20 shadow-lg transition-[box-shadow,scale] duration-300"
+                    :class="[small ? 'size-12' : 'size-14', rival ? '[--face:color-mix(in_oklab,var(--them)_45%,#15191e)]' : '[--face:color-mix(in_oklab,var(--us)_45%,#15191e)]', selected === p.playerId && 'outline-2 outline-white']" />
+                <span v-else class="block sm:size-16 sm:m-2 m-1 rounded-full overflow-hidden outline-2 shadow-lg transition-[box-shadow,scale] duration-300"
+                    :class="[small ? 'size-10' : 'size-12', rival ? 'outline-(--them) bg-(--them)' : 'outline-(--us) bg-(--us)', selected === p.playerId && 'outline-white!']">
+                    <span class="size-full grid place-items-center font-black text-white text-sm sm:text-base" aria-hidden="true">{{ p.playerName.slice(0, 2).toUpperCase() }}</span>
                 </span>
                 <!-- Nota -->
-                <span class="absolute -bottom-1 -right-2 rounded-md px-1 text-[0.7rem] sm:text-xs font-black tabular-nums shadow" :class="RATING_TONE(p.rating)">{{ fmt1(p.rating) }}</span>
+                <span class="absolute bottom-0 -right-2.5 sm:-right-1 rounded-md px-1 text-[0.7rem] sm:text-xs font-black tabular-nums shadow" :class="RATING_TONE(p.rating)">{{ fmt1(p.rating) }}</span>
                 <MvpIcon v-if="p.manOfTheMatch" class="absolute -top-1 -right-1.5 size-5 drop-shadow" label="MVP" />
                 <!-- Goles, asistencias y tarjeta roja -->
-                <span v-if="p.goals || p.assists || p.redCards" class="absolute -bottom-1 -left-3 flex items-center gap-1 rounded-md bg-black/70 text-white px-1 py-px text-[0.6875rem] sm:text-[0.7rem] font-black tabular-nums shadow">
+                <span v-if="p.goals || p.assists || p.redCards" class="absolute bottom-0 -left-4 sm:-left-2 flex items-center gap-1 rounded-md bg-black/70 text-white px-1 py-px text-[0.6875rem] sm:text-[0.7rem] font-black tabular-nums shadow">
                     <span v-if="p.goals" class="inline-flex items-center gap-px" :title="`${p.goals} goles`">
                         <GoalIcon class="size-3.5" />{{ p.goals > 1 ? p.goals : "" }}
                     </span>

@@ -13,6 +13,10 @@ import { useMembers } from "@/composables/useMembers"
 import { usePlayerStats } from "@/composables/usePlayerStats"
 import { CLUB } from "@/config/club"
 import { routes } from "@/lib/query"
+import { backgroundUrl } from "@trueno-proclub-services/shared"
+import { useRanking } from "@/composables/useRanking"
+import LevelEdge from "@/components/levels/LevelEdge.vue"
+import PlayerTitle from "@/components/levels/PlayerTitle.vue"
 import { playerImage, onPlayerImageError } from "@/lib/playerImage"
 import { flyPhotoOnClick } from "@/lib/playerPhotoTransition"
 import { translatePosition } from "@/i18n/translations"
@@ -209,6 +213,10 @@ const playerOfTheMoment = computed(() => {
     const best = [...acc.values()].filter((p) => p.games >= 2).sort((a, b) => b.rating / b.games - a.rating / a.games)[0]
     return best ? { ...best, avg: best.rating / best.games, member: memberFor(best.playerId), recent: recent.length } : null
 })
+/** Su marco, su fondo y su título */
+const { lookOf, load: loadRanking } = useRanking()
+onBeforeMount(() => { void loadRanking() })
+const momentLook = computed(() => lookOf(playerOfTheMoment.value?.playerId))
 const POSITION_SHORT: Record<string, string> = { goalkeeper: "POR", defender: "DEF", midfielder: "MC", forward: "DEL" }
 
 
@@ -223,9 +231,13 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
         <a v-if="playerOfTheMoment" ref="momentCard" :class="momentOn && 'is-on'" :href="routes.player(playerOfTheMoment.playerId)" @click="flyPhotoOnClick($event, playerOfTheMoment.playerId)"
             class="moment spot group col-span-2 lg:col-span-5 lg:row-span-2 relative overflow-hidden rounded-3xl ring-1 ring-base-content/10 min-h-80 flex flex-col justify-end text-white
                 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <!-- Su fondo y su marco -->
+            <img v-if="momentLook?.background" :src="backgroundUrl(momentLook.background, 'panel')" alt="" class="absolute inset-0 size-full object-cover" />
+            <span v-if="momentLook?.background" class="moment-shade absolute inset-0" aria-hidden="true"></span>
+            <LevelEdge v-if="momentLook" :frame="momentLook.frame" class="z-20 rounded-3xl" />
             <!-- La media, enorme, al fondo -->
             <span aria-hidden="true" class="absolute top-3 right-5 flex flex-col items-end leading-none select-none">
-                <AnimatedNumber class="text-[6rem] lg:text-[8rem] font-black tracking-tighter text-white/20" :value="playerOfTheMoment.avg" :decimals="1" />
+                <AnimatedNumber class="text-[6rem] lg:text-[8rem] font-black tracking-tighter" :class="momentLook?.background ? 'text-white/50' : 'text-white/20'" :value="playerOfTheMoment.avg" :decimals="1" />
                 <span class="mt-1.5 text-[0.6875rem] uppercase font-black tracking-[0.25em] text-white/75">de media</span>
             </span>
             <img data-fly-photo :src="playerImage(playerOfTheMoment.member)" alt="" loading="lazy" decoding="async" @error="onPlayerImageError"
@@ -237,6 +249,7 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
                     <span v-if="positionsOf(playerOfTheMoment.playerId)[0]" class="badge badge-sm badge-primary font-bold shrink-0">{{ POSITION_SHORT[positionsOf(playerOfTheMoment.playerId)[0]!] }}</span>
                     <span class="text-2xl lg:text-4xl font-black tracking-tight truncate">{{ playerOfTheMoment.playerName }}</span>
                 </span>
+                <span v-if="momentLook?.title" class="block mt-1"><PlayerTitle :title="momentLook.title" class="text-sm lg:text-base" /></span>
                 <span class="mt-4 grid grid-cols-3 gap-2 max-w-sm">
                     <span><AnimatedNumber class="block text-2xl lg:text-3xl font-black tabular-nums" :value="playerOfTheMoment.goals" /><span class="block text-[0.6875rem] uppercase tracking-widest text-white/75">Goles</span></span>
                     <span><AnimatedNumber class="block text-2xl lg:text-3xl font-black tabular-nums" :value="playerOfTheMoment.assists" /><span class="block text-[0.6875rem] uppercase tracking-widest text-white/75">Asist.</span></span>
@@ -391,7 +404,11 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
         radial-gradient(110% 80% at 25% 0%, color-mix(in oklab, var(--color-primary) 60%, transparent), transparent 70%),
         linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 40%, #15171d), #101217 75%);
 }
-.moment-info { background: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 65%, transparent); }
+.moment-info { background: linear-gradient(to top, rgb(8 9 12 / 0.92), rgb(8 9 12 / 0.66) 60%, transparent); }
+/* El borde derecho de la foto se funde con el fondo, en vez de cortarse */
+.moment-photo { mask-image: linear-gradient(to right, #000 72%, transparent); }
+/* Detrás de la foto: apaga su fondo alrededor del jugador, como en la cabecera de la ficha */
+.moment-shade { background: linear-gradient(to right, rgb(8 9 12 / 0.3), rgb(8 9 12 / 0.7) 50%, rgb(8 9 12 / 0.55)); }
 
 /* Lo que se dibuja al verse la casilla (.is-on). Todo dentro de no-preference: con movimiento reducido,
    directamente el estado final. --d: el retraso de cada pieza */

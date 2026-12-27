@@ -6,12 +6,14 @@
       <div 
         class="card-inner relative rounded-none sm:rounded-2xl w-full sm:w-[450px] mx-auto flex flex-col overflow-hidden shrink-0" 
         :class="variant">
+        <LevelEdge v-if="look" :frame="look.frame" size="2.5rem" class="z-40 sm:rounded-2xl" />
         <form method="dialog" class="absolute right-4 top-4 z-50">
           <button class="btn btn-sm btn-circle btn-neutral bg-black/40 border-white/20 text-white shadow-xl backdrop-blur-md hover:bg-black hover:border-white/50 transition-all">✕</button>
         </form>
         
         <!-- Bloque superior: Mantiene estríctamente el ratio 8/9 de la carta física 3D -->
         <div ref="hero" class="relative w-full shrink-0 overflow-hidden" style="aspect-ratio: 8/9;">
+          <img v-if="look?.background" :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 size-full object-cover" />
           <div class="absolute inset-0">
             <img
               :src="topImage"
@@ -134,7 +136,9 @@
 </template>
 
 <script setup lang="ts">
-import { decimal } from "@trueno-proclub-services/shared"
+import { backgroundUrl, decimal } from "@trueno-proclub-services/shared"
+import LevelEdge from "@/components/levels/LevelEdge.vue"
+import { useRanking } from "@/composables/useRanking"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed, ref } from 'vue'
 import type { ITOTWPlayer } from '@trueno-proclub-services/shared';
@@ -147,6 +151,10 @@ const props = defineProps<{
   player?: ITOTWPlayer | null;
   variant?: 'best' | 'worst';
 }>()
+
+/** Su marco y su fondo (las cartas ya han pedido el ranking) */
+const { lookOf } = useRanking()
+const look = computed(() => lookOf(props.player?.playerId))
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 

@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
- * "Mis logros": los puntos de la cuenta (los de sus logros de cuenta más los de su jugador en
+ * "Mis logros": los CasePuntos de la cuenta (los de sus logros de cuenta más los de su jugador en
  * cada club) y los logros de cuenta, que son comunes a todos los clubes. Los de cada club se
  * ven en la ficha del jugador en la web de ese club.
  */
 import { computed, onMounted, ref } from "vue"
 import {
     ACHIEVEMENT_CATEGORY_LABELS,
-    achievementOwnershipLabel,
+    achievementOwnershipLabel, formatPoints,
     type AchievementCategory, type IAchievementDefinitionWithStats
 } from "@trueno-proclub-services/shared"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { clubApi, type IMyAchievements } from "@/lib/api"
+import { useRanking } from "@/composables/useRanking"
+import LevelSummary from "../levels/LevelSummary.vue"
 import AchievementTile from "../achievements/AchievementTile.vue"
 import AchievementDetail from "../achievements/AchievementDetail.vue"
 
@@ -22,6 +24,9 @@ const mine = ref<IMyAchievements | null>(null)
 const clubById = ref(new Map<number, ClubLink>())
 const definitions = ref<IAchievementDefinitionWithStats[]>([])
 const showAll = ref(false)
+const { byTotal, load: loadRanking } = useRanking()
+const standing = computed(() => byTotal.value.find((p) => p.playerId === mine.value?.playerId) ?? null)
+onMounted(loadRanking)
 
 /** Orden dentro de cada apartado: conseguidos primero y, dentro, los más especiales */
 const RARITY_RANK: Record<string, number> = { legendary: 3, epic: 2, rare: 1, common: 0 }
@@ -102,11 +107,11 @@ const clubPoints = computed(() =>
         <p v-else-if="failed" role="alert" class="text-sm text-base-content/75">No se han podido cargar tus logros ahora mismo.</p>
 
         <template v-else-if="mine">
-            <!-- Puntos -->
+            <!-- CasePuntos, nivel y puesto -->
             <div class="flex flex-wrap items-end gap-x-8 gap-y-2">
                 <p>
-                    <span class="text-5xl font-black tabular-nums text-brand">{{ mine.points.total }}</span>
-                    <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">puntos</span>
+                    <span class="text-5xl font-black tabular-nums text-brand">{{ formatPoints(mine.points.total) }}</span>
+                    <span class="block text-xs font-bold uppercase tracking-wide text-base-content/75">CasePuntos</span>
                 </p>
                 <p v-if="mine.playerId">
                     <span class="text-3xl font-black tabular-nums">{{ unlockedCount }}</span>
@@ -115,8 +120,9 @@ const clubPoints = computed(() =>
                 </p>
             </div>
             <p v-if="mine.playerId" class="text-xs text-base-content/75 mt-1">
-                {{ mine.points.account }} de logros de cuenta<template v-for="c in clubPoints" :key="c.clubId"> · {{ c.points }} en {{ c.club?.name ?? "otro club" }}</template>
+                {{ mine.points.account }} de logros de cuenta<template v-for="c in clubPoints" :key="c.clubId"> · {{ formatPoints(c.points) }} en {{ c.club?.name ?? "otro club" }}</template>
             </p>
+            <LevelSummary v-if="mine.playerId" class="mt-5" :points="mine.points.total" :standing="standing" ranking-href="/ranking" you />
 
             <p v-if="!mine.playerId" class="text-sm text-base-content/75 mt-4">
                 Los logros de cuenta son para quien tiene su cuenta vinculada a su jugador. Pide la vinculación en

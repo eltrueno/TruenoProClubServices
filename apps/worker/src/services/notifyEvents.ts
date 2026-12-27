@@ -1,6 +1,6 @@
 import {
     EVENT_KEYS, MIN_SECONDS_PLAYED, activeStreaks, countsForStats, endedStreaks,
-    type EndedStreak, type IMatch, type IPlayerMatchEvent, type ITeamStreakEvent, type ITOTW, type ITotwPlayerEvent, type Streak, type StreakMatch,
+    type EndedStreak, type IAccountEventPayload, type IMatch, type IPlayerMatchEvent, type ITeamStreakEvent, type ITOTW, type ITotwPlayerEvent, type Streak, type StreakMatch,
 } from "@trueno-proclub-services/shared"
 import { ClubMemberModel, MatchModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import { isRecent, ourSide, summarizeMatch } from "./matchAnnouncement.js"
@@ -11,7 +11,8 @@ import { getMqManager } from "../events/index.js"
  * procesar cada partido, **en orden** (las rachas dependen de él):
  * - `player.match`: a cada jugador vinculado que ha jugado (y le cuenta), su partido y sus rachas;
  * - `team.streak`: las rachas del equipo (victorias y sin perder), para las cuentas del club;
- * - `totw.player`: a cada jugador vinculado del equipo de la semana.
+ * - `totw.player`: a cada jugador vinculado del equipo de la semana;
+ * - `account.update` (`level`): a quien sube de nivel de CasePuntos (ver accountAchievement.service).
  * Solo de partidos recientes (como `match.new`): al ponerse al día tras días sin sincronizar no se
  * avisa de lo viejo. Lo puro (rachas a partir de los partidos) tiene tests.
  */
@@ -100,6 +101,18 @@ export async function publishMatchNotifications(match: IMatch): Promise<void> {
         }
     } catch (err) {
         console.error("[Notify] Avisos del partido", match.matchId, err)
+    }
+}
+
+/** A quien ha subido de nivel */
+export async function publishLevelUps(ups: Pick<IAccountEventPayload, "userId" | "playerId" | "level" | "points">[]): Promise<void> {
+    if (!ups.length) return
+    // Puede no jugar en este club: entonces va sin nombre
+    const members = await ClubMemberModel.find({ playerId: { $in: ups.map((u) => u.playerId) } }, { playerId: 1, playerName: 1 }).lean()
+    const nameOf = new Map(members.map((m) => [m.playerId, m.playerName]))
+    for (const up of ups) {
+        const event: IAccountEventPayload = { kind: "level", ...up, playerName: nameOf.get(up.playerId) ?? "", at: new Date().toISOString() }
+        await publish(EVENT_KEYS.accountUpdate, event)
     }
 }
 

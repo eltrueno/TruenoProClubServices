@@ -1,3 +1,6 @@
+import type { LevelKey } from "../levels.js"
+import type { IPlayerStyle } from "../playerStyle.js"
+
 /**
  * Identidad global de un jugador de EA, común a todos los clubes (vive en la
  * base compartida, no en la de cada club). `playerId` es el personaId de EA,
@@ -11,6 +14,10 @@ export interface IPlayerIdentity {
     userId: string | null
     /** foto por defecto del jugador */
     imageUrl: string | null
+    /** marco, fondo y título, y la cuenta que los eligió: si el jugador cambia de cuenta, no se heredan */
+    style?: (IPlayerStyle & { userId: string }) | null
+    /** el nivel más alto del que ya se ha avisado a su cuenta (lo lleva el worker); el nivel real sale de sus CasePuntos */
+    notifiedLevel?: LevelKey | null
     createdAt?: Date | string
     updatedAt?: Date | string
 }

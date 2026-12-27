@@ -4,11 +4,11 @@
  * lados), su nota frente a su media, su puesto en las notas de su equipo, goles, asistencias,
  * minutos, sus hitos de este partido y un botón para verlo al detalle; si no, una línea discreta.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { playerForm, playerMoments } from "@/lib/matchInsights"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 
 const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchEntity[] | null; myId: string }>()
@@ -40,9 +40,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
     <section v-if="mine" class="you-card anim-in relative overflow-hidden rounded-2xl p-4 sm:p-5 ring-2 ring-primary/50 shadow-md">
         <div class="relative flex flex-col sm:flex-row sm:items-center gap-4">
             <div class="flex items-center gap-4 min-w-0">
-                <span class="shrink-0 size-16 sm:size-20 rounded-full overflow-hidden outline-2 outline-primary bg-primary/45">
-                    <img :src="imageFor(myId)" alt="" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                </span>
+                <PlayerFace :player-id="myId" class="size-19 sm:size-24 [--face:color-mix(in_oklab,var(--color-primary)_45%,transparent)]" />
                 <div class="min-w-0">
                     <p class="text-xs uppercase tracking-[0.25em] font-black text-primary">Tu partido{{ mine.ours ? "" : " (con el rival)" }}</p>
                     <p class="flex items-end gap-2">

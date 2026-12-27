@@ -1,5 +1,5 @@
 import {
-    ACHIEVEMENT_HIDDEN_ICON, ACHIEVEMENT_RARITY_LABELS, achievementIcon, achievementOwnershipLabel, achievementRatio, achievementRemainingLabel,
+    ACHIEVEMENT_HIDDEN_ICON, ACHIEVEMENT_RARITY_LABELS, achievementIcon, achievementOwnershipLabel, achievementRatio, achievementRemainingLabel, casePoints,
     type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue, type IClubMember
 } from "@trueno-proclub-services/shared"
 import {
@@ -41,7 +41,7 @@ export const achievementTitle = (a: PlayerAchievement) =>
 
 export const describeAchievement = (a: PlayerAchievement) => [
     description(a).replace(/\.$/, ""),
-    `${ACHIEVEMENT_RARITY_LABELS[a.def.rarity]}, ${a.def.points} puntos`,
+    `${ACHIEVEMENT_RARITY_LABELS[a.def.rarity]}, ${casePoints(a.def.points)}`,
     a.unlocked && a.unlockedAt ? `Conseguido el ${date(a.unlockedAt)}` : remaining(a),
     owners(a),
 ].filter(Boolean).join(" · ")
@@ -118,7 +118,7 @@ export async function renderAchievementImage(a: PlayerAchievement): Promise<Buff
 
         <text x="${RIGHT}" y="${CY - 32}" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="5" fill="#fff" fill-opacity="0.7">${unlocked ? "LOGRO CONSEGUIDO" : "LOGRO PENDIENTE"}</text>
         <text x="${RIGHT - 2}" y="${CY + 22}" font-family="${FONT}" font-size="${fitSize(rarity, W - PHOTO_W - RIGHT + 60, 50, 0.78)}" font-weight="900" letter-spacing="1" fill="${soft}">${rarity}</text>
-        <text x="${RIGHT}" y="${CY + 60}" font-family="${FONT}" font-size="25" font-weight="800" fill="#fff" fill-opacity="0.85">${def.points} puntos</text>
+        <text x="${RIGHT}" y="${CY + 60}" font-family="${FONT}" font-size="25" font-weight="800" fill="#fff" fill-opacity="0.85">${casePoints(def.points)}</text>
 
         ${nameLines.map((l, i) => `<text x="${X - 2}" y="${NAME_Y + i * 50}" font-family="${FONT}" font-size="${nameFont}" font-weight="900" letter-spacing="-1" fill="#fff">${escapeXml(l)}</text>`).join("")}
         ${desc.map((l, i) => `<text x="${X}" y="${descY + i * 35}" font-family="${FONT}" font-size="27" font-weight="600" fill="#fff" fill-opacity="0.8">${escapeXml(l)}</text>`).join("")}

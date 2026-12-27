@@ -6,7 +6,12 @@ const playerIdentitySchema = new Schema<IPlayerIdentity>(
     {
         playerId: { type: String, required: true, unique: true },
         userId: { type: String, default: null },
-        imageUrl: { type: String, default: null }
+        imageUrl: { type: String, default: null },
+        style: {
+            type: new Schema({ userId: String, frame: String, background: String, title: String }, { _id: false }),
+            default: undefined
+        },
+        notifiedLevel: { type: String, default: undefined }
     },
     { timestamps: true, versionKey: false, collection: "players" }
 )
