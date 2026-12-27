@@ -4,7 +4,8 @@ import { LEVELS, casePoints } from "./levels.js"
 import { achievementIcon } from "./achievementIcons.js"
 import { levelRewardsLabel, rewardsLabel } from "./playerStyle.js"
 import { endedText, streakText, type StreakKind } from "./streaks.js"
-import { raceValue, titleRankingPath } from "./titles.js"
+import { lastVoteDay, monthAwardName } from "./monthAward.js"
+import { MONTH_AWARD, raceValue, titleRankingPath } from "./titles.js"
 import type { AccountEventKind } from "./types/events.js"
 import type { INotification, MarketNotifyEvent } from "./types/notification.js"
 
@@ -80,6 +81,8 @@ const ACCOUNT_TEXT: Record<AccountEventKind, string> = {
     title: "Tienes un título nuevo",
     titleLost: "Te han quitado un título",
     titleWon: "Has ganado un título",
+    voteOpen: "Vota al jugador del mes",
+    voteWon: "Eres el jugador del mes",
 }
 const MARKET: Record<MarketNotifyEvent, { path: string; tone: NotificationTone; text: (who: string | null) => string }> = {
     interest: { path: PATH.chat, tone: "chat", text: (who) => `${who ?? "Alguien"} quiere hablar contigo` },
@@ -207,6 +210,18 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                     sub: [lost ? `${a.rival ?? "Otro jugador"} lleva ${amount}` : a.event === "titleWon" ? `Con ${amount}. Es tuyo para siempre` : `Con ${amount}. Póntelo en tu perfil`, ...when].join(" · "),
                     href: lost ? `${ctx.clubWeb}${titleRankingPath(period, race)}` : `${ctx.accounts}/perfil#titulo`,
                     ended: lost,
+                }
+            }
+            if (a.month) {
+                const won = a.event === "voteWon", votes = a.votes ?? 0
+                return {
+                    ...base,
+                    icon: { svg: null, path: PATH.star },
+                    tone: "star",
+                    tag: MONTH_AWARD.name,
+                    title: won ? `¡Eres el ${monthAwardName(a.month)}!` : `Vota al ${monthAwardName(a.month)}`,
+                    sub: [won ? `Con ${plural(votes, "voto", "votos")}. Ponte su marco y su título` : `Hasta el ${lastVoteDay(a.month)}, incluido`, ...when].join(" · "),
+                    href: won ? `${ctx.accounts}/perfil#marco` : `${ctx.accounts}/votar`,
                 }
             }
             return {

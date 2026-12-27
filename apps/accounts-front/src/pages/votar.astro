@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import VotePage from "../components/VotePage.vue";
+---
+
+<!-- Votación del jugador del mes, de todos los clubes (GET /player-of-the-month del api de cualquiera) -->
+<Layout title="Jugador del mes · Casemuro" description="Vota al jugador del mes de los clubes de la comunidad Casemuro, y mira quién lo ha sido los meses anteriores." wide>
+	<VotePage client:only="vue" />
+</Layout>

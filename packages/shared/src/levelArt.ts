@@ -3,7 +3,7 @@ import { SPECIAL_FRAME_KEYS, type FrameKey, type LevelKey, type SpecialFrameKey 
 /**
  * Los dibujos de cada nivel, en SVG: el marco de una carta (3:4), el aro de un avatar y el escudo. Cada
  * nivel gana piezas sobre el anterior, no solo color. Son texto para que los usen igual las webs (como
- * imagen, sin nodos en la página) y las imágenes para compartir. Al final, los marcos que se ganan con un logro.
+ * imagen, sin nodos en la página) y las imágenes para compartir. Al final, los marcos que no van con el nivel.
  */
 interface Metal { light: string; base: string; dark: string; glint: string; deep: string }
 const METAL: Record<FrameKey, Metal> = {
@@ -16,6 +16,7 @@ const METAL: Record<FrameKey, Metal> = {
     wreath: { light: "#fff0b8", base: "#d9a22f", dark: "#7a4c08", glint: "#ffe08a", deep: "#2f1d02" },
     ice: { light: "#f2feff", base: "#8fdcf5", dark: "#2a7fb0", glint: "#c9f3ff", deep: "#06283d" },
     barbedWire: { light: "#f3f5f8", base: "#a9b2be", dark: "#4a1013", glint: "#d6dbe2", deep: "#1d0507" },
+    monthPlayer: { light: "#e6efff", base: "#2f74ff", dark: "#0a2a80", glint: "#8fb8ff", deep: "#070b16" },
 }
 const TIER: Record<LevelKey, number> = { bronze: 0, silver: 1, gold: 2, elite: 3, legend: 4, myth: 5 }
 
@@ -152,7 +153,7 @@ export function levelTileSvg(key: FrameKey): string {
     return stretch(svg(w, h, m, s))
 }
 
-// ── Los que se ganan con un logro: laurel, hielo y alambrada ──
+// ── Los que no van con el nivel: laurel, hielo, alambrada y el del jugador del mes ──
 const isSpecial = (key: FrameKey): key is SpecialFrameKey => (SPECIAL_FRAME_KEYS as readonly string[]).includes(key)
 
 /** Una pieza de esquina repetida en las cuatro de una caja de w×h */
@@ -182,6 +183,18 @@ function wire(m: Metal, x: number, to: number, every: number, k = 1): string {
     const line = (color: string, extra: number) => `<g fill="none" stroke="${color}" stroke-linecap="round"><path d="M${x} 0V${to}" stroke-width="${(3.4 + extra) * k}"/><path d="${barbs}" stroke-width="${(2.4 + extra) * k}"/></g>`
     return line(m.deep, 2) + line(m.base, 0) + `<path d="${twist}" stroke="${m.light}" stroke-width="${1.2 * k}"/>`
 }
+
+const star = (m: Metal, cx: number, cy: number, r: number, width = 1.4) =>
+    `<path d="M${Array.from({ length: 10 }, (_, i) => {
+        const a = (Math.PI / 5) * i - Math.PI / 2, k = i % 2 ? r * 0.45 : r
+        return `${(cx + k * Math.cos(a)).toFixed(1)} ${(cy + k * Math.sin(a)).toFixed(1)}`
+    }).join("L")}Z" fill="${m.light}" stroke="${m.deep}" stroke-width="${width}" stroke-linejoin="round"/>`
+/** Corte en ángulo de la esquina, con su filo claro y una raya paralela */
+const slash = (m: Metal) =>
+    `<path d="M0 0H104L90 13H44L13 44V90L0 104Z" fill="${m.base}" stroke="${m.deep}" stroke-width="1.2"/><path d="M0 0H104L99.5 4H42L4 42V99.5L0 104Z" fill="${m.glint}"/><path d="M44 13L13 44V90L4 99.5V42L42 4H56Z" fill="${m.dark}" opacity=".45"/><path d="M53 19H78L72 25H56L25 56V72L19 78V53Z" fill="${m.base}" stroke="${m.deep}" stroke-width="1"/>`
+/** Banda negra con una línea de luz por dentro */
+const onyx = (w: number, h: number, t: number, r: number, m: Metal) =>
+    `<rect x="${t / 2}" y="${t / 2}" width="${w - t}" height="${h - t}" rx="${r}" fill="none" stroke="${m.deep}" stroke-width="${t}"/><path d="M0 0H${r}L0 ${r}ZM${w} 0V${r}L${w - r} 0ZM0 ${h}V${h - r}L${r} ${h}ZM${w} ${h}H${w - r}L${w} ${h - r}Z" fill="${m.deep}"/><rect x="${t}" y="${t}" width="${w - t * 2}" height="${h - t * 2}" rx="${r - t / 2}" fill="none" stroke="${m.base}" stroke-width="2.4"/><rect x="${t}" y="${t}" width="${w - t * 2}" height="${h - t * 2}" rx="${r - t / 2}" fill="none" stroke="${m.light}" stroke-width=".9"/>`
 
 interface SpecialArt { frame(m: Metal): string; ring(m: Metal): string; edge(m: Metal): string; tile(m: Metal): string }
 /** En `edge`, los adornos solo en la esquina (90 de 220): lo del medio se estira */
@@ -213,12 +226,21 @@ const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
         tile: (m) => svg(100, 117, m, `<rect x="4" y="4" width="92" height="109" rx="10" fill="none" stroke="${m.dark}" stroke-width="9"/>` +
             sides(wire(m, 7, 117, 27, 0.8), 100) + `<g transform="matrix(0 1 1 0 0 0)">${wire(m, 7, 100, 27, 0.8)}</g><g transform="matrix(0 -1 1 0 0 117)">${wire(m, 7, 100, 27, 0.8)}</g>`),
     },
+    monthPlayer: {
+        frame: (m) => svg(W, H, m, onyx(W, H, 11, 18, m) + four(W, H, slash(m)) +
+            `<path d="M98 0H202L184 27H116Z" fill="${m.deep}" stroke="${m.base}" stroke-width="2.2" stroke-linejoin="round"/>` + sides(`<path d="M112 6H128L136 19H120Z" fill="${m.base}"/>`) + star(m, 150, 13, 11, 0) +
+            `<path d="M112 400L122 388H178L188 400Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1.2"/>`),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="43" fill="none" stroke="${m.deep}" stroke-width="10"/><circle cx="50" cy="50" r="44.6" fill="none" stroke="${m.base}" stroke-width="4.6" stroke-dasharray="54 16.06" stroke-dashoffset="-8.03" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="38.8" fill="none" stroke="${m.light}" stroke-width="1.6"/>` +
+            `<path d="M33 0H67L59 17H41Z" fill="${m.deep}" stroke="${m.base}" stroke-width="1.8" stroke-linejoin="round"/>` + star(m, 50, 8.6, 7.4, 0)),
+        edge: (m) => svg(220, 220, m, onyx(220, 220, 11, 18, m) + four(220, 220, `<g transform="scale(.82)">${slash(m)}</g>`)),
+        tile: (m) => svg(100, 117, m, onyx(100, 117, 8, 13, m) + four(100, 117, `<path d="M0 0H42L33 9H20L9 20V33L0 42Z" fill="${m.base}" stroke="${m.deep}" stroke-width="1.2"/><path d="M0 0H42L39 3H16L3 16V39L0 42Z" fill="${m.glint}"/>`) + `<path d="M32 0H68L59 18H41Z" fill="${m.deep}" stroke="${m.base}" stroke-width="2" stroke-linejoin="round"/>` + star(m, 50, 9, 7.6, 0)),
+    },
 }
 
 const DRAW = { frame: levelFrameSvg, ring: levelRingSvg, badge: levelBadgeSvg, edge: levelEdgeSvg, tile: levelTileSvg }
 export type LevelArtKind = keyof typeof DRAW
 export const LEVEL_ART_KINDS = Object.keys(DRAW) as LevelArtKind[]
-/** Los marcos de un logro no tienen escudo: ese es siempre el del nivel */
+/** Los que no van con el nivel no tienen escudo: ese es siempre el del nivel */
 export type FrameArtKind = Exclude<LevelArtKind, "badge">
 export const FRAME_ART_KINDS = LEVEL_ART_KINDS.filter((k): k is FrameArtKind => k !== "badge")
 export function levelArtSvg(kind: "badge", key: LevelKey): string

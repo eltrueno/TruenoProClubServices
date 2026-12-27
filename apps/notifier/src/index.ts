@@ -104,11 +104,12 @@ async function handleInbox(club: string, key: string, content: unknown) {
 }
 
 /** A cada cuenta, según lo que tenga encendido: se guarda (y a sus pestañas) y por push */
-async function sendDrafts(club: string, label: string, drafts: Draft[]) {
+async function sendDrafts(from: string, label: string, drafts: Draft[]) {
     if (!drafts.length) return
     const prefs = await readPrefs(drafts.map((d) => d.userId))
     let saved = 0, pushed = 0
     for (const d of drafts) {
+        const club = d.community ? NOTIFY_COMMUNITY : from
         const p = prefs.get(d.userId) ?? NOTIFY_PREFS_DEFAULTS
         const kind = d.notification.kind
         if (inboxOn && p.web[kind]) {
@@ -125,7 +126,7 @@ async function sendDrafts(club: string, label: string, drafts: Draft[]) {
             pushed++
         }
     }
-    console.info(`[Notifier] ${club} · ${label} → ${saved} guardada(s), ${pushed} push`)
+    console.info(`[Notifier] ${from} · ${label} → ${saved} guardada(s), ${pushed} push`)
 }
 
 for (const club of CLUBS) {

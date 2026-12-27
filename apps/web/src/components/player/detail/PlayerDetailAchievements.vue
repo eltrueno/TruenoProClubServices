@@ -28,13 +28,13 @@
         </SectionCard>
 
         <!-- ═══ TÍTULOS EN JUEGO ═══ -->
-        <SectionCard v-if="titles.length" title="Títulos" hint="Los que lleva ahora y los meses que ha ganado en este club.">
+        <SectionCard v-if="titles.length" title="Títulos" hint="Los que lleva ahora y los meses que ha ganado.">
             <template #actions><a href="/ranking" class="btn btn-sm bg-base-300 rounded-xl">Ver el ranking</a></template>
             <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <li v-for="t in titles" :key="t.key">
-                    <a :href="titleRankingPath(t.period, t.race)" class="flex h-full items-center gap-3 rounded-xl px-3 py-2.5 ring-1 hover:bg-base-content/5" :class="t.live ? 'ring-primary bg-primary/10' : 'ring-base-content/10 bg-base-100/60'">
-                        <svg class="size-7 shrink-0" :class="t.period === SEASON.key ? 'text-amber-500' : 'text-violet-500'" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.2a1 1 0 0 1 1.6-.75L8.6 9l2.55-4.25a1 1 0 0 1 1.7 0L15.4 9l3.4-2.55a1 1 0 0 1 1.6.95l-1.5 8.6a1 1 0 0 1-1 .85H6.1a1 1 0 0 1-1-.85L3.6 7.2ZM6 18.5h12v1.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1.5Z" /></svg>
-                        <span class="min-w-0"><span class="block font-bold leading-tight">{{ t.name }}</span><span class="block text-xs text-base-content/75">{{ raceValue(t.race, t.value) }}{{ t.live ? " · en juego" : "" }}</span></span>
+                    <a :href="t.race === MONTH_AWARD.key ? monthAwardPath(t.period) : titleRankingPath(t.period, t.race)" class="flex h-full items-center gap-3 rounded-xl px-3 py-2.5 ring-1 hover:bg-base-content/5" :class="t.live ? 'ring-primary bg-primary/10' : 'ring-base-content/10 bg-base-100/60'">
+                        <svg class="size-7 shrink-0" :class="t.period === SEASON.key || t.race === MONTH_AWARD.key ? 'text-amber-500' : 'text-violet-500'" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 7.2a1 1 0 0 1 1.6-.75L8.6 9l2.55-4.25a1 1 0 0 1 1.7 0L15.4 9l3.4-2.55a1 1 0 0 1 1.6.95l-1.5 8.6a1 1 0 0 1-1 .85H6.1a1 1 0 0 1-1-.85L3.6 7.2ZM6 18.5h12v1.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1.5Z" /></svg>
+                        <span class="min-w-0"><span class="block font-bold leading-tight">{{ t.name }}</span><span class="block text-xs text-base-content/75">{{ t.race === MONTH_AWARD.key ? `${t.value} ${t.value === 1 ? "voto" : "votos"}` : raceValue(t.race, t.value) }}{{ t.live ? " · en juego" : "" }}</span></span>
                     </a>
                 </li>
             </ul>
@@ -151,7 +151,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useAuth } from "@/composables/useAuth"
 import {
     ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS,
-    SEASON, TITLE_RACES, achievementOwnershipLabel, achievementRatio, formatPoints, heldTitles, isAchievementNear, raceValue, titleRankingPath,
+    MONTH_AWARD, SEASON, TITLE_RACES, achievementOwnershipLabel, addMonthAwards, achievementRatio, formatPoints, heldTitles, isAchievementNear, monthAwardPath, raceValue, titleRankingPath,
     type AchievementCategory, type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue, type TitleRaceKey, type TitleStanding
 } from "@trueno-proclub-services/shared"
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
@@ -160,6 +160,7 @@ import { useAchievementDefinitions } from "@/composables/useAchievementDefinitio
 import { accountsUrl, editProfileUrl, rankingUrl } from "@/lib/accounts"
 import { CLUB } from "@/config/club"
 import { useTitles } from "@/composables/useTitles"
+import { useMonthAward } from "@/composables/useMonthAward"
 import { useRanking } from "@/composables/useRanking"
 import LevelSummary from "@/components/levels/LevelSummary.vue"
 import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query"
@@ -191,13 +192,15 @@ onMounted(() => loadDefinitions())
 const { rowOf, load: loadRanking } = useRanking()
 const standingRow = computed(() => rowOf(props.profile.member.playerId))
 onMounted(() => loadRanking())
-// Los títulos que lleva y los meses que ha ganado aquí
+// Los títulos que lleva y los meses que ha ganado aquí, y los de jugador del mes
 const { data: clubTitles, load: loadTitles } = useTitles()
-onMounted(() => loadTitles())
+const { data: award, load: loadAward } = useMonthAward()
+onMounted(() => { void loadTitles(); void loadAward() })
 const titles = computed(() => {
     const { month, season, winners } = clubTitles.value
     const past = winners.map((w) => ({ period: w.period, races: Object.fromEntries(TITLE_RACES.map((r) => [r.key, { holder: w.holders[r.key], table: [] }])) as Record<TitleRaceKey, TitleStanding> }))
-    return heldTitles([month, season, ...past].map((p) => ({ ...p, clubId: 0, clubName: CLUB.name }))).get(props.profile.member.playerId) ?? []
+    const held = heldTitles([month, season, ...past].map((p) => ({ ...p, clubId: 0, clubName: CLUB.name })))
+    return addMonthAwards(held, (award.value?.winners ?? []).map((w) => ({ period: w.period, winner: w, closedAt: new Date(0) }))).get(props.profile.member.playerId) ?? []
 })
 
 /*

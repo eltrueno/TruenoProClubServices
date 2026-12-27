@@ -8,7 +8,7 @@
  *   descripción y la imagen de esa ficha o ese partido, y la URL normal como og:url;
  *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero; con `&tab=compare&vs=…`, la de la
  *   comparación con ese jugador; y con `&logro=…`, la de ese logro.
- *   /ranking, con el periodo de `?ver=` y, con `&titulo=…`, la de ese título;
+ *   /ranking, con el periodo de `?ver=` y, con `&titulo=…`, la de ese título (o la del jugador del mes);
  * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
  * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
  *
@@ -31,7 +31,7 @@ function rankingPage(params) {
     const valid = when === "temporada" || /^\d{4}-\d{2}$/.test(when)
     if (valid) page.set("ver", when)
     let path = `ranking/${valid ? when : "mes"}`
-    if (/^(pichichi|asistente|cerebro|mariscal|muro|zamora|mvp)$/.test(title)) {
+    if (/^(pichichi|asistente|cerebro|mariscal|muro|zamora|mvp|jugador-del-mes)$/.test(title)) {
         path += `/${title}`
         page.set("titulo", title)
     }

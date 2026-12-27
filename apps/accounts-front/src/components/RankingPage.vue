@@ -13,6 +13,7 @@ import LevelAvatar from "./levels/LevelAvatar.vue"
 import LevelBadge from "./levels/LevelBadge.vue"
 import CasePointsIcon from "./levels/CasePointsIcon.vue"
 import PodiumSteps from "./levels/PodiumSteps.vue"
+import VoteNotice from "./VoteNotice.vue"
 
 const PAGE = 50
 const VIEWS = [{ value: "total", label: "Total" }, { value: "month", label: "Este mes" }] as const
@@ -60,8 +61,9 @@ const levels = LEVELS.filter((l) => !l.secret)
             <h1 class="text-3xl sm:text-4xl font-black tracking-tight">Ranking</h1>
             <p class="text-base-content/75 mt-1">Los CasePuntos se ganan con los logros, en cualquiera de los clubes.</p>
             <p class="text-sm text-base-content/75 mt-1">¿Buscas al Pichichi? Mira el ranking de
-                <template v-for="(c, i) in CLUBS" :key="c.id">{{ i ? " o " : "" }}<a :href="`${c.webUrl}/ranking`" class="link font-semibold">{{ clubShortName(c.name) }}</a></template>.</p>
+                <template v-for="(c, i) in CLUBS" :key="c.id">{{ i ? " o " : "" }}<a :href="`${c.webUrl}/ranking`" class="link font-semibold">{{ clubShortName(c.name) }}</a></template>. Y también hay <a href="/votar" class="link font-semibold">jugador del mes</a>, por votación.</p>
         </header>
+        <VoteNotice />
 
         <div class="flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Qué CasePuntos cuentan" class="inline-flex rounded-full bg-base-200 p-1 ring-1 ring-base-content/10">

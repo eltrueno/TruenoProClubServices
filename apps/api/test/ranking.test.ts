@@ -163,7 +163,7 @@ describe("aspecto para otros servicios (/styles)", () => {
         const { levels, frames, backgrounds, titles } = await json("")
         expect(levels.map((l: any) => l.key)).toEqual(["bronze", "silver", "gold", "elite", "legend"])
         expect(backgrounds.find((b: any) => b.key === "burst").how).toBe("Nivel Oro (300 CasePuntos)")
-        expect(frames.map((f: any) => f.name)).toEqual(["Alambrada"]) // los otros dos salen de logros ocultos
+        expect(frames.map((f: any) => f.name)).toEqual(["Alambrada", "Jugador del mes"]) // los otros dos salen de logros ocultos
         expect(backgrounds.find((b: any) => b.key === "spain").group).toBe("country")
         expect([...frames, ...backgrounds, ...titles].some((x: any) => x.how.includes("oculto"))).toBe(false)
         for (const url of [...levels, ...frames, ...backgrounds].flatMap((x: any) => Object.values(x.images) as string[])) {

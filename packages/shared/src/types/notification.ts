@@ -104,7 +104,7 @@ export interface INotificationTotw {
     avgRating: number
 }
 
-/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto, nivel nuevo, títulos que ganas o pierdes */
+/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto, nivel nuevo, títulos que ganas o pierdes, jugador del mes */
 export interface INotificationAccount {
     event: AccountEventKind
     playerId: string
@@ -115,6 +115,9 @@ export interface INotificationAccount {
     /** solo en `title`, `titleLost` y `titleWon` */
     title?: IAccountEventTitle
     rival?: string
+    /** solo en `voteOpen` y `voteWon`: el mes, YYYY-MM */
+    month?: string
+    votes?: number
 }
 
 /**

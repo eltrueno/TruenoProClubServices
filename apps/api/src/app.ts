@@ -38,6 +38,7 @@ import adminRouter from "./routes/admin.js"
 import { getClubRanking } from "./controllers/ranking.controller.js"
 import stylesRouter from "./routes/styles.js"
 import titlesRouter from "./routes/titles.js"
+import playerOfTheMonthRouter from "./routes/playerOfTheMonth.js"
 
 app.use("/club", clubRouter);
 app.use("/members", membersRouter);
@@ -48,6 +49,7 @@ app.use("/admin", adminRouter)
 app.get("/ranking", getClubRanking)
 app.use("/styles", stylesRouter)
 app.use("/titles", titlesRouter)
+app.use("/player-of-the-month", playerOfTheMonthRouter)
 
 // Lo público de los ajustes del club (el aviso de la web)
 import { getPublicSettings } from "./controllers/adminSettings.controller.js"
@@ -116,6 +118,17 @@ app.get("/", async function (req, res) {
                     { "/players?ids=a,b | ?users=a,b": "Resolved look of each player: points, level, frame, background and title" },
                     { "/art/level/{kind}/{key}.svg": "Level art" },
                     { "/art/background/{shape}/{key}.svg": "Background art" }
+                ]
+            },
+            {
+                "/titles": [
+                    { "/": "Live titles of the club (current month and season) and past monthly winners" },
+                    { "/{YYYY-MM | fc27}": "Live titles of a whole period" }
+                ]
+            },
+            {
+                "/player-of-the-month": [
+                    { "/": "Community vote: open ballot with its candidates, current player of the month and past winners" }
                 ]
             },
             {

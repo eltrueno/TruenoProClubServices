@@ -35,6 +35,7 @@ describe("Worker de vistas previas", () => {
             ["/ranking?ver=2026-11&titulo=pichichi", "ranking/2026-11/pichichi"],
             ["/ranking?titulo=muro", "ranking/mes/muro"],
             ["/ranking?titulo=mariscal", "ranking/mes/mariscal"],
+            ["/ranking?ver=2026-12&titulo=jugador-del-mes", "ranking/2026-12/jugador-del-mes"],
         ]
         for (const [from, to] of cases) {
             asked.length = 0

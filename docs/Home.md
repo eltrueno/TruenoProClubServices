@@ -40,6 +40,7 @@ Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definicione
 - **CasePuntos y niveles**: la suma de los logros de un jugador en todos los clubes y en su cuenta. Da el nivel (con su marco) y el puesto en el [ranking](https://accounts.casemuro.stream/ranking). Ver [API](API#casepuntos-y-ranking) y, para usarlo desde otro servicio, [Aspecto para otros servicios](API#aspecto-para-otros-servicios).
 - **Editar perfil** ([accounts/perfil](https://accounts.casemuro.stream/perfil)): el marco, el fondo y el título de tu jugador, que se desbloquean con niveles, logros o siendo sub. Ver [WEB](WEB#editar-perfil).
 - **Títulos en juego**: Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada. Se pueden perder; quien acaba el mes con uno se lo queda para siempre. Se ven en `/ranking` de cada web. Ver [API](API#títulos-en-juego).
+- **Jugador del mes**: uno entre todos los clubes, por votación, del 1 al 5 de cada mes en [accounts/votar](https://accounts.casemuro.stream/votar). Ver [API](API#jugador-del-mes).
 - **Discord**: cada usuario conecta su Discord en accounts; el bot saca de ahí (auth, con token de API) a quién mencionar. Ya no hay fichero de jugadores en el bot.
 - **Sesión**: cookie de dominio `.casemuro.stream` emitida por el auth service; las rutas protegidas del api la validan contra `get-session`.
 

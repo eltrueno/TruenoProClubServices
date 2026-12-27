@@ -23,6 +23,8 @@ const clubTitlesSchema = new Schema<ClubTitlesDocument>(
         period: { type: String, required: true },
         games: { type: Number, default: 0 },
         races: { type: Schema.Types.Mixed, required: true },
+        // Solo en los meses: lo de todos los que jugaron, para la votación del jugador del mes
+        players: { type: Schema.Types.Mixed },
         notices: { type: Schema.Types.Mixed }
     },
     { timestamps: true, versionKey: false, collection: "club_titles" }

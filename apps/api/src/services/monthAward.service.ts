@@ -1,0 +1,99 @@
+import {
+    lastVotedPeriod, lookOf, monthCandidates, monthOf, voteWindow, votingPeriod,
+    type IMonthAward, type IMonthWinner, type IMyMonthVote, type MonthFace
+} from "@trueno-proclub-services/shared"
+import { ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import * as ClubMemberService from "./clubMember.service.js"
+import { getAppearances } from "./styleCatalog.service.js"
+
+/**
+ * La votación del jugador del mes (shared/monthAward.ts). Todo está en la base compartida, así que el api de
+ * cualquier club responde lo mismo y vale para votar. Quien cuenta los votos al cerrar es el worker.
+ *
+ * El voto es secreto: de aquí solo sale cuántos hay y, a cada cuenta, el suyo.
+ */
+
+const candidatesOf = async (period: string) =>
+    monthCandidates(await ClubTitlesModel.find({ period }, { _id: 0, clubId: 1, clubName: 1, players: 1 }).lean())
+const countVoters = (period: string) => MonthVoteModel.countDocuments({ period })
+const iso = (ms: number) => new Date(ms).toISOString()
+
+/** La foto y el aspecto de cada uno, jueguen o no en este club */
+async function getFaces(playerIds: string[]): Promise<(playerId: string) => MonthFace> {
+    if (!playerIds.length) return () => ({ imageUrl: null, points: 0, look: lookOf(0) })
+    const [images, appearances] = await Promise.all([ClubMemberService.getImages(playerIds), getAppearances({ playerIds }, "")])
+    const byId = new Map(appearances.map((a) => [a.playerId, a]))
+    return (playerId) => {
+        const a = byId.get(playerId)
+        return {
+            imageUrl: images.get(playerId) ?? null, points: a?.points ?? 0,
+            look: a ? { frame: a.frame.key, background: a.background?.key ?? null, title: a.title } : lookOf(0),
+        }
+    }
+}
+
+export async function computeMonthAward(now = new Date()): Promise<IMonthAward> {
+    const period = votingPeriod(now), last = lastVotedPeriod(now)
+    const [candidates, voters, awards, voted] = await Promise.all([
+        period ? candidatesOf(period) : [],
+        period ? countVoters(period) : 0,
+        MonthAwardModel.find({}, { _id: 0, period: 1, winner: 1, voters: 1, closedAt: 1 }).sort({ period: -1 }).lean(),
+        MonthVoteModel.exists({ period: last }),
+    ])
+    const closed = awards.filter((a) => a.closedAt)
+    const face = await getFaces([...new Set([...candidates, ...closed.flatMap((a) => a.winner ?? [])].map((p) => p.playerId))])
+    const winners = closed.flatMap(({ period, winner, voters }): IMonthWinner[] => (winner ? [{ ...winner, ...face(winner.playerId), period, voters }] : []))
+    const next = monthOf(now)
+    return {
+        voting: period && candidates.length
+            ? { period, opensAt: iso(voteWindow(period).opensAt), closesAt: iso(voteWindow(period).closesAt), voters, candidates: candidates.map((c) => ({ ...c, ...face(c.playerId) })) }
+            : null,
+        next: { period: next, opensAt: iso(voteWindow(next).opensAt) },
+        counting: voted && !closed.some((a) => a.period === last) ? last : null,
+        current: winners.find((w) => w.period === closed[0]?.period) ?? null,
+        winners,
+    }
+}
+
+const TTL = 30_000
+let cached: { at: number; award: Promise<IMonthAward> } | null = null
+/** Recalculado como mucho cada medio minuto: mientras se vota lo piden las dos webs */
+export function getMonthAward(): Promise<IMonthAward> {
+    if (!cached || Date.now() - cached.at > TTL) {
+        const entry = { at: Date.now(), award: computeMonthAward() }
+        entry.award.catch(() => { if (cached === entry) cached = null })
+        cached = entry
+    }
+    return cached.award
+}
+
+const playerOf = async (userId: string) => (await PlayerIdentityModel.findOne({ userId }, { _id: 0, playerId: 1 }).lean())?.playerId ?? null
+
+/** Mi voto en la votación abierta */
+export async function getMyVote(userId: string, now = new Date()): Promise<IMyMonthVote> {
+    const period = votingPeriod(now)
+    const [playerId, vote, voters] = await Promise.all([
+        playerOf(userId),
+        period ? MonthVoteModel.findOne({ period, userId }, { _id: 0, candidateId: 1 }).lean() : null,
+        period ? countVoters(period) : 0,
+    ])
+    return { period, playerId, candidateId: vote?.candidateId ?? null, voters }
+}
+
+/** Por qué no se puede votar: VOTE_CLOSED, NOT_LINKED, SELF_VOTE o NOT_A_CANDIDATE */
+export class VoteError extends Error {}
+
+/** Vota, o cambia el voto. Lanza VoteError */
+export async function castVote(userId: string, candidateId: string, now = new Date()): Promise<IMyMonthVote> {
+    const period = votingPeriod(now)
+    if (!period) throw new VoteError("VOTE_CLOSED")
+    const [playerId, candidates] = await Promise.all([playerOf(userId), candidatesOf(period)])
+    if (!playerId) throw new VoteError("NOT_LINKED")
+    if (playerId === candidateId) throw new VoteError("SELF_VOTE")
+    if (!candidates.some((c) => c.playerId === candidateId)) throw new VoteError("NOT_A_CANDIDATE")
+    const save = () => MonthVoteModel.updateOne({ period, userId }, { $set: { candidateId } }, { upsert: true })
+    // Dos a la vez de la misma cuenta: el índice único rechaza el segundo, que ya encuentra la fila
+    await save().catch((err) => { if (err?.code !== 11000) throw err; return save() })
+    cached = null
+    return { period, playerId, candidateId, voters: await countVoters(period) }
+}

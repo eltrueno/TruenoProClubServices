@@ -1,5 +1,5 @@
-import { SEASON, TITLE_RACES, emptyTitlePeriod, heldTitles, isClosed, isMonth, monthOf, type HeldTitle, type IClubTitles, type ITitlePeriod } from "@trueno-proclub-services/shared"
-import { ClubTitlesModel } from "@trueno-proclub-services/shared/models"
+import { SEASON, TITLE_RACES, addMonthAwards, emptyTitlePeriod, heldTitles, isClosed, isMonth, monthOf, type HeldTitle, type IClubTitles, type ITitlePeriod } from "@trueno-proclub-services/shared"
+import { ClubTitlesModel, MonthAwardModel } from "@trueno-proclub-services/shared/models"
 
 /** Títulos en juego (Pichichi, Mariscal, Zamora…): los calcula el worker de cada club y están en la base compartida */
 
@@ -7,7 +7,7 @@ const publicPeriod = ({ period, games, races }: ITitlePeriod): ITitlePeriod => (
 
 /** Cómo van en un club y quién ha ganado cada mes */
 export async function getClubTitles(clubId: number, now = new Date()): Promise<IClubTitles> {
-    const periods = await ClubTitlesModel.find({ clubId }).lean()
+    const periods = await ClubTitlesModel.find({ clubId }, { players: 0, notices: 0 }).lean()
     const of = (period: string) => { const found = periods.find((p) => p.period === period); return found ? publicPeriod(found) : emptyTitlePeriod(period) }
     return {
         month: of(monthOf(now)),
@@ -22,12 +22,16 @@ export async function getClubTitles(clubId: number, now = new Date()): Promise<I
 /** Un periodo entero (YYYY-MM o la temporada); null si no existe o no se jugó */
 export async function getClubPeriod(clubId: number, period: string): Promise<ITitlePeriod | null> {
     if (!isMonth(period) && period !== SEASON.key) return null
-    const found = await ClubTitlesModel.findOne({ clubId, period }).lean()
+    const found = await ClubTitlesModel.findOne({ clubId, period }, { players: 0, notices: 0 }).lean()
     return found && publicPeriod(found)
 }
 
-/** Los que tiene cada jugador, de todos los clubes */
+/** Los que tiene cada jugador, de todos los clubes, con los de jugador del mes */
 export async function getHeldTitles(): Promise<Map<string, HeldTitle[]>> {
     const holders = Object.fromEntries(TITLE_RACES.map((r) => [`races.${r.key}.holder`, 1]))
-    return heldTitles(await ClubTitlesModel.find({}, { _id: 0, clubId: 1, clubName: 1, period: 1, ...holders }).lean())
+    const [periods, awards] = await Promise.all([
+        ClubTitlesModel.find({}, { _id: 0, clubId: 1, clubName: 1, period: 1, ...holders }).lean(),
+        MonthAwardModel.find({ closedAt: { $ne: null } }, { _id: 0, period: 1, winner: 1, closedAt: 1 }).lean(),
+    ])
+    return addMonthAwards(heldTitles(periods), awards)
 }

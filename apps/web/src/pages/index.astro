@@ -5,6 +5,7 @@ import JoinClubCta from "@components/home/JoinClubCta.astro";
 import MadeByCard from "@components/home/MadeByCard.astro";
 import HomeHero from "@components/home/HomeHero.astro";
 import ClubTicker from "@components/home/ClubTicker.vue";
+import VoteBanner from "@components/ranking/VoteBanner.vue";
 import ClubPulse from "@components/home/ClubPulse.vue";
 import PointsPodium from "@components/home/PointsPodium.vue";
 import TeamRecords from "@components/home/TeamRecords.vue";
@@ -33,6 +34,8 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 		<div class="flex flex-col gap-10 lg:gap-14">
 			<HomeHero />
 			<noscript><MatchesSummary matches={latestMatches} title="Últimos partidos" /></noscript>
+			<!-- Los primeros días del mes: votar al jugador del mes -->
+			<VoteBanner client:only="vue" />
 			<!-- Cinta LED a todo el ancho con lo último del club -->
 			<ClubTicker client:only="vue" />
 		</div>

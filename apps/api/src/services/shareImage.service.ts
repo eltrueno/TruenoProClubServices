@@ -1,5 +1,5 @@
-import sharp from "sharp"
-import { CHEMISTRY_MIN_GAMES, backgroundSvg, casePoints, chemistryKind, levelBadgeSvg, levelColor, levelFor, lookOf, type ChemistryKind, type IClubMember, type IPlayerStats, type IShownStyle, type Mate } from "@trueno-proclub-services/shared"
+import sharp, { type OverlayOptions } from "sharp"
+import { CHEMISTRY_MIN_GAMES, backgroundSvg, casePoints, chemistryKind, levelArtSvg, levelBadgeSvg, levelColor, levelFor, lookOf, type BackgroundKey, type ChemistryKind, type FrameKey, type IClubMember, type IPlayerStats, type IShownStyle, type Mate } from "@trueno-proclub-services/shared"
 
 /**
  * Vistas previas de enlaces de fichas, partidos y química (og:image), al estilo de las de la web
@@ -229,10 +229,55 @@ export async function playerPhoto(url: string | null | undefined, W = 520, side:
     return sharp(photo).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer()
 }
 
+/** Hasta dónde llega la cintura en las fotos (salen sentados): lo de abajo no se enseña */
+const WAIST = 0.76
+
+/**
+ * La carta de un jugador, como en la plantilla: su fondo (o el degradado del club), la foto (de cintura para arriba)
+ * y el marco. Con esquinas redondeadas. Sin `look` (no se saben sus CasePuntos), sin marco
+ */
+export async function playerCard(url: string | null | undefined, look: { frame: FrameKey; background: BackgroundKey | null } | null, primary: string, W = 384): Promise<Buffer> {
+    const H = Math.round((W * 4) / 3), photoH = Math.round(H * 0.92)
+    const rect = (fill: string, defs = "") => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${defs}<rect width="${W}" height="${H}" rx="22" fill="${fill}"/></svg>`)
+    const file = (url && (await fetchImage(url))) || (await fetchImage(`${WEB_URL}/players/placeholder_top_transp.png`))
+    const layers: OverlayOptions[] = [{ input: rect("url(#g)", `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${primary}"/><stop offset="1" stop-color="${BASE}"/></linearGradient></defs>`) }]
+    // Los fondos generales son semitransparentes: debajo sigue el color del club
+    if (look?.background) layers.push({ input: await sharp(Buffer.from(backgroundSvg(look.background))).resize(W, H, { fit: "cover" }).png().toBuffer() })
+    if (file) layers.push({ input: await sharp(file).resize(W, Math.round(photoH / WAIST), { fit: "cover", position: "top" }).extract({ left: 0, top: 0, width: W, height: photoH }).png().toBuffer(), left: 0, top: H - photoH })
+    if (look) layers.push({ input: await sharp(Buffer.from(levelArtSvg("frame", look.frame)), { density: 150 }).resize(W, H).png().toBuffer() })
+    layers.push({ input: rect("#fff"), blend: "dest-in" })
+    return sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(layers).png().toBuffer()
+}
+
+/** Los CasePuntos de un jugador y el estilo que lleva; null si no se saben (la imagen sale sin nivel) */
+export type Standing = { points: number; style: IShownStyle | null } | null
+
+/**
+ * El escudo del nivel con su nombre y, debajo, el título que lleva (o sus CasePuntos). `x` es el borde de fuera:
+ * con `end`, el escudo queda a la derecha. `plate`: sobre una placa oscura, para leerlo encima de la foto
+ */
+export async function levelTag(s: Standing | undefined, x: number, top: number, { size = 52, width = 340, anchor = "start" as "start" | "end", plate = false } = {}): Promise<{ text: string; layers: Overlay[] }> {
+    if (!s) return { text: "", layers: [] }
+    const level = levelFor(s.points), title = lookOf(s.points, s.style).title
+    const under = title ? `«${title.name}»` : casePoints(s.points)
+    const gap = Math.round(size * 1.19), tx = anchor === "start" ? x + gap : x - gap
+    const line = (y: number, attrs: string, value: string) => `<text x="${tx}" y="${top + size * y}" text-anchor="${anchor}" font-family="${FONT}" ${attrs}>${escapeXml(value)}</text>`
+    const underSize = fitSize(under, width - gap, size * 0.35, 0.56)
+    const PAD = 9, plateW = gap + Math.max(level.name.length * size * 0.32, under.length * underSize * 0.56) + PAD * 2 + 4
+    return {
+        text: (plate ? `<rect x="${anchor === "start" ? x - PAD : x + PAD - plateW}" y="${top - PAD}" width="${plateW}" height="${size + PAD * 2}" rx="14" fill="${BASE}" fill-opacity="0.82"/>` : "")
+            + line(0.48, `font-size="${size / 2}" font-weight="900" fill="${levelColor(level.key).light}"`, level.name)
+            + line(0.92, `font-size="${underSize}" font-weight="700" fill="#fff" fill-opacity="0.8"`, under),
+        layers: [{ input: await sharp(Buffer.from(levelBadgeSvg(level.key)), { density: 288 }).resize(size, size).png().toBuffer(), left: anchor === "start" ? x : x - size, top }],
+    }
+}
+
 export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, points: number | null = null, style: IShownStyle | null = null): Promise<Buffer> {
     const c = await getClub()
     const accent = mixWithWhite(c.primary, 0.45)
-    const [photo, logo] = await Promise.all([playerPhoto(member.imageUrl), crest(c.logo, c.logoMono, 44)])
+    const look = points === null ? null : lookOf(points, style)
+    const CARD_W = 390
+    const [card, logo] = await Promise.all([playerCard(member.imageUrl, look, c.primary, CARD_W), crest(c.logo, c.logoMono, 44)])
 
     const textX = 560
     const width = OG_WIDTH - textX - MARGIN
@@ -250,18 +295,15 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, p
     // derecha está la media en grande
     const LOGO_TOP = FOOTER_Y - 34
     // El nivel, encima del nombre (la media en grande queda a su derecha)
-    const level = points === null ? null : levelFor(points)
-    const look = points === null ? null : lookOf(points, style)
     const LEVEL_TOP = 318 - nameSize - 56
+    const tag = await levelTag(points === null ? null : { points, style }, textX, LEVEL_TOP)
     const kickerX = logo ? textX + logo.info.width + 14 : textX
 
     const text = svg(`
         ${p.rating !== null ? `
         <text x="${OG_WIDTH - MARGIN + 8}" y="${196}" text-anchor="end" font-family="${FONT}" font-size="180" font-weight="900" letter-spacing="-8" fill="#fff" fill-opacity="0.16">${num(p.rating, 1)}</text>
         <text x="${OG_WIDTH - MARGIN}" y="${234}" text-anchor="end" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="6" fill="#fff" fill-opacity="0.5">DE MEDIA</text>` : ""}
-        ${level ? `
-        <text x="${textX + 62}" y="${LEVEL_TOP + 25}" font-family="${FONT}" font-size="26" font-weight="900" fill="${levelColor(level.key).light}">${level.name}</text>
-        <text x="${textX + 62}" y="${LEVEL_TOP + 48}" font-family="${FONT}" font-size="18" font-weight="700" fill="#fff" fill-opacity="0.7">${escapeXml(look?.title ? `«${look.title.name}»` : casePoints(points!))}</text>` : ""}
+        ${tag.text}
         <text x="${kickerX}" y="${FOOTER_Y}" font-family="${FONT}" font-size="22" font-weight="800" letter-spacing="4" fill="${accent}">${escapeXml(c.name.toUpperCase())}</text>
         <text x="${textX - 3}" y="${318}" font-family="${FONT}" font-size="${nameSize}" font-weight="900" letter-spacing="-2" fill="#fff">${escapeXml(p.name)}</text>
         <text x="${textX}" y="${366}" font-family="${FONT}" font-size="28" font-weight="600" fill="#fff" fill-opacity="0.75">${escapeXml(positions)}</text>
@@ -271,16 +313,12 @@ export async function renderPlayerImage(member: IClubMember, p: PlayerSummary, p
             <text x="${textX + colW * i}" y="${494}" font-family="${FONT}" font-size="16" font-weight="800" letter-spacing="2" fill="#fff" fill-opacity="0.55">${s.label}</text>`).join("")}
         `)
 
-    const layers: Overlay[] = [{ input: background(c.primary, OG_WIDTH - 230), left: 0, top: 0 }]
-    if (look?.background) {
-        layers.push({ input: await sharp(Buffer.from(backgroundSvg(look.background, "share"))).png().toBuffer(), left: 0, top: 0 })
-        // Oscurecido hacia el texto, para que se lea encima de cualquiera
-        layers.push({ input: svg(`<defs><linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0.25" stop-color="#0b0c10" stop-opacity="0"/><stop offset="0.5" stop-color="#0b0c10" stop-opacity="0.82"/><stop offset="1" stop-color="#0b0c10" stop-opacity="0.72"/></linearGradient></defs><rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#shade)"/>`), left: 0, top: 0 })
-    }
-    if (photo) layers.push({ input: photo, left: 0, top: 0 })
+    const layers: Overlay[] = [
+        { input: background(c.primary, OG_WIDTH - 230), left: 0, top: 0 },
+        { input: card, left: 104, top: Math.round((OG_HEIGHT - 10 - (CARD_W * 4) / 3) / 2) },
+    ]
     if (logo) layers.push({ input: logo.data, left: textX, top: LOGO_TOP })
-    if (level) layers.push({ input: await sharp(Buffer.from(levelBadgeSvg(level.key)), { density: 288 }).resize(52, 52).png().toBuffer(), left: textX, top: LEVEL_TOP })
-    layers.push({ input: text, left: 0, top: 0 })
+    layers.push(...tag.layers, { input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }
 
@@ -291,6 +329,9 @@ export interface ChemistryPair {
     member: IClubMember
     mate: Mate
     mateImage: string | null
+    /** el nivel y el título de cada uno */
+    standing?: Standing
+    mateStanding?: Standing
     /** su mejor socio, con quien más le cuesta, o uno cualquiera */
     rank: "best" | "worst" | null
     /** solo oficiales / amistosos, si se ha compartido con ese filtro */
@@ -334,10 +375,12 @@ export async function renderChemistryImage(p: ChemistryPair): Promise<Buffer> {
     const kind = chemistryKind(mate)
     const tone = TONE[kind], soft = mixWithWhite(tone, 0.35)
     const W = OG_WIDTH, H = OG_HEIGHT, CENTER = W / 2, PHOTO_W = 430
-    const [left, right, logo] = await Promise.all([
+    const [left, right, logo, tagA, tagB] = await Promise.all([
         playerPhoto(p.member.imageUrl, PHOTO_W, "left"),
         playerPhoto(p.mateImage, PHOTO_W, "right"),
         crest(c.logo, c.logoMono, 38),
+        levelTag(p.standing, MARGIN - 16, FOOTER_Y - 98, { size: 44, width: 330, plate: true }),
+        levelTag(p.mateStanding, W - MARGIN + 16, FOOTER_Y - 98, { size: 44, width: 330, anchor: "end", plate: true }),
     ])
 
     const kicker = (p.rank ? RANK_LABEL[p.rank] : KIND_LABEL[kind]).toUpperCase()
@@ -352,7 +395,7 @@ export async function renderChemistryImage(p: ChemistryPair): Promise<Buffer> {
 
     const shade = svg(`
         <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.95" stop-color="${BASE}" stop-opacity="0.92"/>
+            <stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.92" stop-color="${BASE}" stop-opacity="0.92"/>
         </linearGradient></defs>
         <rect width="${W}" height="${H - 10}" fill="url(#s)"/>`)
 
@@ -378,6 +421,6 @@ export async function renderChemistryImage(p: ChemistryPair): Promise<Buffer> {
     if (right) layers.push({ input: right, left: W - PHOTO_W, top: 0 })
     layers.push({ input: shade, left: 0, top: 0 }, { input: svg(`<rect y="${H - 10}" width="${W}" height="10" fill="${c.primary}"/>`), left: 0, top: 0 })
     if (logo) layers.push({ input: logo.data, left: Math.round(clubX), top: FOOTER_Y - 29 })
-    layers.push({ input: text, left: 0, top: 0 })
+    layers.push({ input: svg(tagA.text + tagB.text), left: 0, top: 0 }, ...tagA.layers, ...tagB.layers, { input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }

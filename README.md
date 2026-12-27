@@ -67,6 +67,7 @@ Sobre los logros:
 - **CasePuntos** (`shared/levels.ts`): la suma de todos. Dan el nivel, con su marco, y el puesto en el ranking. Otros servicios lo leen ya resuelto en [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
 - **Editar perfil** (`/perfil` en accounts): marco, fondo y título del jugador, que se desbloquean con niveles, logros o siendo sub.
 - **Títulos en juego** (`shared/titles.ts`): Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada ([reglas](docs/API.md#títulos-en-juego)).
+- **Jugador del mes** (`shared/monthAward.ts`): uno entre todos los clubes, por votación en accounts (`/votar`) del 1 al 5 de cada mes ([reglas](docs/API.md#jugador-del-mes)).
 
 #### `/apps`
 
@@ -406,6 +407,8 @@ Cada club tiene su base (la de `MONGO_URL`). Además hay una **base compartida**
 |---|---|
 | `players` | Identidad global por `playerId`: cuenta vinculada (`userId`, una cuenta = un jugador en todos los clubes) y foto por defecto (`imageUrl`) |
 | `link_requests` | Solicitudes de vinculación cuenta ↔ jugador |
+| `club_titles` | Títulos en juego de cada club, por mes y temporada |
+| `month_votes`, `month_awards` | Votos (60 días) y ganadores del jugador del mes |
 
 La foto que ve la web es la del club si la tiene y, si no, la global. El api migra solo (una vez por base de club, al arrancar) el vínculo y las fotos que antes vivían en `members`; ver [docs/API.md](docs/API.md).
 
@@ -515,6 +518,7 @@ About achievements:
 - **CasePuntos** (`shared/levels.ts`): the sum of them all. They set the level, with its frame, and the ranking position. Other services can read it all resolved from [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
 - **Edit profile** (`/perfil` in accounts): the player's frame, background and title, unlocked with levels, achievements or by being a sub.
 - **Live titles** (`shared/titles.ts`): top scorer, assists, passes, best defender, clean sheets (defenders and keepers) and MVP of each club, per month and per season ([rules](docs/API.md#títulos-en-juego)).
+- **Player of the month** (`shared/monthAward.ts`): one across all clubs, voted in accounts (`/votar`) from the 1st to the 5th of each month ([rules](docs/API.md#jugador-del-mes)).
 
 #### `/apps`
 
@@ -531,6 +535,7 @@ About achievements:
   - Processes what the ingest stored **in date order**: registers members, accumulates stats and evaluates achievements.
   - Announces over RabbitMQ: new matches (with their moments), achievements and the TOTW.
   - Works out who holds the live titles and notifies whoever wins or loses one.
+  - Opens the player of the month vote, counts it and announces the winner.
   - Account achievements are evaluated after processing and every `WORKER_INTERVAL`.
   - Sunday TOTW (can be switched off from the panel).
   - Answers the panel over RPC: recalculate, redo a TOTW and maintenance, as jobs followed until they finish.
@@ -719,7 +724,7 @@ MongoDB. Explicit collection names live in `packages/shared/src/models`.
 | Database | Collections |
 |---|---|
 | Each club's (`MONGO_URL`) | `clubs`, `members`, `matches`, `member_stats_officials` / `member_stats_friendlies`, `player_average_stats`, `achievements_*`, `totw`, `member_totw_appearances`, `club_settings`, `worker_status`, `worker_tasks` |
-| Shared (`SHARED_DB_NAME`, default `tpcs27_shared`) | What belongs to the person rather than the club: `players` (global identity per `playerId`: linked account and default photo), `link_requests`, account achievements |
+| Shared (`SHARED_DB_NAME`, default `tpcs27_shared`) | What belongs to the person rather than the club: `players` (global identity per `playerId`: linked account and default photo), `link_requests`, account achievements, live titles (`club_titles`) and the player of the month (`month_votes`, `month_awards`) |
 | Auth (Better Auth) | `user`, `session`, `account`, `verification` |
 
 A club can override a player's photo with its own (`members.imageUrl`).
