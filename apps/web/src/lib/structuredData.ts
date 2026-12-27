@@ -40,6 +40,24 @@ export function clubJsonLd(): JsonLd[] {
     ]
 }
 
+/** La página de un jugador (/jugadores/<slug>): quién es y en qué club juega */
+export function playerJsonLd(player: { name: string; path: string; position: string; image?: string | null }): JsonLd {
+    return {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        url: absolute(player.path),
+        inLanguage: "es",
+        mainEntity: {
+            "@type": "Person",
+            name: player.name,
+            url: absolute(player.path),
+            jobTitle: `${player.position} en Clubes Pro`,
+            ...(player.image ? { image: absolute(player.image) } : {}),
+            memberOf: { "@type": "SportsTeam", name: CLUB.name, url: absolute("/") },
+        },
+    }
+}
+
 /** Migas de pan (BreadcrumbList): "Inicio" y después `items` */
 export function breadcrumbJsonLd(items: BreadcrumbItem[]): JsonLd {
     return {

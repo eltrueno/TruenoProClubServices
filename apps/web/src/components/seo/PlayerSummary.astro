@@ -1,0 +1,35 @@
+---
+/**
+ * La ficha en cuatro números dentro de <noscript>, para quien no ejecuta JS (ver lib/buildData.ts). Con JS se ve PlayerDetail.
+ */
+import type { RosterEntry } from "@/lib/buildData";
+import { CLUB } from "@/config/club";
+
+interface Props {
+    player: RosterEntry;
+    position: string;
+}
+
+const { player: p, position } = Astro.props;
+const items = [
+    { label: "Partidos", value: p.gamesPlayed },
+    { label: "Victorias", value: p.wins },
+    { label: "Goles", value: p.goals },
+    { label: "Asistencias", value: p.assists },
+    { label: "Mejor del partido", value: p.manOfTheMatch },
+    ...(p.rating ? [{ label: "Media", value: p.rating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }] : []),
+];
+---
+
+<section class="w-full text-left flex flex-col gap-4">
+    <h1 class="text-4xl font-black tracking-tighter">{p.name}</h1>
+    <p class="text-base-content/70">{position} de <a href="/plantilla" class="link">{CLUB.name}</a>, en Clubes Pro de EA SPORTS FC.</p>
+    <dl class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {items.map((item) => (
+            <div class="rounded-xl bg-base-200 p-4 text-center">
+                <dt class="text-xs uppercase font-black tracking-widest text-base-content/65">{item.label}</dt>
+                <dd class="text-2xl font-black mt-1">{item.value}</dd>
+            </div>
+        ))}
+    </dl>
+</section>

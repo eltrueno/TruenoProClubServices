@@ -4,6 +4,7 @@ import PageHeader from "@components/layout/PageHeader.astro";
 import SquadContainer from "@components/squad/SquadContainer.vue";
 import { CLUB } from "@/config/club";
 import RosterSummary from "@components/seo/RosterSummary.astro";
+import SquadAbout from "@components/seo/SquadAbout.astro";
 import { buildRoster } from "@/lib/buildData";
 
 // Resumen para quien no ejecuta JS, con los datos del build (ver lib/buildData.ts)
@@ -36,5 +37,6 @@ const crumbs = [{ name: "Plantilla", path: "/plantilla" }];
 			<style>#squad-app { display: none; }</style>
 			<RosterSummary roster={roster} />
 		</noscript>
+		<SquadAbout roster={roster} />
 	</div>
 </Layout>
