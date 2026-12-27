@@ -1,7 +1,7 @@
 {
   "name": "@trueno-proclub-services/share-preview",
   "version": "1.0.0",
-  "description": "Cloudflare Worker: vistas previas propias para /jugador y /partido de las webs",
+  "description": "Cloudflare Worker: vistas previas propias para /jugador, /partido y /ranking de las webs",
   "private": true,
   "type": "module",
   "scripts": {

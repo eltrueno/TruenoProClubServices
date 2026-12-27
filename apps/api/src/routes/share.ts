@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, achievementPath, chemistry, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthOf, raceBySlug, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import { publicBase } from "../services/publicBase.js"
 import { getRanking } from "../services/ranking.service.js"
 import * as ClubMemberService from "../services/clubMember.service.js"
@@ -12,6 +12,8 @@ import * as Share from "../services/shareImage.service.js"
 import * as ShareMatch from "../services/shareMatch.service.js"
 import * as ShareCompare from "../services/shareCompare.service.js"
 import * as ShareAchievement from "../services/shareAchievement.service.js"
+import * as ShareRanking from "../services/shareRanking.service.js"
+import { getClubPeriod } from "../services/titles.service.js"
 
 /**
  * Enlaces para compartir fichas y partidos con vista previa. La web es estática y los bots de las
@@ -23,6 +25,7 @@ import * as ShareAchievement from "../services/shareAchievement.service.js"
  *     con su mejor socio);
  *   /share/comparar/:playerId/:otherId → uno contra otro (la pestaña Comparador);
  *   /share/logro/:playerId/:achievementId → un logro en la ficha de un jugador;
+ *   /share/ranking[/:periodo[/:titulo]] → el ranking de títulos del club, entero o uno solo;
  *   /og/… con la misma ruta y .jpg → la imagen de cada una (ver shareImage.service; .png sigue valiendo
  *     para enlaces viejos, pero es JPEG).
  * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
@@ -393,6 +396,62 @@ router.get("/og/logro/:playerId/:file", async (req: Request, res: Response, next
         next(new Error("ERROR_GETTING_MEMBER"))
     }
 })
+
+// ── Ranking de títulos ──
+
+/** `mes` (el de ahora), `temporada` o YYYY-MM, y el título (`pichichi`…) o todos. null si no existe o ese mes no se jugó */
+const loadRankingShare = async (when: string, slug?: string) => {
+    const race = raceBySlug(slug)
+    if (slug && !race) return null
+    const period = when === "mes" ? monthOf(Date.now()) : when === "temporada" ? SEASON.key : when
+    const [found, players] = await Promise.all([
+        isMonth(period) || period === SEASON.key ? getClubPeriod(Number(process.env.CLUBID), period) : null,
+        getRanking().then((r) => r.players).catch(() => []),
+    ])
+    // El mes de ahora y la temporada existen aunque no se haya jugado nada
+    const data = found ?? (period === SEASON.key || period === monthOf(Date.now()) ? emptyTitlePeriod(period) : null)
+    if (!data) return null
+    const share = ShareRanking.toRankingShare(data, race?.key ?? null, players)
+    return { share, path: titleRankingPath(period, race?.key, { fixed: when !== "mes" }), version: versionOf(share) }
+}
+
+router.get("/share/ranking/:when?/:race?", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { when = "mes", race } = req.params
+        const data = await loadRankingShare(when, race)
+        if (!data) return res.redirect(302, `${Share.webUrl()}/ranking`)
+        const club = await Share.getClub()
+        const title = ShareRanking.rankingTitle(data.share)
+        sendHtml(res, sharePage({
+            title: `${title} · ${club.name}`,
+            description: ShareRanking.describeRanking(data.share),
+            image: `${publicBase(req)}/og/ranking/${when}${race ? `/${race}` : ""}.jpg?v=${data.version}`,
+            imageAlt: `${title} de ${club.name}`,
+            url: pageUrl(req),
+            target: `${Share.webUrl()}${data.path}`,
+            siteName: club.name,
+            color: club.primary,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_TITLES"))
+    }
+})
+
+const rankingImage = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { when, race } = req.params
+        const data = await loadRankingShare(withoutExtension(String(when)), race && withoutExtension(race))
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        const image = await cachedImage(`ranking:${data.share.period}:${data.share.race}:${data.version}`, () => ShareRanking.renderRankingImage(data.share))
+        sendImage(res, image, 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_TITLES"))
+    }
+}
+router.get("/og/ranking/:when", rankingImage)
+router.get("/og/ranking/:when/:race", rankingImage)
 
 // ── Partido ──
 

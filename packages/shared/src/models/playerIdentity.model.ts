@@ -8,7 +8,7 @@ const playerIdentitySchema = new Schema<IPlayerIdentity>(
         userId: { type: String, default: null },
         imageUrl: { type: String, default: null },
         style: {
-            type: new Schema({ userId: String, frame: String, background: String, title: String }, { _id: false }),
+            type: new Schema({ userId: String, frame: String, background: String, title: String, prevTitle: String }, { _id: false }),
             default: undefined
         },
         notifiedLevel: { type: String, default: undefined },

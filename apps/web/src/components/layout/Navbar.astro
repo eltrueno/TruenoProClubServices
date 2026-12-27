@@ -4,6 +4,8 @@ import HomeIcon from "@/icons/home.svg";
 import UsersIcon from "@/icons/usersgroup.svg";
 import CalendarIcon from "@/icons/calendar.svg";
 import AwardIcon from "@/icons/award.svg";
+import RankingIcon from "@/icons/ranking.svg";
+import ChevronIcon from "@/icons/chevron-down.svg";
 import Separator from "./Separator.astro";
 import { CLUB, OTHER_CLUBS, smallLogo } from "@/config/club";
 
@@ -13,9 +15,13 @@ interface Props {
 
 const { isindex = false } = Astro.props;
 
+// `wide`: en móvil no cabe (Inicio es el escudo). `menu`: lo que cuelga de un enlace
 const links = [
-    { href: "/", label: "Inicio", icon: HomeIcon, aria: "Volver al inicio de la página", homeOnly: true },
-    { href: "/plantilla", label: "Plantilla", icon: UsersIcon, aria: `Ver plantilla de ${CLUB.name}` },
+    { href: "/", label: "Inicio", icon: HomeIcon, aria: "Volver al inicio de la página", wide: true },
+    { href: "/plantilla", label: "Plantilla", icon: UsersIcon, aria: `Ver plantilla de ${CLUB.name}`, menu: [
+        { href: "/plantilla", label: "Plantilla", hint: "Todos los jugadores", icon: UsersIcon },
+        { href: "/ranking", label: "Ranking", hint: "Pichichi, Mariscal, Zamora…", icon: RankingIcon },
+    ] },
     { href: "/partidos", label: "Partidos", icon: CalendarIcon, aria: `Ver partidos de ${CLUB.name}` },
     { href: "/totw", label: "TOTW", icon: AwardIcon, aria: `TOTW del derbi de ${CLUB.name} (próximamente)` },
 ];
@@ -70,18 +76,42 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
         <span id="nav-pill" aria-hidden="true"></span>
         {links.map((link) => {
             const Icon = link.icon;
-            return (
+            const item = (
                 <a
                     href={link.href}
+                    data-section
+                    aria-haspopup={link.menu ? "true" : undefined}
+                    aria-expanded={link.menu ? "false" : undefined}
                     class="btn btn-ghost max-lg:flex-col max-lg:gap-0 max-lg:px-1.5 max-lg:min-[360px]:px-2 lg:uppercase"
-                    class:list={[{ "hidden md:inline-flex": link.homeOnly, "nav-active": isActive(link.href) }]}
-                    title={link.aria}
+                    class:list={[{ "hidden md:inline-flex": link.wide, "nav-active": isActive(link.href) }]}
+                    title={link.menu ? undefined : link.aria}
                 >
                     <Icon class="size-5 lg:size-6" aria-hidden="true" />
                     <!-- Hasta lg, el nombre pequeño bajo el icono: en línea, los cuatro pisarían el botón de cuenta.
                          En móviles de menos de 360px no cabe: solo para lectores de pantalla -->
-                    <span class="max-[359px]:sr-only max-lg:text-[0.6875rem] max-lg:leading-tight max-lg:font-semibold">{link.label}</span>
+                    <span class="max-[359px]:sr-only max-lg:text-[0.6875rem] max-lg:leading-tight max-lg:font-semibold">{link.label}{link.menu && <ChevronIcon class="nav-chevron inline-block size-3.5 ml-1 max-lg:hidden" aria-hidden="true" />}</span>
+                    {link.menu && <ChevronIcon class="nav-chevron absolute top-1 right-0.5 size-3 lg:hidden" aria-hidden="true" />}
                 </a>
+            );
+            if (!link.menu) return item;
+            // Con ratón se abre al pasar por encima y el enlace lleva a su página; con el dedo, el toque lo abre (script)
+            return (
+                <div class="nav-drop">
+                    {item}
+                    <div class="nav-menu">
+                        <ul class="menu w-64 rounded-box border border-base-300 bg-base-200 text-base-content p-2 shadow-xl gap-1">
+                            {link.menu.map((m) => {
+                                const MenuIcon = m.icon;
+                                return (
+                                    <li><a href={m.href} data-page class="gap-3 py-2.5">
+                                        <MenuIcon class="size-5" aria-hidden="true" />
+                                        <span><span class="block font-bold leading-tight">{m.label}</span><span class="block text-xs opacity-75">{m.hint}</span></span>
+                                    </a></li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </div>
             );
         })}
     </div>
@@ -121,23 +151,58 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     placeLinks();
     document.addEventListener("astro:after-swap", placeLinks);
 
-    // Sección activa en cliente: cubre las páginas hijas (/jugador -> Plantilla, /partido -> Partidos)
-    const SECTION_OF: Record<string, string> = { "/jugador": "/plantilla", "/partido": "/partidos" };
+    // Sección activa en cliente: cubre las páginas hijas (/jugador y /ranking -> Plantilla, /partido -> Partidos)
+    const SECTION_OF: Record<string, string> = { "/jugador": "/plantilla", "/ranking": "/plantilla", "/partido": "/partidos" };
     function markActive() {
         const path = location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
         const section = SECTION_OF[path] ?? path;
-        document.querySelectorAll<HTMLAnchorElement>("#navbar-links a[href]").forEach((a) => {
+        document.querySelectorAll<HTMLAnchorElement>("#navbar-links a[data-section]").forEach((a) => {
             const active = a.getAttribute("href") === section;
             a.classList.toggle("nav-active", active);
             if (active) a.setAttribute("aria-current", section === path ? "page" : "true");
             else a.removeAttribute("aria-current");
         });
+        // Dentro del menú de una sección, la página en la que se está
+        document.querySelectorAll<HTMLAnchorElement>("#navbar-links a[data-page]").forEach((a) => {
+            if (a.getAttribute("href") === path) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+        });
     }
+
+    // Menú de una sección (Plantilla). Con ratón y teclado lo abre el CSS (:hover, :focus-within) y el enlace
+    // funciona como tal; con el dedo no hay hover, así que el toque abre y cierra el menú en vez de ir a la página
+    const openDrop = () => document.querySelector<HTMLElement>(".nav-drop[data-open]");
+    function setDrop(drop: HTMLElement | null, open: boolean) {
+        drop?.toggleAttribute("data-open", open);
+        drop?.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", String(open));
+    }
+    let pointer = "mouse";
+    document.addEventListener("pointerdown", (e) => {
+        pointer = e.pointerType;
+        const open = openDrop();
+        if (open && !open.contains(e.target as Node)) setDrop(open, false);
+    }, true);
+    document.addEventListener("keydown", (e) => {
+        pointer = "key";
+        if (e.key !== "Escape") return;
+        setDrop(openDrop(), false);
+        const drop = document.activeElement?.closest(".nav-drop");
+        if (drop) (document.activeElement as HTMLElement).blur();
+    }, true);
+    // En captura: antes que el cambio de página de Astro, que no hace nada si ya está cancelado
+    document.addEventListener("click", (e) => {
+        const link = (e.target as Element | null)?.closest?.(".nav-drop > a");
+        if (!link || pointer === "mouse" || pointer === "key") return;
+        e.preventDefault();
+        const drop = link.parentElement;
+        setDrop(drop, !drop?.hasAttribute("data-open"));
+    }, true);
     // Pastilla bajo el enlace activo (posición y ancho relativos al contenedor de enlaces)
     function placePill() {
         const pill = document.getElementById("nav-pill");
         if (!pill) return;
-        const active = document.querySelector<HTMLElement>("#navbar-links a.nav-active");
+        // La que lleva menú va dentro de su envoltorio, que es el que está colocado en la fila
+        const active = document.querySelector<HTMLElement>("#navbar-links > a.nav-active, #navbar-links > .nav-drop:has(> a.nav-active)");
         if (!active || active.offsetWidth === 0) {
             pill.style.opacity = "0";
             return;
@@ -172,6 +237,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     let lastY = scrollY;
     function setNavHidden(hidden: boolean) {
         const root = document.documentElement;
+        if (hidden) setDrop(openDrop(), false);
         if (root.hasAttribute("data-nav-hidden") !== hidden) root.toggleAttribute("data-nav-hidden", hidden);
     }
     function updateHidden() {
@@ -243,9 +309,34 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
         --btn-fg: var(--nav-active-fg);
         color: var(--nav-active-fg);
     }
-    #navbar-links > a {
+    #navbar-links > a,
+    .nav-drop {
         position: relative;
         z-index: 1;
+    }
+    /* Menú de una sección: pegado al enlace (el hueco es relleno suyo, así el ratón no lo pierde al bajar) */
+    .nav-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        padding-top: 0.75rem;
+        opacity: 0;
+        visibility: hidden;
+        translate: 0 -0.25rem;
+        transition: opacity 0.15s, translate 0.15s, visibility 0.15s;
+    }
+    .nav-drop[data-open] .nav-menu,
+    .nav-drop:has(:focus-visible) .nav-menu { opacity: 1; visibility: visible; translate: 0 0; }
+    @media (hover: hover) {
+        .nav-drop:hover .nav-menu { opacity: 1; visibility: visible; translate: 0 0; }
+    }
+    .nav-menu a[aria-current="page"] {
+        background: var(--color-primary);
+        color: var(--color-primary-content);
+    }
+    .nav-drop[data-open] :global(.nav-chevron) { rotate: 180deg; }
+    @media (prefers-reduced-motion: reduce) {
+        .nav-menu { transition: none; }
     }
     #nav-pill {
         position: absolute;

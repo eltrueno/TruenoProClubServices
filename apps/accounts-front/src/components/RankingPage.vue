@@ -4,7 +4,7 @@
  * nivel de cada uno. Pública; con sesión, tu puesto arriba y tu fila marcada. Debajo, cómo van los niveles.
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { LEVELS, casePoints, formatPoints, levelArtUrl, lookOf } from "@trueno-proclub-services/shared"
+import { LEVELS, casePoints, clubShortName, formatPoints, levelArtUrl, lookOf } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { useRanking } from "@/composables/useRanking"
 import { CLUBS } from "@/config/site"
@@ -59,6 +59,8 @@ const levels = LEVELS.filter((l) => !l.secret)
         <header>
             <h1 class="text-3xl sm:text-4xl font-black tracking-tight">Ranking</h1>
             <p class="text-base-content/75 mt-1">Los CasePuntos se ganan con los logros, en cualquiera de los clubes.</p>
+            <p class="text-sm text-base-content/75 mt-1">¿Buscas al Pichichi? Mira el ranking de
+                <template v-for="(c, i) in CLUBS" :key="c.id">{{ i ? " o " : "" }}<a :href="`${c.webUrl}/ranking`" class="link font-semibold">{{ clubShortName(c.name) }}</a></template>.</p>
         </header>
 
         <div class="flex flex-wrap items-center gap-3">

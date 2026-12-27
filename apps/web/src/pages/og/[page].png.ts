@@ -8,6 +8,7 @@ import { renderPageOgImage } from "@/lib/ogImage"
 export const OG_PAGES = {
     plantilla: { title: "Plantilla", subtitle: "Todos los jugadores y sus números" },
     partidos: { title: "Partidos", subtitle: "Resultados, goleadores y estadísticas de cada partido" },
+    ranking: { title: "Ranking", subtitle: "Pichichi, Mariscal, Zamora y más, del mes y de la temporada" },
     totw: { title: "TOTW del derbi", subtitle: "El once de la semana del derbi" },
 } as const
 

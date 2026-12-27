@@ -4,6 +4,7 @@ import { LEVELS, casePoints } from "./levels.js"
 import { achievementIcon } from "./achievementIcons.js"
 import { levelRewardsLabel, rewardsLabel } from "./playerStyle.js"
 import { endedText, streakText, type StreakKind } from "./streaks.js"
+import { raceValue, titleRankingPath } from "./titles.js"
 import type { AccountEventKind } from "./types/events.js"
 import type { INotification, MarketNotifyEvent } from "./types/notification.js"
 
@@ -76,6 +77,9 @@ const ACCOUNT_TEXT: Record<AccountEventKind, string> = {
     linkRejected: "Solicitud de vínculo rechazada",
     photo: "Foto nueva",
     level: "Has subido de nivel",
+    title: "Tienes un título nuevo",
+    titleLost: "Te han quitado un título",
+    titleWon: "Has ganado un título",
 }
 const MARKET: Record<MarketNotifyEvent, { path: string; tone: NotificationTone; text: (who: string | null) => string }> = {
     interest: { path: PATH.chat, tone: "chat", text: (who) => `${who ?? "Alguien"} quiere hablar contigo` },
@@ -188,6 +192,21 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                     title: `¡Ya eres nivel ${level.name}!`,
                     sub: [`Desbloqueas ${levelRewardsLabel(level.key)}`, ...when].join(" · "),
                     href: `${ctx.accounts}/perfil`,
+                }
+            }
+            if (a.title) {
+                const { race, period, name, value } = a.title
+                const amount = raceValue(race, value)
+                const lost = a.event === "titleLost"
+                return {
+                    ...base,
+                    icon: { svg: null, path: PATH.star },
+                    tone: lost ? "off" : "star",
+                    tag: "Título",
+                    title: lost ? `Te han quitado «${name}»` : a.event === "titleWon" ? `¡Has ganado «${name}»!` : `¡Te llevas «${name}»!`,
+                    sub: [lost ? `${a.rival ?? "Otro jugador"} lleva ${amount}` : a.event === "titleWon" ? `Con ${amount}. Es tuyo para siempre` : `Con ${amount}. Póntelo en tu perfil`, ...when].join(" · "),
+                    href: lost ? `${ctx.clubWeb}${titleRankingPath(period, race)}` : `${ctx.accounts}/perfil#titulo`,
+                    ended: lost,
                 }
             }
             return {

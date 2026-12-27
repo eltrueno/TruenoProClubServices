@@ -23,7 +23,8 @@ const web = createServer((req, res) => {
 })
 const WEB = process.env.WEB_URL = await listen(web)
 
-const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, MatchModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
+process.env.CLUBID = "1"
+const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, MatchModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
 const { default: shareRouter } = await import("../src/routes/share.js")
 
 const app = express()
@@ -51,6 +52,11 @@ beforeAll(async () => {
         MatchModel.collection.insertMany([match(10, "Otro <FC>"), match(11, "CASEMURO UNITED", { matchType: "friendly" }), match(12, "Nadie", { awayClub: club(3, "Nadie", [], 0) })] as any[]),
         PlayerStatsOfficialModel.collection.insertMany([totals("1"), totals("2", { goals: 1, ratingSum: 60 })] as any[]),
         AchievementDefinitionModel.collection.insertMany([def("100goal_achievement"), def("secreto_achievement", { name: "Pichichi", description: "Marca 250 goles", hidden: true, rarity: "legendary" })] as any[]),
+        ClubTitlesModel.create({ clubId: 1, clubName: "Casemuro City", period: "2026-11", games: 9, races: {
+            goals: { holder: { playerId: "1", playerName: "jugador_1", value: 9, gamesPlayed: 6, since: "2026-11-09T00:00:00.000Z" }, table: [["corto", 12, 2], ["1", 9, 6], ["2", 7, 8], ["3", 1, 5]].map(([playerId, value, gamesPlayed]) => ({ playerId, playerName: `jugador_${playerId}`, value, gamesPlayed })) },
+            defending: { holder: { playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6, since: "2026-11-09T00:00:00.000Z" }, table: [{ playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6 }] },
+            assists: { holder: null, table: [] }, passes: { holder: null, table: [] }, cleanSheets: { holder: null, table: [] }, keeping: { holder: null, table: [] }, motm: { holder: null, table: [] },
+        } }),
         AchievementUnlockedModel.collection.insertMany([{ playerId: "1", playerName: "jugador_1", achievementId: "secreto_achievement", unlockedAt: new Date("2026-12-01") }] as any[]),
     ])
     API = await listen(api)
@@ -132,5 +138,28 @@ describe("logro", () => {
     it("si el logro no existe, o es de cuenta y no la tiene vinculada, su ficha", async () => {
         for (const id of ["nada_achievement", "account_playerLinked"]) expect((await page(`/share/logro/1/${id}`)).image).toContain("/og/jugador/1.jpg")
         expect((await page("/share/logro/999/100goal_achievement")).status).toBe(302)
+    })
+})
+
+describe("ranking de títulos", () => {
+    it("un título: el podio, sin quien no llega al mínimo de partidos", async () => {
+        const p = await page("/share/ranking/2026-11/pichichi")
+        expect(p).toMatchObject({ title: "Pichichi · Noviembre 2026 · Casemuro City", description: "1.º jugador_1, 9 goles · 2.º jugador_2, 7 goles · 3.º jugador_3, 1 gol", target: `${WEB}/ranking?ver=2026-11&titulo=pichichi` })
+        await imageOf(p.image)
+    })
+
+    it("todos, y el mes de ahora aunque no se haya jugado", async () => {
+        const all = await page("/share/ranking/2026-11")
+        expect(all).toMatchObject({ description: "Pichichi: jugador_1 (9 goles) · Mariscal: jugador_1 (8,30 de media)", target: `${WEB}/ranking?ver=2026-11` })
+        await imageOf(all.image)
+        const now = await page("/share/ranking")
+        expect(now.target).toBe(`${WEB}/ranking`)
+        await imageOf(now.image)
+        await imageOf((await page("/share/ranking/temporada/mvp")).image)
+    })
+
+    it("lo que no existe, a la web", async () => {
+        for (const path of ["2020-01", "2026-11/otro", "nada"]) expect((await page(`/share/ranking/${path}`)).status, path).toBe(302)
+        expect((await fetch(`${API}/og/ranking/2020-01.jpg`)).status).toBe(404)
     })
 })

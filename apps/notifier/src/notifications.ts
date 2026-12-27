@@ -1,5 +1,5 @@
 import {
-    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, levelRewardsLabel, marketNotificationPath, rewardsLabel, streakText,
+    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, levelRewardsLabel, marketNotificationPath, raceValue, rewardsLabel, streakText, titleRankingPath,
     type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
@@ -15,7 +15,7 @@ import type { PushJob } from "./push.js"
  * - Tu partido (`player.match`): el partido y tus rachas (en marcha y cortadas).
  * - Rachas del equipo (`team.streak`), a las cuentas del club.
  * - TOTW (`totw.player`): sales en el equipo de la semana.
- * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo.
+ * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan.
  * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
  *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
@@ -195,6 +195,24 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                         userId: e.userId, group: "account-level",
                         notification: { kind: "account", data: { event: e.kind, playerId: e.playerId, playerName: e.playerName, level: level.key, points: e.points } },
                         push: { title: `⬆️ ¡Nivel ${level.name}!`, body: `Desbloqueas ${levelRewardsLabel(level.key)}.`, url: `${urls.accounts}/perfil`, tag: "account-level" },
+                    }]
+                }
+                case "title":
+                case "titleLost":
+                case "titleWon": {
+                    if (!e.title) return []
+                    const { race, period, name, value } = e.title
+                    const amount = raceValue(race, value)
+                    const [title, body, url] = e.kind === "titleLost"
+                        ? ["Te han quitado un título", `${e.rival ?? "Otro jugador"} se lleva «${name}» con ${amount}.`, `${web}${titleRankingPath(period, race)}`]
+                        : e.kind === "titleWon"
+                            ? ["🏆 ¡Título ganado!", `«${name}» es tuyo para siempre, con ${amount}.`, `${urls.accounts}/perfil#titulo`]
+                            : ["👑 ¡Tienes un título!", `Te llevas «${name}» con ${amount}. Póntelo en tu perfil.`, `${urls.accounts}/perfil#titulo`]
+                    // El mismo grupo en los tres: sin leer, solo queda lo último que ha pasado con ese título
+                    return [{
+                        userId: e.userId, group: `title-${race}-${period}`,
+                        notification: { kind: "account", data: { event: e.kind, playerId: e.playerId, playerName: e.playerName, title: e.title, ...(e.rival ? { rival: e.rival } : {}) } },
+                        push: { title, body, url, tag: `title-${club}-${race}-${period}` },
                     }]
                 }
                 default: return []

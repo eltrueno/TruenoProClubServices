@@ -94,6 +94,10 @@ describe("equipo, TOTW y cuenta", () => {
     })
 
     it("cuenta: nivel nuevo, a editar el perfil", () => {
+        const title = { race: "goals", period: "2099-12", name: "Pichichi de diciembre · City", value: 17 }
+        const [lost] = draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "", at: "", kind: "titleLost", title, rival: "Otro" }, urls)
+        expect(lost).toMatchObject({ group: "title-goals-2099-12", notification: { kind: "account", data: { event: "titleLost", title, rival: "Otro" } }, push: { body: "Otro se lleva «Pichichi de diciembre · City» con 17 goles." } })
+        expect(draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "", at: "", kind: "title" }, urls)).toEqual([])
         const of = (level: string) => draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "", at: "", kind: "level", level, points: 310 }, urls)
         expect(of("gold")[0]).toMatchObject({
             group: "account-level", notification: { kind: "account", data: { event: "level", level: "gold", points: 310 } },

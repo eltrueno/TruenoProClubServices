@@ -1,7 +1,7 @@
 import type { AchievementCategory, AchievementRarity, PlayerPosition } from "../constants.js"
 import type { LevelKey } from "../levels.js"
 import type { Streak } from "../streaks.js"
-import type { AccountEventKind, IMatchAnnouncement } from "./events.js"
+import type { AccountEventKind, IAccountEventTitle, IMatchAnnouncement } from "./events.js"
 
 /**
  * Notificaciones de una cuenta (la campana de las webs y el push). Las guarda el notifier en la base
@@ -104,7 +104,7 @@ export interface INotificationTotw {
     avgRating: number
 }
 
-/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto, nivel nuevo */
+/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto, nivel nuevo, títulos que ganas o pierdes */
 export interface INotificationAccount {
     event: AccountEventKind
     playerId: string
@@ -112,6 +112,9 @@ export interface INotificationAccount {
     /** solo en `level` */
     level?: LevelKey
     points?: number
+    /** solo en `title`, `titleLost` y `titleWon` */
+    title?: IAccountEventTitle
+    rival?: string
 }
 
 /**

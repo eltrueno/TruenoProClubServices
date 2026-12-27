@@ -4,6 +4,7 @@ import { isShortMatch, maxSecondsPlayed, type IMatch, type IStatsRecalculatePayl
 import { MatchModel, WorkerTaskModel } from "@trueno-proclub-services/shared/models"
 import { recalculateAllPlayerStats } from "./playerStats.service.js"
 import { computePlayerStatsAverages } from "./averageStats.service.js"
+import { syncTitles } from "./titles.service.js"
 
 /**
  * Partidos nulos y abandonos en amistosos sobre lo ya guardado, más el recálculo que pide el
@@ -98,6 +99,7 @@ export const recalculateEverything = async (clubId: number) => {
     await drainPending(clubId)
     await recalculateAllPlayerStats(clubId)
     await computePlayerStatsAverages()
+    await syncTitles(clubId)
 }
 
 /**

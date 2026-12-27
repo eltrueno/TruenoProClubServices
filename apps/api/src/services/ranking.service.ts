@@ -1,6 +1,7 @@
 import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, cleanStyle, localDay, shownStyle, standingOf, subMonths, type IRanking, type IShownStyle } from "@trueno-proclub-services/shared"
 import { AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementUnlockedModel, PlayerClubTotalsModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import * as ClubMemberService from "./clubMember.service.js"
+import { getHeldTitles } from "./titles.service.js"
 
 /**
  * Ranking de CasePuntos de los jugadores de este club. Lo del club sale de sus logros; el total, además,
@@ -16,10 +17,11 @@ async function elsewhere(clubId: number): Promise<{ points: Map<string, number>;
     const points = new Map<string, number>()
     const styles = new Map<string, IShownStyle>()
     try {
-        const [totals, unlocks, identities] = await Promise.all([
+        const [totals, unlocks, identities, held] = await Promise.all([
             PlayerClubTotalsModel.find({ clubId: { $ne: clubId }, points: { $gt: 0 } }, { _id: 0, playerId: 1, points: 1 }).lean(),
             AccountAchievementUnlockedModel.find({}, { _id: 0, userId: 1, achievementId: 1 }).lean(),
             PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1, style: 1, sub: 1 }).lean(),
+            getHeldTitles(),
         ])
         for (const t of totals) add(points, t.playerId, t.points)
         // Los de cuenta son de la cuenta: cuentan para el jugador que tiene vinculado ahora
@@ -29,7 +31,7 @@ async function elsewhere(clubId: number): Promise<{ points: Map<string, number>;
             if (playerId) add(points, playerId, accountPoints.get(u.achievementId) ?? 0)
         }
         // El de una cuenta que ya no es la suya no vale
-        for (const i of identities) if (i.style && i.style.userId === i.userId) styles.set(i.playerId, shownStyle(cleanStyle(i.style), subMonths(i.sub, i.userId)))
+        for (const i of identities) if (i.style && i.style.userId === i.userId) styles.set(i.playerId, shownStyle(cleanStyle(i.style), subMonths(i.sub, i.userId), held.get(i.playerId)))
         return { points, styles }
     } catch (err) {
         console.warn("[ranking] Base compartida no disponible, solo cuenta lo de este club:", err instanceof Error ? err.message : err)

@@ -1,0 +1,28 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/layout/PageHeader.astro";
+import TitlesPage from "@components/ranking/TitlesPage.vue";
+import { CLUB } from "@/config/club";
+
+// /ranking?ver=temporada | ?ver=2026-11 (sin nada, el mes de ahora) &titulo=pichichi: lo lee TitlesPage. Está en el menú
+// de Plantilla. La imagen con el podio la da el api (Worker share-preview); la de aquí es la de por si acaso
+const crumbs = [{ name: "Plantilla", path: "/plantilla" }, { name: "Ranking", path: "/ranking" }];
+---
+
+<Layout
+	title={`Ranking de ${CLUB.name} · Pichichi, asistencias y MVP`}
+	isindex={false}
+	description={`Quién lleva los títulos de ${CLUB.name} este mes y en la temporada: Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP, y quién los ganó cada mes.`}
+	breadcrumb={crumbs}
+	ogImage="/og/ranking.png"
+	ogImageAlt={`Ranking de ${CLUB.name}`}
+>
+	<div class="w-full max-w-6xl mx-auto px-2 sm:px-4 lg:px-8 py-8 lg:py-12 flex flex-col gap-6">
+		<PageHeader title="Ranking" crumbs={crumbs} />
+		<TitlesPage client:only="vue">
+			<div slot="fallback" class="grid lg:grid-cols-2 gap-4 lg:gap-6 mt-32" aria-busy="true">
+				{Array.from({ length: 4 }, () => <div class="skeleton h-[26rem] rounded-box"></div>)}
+			</div>
+		</TitlesPage>
+	</div>
+</Layout>

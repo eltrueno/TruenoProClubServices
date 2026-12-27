@@ -25,6 +25,11 @@ describe("notificationView", () => {
             .toMatchObject({ href: "/totw?semana=2026-W50", sub: "Semana 50 · media 8,4", tone: "star" })
         expect(notificationView(item({ kind: "account", data: { event: "linked", playerId: "p1", playerName: "F" } }), ctx).href).toBe("https://accounts.test/#mi-jugador")
         expect(notificationView(item({ kind: "account", data: { event: "photo", playerId: "p1", playerName: "F" } }), ctx).href).toBe("/jugador?id=p1")
+        const title = (event: "title" | "titleLost" | "titleWon", period: string, name: string, rival?: string) =>
+            notificationView(item({ kind: "account", data: { event, playerId: "p1", playerName: "", title: { race: "goals", period, name, value: 17 }, rival } }), ctx)
+        expect(title("title", "2099-12", "Pichichi de diciembre · City")).toMatchObject({ title: "¡Te llevas «Pichichi de diciembre · City»!", tone: "star" })
+        expect(title("titleLost", "2020-01", "Pichichi de diciembre · City", "Otro")).toMatchObject({ tone: "off", ended: true, sub: expect.stringContaining("Otro lleva 17 goles"), href: expect.stringMatching(/\/ranking\?ver=2020-01&titulo=pichichi$/) })
+        expect(title("titleWon", "2020-01", "Pichichi de enero · City").title).toBe("¡Has ganado «Pichichi de enero · City»!")
         expect(notificationView(item({ kind: "account", data: { event: "level", playerId: "p1", playerName: "", level: "legend", points: 1500 } }), ctx))
             .toMatchObject({ title: "¡Ya eres nivel Leyenda!", sub: "Desbloqueas el marco Leyenda y el fondo «Vidriera» · ayer", href: "https://accounts.test/perfil" })
     })

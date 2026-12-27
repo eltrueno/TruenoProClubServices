@@ -37,6 +37,7 @@ import playerAveragesRouter from "./routes/playeraverages.js"
 import adminRouter from "./routes/admin.js"
 import { getClubRanking } from "./controllers/ranking.controller.js"
 import stylesRouter from "./routes/styles.js"
+import titlesRouter from "./routes/titles.js"
 
 app.use("/club", clubRouter);
 app.use("/members", membersRouter);
@@ -46,6 +47,7 @@ app.use("/playeraverages", playerAveragesRouter)
 app.use("/admin", adminRouter)
 app.get("/ranking", getClubRanking)
 app.use("/styles", stylesRouter)
+app.use("/titles", titlesRouter)
 
 // Lo público de los ajustes del club (el aviso de la web)
 import { getPublicSettings } from "./controllers/adminSettings.controller.js"

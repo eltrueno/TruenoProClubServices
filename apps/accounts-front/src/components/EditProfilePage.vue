@@ -7,9 +7,9 @@
  * Cada api solo ve los logros de su club: se junta lo de todos y, al guardar, cada cosa va al club en el que se
  * consiguió, que es quien puede comprobarla.
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
 import {
-    BACKGROUNDS, LEVELS, NO_STYLE, PLAYER_TITLES, SPECIAL_FRAMES, SUB_TITLE, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf,
+    BACKGROUNDS, LEVELS, NO_STYLE, clubShortName, PLAYER_TITLES, SPECIAL_FRAMES, SUB_TITLE, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf,
     specialFrameOf, subTitleName, titleOf, unlockHint, type Background, type FrameKey, type IMyPlayerStyle, type IPlayerStyle, type Unlock
 } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
@@ -49,6 +49,8 @@ async function load() {
     saved.value = { ...answers.value[0]!.mine.style }
     Object.assign(draft, saved.value)
     state.value = "ready"
+    // Desde el aviso de un título: hasta aquí no existía el apartado
+    if (location.hash) void nextTick(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
 }
 
 const player = computed(() => {
@@ -67,7 +69,13 @@ const unlocked = computed(() => new Set(answers.value.flatMap((a) => a.mine.unlo
 const missing = computed(() => (state.value === "ready" ? CLUBS.filter((c) => !answers.value.some((a) => a.club.id === c.id)) : []))
 /** Meses de sub; 0 si ahora no lo es */
 const months = computed(() => Math.max(0, ...answers.value.map((a) => a.mine.subMonths ?? 0)))
-const look = computed(() => lookOf(points.value, { ...draft, subMonths: months.value }))
+/** Los títulos en juego que lleva ahora y los meses que ha ganado, de todos los clubes (cualquier api los da todos) */
+const held = computed(() => answers.value.find((a) => a.mine.titles?.length)?.mine.titles ?? [])
+const heldGroups = computed(() => [
+    { title: "En juego", hint: "Son tuyos mientras vayas primero. Si te lo quitan, vuelves al título de antes.", list: held.value.filter((t) => t.live) },
+    { title: "Ganados", hint: "Tuyos para siempre.", list: held.value.filter((t) => !t.live) },
+].filter((g) => g.list.length))
+const look = computed(() => lookOf(points.value, { ...draft, subMonths: months.value, titleName: held.value.find((t) => t.key === draft.title)?.name }))
 
 const split = <T extends { unlock: Unlock }>(list: readonly T[]) => {
     const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value))
@@ -214,12 +222,21 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                 </section>
 
                 <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="titulo">
-                    <h2 id="titulo" class="text-xl font-black">Título</h2>
+                    <h2 id="titulo" class="text-xl font-black scroll-mt-44 lg:scroll-mt-10">Título</h2>
                     <p class="text-sm text-base-content/75 mt-1">Sale bajo tu nombre.</p>
                     <div class="flex flex-wrap gap-2 mt-4">
                         <button type="button" class="chip" :aria-pressed="draft.title === null" @click="draft.title = null">Sin título</button>
                         <button v-for="t in titles.mine" :key="t.key" type="button" class="chip" :aria-pressed="draft.title === t.key" @click="draft.title = t.key">{{ titleLabel(t) }}</button>
                     </div>
+                    <template v-for="g in heldGroups" :key="g.title">
+                        <h3 class="font-bold mt-6">{{ g.title }}</h3>
+                        <p class="text-sm text-base-content/75">{{ g.hint }}</p>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button v-for="t in g.list" :key="t.key" type="button" class="chip" :aria-pressed="draft.title === t.key" @click="draft.title = t.key">{{ t.name }}</button>
+                        </div>
+                    </template>
+                    <p class="text-sm text-base-content/75 mt-5">Pichichi, Mariscal, Zamora y los demás se disputan cada mes y en la temporada de cada club. Mira cómo van:
+                        <template v-for="(c, i) in CLUBS" :key="c.id">{{ i ? " · " : "" }}<a :href="`${c.webUrl}/ranking`" class="link font-semibold">{{ clubShortName(c.name) }}</a></template></p>
                     <details v-if="titles.locked.length || titles.secrets" class="mt-5">
                         <summary class="font-bold cursor-pointer py-1">Por conseguir ({{ titles.locked.length + titles.secrets }})</summary>
                         <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3">
