@@ -109,7 +109,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     const SECTION_OF: Record<string, string> = { "/jugador": "/plantilla", "/partido": "/partidos" };
     function markActive() {
         const path = location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
-        const section = path.startsWith("/jugadores/") ? "/plantilla" : (SECTION_OF[path] ?? path);
+        const section = SECTION_OF[path] ?? path;
         document.querySelectorAll<HTMLAnchorElement>("#navbar-links a[href]").forEach((a) => {
             const active = a.getAttribute("href") === section;
             a.classList.toggle("nav-active", active);

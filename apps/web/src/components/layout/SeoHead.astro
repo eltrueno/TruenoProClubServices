@@ -13,7 +13,7 @@ interface Props {
 	breadcrumb?: BreadcrumbItem[];
 	/** Datos estructurados propios de la página */
 	jsonLd?: JsonLd[];
-	/** Imagen para compartir (ruta de la web o del api, 1200×630, PNG o JPG); por defecto la del club */
+	/** Imagen para compartir (ruta de la web, 1200×630 PNG); por defecto la del club */
 	ogImage?: string;
 	/** Texto alternativo de esa imagen */
 	ogImageAlt?: string;
@@ -58,7 +58,7 @@ try {
 <meta property="og:image" content={imageUrl} />
 {generatedImage && (
 	<>
-		<meta property="og:image:type" content={image.endsWith(".jpg") ? "image/jpeg" : "image/png"} />
+		<meta property="og:image:type" content="image/png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 	</>

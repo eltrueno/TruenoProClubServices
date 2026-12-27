@@ -97,7 +97,7 @@ Sobre los logros:
 - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **estática**, en GitHub Pages.
 - **Un club por build** (`PUBLIC_CLUB`): los demás clubes tienen un repo satélite que la compila con su club.
 - Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, y TOTW.
-- **SEO**: una página por jugador habitual (`/jugadores/<gamertag>`), resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
+- **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
 - **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTW) en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
 - La cuenta no vive aquí: login y ajustes están en accounts.
 - 📖 [Qué hay en cada página](docs/WEB.md#web-del-club)
@@ -537,7 +537,7 @@ About achievements:
   - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **static**, on GitHub Pages.
   - **One club per build** (`PUBLIC_CLUB`); other clubs have a satellite repo that builds it with their club.
   - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages and TOTW.
-  - **SEO**: a page per regular player (`/jugadores/<gamertag>`), no-JS summary with real data, JSON-LD and build-time share images.
+  - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
   - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your notifications (achievements, matches, streaks, TOTW) in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).

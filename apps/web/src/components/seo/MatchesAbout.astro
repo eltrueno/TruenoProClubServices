@@ -6,7 +6,7 @@
 import type { IClub } from "@trueno-proclub-services/shared";
 import { CLUB } from "@/config/club";
 import { formatDay, type RosterEntry } from "@/lib/buildData";
-import { playerPagePath } from "@/lib/playerSlug";
+import { routes } from "@/lib/query";
 
 interface Props {
     club: IClub | null;
@@ -16,7 +16,7 @@ interface Props {
 const { club, roster } = Astro.props;
 const s = club?.stats;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const scorers = (roster ?? []).filter((p) => p.slug && p.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 3);
+const scorers = (roster ?? []).filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 3);
 ---
 
 {s?.gamesPlayed ? (
@@ -27,7 +27,7 @@ const scorers = (roster ?? []).filter((p) => p.slug && p.goals > 0).sort((a, b) 
             {scorers.length === 3 && (
                 <>
                     {" "}Sus máximos goleadores son {scorers.map((p, i) => (
-                        <>{i === 1 ? ", " : i === 2 ? " y " : ""}<a class="link link-hover font-semibold" href={playerPagePath(p.slug!)}>{p.name}</a> ({p.goals})</>
+                        <>{i === 1 ? ", " : i === 2 ? " y " : ""}<a class="link link-hover font-semibold" href={routes.player(p.playerId)}>{p.name}</a> ({p.goals})</>
                     ))}, contando los amistosos.
                 </>
             )}
