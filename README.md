@@ -99,6 +99,7 @@ Sobre los logros:
 - Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, y TOTW.
 - **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
 - **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTW) en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
+- **Con directo en Twitch**: arriba en la portada, con lo que lleva el club en ese directo, y «En directo» en el menú.
 - La cuenta no vive aquí: login y ajustes están en accounts.
 - 📖 [Qué hay en cada página](docs/WEB.md#web-del-club)
 
@@ -133,6 +134,7 @@ Sobre los logros:
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
 - `/presence`: quién está viendo cada ficha.
 - `/alive`: la web sigue ahí; las conexiones colgadas se cortan.
+- `/stream`: el directo de Twitch de ahora; avisa al empezar a quien lo haya pedido.
 - **Notificaciones de cada cuenta**: logros, tu partido, tus rachas y las del equipo, el TOTW y tu cuenta.
   - Se guardan (`/notifications`, la campana) y van por **push** (por el auth), según lo que tenga encendido cada uno.
   - Lo leído se sincroniza al momento en todas tus pestañas y dispositivos.
@@ -369,7 +371,7 @@ apps/
 │   └── styles/global.css         # Tailwind 4 + temas DaisyUI
 ├── discordbot/src/               # hook/ (avisos), handlers/ (eventos y RPC), settings.js
 ├── imagerenderer/src/
-└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; notifications.ts, store.ts, prefs.ts y push.ts (notificaciones de cada cuenta)
+└── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; notifications.ts, store.ts, prefs.ts y push.ts (notificaciones de cada cuenta); stream.ts (directo de Twitch)
 ```
 
 ### 🔌 Endpoints
@@ -539,6 +541,7 @@ About achievements:
   - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages and TOTW.
   - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
   - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your notifications (achievements, matches, streaks, TOTW) in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
+  - **While live on Twitch**: the stream on top of the home page with the club's results during it, and an "En directo" badge in the menu.
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
@@ -561,6 +564,7 @@ About achievements:
   - `/events` is public; `/events/admin` is for admins only.
   - `/presence`: who is watching each page.
   - `/alive`: the web is still there; stuck connections get dropped.
+  - `/stream`: the current Twitch stream; notifies those who asked when one starts.
   - **Per-account notifications**: achievements, your match, your and your team's streaks, the TOTW and your account.
     - Stored (`/notifications`, the bell) and sent as **push** (through auth), as each user chose.
     - Read state syncs live across your tabs and devices.

@@ -150,7 +150,7 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
             </template>
             <div class="flex flex-col gap-4">
                 <div class="max-w-sm">
-                    <PlayerPickerModal :model-value="picked" @update:model-value="pick" :items="pickerItems" zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER" :clearable="false"
+                    <PlayerPickerModal :model-value="picked" @update:model-value="pick" :items="pickerItems" zoom="xl" :fallback-image="PLAYER_PLACEHOLDER" :clearable="false"
                         title="Ver su química con…" placeholder="Elige un compañero" search-placeholder="Buscar compañero…" size="md" />
                 </div>
                 <ChemistryDuo v-if="pickedMate" :key="pickedMate.playerId" :mate="pickedMate" :share-url="shareUrl(pickedMate)" :player-id="playerId" :player-name="playerName"

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto"
 import express, { type Request, type Response, type NextFunction } from "express"
 import mongoose from "mongoose"
 import { MqConnection } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, NOTIFY_COMMUNITY, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type LiveEvent } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, NOTIFY_COMMUNITY, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type IStreamInfo, type LiveEvent } from "@trueno-proclub-services/shared"
 import dotenv from "dotenv"
 import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
@@ -13,6 +13,7 @@ import { authSender, PushQueue } from "./push.js"
 import { draftsFor, INBOX_KEYS, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
 import { authDiscordAccounts } from "./accounts.js"
 import { authPrefs } from "./prefs.js"
+import { authStream, claimStream, isFresh, streamDraft, streamPush, StreamWatch, STREAM_POLL_MS, touchStream } from "./stream.js"
 import * as store from "./store.js"
 dotenv.config()
 
@@ -32,6 +33,7 @@ dotenv.config()
  * - `GET /notifications`, `POST /notifications/read`: las notificaciones de la cuenta (con sesión).
  * - `GET /notifications/history`: el historial entero, leídas o no (accounts › /notificaciones).
  * - `POST /inbox/market`: lo de tus anuncios del mercado, del bot del mercado (con `MARKET_INBOX_TOKEN`).
+ * - `GET /stream`: el directo de Twitch de ahora (null: no hay). A las webs les llega solo (evento `stream`, ver stream.ts).
  * - `GET /health`: clubes conectados y clientes.
  *
  * **Notificaciones de cada cuenta** (notifications.ts): de los eventos de cada club (logros, tu
@@ -60,7 +62,8 @@ const PUSH_URLS: PushUrls = {
     accounts: (process.env.ACCOUNTS_URL || "https://accounts.casemuro.stream").replace(/\/+$/, ""),
     clubWeb: (club) => (process.env.CLUB_WEB_URL || "https://{club}.casemuro.stream").replace("{club}", club).replace(/\/+$/, ""),
 }
-const push = AUTH_API_TOKEN ? new PushQueue(authSender(AUTH_URL, AUTH_API_TOKEN)) : null
+const sendPush = authSender(AUTH_URL, AUTH_API_TOKEN)
+const push = AUTH_API_TOKEN ? new PushQueue(sendPush) : null
 const readPrefs = authPrefs(AUTH_URL, AUTH_API_TOKEN)
 /** La base (la compartida cuelga de esta conexión): sin ella no se guardan notificaciones (el push sí sale) */
 const MONGO_URL = process.env.MONGO_URL || ""
@@ -72,6 +75,8 @@ const discordAccount = authDiscordAccounts(AUTH_URL, AUTH_API_TOKEN)
 const BROADCAST_GAP_MS = 5_000
 
 const hub = new Hub()
+const streamWatch = new StreamWatch()
+const streamEvent = (): LiveEvent => ({ type: "stream", club: "*", stream: streamWatch.current })
 const connections = new Map<string, MqConnection>()
 
 // ── RabbitMQ de cada club ──
@@ -146,6 +151,64 @@ if (inboxOn) {
         .catch((err) => console.error("[Notifier] MongoDB:", err instanceof Error ? err.message : err))
 } else console.warn("[Notifier] Sin MONGO_URL: no se guardan las notificaciones de las cuentas (la campana)")
 
+// ── El directo de Twitch ──
+const twitch = authStream(AUTH_URL, AUTH_API_TOKEN)
+const PUSH_CHUNK = 200
+
+/** Acaba de empezar un directo: a quien lo haya pedido, en la campana y por push */
+async function announceStream(s: IStreamInfo) {
+    const { web, push: pushTo } = await twitch.audience()
+    if (inboxOn) {
+        for (const userId of web) {
+            try {
+                const { item, replaces } = await store.save(NOTIFY_COMMUNITY, streamDraft(userId, s))
+                await fanOut(null, EVENT_KEYS.notifierUser, { userId, item, replaces })
+            } catch (err) {
+                console.error("[Notifier] no se ha podido guardar el aviso del directo:", err instanceof Error ? err.message : err)
+            }
+        }
+    }
+    for (let i = 0; i < pushTo.length; i += PUSH_CHUNK) {
+        await sendPush({ userIds: pushTo.slice(i, i + PUSH_CHUNK), ...streamPush(s) })
+            .catch((err) => console.warn("[Notifier] push (stream) no enviado:", err instanceof Error ? err.message : err))
+    }
+    console.info(`[Notifier] directo «${s.title}» → ${web.length} en la campana, ${pushTo.length} por push`)
+}
+
+let streamError = ""
+/** Los que ya se han mirado para avisar en este arranque (uno que falla no se reintenta: llegaría tarde) */
+let announcedId = ""
+async function pollStream() {
+    let next: IStreamInfo | null | undefined
+    try {
+        next = await twitch.current()
+        streamError = ""
+    } catch (err) {
+        // Solo la primera vez de cada error: si Twitch se cae, no llenar el log cada minuto
+        const message = err instanceof Error ? err.message : String(err)
+        if (message !== streamError) console.warn("[Notifier] directo de Twitch:", message)
+        streamError = message
+    }
+    const before = streamWatch.current?.id ?? null
+    if (streamWatch.update(next)) hub.sendNow(streamEvent(), "public")
+    const s = streamWatch.current
+    if ((s?.id ?? null) !== before) console.info(s ? `[Notifier] en directo: «${s.title}»` : "[Notifier] el directo ha acabado")
+    if (!s || !next) return
+    try {
+        // Sin base no se sabe si ya se avisó: solo se evita repetirlo en este arranque
+        const claim = s.id !== announcedId && isFresh(s) && (!inboxOn || (await claimStream(s.id)))
+        announcedId = s.id
+        if (inboxOn) await touchStream()
+        if (claim) await announceStream(s)
+    } catch (err) {
+        console.error("[Notifier] aviso del directo:", err instanceof Error ? err.message : err)
+    }
+}
+if (AUTH_API_TOKEN) {
+    const loop = () => void pollStream().finally(() => setTimeout(loop, STREAM_POLL_MS).unref())
+    loop()
+} else console.warn("[Notifier] Sin AUTH_API_TOKEN: no se sabe si hay directo en Twitch")
+
 const app = express()
 app.disable("x-powered-by")
 
@@ -192,6 +255,8 @@ function openStream(req: Request, res: Response, client: Omit<Client, "send">, o
     // user: llegan las notificaciones de la cuenta (conexión con sesión)
     // alive: esta conexión se corta si la web no dice cada minuto que sigue ahí (POST /alive)
     res.write(`event: ready\ndata: ${JSON.stringify({ clubs: client.clubs.size ? [...client.clubs] : CLUBS.map((c) => c.id), admin: client.admin, clientId, missed: !complete, user: !!client.userId, alive: !!client.alive })}\n\n`)
+    // El directo de Twitch de ahora: a cada conexión, porque no se guarda con los demás eventos
+    if (streamWatch.known) send(null, streamEvent())
     onOpen?.(send)
     // Latido: un evento `ping` sin id (no un comentario, que el navegador no enseña): así la web sabe que
     // la conexión sigue viva y, si deja de llegar, reconecta. Las webs antiguas lo ignoran
@@ -447,6 +512,12 @@ app.post("/inbox/market", express.json({ limit: "4kb" }), async (req, res) => {
     res.status(202).json({ status: { code: 202, message: "Accepted" }, response: { delivered: !!userId } })
 })
 if (!MARKET_INBOX_TOKEN) console.warn("[Notifier] Sin MARKET_INBOX_TOKEN: no llegan las notificaciones del mercado")
+
+/** GET /stream: el directo de Twitch de ahora (`null`: no hay, o no se sabe todavía) */
+app.get("/stream", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=30")
+    res.json({ status: { code: 200, message: "Ok" }, response: streamWatch.current })
+})
 
 app.get("/health", (_req, res) => {
     res.json({

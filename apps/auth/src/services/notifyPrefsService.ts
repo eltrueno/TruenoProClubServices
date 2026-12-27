@@ -84,6 +84,14 @@ export const notifyPrefsService = {
         return [...prefs].filter(([, p]) => p[channel][kind]).map(([id]) => id)
     },
 
+    /** Todas las cuentas que han encendido ese tipo, por sitio. Solo tiene sentido con los apagados por defecto */
+    async audience(kind: NotifyKind): Promise<Record<NotifyChannel, string[]>> {
+        const ids = async (channel: NotifyChannel) =>
+            (await col().find({ [`${channel}.${kind}`]: true }, { projection: { _id: 1 } }).toArray()).map((d) => d._id)
+        const [web, push] = await Promise.all([ids("web"), ids("push")])
+        return { web, push }
+    },
+
     /** Al borrar la cuenta (también lo de antes) */
     async removeUser(userId: string) {
         await col().deleteOne({ _id: userId })

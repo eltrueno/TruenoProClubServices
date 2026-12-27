@@ -40,7 +40,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.a
     <section v-if="mine" class="you-card anim-in relative overflow-hidden rounded-2xl p-4 sm:p-5 ring-2 ring-primary/50 shadow-md">
         <div class="relative flex flex-col sm:flex-row sm:items-center gap-4">
             <div class="flex items-center gap-4 min-w-0">
-                <PlayerFace :player-id="myId" class="size-19 sm:size-24 [--face:color-mix(in_oklab,var(--color-primary)_45%,transparent)]" />
+                <PlayerFace :player-id="myId" class="size-19 sm:size-24" />
                 <div class="min-w-0">
                     <p class="text-xs uppercase tracking-[0.25em] font-black text-primary">Tu partido{{ mine.ours ? "" : " (con el rival)" }}</p>
                     <p class="flex items-end gap-2">

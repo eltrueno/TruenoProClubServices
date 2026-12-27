@@ -57,7 +57,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
             <span class="face relative">
                 <!-- Los del club, con su marco; el resto, sus iniciales en el color del equipo -->
                 <PlayerFace v-if="memberFor(p.playerId)" :player-id="p.playerId" class="sm:size-20 shadow-lg transition-[box-shadow,scale] duration-300"
-                    :class="[small ? 'size-12' : 'size-14', rival ? '[--face:color-mix(in_oklab,var(--them)_45%,#15191e)]' : '[--face:color-mix(in_oklab,var(--us)_45%,#15191e)]', selected === p.playerId && 'outline-2 outline-white']" />
+                    :class="[small ? 'size-12' : 'size-14', rival ? '[--face:var(--them)]' : '[--face:var(--us)]', selected === p.playerId && 'outline-2 outline-white']" />
                 <span v-else class="block sm:size-16 sm:m-2 m-1 rounded-full overflow-hidden outline-2 shadow-lg transition-[box-shadow,scale] duration-300"
                     :class="[small ? 'size-10' : 'size-12', rival ? 'outline-(--them) bg-(--them)' : 'outline-(--us) bg-(--us)', selected === p.playerId && 'outline-white!']">
                     <span class="size-full grid place-items-center font-black text-white text-sm sm:text-base" aria-hidden="true">{{ p.playerName.slice(0, 2).toUpperCase() }}</span>

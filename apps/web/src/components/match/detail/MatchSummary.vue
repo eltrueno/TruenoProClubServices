@@ -148,7 +148,7 @@ const highlights = computed(() => {
                         class="group h-full flex items-center gap-3 rounded-2xl dark:bg-base-100 bg-base-300 p-3 sm:p-4 shadow-sm transition-shadow"
                         :class="[isMember(h.who.p.playerId) && 'hover:ring-2 hover:ring-primary/40', h.who.p.playerId === myId && 'ring-2 ring-primary/60']">
                         <!-- Cara: los del club, con su marco; el resto, sus iniciales -->
-                        <PlayerFace v-if="isMember(h.who.p.playerId)" :player-id="h.who.p.playerId" class="size-17 sm:size-20" :class="h.who.ours ? '[--face:color-mix(in_oklab,var(--us)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--them)_45%,transparent)]'" />
+                        <PlayerFace v-if="isMember(h.who.p.playerId)" :player-id="h.who.p.playerId" class="size-17 sm:size-20" :class="h.who.ours ? '[--face:var(--us)]' : '[--face:var(--them)]'" />
                         <span v-else class="relative shrink-0 size-14 sm:size-16 rounded-full overflow-hidden outline-2"
                             :class="[h.mvp ? 'outline-warning' : h.who.ours ? 'outline-(--us)' : 'outline-(--them)', h.who.ours ? 'bg-(--us)/45' : 'bg-(--them)/45']">
                             <span class="size-full grid place-items-center font-black text-lg text-(--them)" aria-hidden="true">{{ h.who.p.playerName.slice(0, 2).toUpperCase() }}</span>
