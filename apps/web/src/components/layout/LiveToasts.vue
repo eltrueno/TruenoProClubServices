@@ -10,6 +10,7 @@
  * - El de partido nuevo se puede apagar desde el panel (Directo en la web): la página se pone al día igual.
  * - Tu cuenta puede apagar todos estos (accounts › Notificaciones), menos los avisos del club.
  * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en la campana (useNotifications).
+ * - Empieza un directo en Twitch mientras estás en la web (useStream): con enlace al canal.
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
@@ -18,12 +19,13 @@ import { casePoints, decimal, notifySettingsOf, type INotifySettings, type LiveE
 import { CLUB } from "@/config/club"
 import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
+import { useStream } from "@/composables/useStream"
 import { liveSettings } from "@/lib/publicSettings"
 import { useAuth } from "@/composables/useAuth"
 import { routes } from "@/lib/query"
 
 interface Toast {
-    id: number; tone: "win" | "tie" | "loss" | "info" | "gold"; title: string; text: string; href?: string
+    id: number; tone: "win" | "tie" | "loss" | "info" | "gold" | "live"; title: string; text: string; href?: string
     /** enlace a otra web: se abre aparte */
     external?: boolean
     /** cuánto aguanta (por defecto 8 s) */
@@ -88,15 +90,21 @@ function handle(e: LiveEvent) {
 
 let off: (() => void) | null = null
 let offResync: (() => void) | null = null
+let offStream: (() => void) | null = null
+const { onStart } = useStream()
 onMounted(() => {
     off = onLiveEvent(handle)
     // Tras un buen rato sin conexión (pestaña dormida, ordenador suspendido…): lo cargado, al día
     offResync = onLiveResync(() => spreadLoad(refreshLiveData, 5_000))
+    offStream = onStart((s) => {
+        if (toastsOn()) push({ tone: "live", kicker: "Twitch", title: `${s.name} ha empezado directo`, text: s.title || "Verlo en Twitch", href: s.url, external: true, ms: 15_000 })
+    })
     document.addEventListener("visibilitychange", onVisible)
 })
 onBeforeUnmount(() => {
     off?.()
     offResync?.()
+    offStream?.()
     document.removeEventListener("visibilitychange", onVisible)
     for (const t of timers.values()) clearTimeout(t)
 })
@@ -107,6 +115,7 @@ const TONE: Record<Toast["tone"], string> = {
     loss: "border-l-error",
     info: "border-l-info",
     gold: "border-l-warning",
+    live: "border-l-red-600",
 }
 </script>
 

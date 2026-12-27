@@ -65,11 +65,15 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 ### Portada
 
 - El escudo grande de la cabecera vuela hasta el disco de la navbar al bajar (animación ligada al scroll; el script de `Mainheader` mide el origen y el destino).
+- **En directo** (`LiveNow`, encima del marcador y solo si hay directo en Twitch):
+  - título, categoría, espectadores, cuánto lleva y la miniatura. Al pulsarla se carga el reproductor de Twitch ahí mismo (antes no: pesa mucho);
+  - **el club en este directo** (`lib/streamSession.ts`, con tests): partidos acabados desde que empezó, balance, goles y quién ha jugado. Los nulos salen, pero no cuentan;
+  - de dónde sale: `useStream` (evento `stream` del notifier, [RABBITMQ.md](RABBITMQ#el-directo-de-twitch)). Sin notifier, no sale nunca.
 - **Hero** (`HomeHero`): escudo enorme detrás que se inclina con el ratón, nombre con brillo y **marcador de estadio** del último partido (`HeroScoreboard`: goleadores de los dos lados, MVP y forma).
 - **Cinta LED** (`ClubTicker`) a todo el ancho: últimos resultados, racha, goleador, MVP y récords. Se para al pasar el ratón.
 - **Secciones numeradas** (`SectionTitle num="01"`) en este orden:
   1. El club en cifras (`ClubPulse`): la única sección de números, cada dato una sola vez. Jugador del momento, balance oficial y mejor división (EA), racha, cómo juega y quién marca los goles.
-  2. Los mejores en cada cosa: cartas como las de la plantilla (`ClubAwards` + `AwardCard`).
+  2. Los mejores en cada cosa: cartas como las de la plantilla, con el premio de título encima (`ClubAwards` + `AwardCard`).
   3. Los que más CasePuntos tienen: podio con el aro del nivel de cada uno (`PointsPodium`) y enlace al ranking de accounts.
   4. Récords del club: banda del color del club (`TeamRecords`). Cada récord enlaza a su partido, a la ficha del jugador o a `/partidos` filtrado.
   5. Nuestra historia.
@@ -196,7 +200,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). Cada nivel suma piezas al anterior;
   - tres marcos no son de nivel, se ganan con un logro. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
   - los iconos propios de algunos logros están en `achievementIconsOwn.ts`;
-  - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
+  - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. Sin fondo elegido, el degradado del color del club (`.face-bg` en `global.css`; con `--face`, el de otro equipo), también en `PlayerPhoto`. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
   - en las webs, `PlayerFace` pinta la foto de un jugador por su id, ya con su aspecto. Quien no es del club sigue con sus iniciales;
   - donde el jugador va sobre un fondo (ficha, cartas, jugador del momento, Editar perfil), un degradado casi negro lo funde con él. Del color del club no: ensucia los fondos verdes y amarillos;
   - van como `<img>` quieta: ni nodos de más ni capas propias en móvil;
@@ -217,7 +221,8 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
-  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo y tus logros;
+  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo, tus logros y que empieza un directo en Twitch;
+  - **«En directo»** bajo el escudo del menú, en todas las páginas, mientras hay directo; lleva a Twitch;
   - **la campana** (`NavbarAccount.vue` + `useNotifications`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta y lleva a entrar con Twitch, para animar a crearla. Con sesión:
     - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
     - **la web no calcula nada**: pide la lista al notifier (`GET /notifications?club=`) al entrar y en cada conexión del directo, y lo nuevo llega en directo (`notification`);
@@ -303,7 +308,7 @@ Reglas:
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
 - **Notificaciones** (Ajustes, `NotificationsCard.vue`): qué te avisa y dónde, todo en una tarjeta. Cada interruptor se guarda al pulsarlo y vale para todos los clubes.
   - **Una tabla**: cada tipo en una fila y dos columnas, **En la web** (la campana) y **Push** (notificación en el móvil u ordenador aunque no tengas la web abierta). Todo en el auth (`/api/notify/prefs`, [AUTH.md](AUTH#notificaciones-push-interno)).
-    - Filas: mis logros, mis partidos (push apagado de serie), mis rachas (por push, solo cuando crecen), equipo de la semana, rachas del equipo (push apagado de serie) y mi cuenta.
+    - Filas: mis logros, mis partidos (push apagado de serie), mis rachas (por push, solo cuando crecen), equipo de la semana, rachas del equipo (push apagado de serie), directos (apagado de serie en los dos) y mi cuenta.
   - **Tarjetas emergentes en la web** (`notifyToasts`): la de abajo con un partido nuevo, el TOTW o un logro tuyo.
   - **Push en tus dispositivos** (`PushDevices.vue`): el push se activa **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
   - **iPhone / iPad**: el push solo va con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.

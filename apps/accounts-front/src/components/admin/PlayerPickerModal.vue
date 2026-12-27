@@ -10,7 +10,7 @@
 import { computed, nextTick, ref, watch } from "vue"
 import { PLAYER_POSITIONS, type IClubMember, type PlayerPosition } from "@trueno-proclub-services/shared"
 import PlayerCard from "./PlayerCard.vue"
-import type { PhotoZoom } from "./PlayerPhoto.vue"
+import PlayerPhoto, { type PhotoZoom } from "./PlayerPhoto.vue"
 
 const POSITION_LABELS: Record<PlayerPosition, string> = { goalkeeper: "Portero", defender: "Defensa", midfielder: "Centrocampista", forward: "Delantero" }
 const translatePosition = (pos: PlayerPosition | string) => POSITION_LABELS[pos as PlayerPosition] ?? pos
@@ -145,12 +145,8 @@ defineExpose({ open, close })
         <button type="button" class="btn btn-outline w-full justify-between font-normal" :class="[size === 'sm' ? 'btn-sm' : '', $attrs.class]" :disabled="disabled" @click="open">
             <span class="flex items-center gap-2 min-w-0">
                 <template v-if="!multiple && selectedItems[0]">
-                    <img
-                        :src="selectedItems[0].image || fallbackImage"
-                        :alt="selectedItems[0].name"
-                        class="shrink-0 object-cover"
-                        :class="imageShape === 'avatar' ? 'size-5 rounded-full' : 'size-6 rounded-md object-top'"
-                    />
+                    <img v-if="imageShape === 'avatar'" :src="selectedItems[0].image || fallbackImage" :alt="selectedItems[0].name" class="shrink-0 size-5 rounded-full object-cover" />
+                    <PlayerPhoto v-else :src="selectedItems[0].image || fallbackImage" :alt="selectedItems[0].name" size="2xs" zoom="lg" />
                 </template>
                 <span class="truncate" :class="{ 'opacity-50': selectedItems.length === 0 }">{{ label }}</span>
             </span>

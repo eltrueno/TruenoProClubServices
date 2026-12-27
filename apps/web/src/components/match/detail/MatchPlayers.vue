@@ -240,7 +240,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                     <header class="flex items-center gap-3 sm:gap-4">
                         <!-- Cara; el MVP y el «TÚ» van encima (como en el campo) para dejar sitio al nombre -->
                         <span class="relative shrink-0">
-                            <PlayerFace v-if="isMember(player.playerId)" :player-id="player.playerId" class="size-17 sm:size-28" :class="ours ? '[--face:color-mix(in_oklab,var(--us)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--them)_45%,transparent)]'" />
+                            <PlayerFace v-if="isMember(player.playerId)" :player-id="player.playerId" class="size-17 sm:size-28" :class="ours ? '[--face:var(--us)]' : '[--face:var(--them)]'" />
                             <span v-else class="block size-14 sm:size-24 rounded-full overflow-hidden outline-2" :class="ours ? 'outline-(--us) bg-(--us)' : 'outline-(--them) bg-(--them)'">
                                 <span class="size-full grid place-items-center text-xl sm:text-3xl font-black text-white" aria-hidden="true">{{ player.playerName.slice(0, 2).toUpperCase() }}</span>
                             </span>

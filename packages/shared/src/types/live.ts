@@ -4,6 +4,24 @@ import type { IMatchAnnouncement } from "./events.js"
 import type { INotification } from "./notification.js"
 import type { IWebLiveSettings, NoticeTone } from "../settings.js"
 
+/** El directo de Twitch del canal, en marcha */
+export interface IStreamInfo {
+    /** el id de Twitch de esta emisión (cambia en cada directo) */
+    id: string
+    /** el canal: como va en la URL y como se escribe */
+    login: string
+    name: string
+    title: string
+    /** la categoría («EA Sports FC 27») */
+    game: string | null
+    viewers: number
+    /** ISO */
+    startedAt: string
+    url: string
+    /** la miniatura de lo que se ve, con `{width}` y `{height}` por poner */
+    thumbnail: string | null
+}
+
 /**
  * Lo que manda el notifier (apps/notifier) a los navegadores por SSE: lo que pasa en los clubes,
  * en directo. `club` es el id del club ("city", "united"). Los públicos van en `/events`; los de
@@ -30,6 +48,11 @@ export type LiveEvent =
     | { type: "notice"; club: string; notice: { text: string; tone: NoticeTone } | null; live?: IWebLiveSettings }
     /** aviso puntual mandado desde el panel admin: sale una vez como aviso emergente */
     | { type: "broadcast"; club: string; text: string; url: string | null }
+    /**
+     * El directo de Twitch: al conectar y cuando empieza, acaba o cambia algo (título, espectadores…). `null`:
+     * no hay. Es del canal, no de un club (`club: "*"`). No se guarda: en cada conexión llega el de ahora
+     */
+    | { type: "stream"; club: "*"; stream: IStreamInfo | null }
     /** admin: un trabajo del panel ha cambiado de estado */
     | { type: "worker.job"; club: string; job: IWorkerJob }
     /** admin: ha terminado una sincronización (la del intervalo o la del panel) */

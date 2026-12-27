@@ -81,16 +81,6 @@
 
 @source "../";
 
-/* Texto (e iconos) en el color principal. En el oscuro, el rojo de los botones se queda en 2,8:1 como letra:
-   se usa el mismo tono más claro. Los rellenos (bg-primary) no cambian */
-@utility text-primary {
-  color: var(--color-primary);
-  [data-theme="dark"] & { color: oklch(from var(--color-primary) 0.68 c h); }
-}
-
-/* El rojo aclarado de text-primary, también en las etiquetas suaves */
-[data-theme="dark"] .badge-soft.badge-primary { color: oklch(from var(--color-primary) 0.72 c h); }
-
 
 /* ── Degradado de marca ─────────────────────────────────────────────────────
    bg-brand    → fondo con el degradado (barras, banners)
@@ -110,10 +100,6 @@
   border-image: var(--brand-gradient-strong) 1;
 }
 
-/* Como letra sobre el tema oscuro, los dos rojos de la marca se leían mal: el mismo degradado, más claro */
-[data-theme="dark"] :is(.text-brand, .link-primary, .hover-text-brand:hover) {
-  --brand-gradient-strong: linear-gradient(100deg, #ff7a5c 0%, #ff5a4f 35%, #f4567a 100%);
-}
 
 /* Componentes de DaisyUI con color de marca: el degradado en vez del color liso.
    Va al doble de ancho para que al pasar el ratón se desplace (y se vea que es un fundido). */
@@ -362,3 +348,13 @@ dialog::backdrop {
 :root[data-fx="lite"]::view-transition-new(*) {
   animation: none !important;
 }
+
+/* Detrás de la foto de un jugador sin fondo propio (LevelAvatar, LevelTile, PlayerPhoto): el color del club, o
+   el que diga `--face` (el del rival, los del comparador), que baja hasta casi negro */
+.face-bg { background: linear-gradient(180deg, var(--face, var(--color-primary)) 10%, #0b0c10 95%); }
+
+/* Sombra de la foto recortada, para despegarla del fondo que lleve detrás. La grande, en cartas y cabeceras.
+   Es un filtro quieto: se pinta una vez. Sin efectos completos, la grande va con menos desenfoque */
+.photo-shadow { filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8)); }
+.photo-shadow-lg { filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.75)); }
+:root:not([data-fx="full"]) .photo-shadow-lg { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.75)); }

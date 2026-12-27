@@ -304,6 +304,7 @@ sequenceDiagram
 | `GET /notifications/history?of=&unread=1&cursor=` | Con sesión | El historial: todas, leídas o no, de la más nueva a la más vieja, de 30 en 30. `of`: un club, `market` o `account` (sin él, todo). `{ items, next, unread }`; `next` es el `cursor` de las siguientes (null: no hay más) |
 | `POST /notifications/read` `{ ids }` \| `{ all: true, club? }` | Con sesión | Las marca como leídas (también en las demás pestañas y dispositivos, en directo). Devuelve `{ unread }` |
 | `POST /inbox/market` `{ discordId, event, listingId, listingKind, title, who?, section?, url? }` | El bot del mercado (`Authorization: Bearer <MARKET_INBOX_TOKEN>`) | Algo de los anuncios de alguien (ver abajo, `market`). Si su Discord tiene cuenta, le llega como el resto. Contesta 202 `{ delivered }` |
+| `GET /stream` | Cualquiera | El directo de Twitch de ahora (`IStreamInfo`: título, categoría, espectadores, `startedAt`, `url`, `thumbnail` con `{width}` y `{height}` por poner), o `null` si no hay. Con el formato del api: `{ status, response }` |
 | `GET /health` | — | Clientes conectados, si cada club tiene su RabbitMQ y si la base de las notificaciones está conectada (`inbox`) |
 
 ### Eventos que llegan al navegador
@@ -318,6 +319,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | `achievement` | público | Logro conseguido, con `category`, `icon` y `at` para pintarlo sin pedir nada. **Los ocultos van sin nombre** (`name: null`): no se destripan |
 | `notice` | público | Los ajustes públicos de la web han cambiado: el aviso (`null`: ya no hay) y el directo (`live`). De los ajustes solo sale esto: los canales del bot no |
 | `broadcast` | público | Aviso puntual del panel. Sin `id`: no se guarda ni le llega a quien conecte después |
+| `stream` | público | El directo de Twitch: `{ club: "*", stream }` (`null`: no hay). Es del canal, llega a todas las webs. Al conectar y cada vez que cambia algo; sin `id`: no se guarda |
 | `worker.job` | admin | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | admin | Ha terminado una sincronización |
 | `live.stats` | admin | «En directo ahora»: conectados por web (aparte, los de segundo plano en `background` y los robots en `bots`) y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
@@ -375,6 +377,7 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
 | `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
 | `account` | Vínculo, solicitud rechazada, foto, nivel nuevo | `account.update` | `account-link` / `account-photo` / `account-level` | Sí |
+| `stream` | 🔴 Empieza un directo en Twitch | El notifier, que pregunta al auth (ver abajo) | `stream`: queda el último | **No, y tampoco en la campana**: solo a quien lo enciende |
 | `market` | Tus anuncios del mercado: te escriben (`interest`), encaja uno (`match`), caduca (`expiring` / `expired`), un admin lo mueve o lo borra (`moved` / `deleted`) | El bot del mercado, por HTTP (`POST /inbox/market`) | `market-expiry:<anuncio>` / `market-mod:<anuncio>` | Sí |
 
 - **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
@@ -389,6 +392,18 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 - **El `userId` no sale a las webs**: `mapEvent` no lo copia y los eventos de las cuentas no se reenvían. A cada conexión solo le llega lo de su cuenta.
 - **El auth** guarda las suscripciones (`push_subscriptions`), qué quiere cada cuenta (`notify_prefs`) y manda el push ([AUTH.md](AUTH#notificaciones-push-interno)).
 - Sin `MONGO_URL` en el notifier no hay campana (el push sí sale). Sin `AUTH_API_TOKEN`, o sin claves VAPID en el auth, no hay push. Sin `MARKET_INBOX_TOKEN`, no llega nada del mercado.
+
+### El directo de Twitch
+
+`src/stream.ts` (con tests) le pregunta cada minuto al auth si el canal está en directo (`GET /api/v1/twitch/stream`, [AUTH.md](AUTH#el-directo-de-twitch)). El auth ya tiene las claves de Twitch: el notifier no necesita ninguna variable nueva, solo su `AUTH_API_TOKEN` de siempre. No hace falta permiso del canal.
+
+- **A las webs**, el evento `stream`: al conectar y cuando empieza, acaba o cambia algo (título, espectadores…).
+- **Acabado, a la segunda**: Twitch a veces lo da por acabado un momento. Si no se puede preguntar, se queda como estaba 10 min.
+- **El aviso**, una sola vez por directo, a quien lo ha encendido (`GET /api/v1/notify/audience?kind=stream`): en la campana y por push.
+  - Se apunta en `stream_state` (base compartida), así que avisa una sola réplica y no repite al reiniciar.
+  - Si se corta y vuelve antes de una hora es el mismo directo, aunque Twitch le dé otro id.
+  - Con más de 20 min empezado no se avisa (el notifier acaba de arrancar).
+- **Lo que no se sabe**: quién está jugando ahora mismo. EA publica cada partido al acabar.
 
 ### Lo que no hace (todavía)
 

@@ -13,6 +13,10 @@ const all = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(a
 const RECENT = 10
 const recent = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(await tpcsApi.matches.getLatest(RECENT)))
 
+// Solo si los últimos se quedan cortos: un directo largo con más de 10 partidos (LiveNow)
+const LONG = 40
+const long = createCachedResource<ClubMatchEntity[]>([], async () => toEntities(await tpcsApi.matches.getLatest(LONG)))
+
 // Un partido ya jugado no cambia con uno nuevo: no se recarga en directo
 const byId = createCachedResourceMap<ClubMatchEntity | undefined>(undefined, async (id) => new ClubMatchEntity(await tpcsApi.matches.getById(id)), { live: false })
 
@@ -52,8 +56,14 @@ export function useMatches() {
     const recentList = computed(() => (all.loaded.value ? latest.value.slice(0, RECENT) : [...recent.data.value].sort((a, b) => b.timestamp - a.timestamp)))
     const loadRecent = () => (all.loaded.value ? Promise.resolve() : recent.load())
 
+    /** Los últimos que haya cargados: la lista completa, los 40 últimos o los 10 */
+    const longest = computed(() => (all.loaded.value ? latest.value : long.loaded.value ? long.data.value : recentList.value))
+    const loadLong = () => (all.loaded.value ? Promise.resolve() : long.load())
+
     return {
         recent: recentList,
+        longest,
+        loadLong,
         recentLoading: computed(() => !all.loaded.value && recent.loading.value),
         recentHasError: computed(() => !all.loaded.value && recent.hasError.value),
         loadRecent,

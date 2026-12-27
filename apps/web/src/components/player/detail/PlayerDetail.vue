@@ -26,7 +26,7 @@
                     <img
                         :src="playerImage"
                         :alt="playerProfile.member.playerName"
-                        class="w-full h-full object-cover object-top"
+                        class="photo-shadow-lg w-full h-full object-cover object-top"
                         @error="handleImageError"
                     />
                 </div>

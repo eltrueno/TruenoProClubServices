@@ -26,6 +26,7 @@ const ROWS: Row[] = [
     { kind: "streak", title: "Mis rachas", text: "Cuando crecen y cuándo se te cortan (por push, solo cuando crecen)." },
     { kind: "totw", title: "Equipo de la semana", text: "Cuando sales en el TOTW." },
     { kind: "teamStreak", title: "Rachas del equipo", text: "Victorias seguidas, sin perder… de tu club." },
+    { kind: "stream", title: "Directos", text: "Cuando Mr Casemuro empieza directo en Twitch." },
     { kind: "account", title: "Mi cuenta", text: "Subes de nivel, te vinculan a tu jugador, rechazan la solicitud o te cambian la foto." },
     { kind: "market", title: "Mercado de fichajes", text: "Tus anuncios: alguien te escribe, se publica uno que encaja, caducan o los mueve un admin. Necesita tu Discord conectado." },
 ]

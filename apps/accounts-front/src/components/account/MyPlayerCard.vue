@@ -10,9 +10,9 @@ import ClubCrest from "../admin/ClubCrest.vue"
 import { lookOf, type IClubMember, type ILinkRequest } from "@trueno-proclub-services/shared"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { ApiError, clubApi } from "@/lib/api"
-import { PLAYER_PLACEHOLDER } from "@/lib/format"
 import { useRanking } from "@/composables/useRanking"
 import LevelAvatar from "../levels/LevelAvatar.vue"
+import PlayerPhoto from "../admin/PlayerPhoto.vue"
 import PlayerPicker, { type PickerItem } from "./PlayerPicker.vue"
 
 interface Membership {
@@ -225,7 +225,7 @@ onMounted(load)
         <!-- Solicitud pendiente -->
         <div v-else-if="request" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <img :src="PLAYER_PLACEHOLDER" alt="" class="w-12 h-14 rounded-lg object-cover object-top bg-base-300" />
+                <PlayerPhoto size="md" />
                 <div>
                     <p class="font-bold">{{ request.playerName }}</p>
                     <p class="text-xs text-base-content/75 mt-0.5"><span class="badge badge-warning badge-xs mr-1"></span>Solicitud pendiente de que un admin la apruebe</p>

@@ -164,7 +164,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
             <section class="sticky top-2 lg:top-6 z-20" aria-label="Vista previa">
                 <div class="preview preview-banner relative isolate overflow-hidden rounded-2xl h-36 lg:h-44 text-white shadow-xl">
                     <img v-if="look.background" :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
-                    <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="preview-photo absolute left-0 bottom-0 -z-10 h-full w-1/2 object-cover object-top" @error="onPlayerImageError" />
+                    <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg preview-photo absolute left-0 bottom-0 -z-10 h-full w-1/2 object-cover object-top" @error="onPlayerImageError" />
                     <div class="preview-info absolute inset-x-0 bottom-0 px-4 pb-3.5 pt-10">
                         <p class="flex items-center gap-2 min-w-0"><span class="truncate text-xl font-black tracking-tight">{{ player.name }}</span><LevelBadge :points="points" /></p>
                         <p class="min-h-5"><PlayerTitle v-if="look.title" :title="look.title" class="text-sm" /></p>
@@ -174,7 +174,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                 <div class="hidden lg:flex items-center gap-4 mt-4 rounded-box bg-base-200 p-4 shadow-md">
                     <div class="preview relative w-32 aspect-[3/4] rounded-xl overflow-hidden shrink-0">
                         <img v-if="look.background" :src="backgroundUrl(look.background)" alt="" class="absolute inset-0 size-full object-cover" />
-                        <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top" @error="onPlayerImageError" />
+                        <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top" @error="onPlayerImageError" />
                         <img :src="levelArtUrl('frame', look.frame)" alt="" class="absolute inset-0 size-full" />
                     </div>
                     <LevelAvatar :src="player.image" :look="look" class="size-22" />

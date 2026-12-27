@@ -61,7 +61,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
         <!-- Las dos caras con el corazón en medio (en móvil, los nombres debajo) -->
         <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             <div class="flex items-center shrink-0">
-                <PlayerFace :player-id="playerId" class="size-21 sm:size-26 [--face:#0b0c1080]" />
+                <PlayerFace :player-id="playerId" class="size-21 sm:size-26" />
                 <span class="heart -mx-3 z-10 size-9 rounded-full grid place-items-center ring-4" aria-hidden="true">
                     <!-- Se anima este span y no el svg: así el movimiento lo hace la gráfica, sin repintar -->
                     <span class="beat">
@@ -76,7 +76,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
                     <svg v-else class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
                     </span>
                 </span>
-                <PlayerFace :player-id="mate.playerId" class="size-21 sm:size-26 [--face:#0b0c1080]" />
+                <PlayerFace :player-id="mate.playerId" class="size-21 sm:size-26" />
             </div>
             <div class="min-w-0 max-w-full text-center sm:text-left">
                 <p class="text-xs text-white/70 truncate">{{ playerName }} +</p>

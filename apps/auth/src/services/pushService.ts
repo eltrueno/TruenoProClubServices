@@ -23,6 +23,8 @@ const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "https://accounts.casemuro.st
 const MAX_DEVICES = 10
 /** Cuánto aguanta un push en el servicio si el dispositivo está apagado */
 const TTL_SECONDS = 24 * 3600
+/** Un directo que empieza: pasado un rato, el aviso ya no sirve */
+const STREAM_TTL_SECONDS = 3600
 /** Envíos a la vez (cada uno es una petición HTTP al servicio de push del navegador) */
 const CONCURRENCY = 10
 
@@ -166,8 +168,8 @@ export const pushService = {
         await pool(docs, CONCURRENCY, async (d) => {
             try {
                 await sendNotification({ endpoint: d.endpoint, keys: d.keys }, payload, {
-                    TTL: TTL_SECONDS,
-                    urgency: kind === "test" ? "high" : "normal",
+                    TTL: kind === "stream" ? STREAM_TTL_SECONDS : TTL_SECONDS,
+                    urgency: kind === "test" || kind === "stream" ? "high" : "normal",
                     timeout: 10_000,
                 })
                 delivered.push(d._id)
