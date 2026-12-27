@@ -27,7 +27,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Renderizado de imágenes | — | `apps/imagerenderer` |
 | Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
 | Cuenta y panel admin (Cloudflare, estática) | https://accounts.casemuro.stream | `apps/accounts-front` |
-| Vistas previas de fichas (y su química, comparador y logros) y partidos (Cloudflare Worker) | `/jugador*` y `/partido*` de cada web | `apps/share-preview` |
+| Vistas previas de fichas (y su química, comparador y logros) partidos y ranking (Cloudflare Worker) | `/jugador*`, `/partido*` y `/ranking*` de cada web | `apps/share-preview` |
 
 Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/image-renderer-client`.
 
@@ -39,6 +39,7 @@ Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definicione
 - **Logros**: de dos tipos, cada uno con CasePuntos, rareza y apartado. **De club** (`packages/shared/src/achievements.definitions.ts`): cuentan todos los partidos del jugador en el club, oficiales y amistosos juntos; el worker los evalúa con cada partido (totales, un partido, rachas y calendario). **De cuenta** (`achievements.account.ts`): comunes a todos los clubes, solo para cuentas vinculadas, y no se pierden; se guardan en la base compartida.
 - **CasePuntos y niveles**: la suma de los logros de un jugador en todos los clubes y en su cuenta. Da el nivel (con su marco) y el puesto en el [ranking](https://accounts.casemuro.stream/ranking). Ver [API](API#casepuntos-y-ranking) y, para usarlo desde otro servicio, [Aspecto para otros servicios](API#aspecto-para-otros-servicios).
 - **Editar perfil** ([accounts/perfil](https://accounts.casemuro.stream/perfil)): el marco, el fondo y el título de tu jugador, que se desbloquean con niveles, logros o siendo sub. Ver [WEB](WEB#editar-perfil).
+- **Títulos en juego**: Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada. Se pueden perder; quien acaba el mes con uno se lo queda para siempre. Se ven en `/ranking` de cada web. Ver [API](API#títulos-en-juego).
 - **Discord**: cada usuario conecta su Discord en accounts; el bot saca de ahí (auth, con token de API) a quién mencionar. Ya no hay fichero de jugadores en el bot.
 - **Sesión**: cookie de dominio `.casemuro.stream` emitida por el auth service; las rutas protegidas del api la validan contra `get-session`.
 

@@ -1,13 +1,14 @@
 /**
- * Vistas previas propias para las URLs normales de la web (/jugador?id=… y /partido?id=…).
+ * Vistas previas propias para las URLs normales de la web (/jugador?id=…, /partido?id=… y /ranking).
  *
  * La web es estática (GitHub Pages detrás de Cloudflare): /jugador es la misma página para todos y
  * la ficha la pinta el navegador. Los bots de las vistas previas (WhatsApp, Discord, Twitter…) no
- * ejecutan JS, así que veían la imagen general del club. Este Worker va en esas dos rutas:
+ * ejecutan JS, así que veían la imagen general del club. Este Worker va en esas rutas:
  * - si lo pide uno de esos bots, le da la página de compartir del api (/share/…), con el título, la
  *   descripción y la imagen de esa ficha o ese partido, y la URL normal como og:url;
  *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero; con `&tab=compare&vs=…`, la de la
- *   comparación con ese jugador; y con `&logro=…`, la de ese logro;
+ *   comparación con ese jugador; y con `&logro=…`, la de ese logro.
+ *   /ranking, con el periodo de `?ver=` y, con `&titulo=…`, la de ese título;
  * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
  * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
  *
@@ -21,7 +22,21 @@
 const PREVIEW_BOTS =
     /facebookexternalhit|facebot|twitterbot|whatsapp\/|discordbot|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|pinterestbot|embedly|vkshare|mastodon|bluesky|iframely|opengraph|metainspector|google-pagerenderer|microsoftpreview/i
 
-const PAGES = { "/jugador": "jugador", "/partido": "partido" }
+const PAGES = { "/jugador": "jugador", "/partido": "partido", "/ranking": "ranking" }
+
+/** El ranking no lleva id: el periodo (`ver`) y, si se comparte uno solo, el título */
+function rankingPage(params) {
+    const page = new URLSearchParams()
+    const when = params.get("ver") || "", title = params.get("titulo") || ""
+    const valid = when === "temporada" || /^\d{4}-\d{2}$/.test(when)
+    if (valid) page.set("ver", when)
+    let path = `ranking/${valid ? when : "mes"}`
+    if (/^(pichichi|asistente|cerebro|mariscal|muro|zamora|mvp)$/.test(title)) {
+        path += `/${title}`
+        page.set("titulo", title)
+    }
+    return { path, page }
+}
 
 export default {
     async fetch(request, env) {
@@ -33,7 +48,7 @@ export default {
 
         // Sec-Fetch-Mode solo lo mandan los navegadores de verdad: una persona pasa siempre a la web
         const browser = request.headers.has("sec-fetch-mode")
-        if (!kind || !id || !/^\d+$/.test(id) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
+        if (!kind || (kind !== "ranking" && !/^\d+$/.test(id || "")) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
 
         try {
             // La pestaña Química tiene la suya: con el compañero de `con` o, sin él, con su mejor socio
@@ -44,9 +59,11 @@ export default {
             const compare = kind === "jugador" && url.searchParams.get("tab") === "compare" && /^\d+$/.test(rival)
             const achievement = url.searchParams.get("logro") || ""
             const scope = url.searchParams.get("tipo")
-            const page = new URLSearchParams({ id })
+            let page = new URLSearchParams({ id })
             let path = `${kind}/${id}`
-            if (chemistry) {
+            if (kind === "ranking") {
+                ({ path, page } = rankingPage(url.searchParams))
+            } else if (chemistry) {
                 path = `quimica/${id}`
                 page.set("tab", "chemistry")
                 if (/^\d+$/.test(mate || "")) {
@@ -67,7 +84,7 @@ export default {
             const share = new URL(`${api}/share/${path}`)
             if (page.has("tipo")) share.searchParams.set("tipo", scope)
             // La URL normal (sin otros parámetros) como og:url y canónica
-            share.searchParams.set("url", `${url.origin}${url.pathname}?${page}`)
+            share.searchParams.set("url", `${url.origin}${url.pathname}${page.size ? `?${page}` : ""}`)
             // Solo se guardan las buenas: con `cacheTtl` a secas también se quedaba 5 minutos un 502 del api
             const res = await fetch(share, {
                 headers: { "user-agent": agent },

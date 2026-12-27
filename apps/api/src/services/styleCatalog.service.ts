@@ -4,6 +4,7 @@ import {
     type FrameArtKind, type FrameImages, type FrameKey, type BackgroundImages, type BackgroundKey, type BackgroundShape, type IPlayerAppearance, type IStyleCatalog, type LevelArtKind, type LevelImages, type LevelKey
 } from "@trueno-proclub-services/shared"
 import { AccountAchievementUnlockedModel, PlayerClubTotalsModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import { getHeldTitles } from "./titles.service.js"
 
 /**
  * El aspecto de los jugadores, para servicios que no comparten el código de las webs. Todo sale de la base
@@ -55,9 +56,10 @@ export async function getAppearances(by: { playerIds: string[] } | { userIds: st
     const identities = await PlayerIdentityModel.find("playerIds" in by ? { playerId: { $in: by.playerIds } } : { userId: { $in: by.userIds } }, fields).lean()
     const identityOf = new Map(identities.map((i) => [i.playerId, i]))
     const ids = "playerIds" in by ? by.playerIds : [...identityOf.keys()]
-    const [totals, unlocks] = await Promise.all([
+    const [totals, unlocks, held] = await Promise.all([
         PlayerClubTotalsModel.find({ playerId: { $in: ids } }, { _id: 0, playerId: 1, points: 1 }).lean(),
         AccountAchievementUnlockedModel.find({ userId: { $in: identities.flatMap((i) => i.userId ?? []) } }, { _id: 0, userId: 1, achievementId: 1 }).lean(),
+        getHeldTitles(),
     ])
     const clubPoints = new Map<string, number>()
     for (const t of totals) clubPoints.set(t.playerId, (clubPoints.get(t.playerId) ?? 0) + (t.points ?? 0))
@@ -69,7 +71,7 @@ export async function getAppearances(by: { playerIds: string[] } | { userIds: st
         const userId = identity?.userId ?? null
         const points = (clubPoints.get(playerId) ?? 0) + (userId ? ofAccount.get(userId) ?? 0 : 0)
         // Lo que eligió una cuenta que ya no es la suya no vale
-        const look = lookOf(points, userId && identity?.style?.userId === userId ? shownStyle(cleanStyle(identity.style), subMonths(identity.sub, userId)) : null)
+        const look = lookOf(points, userId && identity?.style?.userId === userId ? shownStyle(cleanStyle(identity.style), subMonths(identity.sub, userId), held.get(playerId)) : null)
         const { level, next, left } = levelProgress(points)
         const background = backgroundOf(look.background)
         return {
@@ -79,6 +81,7 @@ export async function getAppearances(by: { playerIds: string[] } | { userIds: st
             frame: { key: look.frame, name: frameName(look.frame), color: levelColor(look.frame).base, images: { ...frameImages(base, look.frame), badge: levelImages(base, specialFrameOf(look.frame) ? level.key : look.frame as LevelKey).badge } },
             background: background && { key: background.key, name: background.name, images: backgroundImages(base, background.key) },
             title: look.title && { key: look.title.key, name: look.title.name, rarity: look.title.rarity },
+            held: held.get(playerId) ?? [],
         }
     })
 }

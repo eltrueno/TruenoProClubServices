@@ -2,6 +2,7 @@ import { ACHIEVEMENT_DEFINITIONS } from "./achievements.definitions.js"
 import { ACCOUNT_ACHIEVEMENT_DEFINITIONS } from "./achievements.account.js"
 import { LEVELS, LEVEL_KEYS, casePoints, levelFor, type FrameKey, type LevelKey, type SpecialFrameKey } from "./levels.js"
 import type { AchievementRarity } from "./constants.js"
+import { isRaceTitle, raceTitleRarity, shownRaceTitle, type HeldTitle } from "./titles.js"
 import type { ISubSpan } from "./types/playerIdentity.js"
 
 /**
@@ -131,12 +132,17 @@ export const titleOf = (key: string | null | undefined): PlayerTitle | null => P
 export interface IPlayerStyle {
     frame: FrameKey | null
     background: BackgroundKey | null
+    /** el id del logro, `sub` o la clave de un título en juego (titles.ts) */
     title: string | null
 }
+/** Lo guardado: además, el título de antes de ponerse uno en juego, para volver a él si se lo quitan */
+export interface ISavedStyle extends IPlayerStyle { prevTitle?: string | null }
 export const NO_STYLE: IPlayerStyle = { frame: null, background: null, title: null }
 
-/** Lo elegido, sin lo de sub si ya no lo es. Es lo que da el api: ver shownStyle */
+/** Lo elegido, sin lo de sub si ya no lo es ni el título que le hayan quitado. Es lo que da el api: ver shownStyle */
 export interface IShownStyle extends IPlayerStyle {
+    /** el nombre del título, si es uno de los que se disputan («Pichichi del City») */
+    titleName?: string
     /** los meses que lleva, si se ha puesto el título de sub */
     subMonths?: number
 }
@@ -153,6 +159,8 @@ export interface IMyPlayerStyle {
     unlocked: string[]
     /** meses que lleva de sub; null si ahora no lo es */
     subMonths?: number | null
+    /** los títulos en juego que lleva ahora y los meses que ha ganado, de todos los clubes */
+    titles?: HeldTitle[]
     style: IPlayerStyle
 }
 
@@ -226,31 +234,44 @@ export const frameFor = (points: number, chosen?: FrameKey | null): FrameKey =>
     chosen && (isLevel(chosen) ? hasLevel(points, chosen) : specialFrameOf(chosen)) ? chosen : levelFor(points).key
 
 /** Lo que se pinta de alguien: el marco ya resuelto, y el fondo y el título si los tiene puestos */
-export interface PlayerLook { frame: FrameKey; background: BackgroundKey | null; title: PlayerTitle | null }
+export interface PlayerLook { frame: FrameKey; background: BackgroundKey | null; title: Pick<PlayerTitle, "key" | "name" | "rarity"> | null }
 export const lookOf = (points: number, style?: IShownStyle | null): PlayerLook => {
-    const title = titleOf(style?.title)
+    const title = isRaceTitle(style?.title)
+        ? (style?.titleName ? { key: style!.title!, name: style.titleName, rarity: raceTitleRarity(style!.title!) } : null)
+        : titleOf(style?.title)
     const dated = title?.key === SUB_TITLE.key ? (style?.subMonths ? { ...title, name: subTitleName(style.subMonths) } : null) : title
     return { frame: frameFor(points, style?.frame), background: backgroundOf(style?.background)?.key ?? null, title: dated }
 }
 
 const own = <K extends string>(list: readonly { key: K }[], v: unknown): v is K => list.some((x) => x.key === v)
+const isTitle = (v: unknown): v is string => own(PLAYER_TITLES, v) || isRaceTitle(v)
 /** Lo guardado, sin nada que ya no exista */
-export const cleanStyle = (s: Partial<Record<keyof IPlayerStyle, unknown>> | null | undefined): IPlayerStyle => ({
+export const cleanStyle = (s: Partial<Record<keyof ISavedStyle, unknown>> | null | undefined): ISavedStyle => ({
     frame: own(LEVELS, s?.frame) || own(SPECIAL_FRAMES, s?.frame) ? s!.frame as FrameKey : null,
     background: own(BACKGROUNDS, s?.background) ? s.background : null,
-    title: own(PLAYER_TITLES, s?.title) ? s.title : null,
+    title: isTitle(s?.title) ? s.title : null,
+    ...(isTitle(s?.prevTitle) ? { prevTitle: s.prevTitle } : {}),
 })
 
 /**
  * Lo que se enseña de lo que tiene elegido. Lo de sub solo sale mientras lo es (`months`, de subMonths): lo
- * guardado no se toca, así que si vuelve a serlo, vuelve solo.
+ * guardado no se toca, así que si vuelve a serlo, vuelve solo. Igual con un título en juego (`held`, los que
+ * tiene): si se lo quitan, sale el último mes que lo ganó o, si no, el título que llevaba antes.
  */
-export function shownStyle(style: IPlayerStyle, months: number | null): IShownStyle {
+export function shownStyle(style: ISavedStyle, months: number | null, held: readonly HeldTitle[] = []): IShownStyle {
     const forSubs = (x: { unlock: Unlock } | null) => !!x && "sub" in x.unlock
+    const wear = (key: string | null | undefined): Pick<IShownStyle, "title" | "titleName" | "subMonths"> | null => {
+        if (!key) return null
+        if (isRaceTitle(key)) {
+            const mine = shownRaceTitle(key, held)
+            return mine && { title: mine.key, titleName: mine.name }
+        }
+        if (!months && forSubs(titleOf(key))) return null
+        return { title: key, ...(months && key === SUB_TITLE.key ? { subMonths: months } : {}) }
+    }
     return {
         frame: style.frame,
         background: !months && forSubs(backgroundOf(style.background)) ? null : style.background,
-        title: !months && forSubs(titleOf(style.title)) ? null : style.title,
-        ...(months && style.title === SUB_TITLE.key ? { subMonths: months } : {}),
+        ...(wear(style.title) ?? wear(style.prevTitle) ?? { title: null }),
     }
 }

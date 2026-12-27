@@ -48,6 +48,7 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 		<section>
 			<SectionTitle num="02">Los mejores en cada cosa</SectionTitle>
 			<ClubAwards client:only="vue" />
+			<p class="mt-6 lg:mt-8 text-center"><a href="/ranking" class="btn btn-primary">Ver el ranking del mes</a></p>
 		</section>
 
 		<!-- Podio de CasePuntos, con el nivel de cada uno; lleva al ranking de todos los clubes -->

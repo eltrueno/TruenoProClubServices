@@ -4,6 +4,7 @@ import type { ITOTW } from "./totw.js"
 import type { PlayerPosition } from "../constants.js"
 import type { LevelKey } from "../levels.js"
 import type { EndedStreak, Streak } from "../streaks.js"
+import type { TitleRaceKey } from "../titles.js"
 
 /** Payloads publicados por el worker en RabbitMQ y consumidos por el bot */
 export interface IAchievementEventPayload extends IAchievementUnlocked, Omit<IAchievementDefinition, "_id"> {
@@ -66,9 +67,21 @@ export interface IStatsRecalculatePayload {
  * - `linked` / `unlinked`: un admin ha vinculado o desvinculado la cuenta (o ha aprobado la solicitud);
  * - `linkRejected`: han rechazado tu solicitud de vínculo;
  * - `photo`: te han cambiado la foto del jugador;
- * - `level` (worker): ha subido de nivel de CasePuntos, con `level` y `points`.
+ * - `level` (worker): ha subido de nivel de CasePuntos, con `level` y `points`;
+ * - `title` / `titleLost` / `titleWon` (worker): se ha llevado un título en juego del club, se lo han quitado
+ *   (`rival`) o ha acabado el mes y es suyo para siempre, con `title`.
  */
-export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level"
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "title" | "titleLost" | "titleWon"
+/** De qué título va un aviso */
+export interface IAccountEventTitle {
+    race: TitleRaceKey
+    /** YYYY-MM o la temporada (SEASON.key) */
+    period: string
+    /** «Pichichi de diciembre · City» */
+    name: string
+    /** los goles, asistencias… de quien lo tiene ahora */
+    value: number
+}
 export interface IAccountEventPayload {
     kind: AccountEventKind
     userId: string
@@ -77,6 +90,10 @@ export interface IAccountEventPayload {
     /** solo en `level`: el nivel al que llega y sus CasePuntos */
     level?: LevelKey
     points?: number
+    /** solo en `title`, `titleLost` y `titleWon` */
+    title?: IAccountEventTitle
+    /** solo en `titleLost`: quién se lo ha quitado */
+    rival?: string
     /** ISO */
     at: string
 }
