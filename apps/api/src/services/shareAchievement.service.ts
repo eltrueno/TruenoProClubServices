@@ -3,8 +3,8 @@ import {
     type AchievementRarity, type IAchievementDefinitionWithStats, type IAchievementProgressValue, type IClubMember
 } from "@trueno-proclub-services/shared"
 import {
-    BASE, FONT, FOOTER_Y, OG_HEIGHT, OG_WIDTH, clip, crest, escapeXml, fitSize, getClub, mixWithWhite, num, playerPhoto, svg, toJpeg,
-    type Overlay
+    BASE, FONT, FOOTER_Y, OG_HEIGHT, OG_WIDTH, clip, crest, escapeXml, fitSize, getClub, levelTag, mixWithWhite, num, playerPhoto, svg, toJpeg,
+    type Overlay, type Standing
 } from "./shareImage.service.js"
 
 /**
@@ -22,6 +22,8 @@ export interface PlayerAchievement {
     /** hasta dónde va en los que se repiten (250 goles) */
     reached?: number
     progress?: IAchievementProgressValue
+    /** su nivel y su título */
+    standing?: Standing
 }
 
 /** Color de cada rareza, el mismo que en la medalla de la web (AchievementDetail.vue) */
@@ -66,7 +68,11 @@ export async function renderAchievementImage(a: PlayerAchievement): Promise<Buff
     const { def, unlocked } = a
     const W = OG_WIDTH, H = OG_HEIGHT, X = 72, PHOTO_W = 500
     const tone = TONE[def.rarity], soft = mixWithWhite(tone, 0.4)
-    const [photo, logo] = await Promise.all([playerPhoto(a.member.imageUrl, PHOTO_W, "right"), crest(c.logo, c.logoMono, 38)])
+    const [photo, logo, tag] = await Promise.all([
+        playerPhoto(a.member.imageUrl, PHOTO_W, "right"),
+        crest(c.logo, c.logoMono, 38),
+        levelTag(a.standing, W - 48, FOOTER_Y - 100, { size: 46, width: PHOTO_W - 90, anchor: "end", plate: true }),
+    ])
 
     // Medalla: cara de 172 px y aro alrededor. El aro es el progreso, como en la web
     const CX = X + 116, CY = 178, RING = 110, FACE = 92, ICON = 100
@@ -97,7 +103,7 @@ export async function renderAchievementImage(a: PlayerAchievement): Promise<Buff
         <rect width="${W}" height="${H}" fill="${BASE}"/><rect width="${W}" height="${H}" fill="url(#g)"/><rect width="${W}" height="${H}" fill="url(#p)"/>`)
     const over = svg(`
         <defs>
-            <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0.62" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.95" stop-color="${BASE}" stop-opacity="0.9"/></linearGradient>
+            <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.92" stop-color="${BASE}" stop-opacity="0.9"/></linearGradient>
             <linearGradient id="face" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="${mixWithWhite(tone, 0.35)}"/><stop offset="0.55" stop-color="${tone}"/><stop offset="1" stop-color="${tone}" stop-opacity="0.75"/></linearGradient>
             <clipPath id="disc"><circle cx="${CX}" cy="${CY}" r="${FACE}"/></clipPath>
             <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
@@ -125,12 +131,13 @@ export async function renderAchievementImage(a: PlayerAchievement): Promise<Buff
         <text x="${X}" y="${statusY}" font-family="${FONT}" font-size="22" font-weight="800" fill="${soft}">${escapeXml(status)}</text>
         <text x="${X}" y="${statusY + 31}" font-family="${FONT}" font-size="21" font-weight="600" fill="#fff" fill-opacity="0.65">${escapeXml(owners(a))}</text>
 
+        ${tag.text}
         <text x="${clubX}" y="${FOOTER_Y + 4}" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="4" fill="#fff" fill-opacity="0.75">${escapeXml(c.name.toUpperCase())}</text>
         <text x="${W - 48}" y="${FOOTER_Y + 4}" text-anchor="end" font-family="${FONT}" font-size="${fitSize(a.member.playerName, PHOTO_W - 90, 50)}" font-weight="900" letter-spacing="-1" fill="#fff">${escapeXml(a.member.playerName)}</text>`)
 
     const layers: Overlay[] = [{ input: under, left: 0, top: 0 }]
     if (photo) layers.push({ input: photo, left: W - PHOTO_W, top: 0 })
-    layers.push({ input: over, left: 0, top: 0 })
+    layers.push({ input: over, left: 0, top: 0 }, ...tag.layers)
     if (logo) layers.push({ input: logo.data, left: X, top: FOOTER_Y - 25 })
     return toJpeg(layers)
 }

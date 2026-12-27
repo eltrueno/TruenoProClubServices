@@ -14,6 +14,9 @@ export const notificationsUrl = () => `${CLUB.accountsUrl}/notificaciones`
 /** Ranking de CasePuntos de todos los clubes */
 export const rankingUrl = () => `${CLUB.accountsUrl}/ranking`
 
+/** Votar al jugador del mes, y quién lo ha sido */
+export const voteUrl = () => `${CLUB.accountsUrl}/votar`
+
 /** Editar perfil: el marco, el fondo y el título del jugador vinculado */
 export const editProfileUrl = () => `${CLUB.accountsUrl}/perfil`
 

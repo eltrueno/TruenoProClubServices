@@ -69,9 +69,11 @@ export interface IStatsRecalculatePayload {
  * - `photo`: te han cambiado la foto del jugador;
  * - `level` (worker): ha subido de nivel de CasePuntos, con `level` y `points`;
  * - `title` / `titleLost` / `titleWon` (worker): se ha llevado un título en juego del club, se lo han quitado
- *   (`rival`) o ha acabado el mes y es suyo para siempre, con `title`.
+ *   (`rival`) o ha acabado el mes y es suyo para siempre, con `title`;
+ * - `voteOpen` / `voteWon` (worker): se puede votar al jugador del mes, o lo has ganado tú (`votes`), con `month`.
+ *   Son de todos los clubes, así que salen en la campana de cualquiera.
  */
-export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "title" | "titleLost" | "titleWon"
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "title" | "titleLost" | "titleWon" | "voteOpen" | "voteWon"
 /** De qué título va un aviso */
 export interface IAccountEventTitle {
     race: TitleRaceKey
@@ -94,6 +96,10 @@ export interface IAccountEventPayload {
     title?: IAccountEventTitle
     /** solo en `titleLost`: quién se lo ha quitado */
     rival?: string
+    /** solo en `voteOpen` y `voteWon`: el mes, YYYY-MM */
+    month?: string
+    /** solo en `voteWon` */
+    votes?: number
     /** ISO */
     at: string
 }

@@ -35,7 +35,7 @@ interface NavItem { key: "account" | "notifications" | "ranking" | "market" | "a
 const items = computed<NavItem[]>(() => [
     { key: "account", href: "/", label: "Mi cuenta", short: "Cuenta", active: path.value === "/" || path.value === "/perfil" },
     ...(NOTIFIER_URL ? [{ key: "notifications" as const, href: "/notificaciones", label: "Notificaciones", short: "Avisos", active: path.value === "/notificaciones" }] : []),
-    { key: "ranking", href: "/ranking", label: "Ranking", short: "Ranking", active: path.value === "/ranking" },
+    { key: "ranking", href: "/ranking", label: "Ranking", short: "Ranking", active: path.value === "/ranking" || path.value === "/votar" },
     { key: "market", href: "/mercado", label: "Mercado", short: "Mercado", active: path.value === "/mercado" },
     ...(isAdmin.value ? [{ key: "admin" as const, href: "/admin", label: "Admin", short: "Admin", active: path.value === "/admin" }] : []),
 ])

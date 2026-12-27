@@ -1,33 +1,39 @@
 <script setup lang="ts">
 /**
  * /ranking: los títulos en juego del club, del mes o de la temporada (`?ver=temporada`, `?ver=2026-11`), todos o
- * uno solo (`&titulo=pichichi`), y debajo el palmarés: quién ganó cada mes ya acabado. Los calcula el worker (ver shared/titles.ts).
+ * uno solo (`&titulo=pichichi`), y debajo el jugador del mes (`&titulo=jugador-del-mes`, que se vota) y el palmarés: quién ganó cada mes ya acabado. Los calcula el worker (ver shared/titles.ts).
  */
 import { computed, nextTick, onMounted, ref, watch } from "vue"
-import { SEASON, TITLE_MIN_GAMES, TITLE_RACES, isMonth, periodName, raceBySlug, raceValue, titleRace, titleRankingPath, type TitleHolder, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { MONTH_AWARD, SEASON, TITLE_MIN_GAMES, TITLE_RACES, isMonth, monthAwardPath, periodName, raceBySlug, raceValue, titleRace, titleRankingPath, type TitleHolder, type TitleRaceKey } from "@trueno-proclub-services/shared"
 import OptionToggle from "@/components/ui/OptionToggle.vue"
 import EmptyState from "@/components/ui/EmptyState.vue"
 import LevelAvatar from "@/components/levels/LevelAvatar.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { CLUB } from "@/config/club"
+import MonthAwardSection from "./MonthAwardSection.vue"
 import TitleRaceCard from "./TitleRaceCard.vue"
+import VoteBanner from "./VoteBanner.vue"
 import { useAuth } from "@/composables/useAuth"
 import { useMembers } from "@/composables/useMembers"
+import { useMonthAward } from "@/composables/useMonthAward"
 import { useRanking } from "@/composables/useRanking"
 import { useTitles } from "@/composables/useTitles"
 import { editProfileUrl, rankingUrl } from "@/lib/accounts"
-import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
+import { getQueryParam, monthWinnerUrl, routes, setQueryParams, shareUrls } from "@/lib/query"
 
 const { data, loaded, hasError, load, past } = useTitles()
 const { memberFor, imageFor, load: loadMembers } = useMembers()
 const { lookOf, load: loadRanking } = useRanking()
 const { isLoggedIn, myPlayerId, loadMyMember } = useAuth()
-onMounted(() => { void load(); void loadMembers(); void loadRanking() })
+const { data: award, load: loadAward } = useMonthAward()
+onMounted(() => { void load(); void loadMembers(); void loadRanking(); void loadAward() })
 watch(isLoggedIn, (logged) => { if (logged) void loadMyMember() }, { immediate: true })
 
 /** `month`, `season` o un mes acabado (YYYY-MM) */
 const asked = getQueryParam("ver")
-const view = ref(asked === "temporada" ? "season" : isMonth(asked) ? asked : "month")
+/** Un enlace al jugador del mes: `ver` es el suyo, no el de los títulos, y hay que bajar hasta él */
+let toAward = getQueryParam("titulo") === MONTH_AWARD.slug
+const view = ref(asked === "temporada" ? "season" : isMonth(asked) && !toAward ? asked : "month")
 /** Un título solo, o todos */
 const race = ref<TitleRaceKey | "all">(raceBySlug(getQueryParam("titulo"))?.key ?? "all")
 watch([view, race], ([v, r]) => setQueryParams({ ver: v === "month" ? null : v === "season" ? "temporada" : v, titulo: r === "all" ? null : titleRace(r).slug }))
@@ -42,7 +48,19 @@ watch(race, showRace)
 const races = computed(() => TITLE_RACES.filter((r) => race.value === "all" || r.key === race.value))
 const RACE_OPTIONS: { value: TitleRaceKey | "all"; label: string }[] = [{ value: "all", label: "Todos" }, ...TITLE_RACES.map((r) => ({ value: r.key, label: r.name }))]
 
+/** El jugador del mes que se ha pedido ver; null: el vigente */
+const awardMonth = ref(toAward && isMonth(asked) ? asked : null)
+const awardOf = (period: string) => award.value?.winners.find((w) => w.period === period)
+const showAward = () => nextTick(() => document.getElementById(MONTH_AWARD.slug)?.scrollIntoView({ block: "start" }))
+function openAward(period: string) {
+    awardMonth.value = period
+    setQueryParams({ ver: period, titulo: MONTH_AWARD.slug })
+    void showAward()
+}
+
 const months = computed(() => data.value.winners.map((w) => w.period))
+// Hasta que no están pintados los títulos de encima no se sabe a qué altura queda
+watch([loaded, award], ([ok, a]) => { if (toAward && ok && a) { toAward = false; void showAward() } }, { immediate: true })
 // Un enlace con un mes que no se jugó (o que es el de ahora)
 watch(loaded, (ok) => { if (ok && isMonth(view.value) && !months.value.includes(view.value)) view.value = "month" }, { immediate: true })
 const old = computed(() => (isMonth(view.value) ? past(view.value) : null))
@@ -64,6 +82,7 @@ function open(period: string, only: TitleRaceKey | "all" = "all") {
 
 <template>
     <div class="flex flex-col gap-10 lg:gap-14">
+        <VoteBanner class="-mb-4 lg:-mb-8" />
         <div id="titulos" class="scroll-mt-24 flex flex-col gap-5">
             <div class="flex flex-wrap items-center gap-3">
                 <OptionToggle v-model="view" :options="OPTIONS" size="sm" label="Qué ranking ver" />
@@ -100,6 +119,8 @@ function open(period: string, only: TitleRaceKey | "all" = "all") {
             </template>
         </div>
 
+        <MonthAwardSection v-if="award" :award="award" :period="awardMonth" />
+
         <section v-if="loaded && data.winners.length" aria-labelledby="palmares">
             <h2 id="palmares" class="text-2xl lg:text-3xl font-black tracking-tight">Palmarés</h2>
             <p class="text-sm text-base-content/75 mt-1">Quien acaba el mes con un título se lo queda para siempre, con el nombre de ese mes.</p>
@@ -107,6 +128,14 @@ function open(period: string, only: TitleRaceKey | "all" = "all") {
                 <li v-for="w in data.winners" :key="w.period" class="rounded-box bg-base-200 shadow-md p-3 sm:p-4">
                     <h3 class="font-black text-lg"><a :href="titleRankingPath(w.period)" class="hover:text-primary" :title="`Ver el ranking de ${periodName(w.period)}`" @click.exact.prevent="open(w.period)">{{ capital(periodName(w.period)) }}</a></h3>
                     <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-3 mt-2 max-sm:text-sm">
+                        <li v-for="a in [awardOf(w.period)].filter((x) => !!x)" :key="a.period" class="min-w-0 flex items-center gap-2.5">
+                            <a :href="monthWinnerUrl(a)" class="rounded-full" tabindex="-1" aria-hidden="true"><LevelAvatar :src="a.imageUrl" :look="a.look" class="size-11 sm:size-13" /></a>
+                            <span class="min-w-0">
+                                <a :href="monthAwardPath(a.period)" class="block text-xs font-bold text-primary hover:underline" @click.exact.prevent="openAward(a.period)">{{ MONTH_AWARD.name }}</a>
+                                <a :href="monthWinnerUrl(a)" class="block font-bold truncate leading-tight hover:underline">{{ a.playerName }}</a>
+                                <span class="block text-xs text-base-content/75">{{ a.votes }} {{ a.votes === 1 ? "voto" : "votos" }}</span>
+                            </span>
+                        </li>
                         <li v-for="r in TITLE_RACES" :key="r.key" class="min-w-0">
                             <div v-if="w.holders[r.key]" class="flex items-center gap-2.5">
                                 <a :href="routes.player(w.holders[r.key]!.playerId)" class="rounded-full" tabindex="-1" aria-hidden="true"><LevelAvatar :src="imageFor(w.holders[r.key]!.playerId)" :look="lookOf(w.holders[r.key]!.playerId)" class="size-11 sm:size-13" /></a>

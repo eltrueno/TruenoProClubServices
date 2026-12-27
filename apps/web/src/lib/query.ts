@@ -1,4 +1,5 @@
-import { achievementPath, titleRankingPath, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { achievementPath, monthAwardPath, sameClub, titleRankingPath, type IMonthWinner, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { CLUB, OTHER_CLUBS } from "@/config/club"
 
 /**
  * Lectura de query string en cliente. La web es 100% estática (GitHub Pages),
@@ -45,6 +46,8 @@ export const shareUrls = {
         `${window.location.origin}${routes.player(playerId, "compare")}&vs=${encodeURIComponent(otherId)}${scope === "all" ? "" : `&tipo=${scope}`}`,
     /** El ranking de títulos de un periodo, entero o uno solo (con el mes puesto: el enlace no cambia cuando acabe) */
     ranking: (period: string, race?: TitleRaceKey | null) => `${window.location.origin}${titleRankingPath(period, race, { fixed: true })}`,
+    /** El jugador de un mes */
+    monthAward: (period: string) => `${window.location.origin}${monthAwardPath(period)}`,
     /** Un logro en la ficha de un jugador: abre la pestaña de logros, baja hasta él y lo resalta */
     achievement: (playerId: string, achievementId: string) => `${window.location.origin}${achievementPath(playerId, achievementId)}`,
 }
@@ -61,4 +64,10 @@ export const routes = {
         const s = q.toString()
         return `/totw${s ? `?${s}` : ""}`
     },
+}
+
+/** La ficha del jugador del mes: aquí si juega en este club; si no, en la web del suyo */
+export function monthWinnerUrl({ playerId, clubs }: Pick<IMonthWinner, "playerId" | "clubs">): string {
+    const other = clubs.some((c) => sameClub(c.name, CLUB.name)) ? undefined : OTHER_CLUBS.find((o) => clubs.some((c) => sameClub(c.name, o.name)))
+    return `${other?.webUrl ?? ""}${routes.player(playerId)}`
 }

@@ -13,7 +13,7 @@ import { getHeldTitles } from "./titles.service.js"
  * aquí: accounts junta lo de todos y manda cada cosa al club donde se consiguió.
  *
  * Los títulos en juego (Pichichi…) son de la base compartida: los puede comprobar cualquier api. Al ponerse uno
- * se guarda el de antes, para volver a él si se lo quitan.
+ * se guarda el de antes, para volver a él si se lo quitan. Igual los de jugador del mes; su marco, solo el vigente.
  *
  * Lo de sub (`sub`) solo se puede elegir y solo se ve mientras lo es, pero no se borra: si vuelve, sale solo.
  */
@@ -87,7 +87,7 @@ export async function setMine(userId: string, patch: StylePatch): Promise<IMyPla
     if (!found) return null
     const { mine, saved } = found
     const unlocked = new Set(mine.unlocked)
-    const allowed = (unlock: Unlock | undefined) => !!unlock && isUnlocked(unlock, mine.points, unlocked, !!mine.subMonths)
+    const allowed = (unlock: Unlock | undefined) => !!unlock && isUnlocked(unlock, mine.points, unlocked, !!mine.subMonths, mine.titles!.some((t) => t.current))
     if (patch.frame && !allowed(specialFrameOf(patch.frame)?.unlock ?? { level: patch.frame as LevelKey })) throw new Error("STYLE_LOCKED")
     if (patch.background && !allowed(backgroundOf(patch.background)?.unlock)) throw new Error("STYLE_LOCKED")
     if (patch.title && !(isRaceTitle(patch.title) ? mine.titles!.some((t) => t.key === patch.title) : allowed(titleOf(patch.title)?.unlock))) throw new Error("STYLE_LOCKED")

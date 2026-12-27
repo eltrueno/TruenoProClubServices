@@ -1,7 +1,7 @@
 import { compareMetrics, compareRow, compareScore, sumPlayerStats, type IClubMember, type IPlayerStats } from "@trueno-proclub-services/shared"
 import {
-    BASE, FONT, FOOTER_Y, MARGIN, OG_HEIGHT, OG_WIDTH, crest, escapeXml, fitSize, getClub, mixWithWhite, playerPhoto, svg, toJpeg,
-    type Overlay
+    BASE, FONT, FOOTER_Y, MARGIN, OG_HEIGHT, OG_WIDTH, crest, escapeXml, fitSize, getClub, levelTag, mixWithWhite, playerPhoto, svg, toJpeg,
+    type Overlay, type Standing
 } from "./shareImage.service.js"
 
 /**
@@ -11,8 +11,8 @@ import {
 
 export type StatGroups = { official: IPlayerStats[]; friendly: IPlayerStats[] }
 export interface ComparePair {
-    a: { member: IClubMember; stats: StatGroups }
-    b: { member: IClubMember; stats: StatGroups }
+    a: { member: IClubMember; stats: StatGroups; standing?: Standing }
+    b: { member: IClubMember; stats: StatGroups; standing?: Standing }
     /** solo oficiales / amistosos, si se ha compartido con ese filtro */
     scope: "all" | "official" | "friendly"
 }
@@ -53,10 +53,13 @@ export async function renderCompareImage(p: ComparePair): Promise<Buffer> {
     const { rows, shown, score, games } = comparePlayers(p)
     const W = OG_WIDTH, H = OG_HEIGHT, CENTER = W / 2, PHOTO_W = 420
     const A = mixWithWhite(c.primary, 0.12), A_SOFT = mixWithWhite(c.primary, 0.45), B_SOFT = mixWithWhite(B_COLOR, 0.3)
-    const [left, right, logo] = await Promise.all([
+    const L = MARGIN - 22, R = W - MARGIN + 22, TAG_TOP = FOOTER_Y - 122
+    const [left, right, logo, tagA, tagB] = await Promise.all([
         playerPhoto(p.a.member.imageUrl, PHOTO_W, "left"),
         playerPhoto(p.b.member.imageUrl, PHOTO_W, "right"),
         crest(c.logo, c.logoMono, 34),
+        levelTag(p.a.standing, L, TAG_TOP, { size: 44, width: 320, plate: true }),
+        levelTag(p.b.standing, R, TAG_TOP, { size: 44, width: 320, anchor: "end", plate: true }),
     ])
 
     const scope = p.scope === "official" ? " · OFICIALES" : p.scope === "friendly" ? " · AMISTOSOS" : ""
@@ -82,7 +85,6 @@ export async function renderCompareImage(p: ComparePair): Promise<Buffer> {
         `<text x="${x}" y="${FOOTER_Y - 22}" text-anchor="${anchor}" font-family="${FONT}" font-size="${fitSize(text, 320, 44)}" font-weight="900" letter-spacing="-1" fill="#fff">${escapeXml(text)}</text>`
     const played = (n: number, x: number, anchor: "start" | "end", color: string) =>
         `<text x="${x}" y="${FOOTER_Y + 8}" text-anchor="${anchor}" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="2" fill="${color}">${n} ${n === 1 ? "PARTIDO" : "PARTIDOS"}</text>`
-    const L = MARGIN - 22, R = W - MARGIN + 22
     const clubName = c.name.toUpperCase(), logoW = logo ? logo.info.width + 12 : 0
     const clubX = CENTER - (clubName.length * 15.5 + logoW) / 2
 
@@ -95,7 +97,7 @@ export async function renderCompareImage(p: ComparePair): Promise<Buffer> {
         <rect width="${W}" height="${H}" fill="url(#l)"/><rect width="${W}" height="${H}" fill="url(#r)"/>`)
     const shade = svg(`
         <defs>
-            <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.92" stop-color="${BASE}" stop-opacity="0.94"/></linearGradient>
+            <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.9" stop-color="${BASE}" stop-opacity="0.94"/></linearGradient>
             <linearGradient id="m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${BASE}" stop-opacity="0"/><stop offset="0.2" stop-color="${BASE}" stop-opacity="0.8"/><stop offset="0.8" stop-color="${BASE}" stop-opacity="0.8"/><stop offset="1" stop-color="${BASE}" stop-opacity="0"/></linearGradient>
         </defs>
         <rect x="${CENTER - 290}" width="580" height="${H}" fill="url(#m)"/>
@@ -115,6 +117,6 @@ export async function renderCompareImage(p: ComparePair): Promise<Buffer> {
     if (right) layers.push({ input: right, left: W - PHOTO_W, top: 0 })
     layers.push({ input: shade, left: 0, top: 0 })
     if (logo) layers.push({ input: logo.data, left: Math.round(clubX), top: FOOTER_Y - 20 })
-    layers.push({ input: text, left: 0, top: 0 })
+    layers.push({ input: svg(tagA.text + tagB.text), left: 0, top: 0 }, ...tagA.layers, ...tagB.layers, { input: text, left: 0, top: 0 })
     return toJpeg(layers)
 }

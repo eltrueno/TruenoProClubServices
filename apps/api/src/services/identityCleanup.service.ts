@@ -1,5 +1,5 @@
 import { isValidObjectId } from "mongoose"
-import { LinkRequestModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import { LinkRequestModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 
 /**
  * Vínculos cuenta ↔ jugador de cuentas que ya no existen.
@@ -19,11 +19,12 @@ const AUTH_URL = (process.env.AUTH_URL || "https://auth.casemuro.stream").replac
 /** Máximo que acepta GET /api/public/users del auth */
 const BATCH = 50
 
-/** Desvincula la cuenta de su jugador y descarta sus solicitudes pendientes */
+/** Desvincula la cuenta de su jugador y descarta sus solicitudes pendientes y sus votos a jugador del mes */
 export async function unlinkUser(userId: string): Promise<{ unlinked: number; requests: number }> {
     const [identities, requests] = await Promise.all([
         PlayerIdentityModel.updateMany({ userId }, { $set: { userId: null } }),
         LinkRequestModel.deleteMany({ userId, status: "pending" }),
+        MonthVoteModel.deleteMany({ userId }),
     ])
     return { unlinked: identities.modifiedCount, requests: requests.deletedCount }
 }

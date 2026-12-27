@@ -69,16 +69,18 @@ const unlocked = computed(() => new Set(answers.value.flatMap((a) => a.mine.unlo
 const missing = computed(() => (state.value === "ready" ? CLUBS.filter((c) => !answers.value.some((a) => a.club.id === c.id)) : []))
 /** Meses de sub; 0 si ahora no lo es */
 const months = computed(() => Math.max(0, ...answers.value.map((a) => a.mine.subMonths ?? 0)))
-/** Los títulos en juego que lleva ahora y los meses que ha ganado, de todos los clubes (cualquier api los da todos) */
+/** Los títulos en juego que lleva ahora y los meses que ha ganado (también de jugador del mes), de todos los clubes (cualquier api los da todos) */
 const held = computed(() => answers.value.find((a) => a.mine.titles?.length)?.mine.titles ?? [])
 const heldGroups = computed(() => [
     { title: "En juego", hint: "Son tuyos mientras vayas primero. Si te lo quitan, vuelves al título de antes.", list: held.value.filter((t) => t.live) },
     { title: "Ganados", hint: "Tuyos para siempre.", list: held.value.filter((t) => !t.live) },
 ].filter((g) => g.list.length))
+/** El jugador del mes de ahora: su marco es suyo hasta la próxima votación */
+const isMonthPlayer = computed(() => held.value.some((t) => t.current))
 const look = computed(() => lookOf(points.value, { ...draft, subMonths: months.value, titleName: held.value.find((t) => t.key === draft.title)?.name }))
 
 const split = <T extends { unlock: Unlock }>(list: readonly T[]) => {
-    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value))
+    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value, isMonthPlayer.value))
     const rest = list.filter((x) => !mine.includes(x))
     return { mine, locked: rest.filter((x) => !isSecretUnlock(x.unlock)), secrets: rest.filter((x) => isSecretUnlock(x.unlock)).length }
 }
@@ -247,8 +249,8 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                 </section>
 
                 <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="marco">
-                    <h2 id="marco" class="text-xl font-black">Marco</h2>
-                    <p class="text-sm text-base-content/75 mt-1">Va con tu nivel: con el del tuyo puesto, cambia solo al subir. Unos pocos se ganan con un logro.</p>
+                    <h2 id="marco" class="text-xl font-black scroll-mt-44 lg:scroll-mt-10">Marco</h2>
+                    <p class="text-sm text-base-content/75 mt-1">Va con tu nivel: con el del tuyo puesto, cambia solo al subir. Unos pocos se ganan con un logro, y el de jugador del mes, por votación.</p>
                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-3 mt-4">
                         <button v-for="l in frames" :key="l.key" type="button" class="option" :disabled="!hasLevel(points, l.key)" :aria-pressed="look.frame === l.key" @click="pickFrame(l.key)">
                             <span class="swatch preview"><img :src="levelArtUrl('frame', l.key)" alt="" class="absolute inset-0 size-full" /></span>
@@ -259,7 +261,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                         <button v-for="f in specialFrames.mine" :key="f.key" type="button" class="option" :aria-pressed="look.frame === f.key" @click="pickFrame(f.key)">
                             <span class="swatch preview"><img :src="levelArtUrl('frame', f.key)" alt="" class="absolute inset-0 size-full" /></span>
                             {{ f.name }}
-                            <span class="block text-xs font-normal text-base-content/75">De un logro</span>
+                            <span class="block text-xs font-normal text-base-content/75">{{ "monthAward" in f.unlock ? "Mientras lo seas" : "De un logro" }}</span>
                         </button>
                     </div>
                     <template v-if="specialFrames.locked.length || specialFrames.secrets">

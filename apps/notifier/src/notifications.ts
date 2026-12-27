@@ -1,5 +1,5 @@
 import {
-    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, levelRewardsLabel, marketNotificationPath, raceValue, rewardsLabel, streakText, titleRankingPath,
+    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, lastVoteDay, levelRewardsLabel, marketNotificationPath, monthAwardName, raceValue, rewardsLabel, streakText, titleRankingPath,
     type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
@@ -15,7 +15,8 @@ import type { PushJob } from "./push.js"
  * - Tu partido (`player.match`): el partido y tus rachas (en marcha y cortadas).
  * - Rachas del equipo (`team.streak`), a las cuentas del club.
  * - TOTW (`totw.player`): sales en el equipo de la semana.
- * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan.
+ * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan,
+ *   y la votación del jugador del mes (de la comunidad: `community`).
  * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
  *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
@@ -38,6 +39,8 @@ export interface Draft {
     group: string | null
     /** null: no va por push (las rachas cortadas) */
     push: Omit<PushJob, "userId" | "kind"> | null
+    /** de todos los clubes, aunque el aviso haya llegado por el de uno: sale en la campana de todas las webs */
+    community?: boolean
 }
 
 export const INBOX_KEYS = [
@@ -213,6 +216,20 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                         userId: e.userId, group: `title-${race}-${period}`,
                         notification: { kind: "account", data: { event: e.kind, playerId: e.playerId, playerName: e.playerName, title: e.title, ...(e.rival ? { rival: e.rival } : {}) } },
                         push: { title, body, url, tag: `title-${club}-${race}-${period}` },
+                    }]
+                }
+                case "voteOpen":
+                case "voteWon": {
+                    if (!e.month) return []
+                    const won = e.kind === "voteWon", votes = e.votes ?? 0
+                    return [{
+                        userId: e.userId, group: "month-vote", community: true,
+                        notification: { kind: "account", data: { event: e.kind, playerId: e.playerId, playerName: e.playerName, month: e.month, ...(won ? { votes } : {}) } },
+                        push: {
+                            title: won ? `🏅 ¡Eres el ${monthAwardName(e.month)}!` : `🗳️ Vota al ${monthAwardName(e.month)}`,
+                            body: won ? `Has ganado con ${plural(votes, "voto", "votos")}. Ponte su marco y su título.` : `Tienes hasta el ${lastVoteDay(e.month)}, incluido.`,
+                            url: `${urls.accounts}/${won ? "perfil#marco" : "votar"}`, tag: "month-vote",
+                        },
                     }]
                 }
                 default: return []

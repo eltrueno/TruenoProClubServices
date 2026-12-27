@@ -16,6 +16,7 @@ Qué hay en cada página y dónde está el código. La web del club es [`apps/we
   - [Navbar, piezas comunes y directo](#navbar-piezas-comunes-y-directo)
 - [Accounts](#accounts)
   - [La cuenta](#la-cuenta)
+  - [Votar al jugador del mes](#votar-al-jugador-del-mes)
   - [Panel admin](#panel-admin)
   - [Mercado de fichajes](#mercado-de-fichajes)
   - [Despliegue en Cloudflare](#despliegue-en-cloudflare)
@@ -61,7 +62,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 | `/partido` | `id=<matchId>`, `player=<playerId>`, `tab=…` |
 | `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
 | `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |
-| `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp`) |
+| `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp`; con `jugador-del-mes`, `ver` es el mes que ganó) |
 | `/totw` | `semana=<iso>`, `tipo=best\|worst` |
 
 ### Portada
@@ -183,8 +184,10 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Uno solo** (`&titulo=pichichi`): el podio y la tabla entera. Se llega pulsando su nombre, desde el palmarés, la ficha y los avisos.
 - **Compartir**, el ranking entero o un título: el enlace lleva siempre el mes, para que no cambie al acabar. La imagen es el podio ([API](API)).
 - **Palmarés**: quién ganó cada mes ya acabado, del último al primero.
-- **En la ficha**, pestaña Logros: los títulos que lleva ese jugador y los meses que ha ganado en el club.
-- **Datos**: `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.
+- **Jugador del mes** (`MonthAwardSection`, [reglas](API#jugador-del-mes)): el vigente, con sus votos y sus números, y cuándo se vota el siguiente. Los de antes salen en el palmarés de su mes. Se comparte como un título más.
+- **Aviso de votación** (`VoteBanner`): del 1 al 5, aquí y en la portada; lleva a votar en accounts. El resto del mes no pide nada al api.
+- **En la ficha**, pestaña Logros: los títulos que lleva ese jugador, los meses que ha ganado en el club y los de jugador del mes.
+- **Datos**: `GET /player-of-the-month` (`useMonthAward`) y `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.
 
 ### TOTW
 
@@ -392,6 +395,16 @@ Reglas:
 - **Datos**: `GET /ranking` del api de cada club, juntados en `composables/useRanking.ts`. Si uno no responde, salen los del otro y se avisa.
 - **Niveles**: al final, los cinco con su marco. El secreto no se menciona.
 
+### Votar al jugador del mes
+
+`/votar` (pública), en `src/components/VotePage.vue`. Las reglas, en [API](API#jugador-del-mes).
+
+- **Mientras se vota**: los candidatos con foto, clubes y números del mes, por orden alfabético o por el número que se elija. Se ve cuánta gente ha votado, no cómo va.
+- **Para votar** hace falta sesión y jugador vinculado; si falta algo, lo dice y lleva a ello. Se puede cambiar el voto hasta el cierre.
+- **El resto del mes**: el vigente, cuándo es la próxima, cómo funciona y los de meses anteriores.
+- **Se llega** desde el aviso (`VoteNotice`, en Mi cuenta y en el ranking, a quien no ha votado), las webs de los clubes y la notificación.
+- **Si el api de un club no responde**, se vota en el del otro (`src/lib/monthAward.ts`).
+
 ### Editar perfil
 
 `/perfil` (con sesión y jugador vinculado), en `src/components/EditProfilePage.vue`: marco, fondo y título, comunes a todos los clubes.
@@ -402,6 +415,7 @@ Reglas:
 - **Países y equipos**: fondos aparte, plegados. Los de países, para todos; los de equipos, desde Plata.
 - **Subs**: el fondo «Directo» y el título «Sub · N meses», mientras lo sean ([API](API#casepuntos-y-ranking)).
 - **Títulos en juego**: aparte, los que llevas ahora y los meses que has ganado, de todos los clubes. Si te quitan el que llevas, vuelves al de antes ([API](API#títulos-en-juego)).
+- **Jugador del mes**: su título, para siempre; su marco, solo mientras lo seas.
 - **Guardar**: cada cambio va al api del club que puede comprobarlo. Las webs lo enseñan en un minuto como mucho.
 
 ### Historial de notificaciones

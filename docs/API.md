@@ -17,7 +17,7 @@ Los tipos de todas las respuestas están en `packages/shared` (`IClubMember`, `I
 - **Minutos mínimos**: un jugador con menos de 15' (`secondsPlayed < 900`, `MIN_SECONDS_PLAYED`) se guarda en el partido, pero ese partido no cuenta para sus stats, medias, logros ni TOTW.
 - **Partido nulo** (`voided: true`): nadie de ninguno de los dos equipos llega a 15'. Se guarda y se devuelve como cualquier otro, pero no cuenta para nada (stats, logros, medias, TOTW, rachas de la web). `voidedBy`: `auto` (por los minutos) o `admin` (marcado o desmarcado a mano, ver `PUT /admin/matches/:matchId/voided`).
 - **Abandono en amistosos**: EA no marca `winnerByDnf` en amistosos, pero sí fuerza el 3-0 al que se va. El worker lo pone si el partido se cortó antes del minuto 80 **y** hay ese 3-0 forzado que no cuadra con los goles de los jugadores; pierde el que se fue y se guarda el marcador real, como en liga.
-- **Base compartida** (`SHARED_DB_NAME`, por defecto `tpcs27_shared`): además de la base de cada club (`MONGO_URL`), hay una común a todos los clubes para lo que es de la persona y no del club. Cuelga de la misma conexión (`useDb`), así que el usuario de Mongo de cada club solo necesita `readWrite` también sobre ella. Colecciones `players` (`IPlayerIdentity`: `playerId, userId, imageUrl`) y `link_requests`.
+- **Base compartida** (`SHARED_DB_NAME`, por defecto `tpcs27_shared`): además de la base de cada club (`MONGO_URL`), hay una común a todos los clubes para lo que es de la persona y no del club. Cuelga de la misma conexión (`useDb`), así que el usuario de Mongo de cada club solo necesita `readWrite` también sobre ella. Colecciones `players` (`IPlayerIdentity`: `playerId, userId, imageUrl`), `link_requests`, `club_titles`, `month_votes` y `month_awards`.
 - **Vinculación cuenta ↔ jugador** (`IPlayerIdentity.userId`, global): la misma cuenta es el mismo jugador en todos los clubes. La hace un admin, bien directamente (`PATCH /admin/members/:playerId`), bien aprobando una **solicitud** que el propio usuario crea desde "Mi jugador" en accounts.casemuro.stream (`POST /members/me/link-request`, en el api de un club donde aparece el jugador). Colección `link_requests` en la base compartida (`ILinkRequest`: `id, userId, userName, userImage, playerId, playerName, status: pending|approved|rejected, createdAt, resolvedAt, resolvedBy`). Un usuario solo puede tener una solicitud pendiente y una cuenta solo puede estar vinculada a un jugador (índice único en la base compartida). Cada api solo devuelve las pendientes de jugadores de su plantilla; el panel admin (accounts.casemuro.stream/admin) pide las de cada club al api de ese club.
 - **Cuentas borradas:** las cuentas están en la base del auth y la vinculación en la compartida, así que borrar una cuenta no toca la vinculación por sí solo. accounts desvincula el jugador antes de borrar (`DELETE /members/me/identity`) y, como red de seguridad, cada api repasa cada `IDENTITY_CLEANUP_HOURS` (24 por defecto) los vínculos: pregunta al auth (`GET /api/public/users`, en lotes de 50) qué cuentas existen y libera los jugadores de las que no (y retira sus solicitudes pendientes). Si el auth falla, si no aparece ninguna de las cuentas consultadas o si de golpe faltaran más de la mitad (3 o más), no toca nada y lo deja en el log.
 - **Fotos** (híbrido): cada jugador tiene una foto **global** (`IPlayerIdentity.imageUrl`, la ven todos los clubes) y cada club puede taparla con **la suya** (`members.imageUrl`). El api devuelve en `IClubMember.imageUrl` la efectiva (la del club si la hay, si no la global) e `imageSource: "club" | "global" | null` para saber de dónde sale.
@@ -154,13 +154,37 @@ Respuesta de cada carrera (`TitleStanding`):
 - si se lo quitan, el api enseña el último mes que lo ganó en ese club o, si no hay, el título que llevaba antes. Si lo recupera, vuelve solo;
 - `GET /ranking` da su nombre en `style.titleName`.
 
+### Jugador del mes
+
+Uno al mes entre todos los clubes, elegido por votación. Las reglas están en `shared/monthAward.ts`.
+
+- **Cuándo**: del 1 al 5 de cada mes (hora de Madrid) se vota el del mes anterior.
+- **Candidatos**: quien haya jugado 8 partidos ese mes, sumando los clubes: oficiales y amistosos, no nulos y con 15' o más.
+- **Quién vota**: las cuentas con jugador vinculado. Un voto por cuenta, que se puede cambiar hasta el cierre, y no a uno mismo.
+- **Secreto**: mientras se vota solo se sabe cuánta gente ha votado. Al cerrar, el ganador y sus votos.
+- **Empate**: más veces MVP ese mes y, si siguen igual, mejor nota media.
+- **Premio**: el título «Jugador del mes de diciembre», para siempre (clave `vote:2026-12`), y el marco `monthPlayer`, solo hasta que se cierra la votación siguiente.
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| `GET` | `/player-of-the-month` | — | `IMonthAward` (abajo). Caché de 30 s. |
+| `GET` | `/player-of-the-month/vote` | sesión | Mi voto (`IMyMonthVote`): `period` (`null` si no se está votando), `playerId`, `candidateId` y `voters`. |
+| `PUT` | `/player-of-the-month/vote` | sesión | `{ "playerId": "…" }`: vota o cambia el voto. `409` con `VOTE_CLOSED`, `NOT_LINKED`, `SELF_VOTE` o `NOT_A_CANDIDATE`. |
+
+- `voting`: la votación abierta (`period`, `opensAt`, `closesAt`, `voters` y `candidates[]`), o `null`. Los candidatos van por orden alfabético, con sus números del mes, `clubs[]`, foto y aspecto (`look`).
+- `next`: qué mes se vota después y desde cuándo.
+- `counting`: el mes que ya ha cerrado y aún no tiene resultado (unos minutos), o `null`.
+- `current`: el vigente, o `null`. `winners[]`: todos, del último al primero, con `votes` y `voters`.
+
+Responde lo mismo el api de cualquier club: votos (`month_votes`, se borran a los 60 días) y ganadores (`month_awards`) están en la base compartida. Cuenta los votos el worker que llegue primero.
+
 ### Aspecto para otros servicios
 
 Para pintar el nivel, el marco, el fondo y el título de un jugador **sin usar `packages/shared`**: nombres ya resueltos y los dibujos como SVG con URL. Público, y responde lo mismo el api de cualquier club (los textos y los dibujos salen del código; el resto, de la base compartida).
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/styles` | Todo lo que hay (`IStyleCatalog`): `levels[]`, `frames[]` (los marcos que se ganan con un logro), `backgrounds[]` (`group`: `country`, `team` o `null`) y `titles[]`, con cómo se consigue cada cosa (`unlock` para programas, `how` para personas). Los secretos no salen. Caché de 1 h. |
+| `GET` | `/styles` | Todo lo que hay (`IStyleCatalog`): `levels[]`, `frames[]` (los que no son de nivel: por un logro o por ser jugador del mes), `backgrounds[]` (`group`: `country`, `team` o `null`) y `titles[]`, con cómo se consigue cada cosa (`unlock` para programas, `how` para personas). Los secretos no salen. Caché de 1 h. |
 | `GET` | `/styles/players?ids=a,b` | Cómo se pinta cada jugador (`IPlayerAppearance[]`): `points`, `level`, `next`, `frame`, `background`, `title` y `held[]` (los títulos en juego que lleva y los meses que ha ganado, se los ponga o no). Vale para quien no juega en ese club. Máx. 100; los que no existen no vienen. Caché de 1 min. |
 | `GET` | `/styles/players?users=a,b` | Lo mismo por id de cuenta. Solo vienen las que tienen jugador. `400` si se mandan `ids` y `users` a la vez, ninguno o más de 100. |
 | `GET` | `/styles/art/level/:kind/:key.svg` | Dibujo de un nivel o de un marco de logro (estos, sin `badge`). Caché de 1 día. |
@@ -188,8 +212,8 @@ Para pintar el nivel, el marco, el fondo y el título de un jugador **sin usar `
 
 - **Orden de las capas**: fondo, foto y marco encima. Los fondos generales son semitransparentes: cogen el color que tengan debajo.
 - **`frame` puede ser menor que `level`**: es el que ha elegido llevar. Para el nivel, `level`.
-- **`frame` puede ser de un logro** (`wreath`, `ice`, `barbedWire`): no lo compares con los niveles. Su `badge` es el escudo del nivel del jugador.
-- **`unlock`**: `{ "level": … }`, `{ "achievement": … }` o `{ "sub": true }`.
+- **`frame` puede no ser de un nivel** (`wreath`, `ice`, `barbedWire`, `monthPlayer`): no lo compares con los niveles. Su `badge` es el escudo del nivel del jugador.
+- **`unlock`**: `{ "level": … }`, `{ "achievement": … }`, `{ "sub": true }` o `{ "monthAward": true }`.
 - **Lo de sub** llega ya resuelto: si ha dejado de serlo, `background` y `title` vienen a `null`. El nombre del título («Sub · 7 meses») cambia cada mes.
 - **Claves**: `key` no cambia; los nombres y los dibujos sí pueden. Guarda la clave o el `playerId`, no la URL ni el nombre.
 - **De Discord o Twitch al aspecto**: `GET /api/v1/accounts?discordIds=` en el auth (con token de API) y, con esas cuentas, `/styles/players?users=`.
@@ -268,14 +292,14 @@ La web es estática y los bots de las vistas previas (WhatsApp, Discord, Twitter
 | `GET` | `/share/quimica/:playerId[/:mateId]` | Lo mismo para la química de un jugador con otro (hacia `WEB_URL/jugador?id=…&tab=chemistry&con=…`). Sin `mateId`, con su mejor socio (o con quien más ha jugado). `?tipo=official` \| `friendly`: solo esos partidos. Si no han coincidido, la de la ficha. |
 | `GET` | `/share/comparar/:playerId/:otherId` | Uno contra otro (hacia `WEB_URL/jugador?id=…&tab=compare&vs=…`). Admite `?tipo=`. Si el otro no existe, la de la ficha. |
 | `GET` | `/share/logro/:playerId/:achievementId` | Un logro, de club o de cuenta, en la ficha de un jugador (hacia `WEB_URL/jugador?id=…&tab=achievements&logro=…`). Si no existe, o es de cuenta y el jugador no la tiene vinculada, la de la ficha. |
-| `GET` | `/share/ranking[/:periodo[/:titulo]]` | El ranking de títulos (hacia `WEB_URL/ranking?ver=…&titulo=…`). `periodo`: `mes` (el de ahora, por defecto), `temporada` o `2026-11`; `titulo`: `pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora` o `mvp`. Si no existe, redirige al ranking. |
-| `GET` | `/og/jugador/:playerId.jpg` | La imagen de la ficha (1200×630, JPEG: en PNG pasaba de 500 KB, el límite de WhatsApp): foto en busto, media, posiciones y partidos, goles, asistencias, MVP y victorias. `.png` sigue valiendo para enlaces viejos. |
+| `GET` | `/share/ranking[/:periodo[/:titulo]]` | El ranking de títulos (hacia `WEB_URL/ranking?ver=…&titulo=…`). `periodo`: `mes` (el de ahora, por defecto), `temporada` o `2026-11`; `titulo`: `pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp` o `jugador-del-mes` (quien ganó la votación de ese mes; con `mes`, el vigente). Si no existe, redirige al ranking. |
+| `GET` | `/og/jugador/:playerId.jpg` | La imagen de la ficha (1200×630, JPEG: en PNG pasaba de 500 KB, el límite de WhatsApp): su carta (foto de cintura para arriba, fondo y marco, como en la plantilla), nivel y título, media, posiciones y partidos, goles, asistencias, MVP y victorias. `.png` sigue valiendo para enlaces viejos. |
 | `GET` | `/og/partido/:matchId.jpg` | La del partido: marcador, resultado, goleadores, resumen (tiros, pase y entradas) y nuestro once en el campo, con caras, notas, goles y asistencias. |
 | | *(derbi)* | Si el rival es otro club de la comunidad, una especial: los dos equipos frente a frente en un campo a todo lo ancho, los dos escudos (también de fondo) y una luz del color de cada club. |
-| `GET` | `/og/quimica/:playerId/:mateId.jpg` | La de la química: los dos bustos, un corazón (o roto), el % de victorias juntos y la diferencia frente a cuando no está el otro, en verde, rojo o gris. Admite `?tipo=`. |
-| `GET` | `/og/comparar/:playerId/:otherId.jpg` | La del comparador: los dos bustos, el marcador de ventajas y seis stats enfrentadas (con un portero, también paradas y porterías a 0). Admite `?tipo=`. |
-| `GET` | `/og/logro/:playerId/:achievementId.jpg` | La del logro: la medalla con el color de su rareza junto al jugador. Si no lo tiene, apagada, con el aro hasta donde va y lo que le falta. |
-| `GET` | `/og/ranking/:periodo[/:titulo].jpg` | La del ranking: todos los podios o, con título, uno en grande, con el aro del nivel de cada uno. |
+| `GET` | `/og/quimica/:playerId/:mateId.jpg` | La de la química: los dos bustos con su nivel y su título, un corazón (o roto), el % de victorias juntos y la diferencia frente a cuando no está el otro, en verde, rojo o gris. Admite `?tipo=`. |
+| `GET` | `/og/comparar/:playerId/:otherId.jpg` | La del comparador: los dos bustos con su nivel y su título, el marcador de ventajas y seis stats enfrentadas (con un portero, también paradas y porterías a 0). Admite `?tipo=`. |
+| `GET` | `/og/logro/:playerId/:achievementId.jpg` | La del logro: la medalla con el color de su rareza junto al jugador, con su nivel y su título. Si no lo tiene, apagada, con el aro hasta donde va y lo que le falta. |
+| `GET` | `/og/ranking/:periodo[/:titulo].jpg` | La del ranking: todos los podios o, con título, uno en grande, con el aro del nivel de cada uno. Con `jugador-del-mes`, su carta con el marco, los votos y sus números. |
 
 - **Química**: usa el mismo cálculo que la pestaña de la ficha (`chemistry`, en `packages/shared`), así que la imagen y la web dicen lo mismo.
 - **Comparador**: mismas filas y mismo marcador que la pestaña (`compareMetrics` y `compareRow`, en `packages/shared`).

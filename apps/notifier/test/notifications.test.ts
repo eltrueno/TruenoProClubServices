@@ -105,6 +105,13 @@ describe("equipo, TOTW y cuenta", () => {
         })
         expect(of("no-existe")).toEqual([])
     })
+
+    it("jugador del mes: de la comunidad, a votar y al marco", () => {
+        const of = (kind: string, extra = {}) => draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "Fulano", at: "", kind, month: "2026-12", ...extra }, urls)
+        expect(of("voteOpen")).toMatchObject([{ community: true, group: "month-vote", notification: { kind: "account", data: { event: "voteOpen", month: "2026-12" } }, push: { title: "🗳️ Vota al Jugador del mes de diciembre", body: "Tienes hasta el 5 de enero, incluido.", url: "https://accounts.test/votar" } }])
+        expect(of("voteWon", { votes: 1 })).toMatchObject([{ community: true, notification: { data: { votes: 1 } }, push: { title: "🏅 ¡Eres el Jugador del mes de diciembre!", body: "Has ganado con 1 voto. Ponte su marco y su título.", url: "https://accounts.test/perfil#marco" } }])
+        expect(of("voteOpen", { month: undefined })).toEqual([])
+    })
 })
 
 describe("Hub.sendToUser", () => {

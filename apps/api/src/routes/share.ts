@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthOf, raceBySlug, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthAwardPath, monthOf, raceBySlug, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import { publicBase } from "../services/publicBase.js"
 import { getRanking } from "../services/ranking.service.js"
 import * as ClubMemberService from "../services/clubMember.service.js"
@@ -13,6 +13,8 @@ import * as ShareMatch from "../services/shareMatch.service.js"
 import * as ShareCompare from "../services/shareCompare.service.js"
 import * as ShareAchievement from "../services/shareAchievement.service.js"
 import * as ShareRanking from "../services/shareRanking.service.js"
+import * as ShareMonthAward from "../services/shareMonthAward.service.js"
+import { getMonthAward } from "../services/monthAward.service.js"
 import { getClubPeriod } from "../services/titles.service.js"
 
 /**
@@ -25,7 +27,8 @@ import { getClubPeriod } from "../services/titles.service.js"
  *     con su mejor socio);
  *   /share/comparar/:playerId/:otherId → uno contra otro (la pestaña Comparador);
  *   /share/logro/:playerId/:achievementId → un logro en la ficha de un jugador;
- *   /share/ranking[/:periodo[/:titulo]] → el ranking de títulos del club, entero o uno solo;
+ *   /share/ranking[/:periodo[/:titulo]] → el ranking de títulos del club, entero o uno solo (o, con
+ *     jugador-del-mes, el ganador de ese mes);
  *   /og/… con la misma ruta y .jpg → la imagen de cada una (ver shareImage.service; .png sigue valiendo
  *     para enlaces viejos, pero es JPEG).
  * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
@@ -62,6 +65,8 @@ const cachedImage = (key: string, draw: () => Promise<Buffer>): Promise<Buffer> 
 
 /** Versión corta de unos datos, para `?v=` y la caché: si cambia algo de lo que se dibuja, cambia ella */
 const versionOf = (...parts: unknown[]) => createHash("sha1").update(JSON.stringify(parts)).digest("hex").slice(0, 10)
+/** Súbelo al cambiar el dibujo de la ficha: las apps guardan la imagen por su dirección */
+const PLAYER_DESIGN = 2
 const withoutExtension = (file: string) => file.replace(/\.(png|jpe?g)$/, "")
 
 const escapeHtml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -127,18 +132,23 @@ const sendImage = (res: Response, png: Buffer, maxAge: number) => {
 type Scope = Share.ChemistryPair["scope"]
 const scopeOf = (req: Request): Scope => (req.query.tipo === "official" || req.query.tipo === "friendly" ? req.query.tipo : "all")
 
+/** Los CasePuntos y el estilo de un jugador, para su nivel y su título; si falla, la imagen sale sin ellos */
+const standingOf = (playerId: string): Promise<NonNullable<Share.Standing> | null> => getRanking()
+    .then((r) => r.players.find((p) => p.playerId === playerId))
+    .then((row) => (row ? { points: row.total, style: row.style ?? null } : null))
+    .catch(() => null)
+
 // ── Jugador ──
 
 const loadPlayer = async (playerId: string) => {
     const [member, stats, row] = await Promise.all([
         ClubMemberService.getMerged(playerId),
         PlayerStatsService.getByPlayerId(playerId),
-        // Para el nivel, el fondo y el título; si falla, la imagen sale sin ellos
-        getRanking().then((r) => r.players.find((p) => p.playerId === playerId) ?? null).catch(() => null),
+        standingOf(playerId),
     ])
     if (!member) return null
     // Sin `type` devuelve los dos grupos (documentos de mongoose: se leen igual que los objetos)
-    const points = row?.total ?? null
+    const points = row?.points ?? null
     // Cambia con su aspecto: la imagen guardada (aquí y en los bots) deja de valer
     const look = [row?.style?.background, row?.style?.title, row?.style?.subMonths].map((x) => x ?? "").join("-")
     return { member, points, style: row?.style ?? null, look, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
@@ -154,7 +164,7 @@ const sendPlayerPage = async (req: Request, res: Response, playerId: string, tar
         title: `${data.summary.name} · ${club.name}`,
         description: Share.describePlayer(data.summary),
         // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
-        image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}-${data.points ?? 0}-${encodeURIComponent(data.look)}`,
+        image: `${base}/og/jugador/${playerId}.jpg?v=${PLAYER_DESIGN}-${data.summary.games}-${data.points ?? 0}-${encodeURIComponent(data.look)}`,
         imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
         url: pageUrl(req),
         target,
@@ -206,11 +216,11 @@ const loadChemistry = async (playerId: string, mateId: string | null, scope: Sco
         ? everyone.find((m) => m.playerId === mateId)
         : ranking.best[0] ?? [...everyone].sort((a, b) => b.games - a.games)[0]
     if (!mate) return null
-    const other = await ClubMemberService.getMerged(mate.playerId)
+    const [other, standing, mateStanding] = await Promise.all([ClubMemberService.getMerged(mate.playerId), standingOf(playerId), standingOf(mate.playerId)])
     const rank = ranking.best[0]?.playerId === mate.playerId ? "best" : ranking.worst[0]?.playerId === mate.playerId ? "worst" : null
-    const pair: Share.ChemistryPair = { member, mate, mateImage: other?.imageUrl ?? null, rank, scope }
-    // Todo lo que cambia la imagen: los partidos de uno con y sin el otro, el puesto, las fotos y los nombres
-    const version = [ranking.games, mate.games, mate.wins, mate.winRateWithout?.toFixed(1), mate.rating.toFixed(2), rank].join("-")
+    const pair: Share.ChemistryPair = { member, mate, mateImage: other?.imageUrl ?? null, standing, mateStanding, rank, scope }
+    // Todo lo que cambia la imagen: los partidos de uno con y sin el otro, el puesto y sus niveles (las fotos y los nombres, en la clave)
+    const version = [ranking.games, mate.games, mate.wins, mate.winRateWithout?.toFixed(1), mate.rating.toFixed(2), rank, versionOf(standing, mateStanding)].join("-")
     return { pair, version }
 }
 
@@ -265,14 +275,14 @@ router.get("/og/quimica/:playerId/:file", async (req: Request, res: Response, ne
 const loadCompare = async (playerId: string, otherId: string, scope: Scope) => {
     if (!/^\d+$/.test(playerId) || !/^\d+$/.test(otherId) || playerId === otherId) return null
     const load = async (id: string) => {
-        const [member, stats] = await Promise.all([ClubMemberService.getMerged(id), PlayerStatsService.getByPlayerId(id)])
-        return member && { member, stats: stats as unknown as ShareCompare.StatGroups }
+        const [member, stats, standing] = await Promise.all([ClubMemberService.getMerged(id), PlayerStatsService.getByPlayerId(id), standingOf(id)])
+        return member && { member, standing, stats: stats as unknown as ShareCompare.StatGroups }
     }
     const [a, b] = await Promise.all([load(playerId), load(otherId)])
     if (!a || !b) return null
     const pair: ShareCompare.ComparePair = { a, b, scope }
     const { rows, games } = ShareCompare.comparePlayers(pair)
-    const faces = [a, b].map((x) => [x.member.playerName, x.member.imageUrl])
+    const faces = [a, b].map((x) => [x.member.playerName, x.member.imageUrl, x.standing])
     return { pair, version: versionOf(rows, games, faces, scope) }
 }
 
@@ -339,9 +349,10 @@ const loadAchievement = async (playerId: string, achievementId: string) => {
         const unlocks = await AchievementsService.getUnlockedByPlayerId(playerId) as Unlock[]
         return { unlocks, progress: await AchievementsService.getProgressFor(playerId, unlocks) }
     }
-    const [definitions, data] = await Promise.all([
+    const [definitions, data, standing] = await Promise.all([
         ofAccount ? AccountAchievementsService.getDefinitions() : AchievementsService.getAllDefinitions(),
         load(),
+        standingOf(playerId),
     ])
     const def = definitions.find((d) => d._id === achievementId)
     if (!def || !data) return null
@@ -349,14 +360,14 @@ const loadAchievement = async (playerId: string, achievementId: string) => {
     const mine = data.unlocks.filter((u) => u.achievementId === achievementId)
     const last = mine.map((u) => new Date(u.unlockedAt).getTime()).sort((a, b) => b - a)[0]
     const achievement: ShareAchievement.PlayerAchievement = {
-        member, def,
+        member, def, standing,
         unlocked: mine.length > 0,
         unlockedAt: last ? new Date(last) : undefined,
         reached: Math.max(0, ...mine.map((u) => u.reached ?? 0)) || undefined,
         progress: data.progress[achievementId],
     }
     const { unlocked, reached, progress } = achievement
-    return { achievement, version: versionOf(def, unlocked, last, reached, progress, member.playerName, member.imageUrl) }
+    return { achievement, version: versionOf(def, unlocked, last, reached, progress, member.playerName, member.imageUrl, standing) }
 }
 
 router.get("/share/logro/:playerId/:achievementId", async (req: Request, res: Response, next: NextFunction) => {
@@ -415,9 +426,27 @@ const loadRankingShare = async (when: string, slug?: string) => {
     return { share, path: titleRankingPath(period, race?.key, { fixed: when !== "mes" }), version: versionOf(share) }
 }
 
+/** El jugador de un mes (YYYY-MM), o el vigente (`mes`); null si no hay */
+const loadMonthWinner = async (when: string) => {
+    const { current, winners } = await getMonthAward()
+    const winner = when === "mes" ? current : winners.find((w) => w.period === when)
+    return winner ? { winner, version: versionOf(winner) } : null
+}
+
 router.get("/share/ranking/:when?/:race?", async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { when = "mes", race } = req.params
+        if (race === MONTH_AWARD.slug) {
+            const found = await loadMonthWinner(when)
+            if (!found) return res.redirect(302, `${Share.webUrl()}/ranking`)
+            const club = await Share.getClub()
+            const { winner, version } = found, title = ShareMonthAward.monthAwardTitle(winner)
+            return sendHtml(res, sharePage({
+                title, description: ShareMonthAward.describeMonthAward(winner),
+                image: `${publicBase(req)}/og/ranking/${winner.period}/${race}.jpg?v=${version}`, imageAlt: title,
+                url: pageUrl(req), target: `${Share.webUrl()}${monthAwardPath(winner.period)}`, siteName: club.name, color: club.primary,
+            }))
+        }
         const data = await loadRankingShare(when, race)
         if (!data) return res.redirect(302, `${Share.webUrl()}/ranking`)
         const club = await Share.getClub()
@@ -441,6 +470,11 @@ router.get("/share/ranking/:when?/:race?", async (req: Request, res: Response, n
 const rankingImage = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { when, race } = req.params
+        if (race && withoutExtension(race) === MONTH_AWARD.slug) {
+            const found = await loadMonthWinner(String(when))
+            if (!found) return next(new Error("ERROR_NOT_FOUND"))
+            return sendImage(res, await cachedImage(`jugador-del-mes:${found.winner.period}:${found.version}`, () => ShareMonthAward.renderMonthAwardImage(found.winner)), 600)
+        }
         const data = await loadRankingShare(withoutExtension(String(when)), race && withoutExtension(race))
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
         const image = await cachedImage(`ranking:${data.share.period}:${data.share.race}:${data.version}`, () => ShareRanking.renderRankingImage(data.share))

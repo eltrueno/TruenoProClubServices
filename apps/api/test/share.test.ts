@@ -24,7 +24,8 @@ const web = createServer((req, res) => {
 const WEB = process.env.WEB_URL = await listen(web)
 
 process.env.CLUBID = "1"
-const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, MatchModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
+const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, MatchModel, MonthAwardModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
+const { clearRankingCache } = await import("../src/services/ranking.service.js")
 const { default: shareRouter } = await import("../src/routes/share.js")
 
 const app = express()
@@ -57,6 +58,7 @@ beforeAll(async () => {
             defending: { holder: { playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6, since: "2026-11-09T00:00:00.000Z" }, table: [{ playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6 }] },
             assists: { holder: null, table: [] }, passes: { holder: null, table: [] }, cleanSheets: { holder: null, table: [] }, keeping: { holder: null, table: [] }, motm: { holder: null, table: [] },
         } }),
+        MonthAwardModel.create({ period: "2026-12", voters: 9, closedAt: new Date(), winner: { playerId: "1", playerName: "jugador_1", games: 12, goals: 9, assists: 1, rating: 7.85, motm: 3, clubs: [], votes: 5 } }),
         AchievementUnlockedModel.collection.insertMany([{ playerId: "1", playerName: "jugador_1", achievementId: "secreto_achievement", unlockedAt: new Date("2026-12-01") }] as any[]),
     ])
     API = await listen(api)
@@ -113,6 +115,15 @@ describe("comparador", () => {
         await imageOf(p.image)
     })
 
+    it("si uno suma CasePuntos (y puede cambiar de nivel), cambia la versión de la imagen", async () => {
+        const before = (await page("/share/comparar/1/2")).image
+        await AchievementUnlockedModel.collection.insertOne({ playerId: "2", playerName: "jugador_2", achievementId: "100goal_achievement", unlockedAt: new Date("2026-12-02") } as any)
+        clearRankingCache()
+        const after = (await page("/share/comparar/1/2")).image
+        expect(after).not.toBe(before)
+        await imageOf(after)
+    })
+
     it("si el otro no existe o es él mismo, su ficha", async () => {
         for (const other of ["999", "1"]) expect((await page(`/share/comparar/1/${other}`)).image).toContain("/og/jugador/1.jpg")
         expect((await fetch(`${API}/og/comparar/1/999.jpg`)).status).toBe(404)
@@ -156,6 +167,18 @@ describe("ranking de títulos", () => {
         expect(now.target).toBe(`${WEB}/ranking`)
         await imageOf(now.image)
         await imageOf((await page("/share/ranking/temporada/mvp")).image)
+    })
+
+    it("el jugador del mes: el de un mes y el vigente", async () => {
+        const p = await page("/share/ranking/2026-12/jugador-del-mes")
+        expect(p).toMatchObject({
+            title: "jugador_1, Jugador del mes · Diciembre 2026", target: `${WEB}/ranking?ver=2026-12&titulo=jugador-del-mes`,
+            description: "Elegido por la comunidad con 5 de 9 votos: 12 partidos · 9 goles · 1 asistencia · 7,85 de media",
+        })
+        await imageOf(p.image)
+        expect((await page("/share/ranking/mes/jugador-del-mes")).title).toBe(p.title)
+        expect((await page("/share/ranking/2026-11/jugador-del-mes")).status).toBe(302)
+        expect((await fetch(`${API}/og/ranking/2026-11/jugador-del-mes.jpg`)).status).toBe(404)
     })
 
     it("lo que no existe, a la web", async () => {

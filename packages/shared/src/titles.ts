@@ -93,8 +93,20 @@ export interface ITitlePeriod {
     games: number
     races: Record<TitleRaceKey, TitleStanding>
 }
+/** Lo que hizo un jugador en un mes en un club, para la votación del jugador del mes (monthAward.ts) */
+export interface MonthPlayer {
+    playerId: string
+    playerName: string
+    games: number
+    goals: number
+    assists: number
+    ratingSum: number
+    motm: number
+}
+/** Lo que calcula el worker: en los meses, además, lo de todos los que jugaron */
+export interface TitlePeriodData extends ITitlePeriod { players?: MonthPlayer[] }
 /** Lo que hay en la base: un periodo de un club */
-export interface IClubTitlePeriod extends ITitlePeriod {
+export interface IClubTitlePeriod extends TitlePeriodData {
     /** id de EA */
     clubId: number
     clubName: string
@@ -128,8 +140,8 @@ export interface TitleSource {
  * Cómo van (o cómo acabaron) la temporada y cada mes, del más nuevo al más viejo. Repasa los partidos por
  * orden porque el empate se lo queda quien ya lo tenía: para quitarlo hay que pasarle.
  */
-export function titlePeriods(matches: readonly TitleSource[]): ITitlePeriod[] {
-    interface Sum { playerId: string; playerName: string; games: Record<TitleRaceKey, number>; sums: Record<TitleRaceKey, number> }
+export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[] {
+    interface Sum { playerId: string; playerName: string; month: MonthPlayer; games: Record<TitleRaceKey, number>; sums: Record<TitleRaceKey, number> }
     interface State { games: number; players: Map<string, Sum>; holders: Record<TitleRaceKey, { playerId: string; since: string } | null> }
     const states = new Map<string, State>()
     const valueOf = (p: Sum, key: TitleRaceKey) => (titleRace(key).average ? Math.round((p.sums[key] / Math.max(p.games[key], 1)) * 100) / 100 : p.sums[key])
@@ -142,9 +154,14 @@ export function titlePeriods(matches: readonly TitleSource[]): ITitlePeriod[] {
             state.games += 1
             for (const p of match.players) {
                 if (!p.playerId || !countsForPlayerStats(p)) continue
-                const sum = state.players.get(p.playerId) ?? { playerId: p.playerId, playerName: p.playerName, games: racesOf(() => 0), sums: racesOf(() => 0) }
+                const sum = state.players.get(p.playerId) ?? { playerId: p.playerId, playerName: p.playerName, month: { playerId: p.playerId, playerName: p.playerName, games: 0, goals: 0, assists: 0, ratingSum: 0, motm: 0 }, games: racesOf(() => 0), sums: racesOf(() => 0) }
                 state.players.set(p.playerId, sum)
-                sum.playerName = p.playerName
+                sum.playerName = sum.month.playerName = p.playerName
+                sum.month.games += 1
+                sum.month.goals += Number(p.goals) || 0
+                sum.month.assists += Number(p.assists) || 0
+                sum.month.ratingSum += Number(p.rating) || 0
+                sum.month.motm += p.manOfTheMatch ? 1 : 0
                 for (const { key } of TITLE_RACES) {
                     const { stat, position } = titleRace(key)
                     if (position && p.position !== position) continue
@@ -169,7 +186,7 @@ export function titlePeriods(matches: readonly TitleSource[]): ITitlePeriod[] {
 
     const order = (period: string) => (period === SEASON.key ? "9999" : period)
     return [...states].sort(([a], [b]) => order(b).localeCompare(order(a))).map(([period, state]) => ({
-        period, games: state.games,
+        period, games: state.games, ...(period === SEASON.key ? {} : { players: [...state.players.values()].map((p) => p.month) }),
         races: racesOf((key) => {
             const holder = state.holders[key]
             const row = (p: Sum): TitleRow => ({ playerId: p.playerId, playerName: p.playerName, value: valueOf(p, key), gamesPlayed: p.games[key] })
@@ -217,7 +234,12 @@ export function titleRankingPath(period?: string | null, race?: TitleRaceKey | n
 // ── El título que se lleva puesto ──
 
 /** El nombre corto de un club de la comunidad: «Casemuro City» → «City» */
-export const clubShortName = (name: string) => name.replace(/^Casemuro\s+/i, "")
+export const clubShortName = (name: string) => {
+    const short = name.replace(/^Casemuro\s+/i, "")
+    return short === short.toUpperCase() ? short.charAt(0) + short.slice(1).toLowerCase() : short
+}
+/** El mismo club, venga su nombre de EA («CASEMURO CITY») o de la web */
+export const sameClub = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /**
  * Clave de un título: `<carrera>:<month|season|YYYY-MM>:<club>`. Los de `month` y `season` son los que están en
@@ -226,10 +248,14 @@ export const clubShortName = (name: string) => name.replace(/^Casemuro\s+/i, "")
 const TITLE_KEY = new RegExp(`^(${TITLE_RACES.map((r) => r.key).join("|")}):(month|season|\\d{4}-\\d{2}):(\\d+)$`)
 export const raceTitleKey = (race: TitleRaceKey, period: string, clubId: number, now: Date | number = Date.now()) =>
     `${race}:${period === SEASON.key ? "season" : isClosed(period, now) ? period : "month"}:${clubId}`
-export const isRaceTitle = (key: unknown): key is string => typeof key === "string" && TITLE_KEY.test(key)
+/** «Jugador del mes», que se vota (monthAward.ts): su título es `vote:<YYYY-MM>`, de un mes y de ningún club */
+export const MONTH_AWARD = { key: "vote", slug: "jugador-del-mes", name: "Jugador del mes" } as const
+const AWARD_KEY = /^vote:\d{4}-\d{2}$/
+/** Uno de los que se ganan compitiendo o por votación, y no con un logro */
+export const isRaceTitle = (key: unknown): key is string => typeof key === "string" && (TITLE_KEY.test(key) || AWARD_KEY.test(key))
 /** En juego: se puede perder */
 export const isLiveTitle = (key: unknown): boolean => isRaceTitle(key) && /:(month|season):/.test(key)
-export const raceTitleRarity = (key: string): AchievementRarity => (key.includes(":season:") ? "legendary" : "epic")
+export const raceTitleRarity = (key: string): AchievementRarity => (key.includes(":season:") || AWARD_KEY.test(key) ? "legendary" : "epic")
 
 /** «Pichichi de diciembre · City», en juego o ya ganado. El de la temporada: «Pichichi del City» */
 export function raceTitleName(race: TitleRaceKey, period: string, clubName: string): string {
@@ -244,14 +270,22 @@ export interface HeldTitle {
     key: string
     name: string
     rarity: AchievementRarity
-    race: TitleRaceKey
+    /** `vote`: jugador del mes */
+    race: TitleRaceKey | typeof MONTH_AWARD.key
     period: string
     /** en juego; si no, ganado para siempre */
     live: boolean
-    clubId: number
+    /** null en el jugador del mes, que es de todos los clubes */
+    clubId: number | null
+    /** los goles, asistencias… o los votos */
     value: number
     since: string
+    /** el jugador del mes vigente: mientras lo sea, puede llevar su marco */
+    current?: boolean
 }
+const heldPeriod = (t: HeldTitle) => (t.period === SEASON.key ? "9999" : t.period)
+/** Primero el de la temporada y luego por mes, del último al primero */
+export const heldOrder = (a: HeldTitle, b: HeldTitle) => heldPeriod(b).localeCompare(heldPeriod(a))
 
 /** Los títulos que tiene cada jugador ahora, de todos los clubes: primero los que están en juego y luego los ganados, del último al primero */
 export function heldTitles(periods: readonly Pick<IClubTitlePeriod, "clubId" | "clubName" | "period" | "races">[], now: Date | number = Date.now()): Map<string, HeldTitle[]> {
@@ -265,8 +299,7 @@ export function heldTitles(periods: readonly Pick<IClubTitlePeriod, "clubId" | "
             held.set(holder.playerId, [...(held.get(holder.playerId) ?? []), title])
         }
     }
-    const order = (t: HeldTitle) => (t.period === SEASON.key ? "9999" : t.period)
-    for (const list of held.values()) list.sort((a, b) => order(b).localeCompare(order(a)))
+    for (const list of held.values()) list.sort(heldOrder)
     return held
 }
 
