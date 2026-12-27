@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
 import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, achievementPath, chemistry, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { publicBase } from "../services/publicBase.js"
+import { getRanking } from "../services/ranking.service.js"
 import * as ClubMemberService from "../services/clubMember.service.js"
 import * as PlayerStatsService from "../services/playerStats.service.js"
 import { getById as getMatchById, getForChemistry } from "../services/match.service.js"
@@ -60,13 +62,6 @@ const versionOf = (...parts: unknown[]) => createHash("sha1").update(JSON.string
 const withoutExtension = (file: string) => file.replace(/\.(png|jpe?g)$/, "")
 
 const escapeHtml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
-
-/** URL pública del api tal como la ha pedido el bot (detrás del proxy: X-Forwarded-*) */
-const publicBase = (req: Request) => {
-    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol).split(",")[0].trim()
-    const host = String(req.headers["x-forwarded-host"] ?? req.get("host") ?? "").split(",")[0].trim()
-    return `${proto}://${host}`
-}
 
 /** Página para compartir: etiquetas para el bot y, para la persona, salto a la web */
 function sharePage(opts: { title: string; description: string; image: string; imageAlt: string; url: string; target: string; siteName: string; color: string }) {
@@ -132,10 +127,18 @@ const scopeOf = (req: Request): Scope => (req.query.tipo === "official" || req.q
 // ── Jugador ──
 
 const loadPlayer = async (playerId: string) => {
-    const [member, stats] = await Promise.all([ClubMemberService.getMerged(playerId), PlayerStatsService.getByPlayerId(playerId)])
+    const [member, stats, row] = await Promise.all([
+        ClubMemberService.getMerged(playerId),
+        PlayerStatsService.getByPlayerId(playerId),
+        // Para el nivel, el fondo y el título; si falla, la imagen sale sin ellos
+        getRanking().then((r) => r.players.find((p) => p.playerId === playerId) ?? null).catch(() => null),
+    ])
     if (!member) return null
     // Sin `type` devuelve los dos grupos (documentos de mongoose: se leen igual que los objetos)
-    return { member, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
+    const points = row?.total ?? null
+    // Cambia con su aspecto: la imagen guardada (aquí y en los bots) deja de valer
+    const look = [row?.style?.background, row?.style?.title].map((x) => x ?? "").join("-")
+    return { member, points, style: row?.style ?? null, look, summary: Share.summarizePlayer(member, stats as unknown as { official: IPlayerStats[]; friendly: IPlayerStats[] }) }
 }
 
 /** La página de compartir de una ficha (`target`: a dónde va la persona; por defecto, a la ficha) */
@@ -148,7 +151,7 @@ const sendPlayerPage = async (req: Request, res: Response, playerId: string, tar
         title: `${data.summary.name} · ${club.name}`,
         description: Share.describePlayer(data.summary),
         // ?v=: si cambian sus números, la URL de la imagen cambia y los bots no tiran de la vieja
-        image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}`,
+        image: `${base}/og/jugador/${playerId}.jpg?v=${data.summary.games}-${data.points ?? 0}-${encodeURIComponent(data.look)}`,
         imageAlt: `Ficha de ${data.summary.name} en ${club.name}`,
         url: pageUrl(req),
         target,
@@ -172,8 +175,8 @@ router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFu
         if (!/^\d+$/.test(playerId)) return next(new Error("ERROR_BAD_REQUEST"))
         const data = await loadPlayer(playerId)
         if (!data) return next(new Error("ERROR_NOT_FOUND"))
-        const key = `jugador:${playerId}:${data.summary.games}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
-        const png = await cachedImage(key, () => Share.renderPlayerImage(data.member, data.summary))
+        const key = `jugador:${playerId}:${data.summary.games}:${data.points}:${data.look}:${data.member.imageUrl ?? ""}:${data.member.playerName}`
+        const png = await cachedImage(key, () => Share.renderPlayerImage(data.member, data.summary, data.points, data.style))
         sendImage(res, png, 600)
     } catch (err) {
         console.error(err)

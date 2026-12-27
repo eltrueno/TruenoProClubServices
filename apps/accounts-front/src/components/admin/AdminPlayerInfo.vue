@@ -83,7 +83,7 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
                     <dd v-if="user.twitchSyncedAt" class="text-xs text-base-content/65">Comprobado {{ relativeTime(user.twitchSyncedAt) }}</dd>
                 </div>
                 <div><dt class="text-xs text-base-content/65">Discord</dt><dd class="font-bold truncate">{{ user.discordName ?? (user.discordId ? "Vinculado" : "Sin Discord") }}</dd></div>
-                <div v-if="accountPoints" class="col-span-2"><dt class="text-xs text-base-content/65">Puntos de logros</dt><dd class="font-bold tabular-nums">{{ accountPoints.total }} en total · {{ accountPoints.account }} de cuenta</dd></div>
+                <div v-if="accountPoints" class="col-span-2"><dt class="text-xs text-base-content/65">CasePuntos</dt><dd class="font-bold tabular-nums">{{ accountPoints.total }} en total · {{ accountPoints.account }} de cuenta</dd></div>
             </dl>
             <button type="button" class="btn btn-xs btn-ghost mt-1.5" @click="emit('openAccount', user.id)">Ver la cuenta →</button>
         </section>

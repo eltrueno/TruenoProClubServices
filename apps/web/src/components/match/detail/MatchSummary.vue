@@ -4,12 +4,12 @@
  * con su valor escrito: nosotros en el color del club, el rival en azul), historial con ese rival y
  * destacados. Lo que sale del historial espera a `history` (null mientras carga).
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
 import { headToHead, playerMoments, teamMoments, type Moment } from "@/lib/matchInsights"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import { routes } from "@/lib/query"
 import SectionCard from "@/components/ui/SectionCard.vue"
 import MatchYou from "./MatchYou.vue"
@@ -18,7 +18,7 @@ import { shownWinner } from "@trueno-proclub-services/shared"
 
 const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchEntity[] | null; myId: string | null }>()
 const emit = defineEmits<{ see: [playerId: string] }>()
-const { imageFor, memberFor } = useMembers()
+const { memberFor } = useMembers()
 /** Es de nuestra plantilla (puede haber jugado ese día con el rival): foto y enlace a su perfil */
 const isMember = (playerId: string) => !!memberFor(playerId)
 
@@ -147,11 +147,11 @@ const highlights = computed(() => {
                     <component :is="isMember(h.who.p.playerId) ? 'a' : 'div'" :href="isMember(h.who.p.playerId) ? routes.player(h.who.p.playerId) : undefined"
                         class="group h-full flex items-center gap-3 rounded-2xl dark:bg-base-100 bg-base-300 p-3 sm:p-4 shadow-sm transition-shadow"
                         :class="[isMember(h.who.p.playerId) && 'hover:ring-2 hover:ring-primary/40', h.who.p.playerId === myId && 'ring-2 ring-primary/60']">
-                        <!-- Cara (recortada a la cabeza), con borde dorado para el MVP -->
-                        <span class="relative shrink-0 size-14 sm:size-16 rounded-full overflow-hidden outline-2"
+                        <!-- Cara: los del club, con su marco; el resto, sus iniciales -->
+                        <PlayerFace v-if="isMember(h.who.p.playerId)" :player-id="h.who.p.playerId" class="size-17 sm:size-20" :class="h.who.ours ? '[--face:color-mix(in_oklab,var(--us)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--them)_45%,transparent)]'" />
+                        <span v-else class="relative shrink-0 size-14 sm:size-16 rounded-full overflow-hidden outline-2"
                             :class="[h.mvp ? 'outline-warning' : h.who.ours ? 'outline-(--us)' : 'outline-(--them)', h.who.ours ? 'bg-(--us)/45' : 'bg-(--them)/45']">
-                            <img v-if="isMember(h.who.p.playerId)" :src="imageFor(h.who.p.playerId)" alt="" loading="lazy" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                            <span v-else class="size-full grid place-items-center font-black text-lg text-(--them)" aria-hidden="true">{{ h.who.p.playerName.slice(0, 2).toUpperCase() }}</span>
+                            <span class="size-full grid place-items-center font-black text-lg text-(--them)" aria-hidden="true">{{ h.who.p.playerName.slice(0, 2).toUpperCase() }}</span>
                         </span>
                         <span class="flex flex-col min-w-0">
                             <span class="flex items-center gap-1 text-base-content/65 uppercase text-[0.6875rem] sm:text-xs font-black tracking-widest">

@@ -62,8 +62,10 @@ Puedes ver el sistema en funcionamiento en el despliegue oficial de **Casemuro C
 | **imagerenderer-client** | Cliente tipado del servicio de imágenes |
 
 Sobre los logros:
-- **De club** (`shared/achievements.definitions.ts`): una línea por logro (qué mide, cuánto, puntos y apartado; la rareza sale de los puntos). Cuentan todos los partidos del jugador en el club.
+- **De club** (`shared/achievements.definitions.ts`): una línea por logro (qué mide, cuánto, CasePuntos y apartado; la rareza sale de ellos). Cuentan todos los partidos del jugador en el club.
 - **De cuenta** (`shared/achievements.account.ts`): comunes a todos los clubes, solo para cuentas vinculadas, y no se pierden.
+- **CasePuntos** (`shared/levels.ts`): la suma de todos. Dan el nivel, con su marco, y el puesto en el ranking. Otros servicios lo leen ya resuelto en [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
+- **Editar perfil** (`/perfil` en accounts): marco, fondo y título del jugador, que se desbloquean con niveles y logros.
 
 #### `/apps`
 
@@ -504,8 +506,10 @@ This project is an **evolution** of [Caracantosmeaos](https://github.com/Caracan
 | **imagerenderer-client** | Typed client for the image renderer |
 
 About achievements:
-- **Club** ones (`shared/achievements.definitions.ts`): one line each (what it measures, how much, points and category; rarity comes from points). They count every match the player played for the club.
+- **Club** ones (`shared/achievements.definitions.ts`): one line each (what it measures, how much, points and category; rarity comes from points, called CasePuntos). They count every match the player played for the club.
 - **Account** ones (`shared/achievements.account.ts`): shared across clubs, only for linked accounts, never lost.
+- **CasePuntos** (`shared/levels.ts`): the sum of them all. They set the level, with its frame, and the ranking position. Other services can read it all resolved from [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
+- **Edit profile** (`/perfil` in accounts): the player\'s frame, background and title, unlocked with levels and achievements.
 
 #### `/apps`
 

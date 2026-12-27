@@ -11,11 +11,14 @@
  * - Cómo se calcula, en desplegable.
  * Respeta el filtro de oficiales / amistosos de la ficha. Cada compañero lleva al Comparador con él.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { chemistry, CHEMISTRY_MIN_GAMES, type Mate } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
+import { useRanking } from "@/composables/useRanking"
+import LevelBadge from "@/components/levels/LevelBadge.vue"
 import { useInView } from "@/composables/useInView"
 import { onPlayerImageError, PLAYER_PLACEHOLDER } from "@/lib/playerImage"
 import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
@@ -37,6 +40,8 @@ const props = defineProps<{
 }>()
 
 const { imageFor, memberFor } = useMembers()
+const { pointsOf, load: loadRanking } = useRanking()
+onMounted(() => loadRanking())
 const { target, inView } = useInView({ threshold: 0 })
 
 const filtered = computed(() => (props.matches ?? []).filter((m) => {
@@ -171,11 +176,9 @@ const choose = (m: Mate) => { pick(m.playerId); goToPicked(reduced() ? "instant"
                         class="w-full text-left grid grid-cols-[minmax(0,7rem)_1fr_auto] sm:grid-cols-[minmax(0,12rem)_1fr_7rem] items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-base-content/5 transition-colors cursor-pointer"
                         :class="picked === m.playerId && 'bg-base-content/5'">
                         <span class="flex items-center gap-2 min-w-0">
-                            <span class="hidden sm:block size-8 shrink-0 rounded-lg overflow-hidden bg-base-300 dark:bg-base-100">
-                                <img :src="imageFor(m.playerId)" alt="" loading="lazy" class="w-full h-full object-contain object-top scale-[1.55] origin-top" @error="onPlayerImageError" />
-                            </span>
+                            <span class="hidden sm:block shrink-0"><PlayerFace square :player-id="m.playerId" class="w-9 h-10.5" /></span>
                             <span class="min-w-0 leading-tight">
-                                <span class="block text-sm font-bold truncate">{{ m.playerName }}</span>
+                                <span class="flex items-center gap-1 text-sm font-bold"><span class="truncate">{{ m.playerName }}</span><LevelBadge v-if="pointsOf(m.playerId) !== null" :points="pointsOf(m.playerId)!" /></span>
                                 <span class="block text-[0.7rem] text-base-content/65 tabular-nums">{{ m.games }} juntos</span>
                             </span>
                         </span>

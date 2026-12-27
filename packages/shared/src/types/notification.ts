@@ -1,4 +1,5 @@
 import type { AchievementCategory, AchievementRarity, PlayerPosition } from "../constants.js"
+import type { LevelKey } from "../levels.js"
 import type { Streak } from "../streaks.js"
 import type { AccountEventKind, IMatchAnnouncement } from "./events.js"
 
@@ -103,11 +104,14 @@ export interface INotificationTotw {
     avgRating: number
 }
 
-/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto */
+/** Algo de tu cuenta: vínculo con el jugador, solicitud rechazada, foto, nivel nuevo */
 export interface INotificationAccount {
     event: AccountEventKind
     playerId: string
     playerName: string
+    /** solo en `level` */
+    level?: LevelKey
+    points?: number
 }
 
 /**

@@ -4,10 +4,11 @@
  * opcionalmente cuándo se le vio por primera / última vez.
  * Reutilizada en Mi cuenta, panel admin y el selector de jugadores.
  */
-import { computed } from "vue"
+import { computed, onMounted } from "vue"
 import type { IClubMember, PlayerPosition } from "@trueno-proclub-services/shared"
 import { translatePosition } from "@/i18n/translations"
 import { routes } from "@/lib/query"
+import { useRanking } from "@/composables/useRanking"
 import PlayerPhoto, { type PhotoZoom } from "./PlayerPhoto.vue"
 
 const POSITION_SHORT: Record<PlayerPosition, string> = { goalkeeper: "POR", defender: "DEF", midfielder: "MC", forward: "DEL" }
@@ -36,13 +37,16 @@ const fmt = (d?: Date | string | number | null) => {
     const date = typeof d === "number" ? new Date(d * (d < 1e12 ? 1000 : 1)) : new Date(d)
     return isNaN(date.getTime()) ? "" : MONTH_YEAR.format(date)
 }
+const { lookOf, load: loadRanking } = useRanking()
+onMounted(() => loadRanking())
+const look = computed(() => lookOf(props.member.playerId))
 const since = computed(() => fmt(props.member.createdAt))
 const lastSeen = computed(() => fmt(props.member.lastSeenAt))
 </script>
 
 <template>
     <div class="flex items-center gap-3 min-w-0">
-        <PlayerPhoto :src="image !== undefined ? image : member.imageUrl" :alt="member.playerName" :size="size === 'md' ? 'md' : 'sm'" :zoom="zoom" />
+        <PlayerPhoto :src="image !== undefined ? image : member.imageUrl" :alt="member.playerName" :size="size === 'md' ? 'md' : 'sm'" :zoom="zoom" :look="look" />
         <div class="min-w-0 flex-1">
             <component
                 :is="link && member.playerId ? 'a' : 'p'"

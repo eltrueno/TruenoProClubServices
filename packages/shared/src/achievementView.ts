@@ -44,7 +44,7 @@ const UNITS: Partial<Record<AchievementMetric, [one: string, many: string]>> = {
     totalAssists: ["asistencia", "asistencias"],
     totalWins: ["victoria", "victorias"],
     clubAchievements: ["logro", "logros"],
-    clubPoints: ["punto", "puntos"],
+    clubPoints: ["CasePunto", "CasePuntos"],
 }
 
 /** Las que nadie persigue: no se anuncian como «a punto de caer» */

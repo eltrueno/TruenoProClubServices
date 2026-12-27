@@ -10,7 +10,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import {
-    ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_HIDDEN_ICON, ACHIEVEMENT_RARITY_LABELS, achievementIcon, achievementRatio, achievementRemainingLabel,
+    ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_HIDDEN_ICON, ACHIEVEMENT_RARITY_LABELS, achievementIcon, achievementRatio, achievementRemainingLabel, casePoints, rewardsLabel,
     type AchievementRarity
 } from "@trueno-proclub-services/shared"
 import type { AchievementTileItem } from "./AchievementTile.vue"
@@ -74,6 +74,8 @@ const SPARKS = 10
 /** Motas de luz: a qué altura del ancho salen (%), tamaño (rem), y cuándo y cuánto tardan (s) */
 const MOTES = [[14, 0.2, 0, 5.5], [26, 0.3, 2.1, 6.5], [35, 0.2, 3.6, 5], [64, 0.25, 1.2, 6], [73, 0.2, 3, 5.5], [82, 0.3, 0.5, 7], [90, 0.2, 4.2, 6]]
 const icon = computed(() => (!current.value || current.value.secret ? ACHIEVEMENT_HIDDEN_ICON : achievementIcon(current.value.def)))
+/** Lo que da para el perfil: un fondo, un título o los dos */
+const rewards = computed(() => (current.value && !current.value.secret ? rewardsLabel(current.value.def._id) : ""))
 const repeats = computed(() => current.value?.def.mode === "infinite")
 const got = computed(() => !!current.value?.unlocked)
 const special = computed(() => got.value && ["epic", "legendary"].includes(current.value!.def.rarity))
@@ -131,7 +133,7 @@ const facts = computed(() => {
             <div class="px-5 pb-5 sm:px-6 sm:pb-6 flex flex-col gap-4">
                 <div class="rise" style="--n: 0">
                     <p class="flex flex-wrap justify-center gap-1.5 text-xs font-bold">
-                        <span class="tag rounded-full px-3 py-1" :class="TAG[current.def.rarity]">{{ ACHIEVEMENT_RARITY_LABELS[current.def.rarity] }} · {{ current.def.points }} puntos{{ repeats && !current.secret ? " cada vez" : "" }}</span>
+                        <span class="tag rounded-full px-3 py-1" :class="TAG[current.def.rarity]">{{ ACHIEVEMENT_RARITY_LABELS[current.def.rarity] }} · {{ casePoints(current.def.points) }}{{ repeats && !current.secret ? " cada vez" : "" }}</span>
                         <!-- Oculto que quien mira sí puede ver: que sepa que a los demás no les sale -->
                         <span v-if="current.def.hidden && !current.secret" class="inline-flex items-center gap-1 rounded-full px-3 py-1 bg-base-content/8 text-base-content/75">
                             <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
@@ -140,6 +142,7 @@ const facts = computed(() => {
                     </p>
                     <h2 id="achievement-title" class="text-2xl font-black leading-tight text-balance mt-2">{{ current.secret ? "Logro oculto" : current.def.name }}</h2>
                     <p class="text-base-content/75 text-balance mt-1">{{ current.secret ? (current.unlocked ? "Consíguelo tú para ver cuál es" : "Se desvela al conseguirlo") : current.def.description }}</p>
+                    <p v-if="rewards" class="text-sm font-semibold text-balance mt-2">Da {{ rewards }}</p>
                 </div>
 
                 <p v-if="current.progress && percent !== null" class="rise font-bold tabular-nums" style="--n: 1">

@@ -6,10 +6,10 @@
  * el gris de fondo. Toda la tarjeta lleva al Comparador con ese compañero, menos el botón de compartir,
  * que comparte esta pareja con su propia imagen.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
 import { chemistryKind, type Mate } from "@trueno-proclub-services/shared"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
 import { routes } from "@/lib/query"
 import ShareButton from "@/components/ui/ShareButton.vue"
 
@@ -61,9 +61,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
         <!-- Las dos caras con el corazón en medio (en móvil, los nombres debajo) -->
         <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             <div class="flex items-center shrink-0">
-                <span class="face size-16 sm:size-20 rounded-full overflow-hidden ring-4 bg-black/30">
-                    <img :src="imageFor(playerId)" alt="" class="w-full h-full object-contain object-top scale-[1.6] origin-top" @error="onPlayerImageError" />
-                </span>
+                <PlayerFace :player-id="playerId" class="size-21 sm:size-26 [--face:#0b0c1080]" />
                 <span class="heart -mx-3 z-10 size-9 rounded-full grid place-items-center ring-4" aria-hidden="true">
                     <!-- Se anima este span y no el svg: así el movimiento lo hace la gráfica, sin repintar -->
                     <span class="beat">
@@ -78,9 +76,7 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
                     <svg v-else class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
                     </span>
                 </span>
-                <span class="face size-16 sm:size-20 rounded-full overflow-hidden ring-4 bg-black/30">
-                    <img :src="imageFor(mate.playerId)" alt="" class="w-full h-full object-contain object-top scale-[1.6] origin-top" @error="onPlayerImageError" />
-                </span>
+                <PlayerFace :player-id="mate.playerId" class="size-21 sm:size-26 [--face:#0b0c1080]" />
             </div>
             <div class="min-w-0 max-w-full text-center sm:text-left">
                 <p class="text-xs text-white/70 truncate">{{ playerName }} +</p>
@@ -138,7 +134,6 @@ const href = computed(() => `${routes.player(props.playerId, "compare")}&vs=${en
 /* El foco del enlace se ve en la tarjeta entera, que es lo que se pulsa */
 .compare:focus-visible { outline: none; }
 .duo:has(.compare:focus-visible) { outline: 3px solid var(--tone); outline-offset: 3px; }
-.face { --tw-ring-color: #0b0c10; }
 /* Recortado: así el navegador sabe que lo que late no sale de aquí y no sube de capa lo de alrededor */
 .heart { overflow: hidden; }
 .heart { background: var(--tone); color: #fff; --tw-ring-color: #0b0c10; --crack: color-mix(in oklab, var(--tone) 100%, black 0%); }

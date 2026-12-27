@@ -11,6 +11,12 @@ export const accountsUrl = (hash?: string) => `${CLUB.accountsUrl}/${hash ? `#${
 /** Todas las notificaciones de la cuenta (de todos los clubes, leídas o no) */
 export const notificationsUrl = () => `${CLUB.accountsUrl}/notificaciones`
 
+/** Ranking de CasePuntos de todos los clubes */
+export const rankingUrl = () => `${CLUB.accountsUrl}/ranking`
+
+/** Editar perfil: el marco, el fondo y el título del jugador vinculado */
+export const editProfileUrl = () => `${CLUB.accountsUrl}/perfil`
+
 /** Login de accounts que, al terminar, vuelve a `returnTo` (por defecto, la página actual) */
 export const accountsLoginUrl = (returnTo?: string) => {
     const back = returnTo ?? (typeof window !== "undefined" ? window.location.href : CLUB.siteUrl)

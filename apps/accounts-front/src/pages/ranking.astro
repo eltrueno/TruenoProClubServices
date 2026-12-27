@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import RankingPage from "../components/RankingPage.vue";
+---
+
+<!-- CasePuntos de los jugadores de todos los clubes, con su nivel (GET /ranking del api de cada uno) -->
+<Layout title="Ranking de CasePuntos · Casemuro" description="Quién tiene más CasePuntos en los clubes de la comunidad Casemuro, en total y este mes, y el nivel de cada jugador." wide>
+	<RankingPage client:only="vue" />
+</Layout>

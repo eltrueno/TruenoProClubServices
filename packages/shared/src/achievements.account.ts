@@ -50,5 +50,5 @@ export const ACCOUNT_ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
     once("collection")({ _id: "collection_25", name: "Coleccionista", description: "Desbloquea 25 logros de club", metric: "clubAchievements", threshold: 25, points: 30 }),
     once("collection")({ _id: "collection_50", name: "Completista", description: "Desbloquea 50 logros de club", metric: "clubAchievements", threshold: 50, points: 75 }),
     once("collection")({ _id: "collection_100", name: "Lo tiene todo", description: "Desbloquea 100 logros de club", metric: "clubAchievements", threshold: 100, points: 150 }),
-    milestone("collection")({ _id: "collection_points_milestone", name: "Cazapuntos", description: "Cada 500 puntos en logros de club", metric: "clubPoints", step: 500, points: 25 }),
+    milestone("collection")({ _id: "collection_points_milestone", name: "Cazapuntos", description: "Cada 500 CasePuntos en logros de club", metric: "clubPoints", step: 500, points: 25 }),
 ]

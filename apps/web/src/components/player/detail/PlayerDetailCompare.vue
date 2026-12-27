@@ -25,13 +25,13 @@
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 px-3 py-2">
                     <span class="flex items-center gap-2 min-w-0 justify-end">
                         <span class="truncate text-xs sm:text-sm font-black text-(--a)">{{ profile.member.playerName }}</span>
-                        <span class="size-8 shrink-0 rounded-full overflow-hidden outline-2 outline-(--a) bg-(--a)/45"><img :src="imageFor(profile.member.playerId)" alt="" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" /></span>
+                        <PlayerFace :player-id="profile.member.playerId" class="size-10 [--face:color-mix(in_oklab,var(--a)_45%,transparent)]" />
                     </span>
                     <button type="button" class="text-xl sm:text-2xl font-black tabular-nums leading-none px-2 cursor-pointer" title="Volver arriba" :tabindex="miniVisible ? 0 : -1" @click="toTop">
                         <span class="text-(--a)">{{ score.a }}</span><span class="text-base-content/30 mx-1">–</span><span class="text-(--b)">{{ score.b }}</span>
                     </button>
                     <span class="flex items-center gap-2 min-w-0">
-                        <span class="size-8 shrink-0 rounded-full overflow-hidden outline-2 outline-(--b) bg-(--b)/45"><img :src="imageFor(other.member.playerId)" alt="" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" /></span>
+                        <PlayerFace :player-id="other.member.playerId" class="size-10 [--face:color-mix(in_oklab,var(--b)_45%,transparent)]" />
                         <span class="truncate text-xs sm:text-sm font-black text-(--b)">{{ other.member.playerName }}</span>
                     </span>
                 </div>
@@ -42,13 +42,9 @@
             <section ref="head" class="vs-head rounded-2xl bg-base-200 px-3 py-4 sm:p-6 shadow-md">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
                     <div v-for="(side, si) in sides" :key="side.key" class="flex flex-col items-center gap-2 text-center min-w-0" :class="si === 1 && 'order-3'">
-                        <span class="relative">
-                            <span class="block size-16 sm:size-24 rounded-full overflow-hidden outline-2" :class="si === 0 ? 'outline-(--a) bg-(--a)/45' : 'outline-(--b) bg-(--b)/45'">
-                                <img :src="imageFor(side.profile.member.playerId)" alt="" class="size-full object-cover object-top scale-[2] origin-top" @error="onPlayerImageError" />
-                            </span>
-                        </span>
+                        <PlayerFace :player-id="side.profile.member.playerId" class="size-20 sm:size-30" :class="si === 0 ? '[--face:color-mix(in_oklab,var(--a)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--b)_45%,transparent)]'" />
                         <component :is="si === 0 ? 'span' : 'a'" :href="si === 1 ? routes.player(side.profile.member.playerId) : undefined"
-                            class="font-black text-sm sm:text-xl leading-tight wrap-anywhere line-clamp-2" :class="si === 1 && 'hover:text-primary'">{{ side.profile.member.playerName }}</component>
+                            class="font-black text-sm sm:text-xl leading-tight wrap-anywhere line-clamp-2" :class="si === 0 ? 'underline decoration-(--a) decoration-3 underline-offset-4 pb-2' : 'underline decoration-(--b) decoration-3 underline-offset-4 pb-2 hover:text-primary'">{{ side.profile.member.playerName }}</component>
                         <p class="text-[0.6875rem] sm:text-xs uppercase tracking-wider font-black text-base-content/65">
                             {{ side.profile.mostPlayedPosition ? translatePosition(side.profile.mostPlayedPosition) : "—" }} · {{ side.stats.gamesPlayed }} PJ
                         </p>
@@ -154,7 +150,7 @@
                             <span class="tabular-nums" :class="r.b > r.a ? 'font-black text-(--b)' : 'text-base-content/65'">{{ r.b }}</span>
                         </template>
                         <span class="text-right tabular-nums font-black border-t border-base-content/10 pt-1.5" :class="points.a >= points.b && 'text-(--a)'">{{ points.a }}</span>
-                        <span class="text-center text-xs font-black uppercase tracking-wider border-t border-base-content/10 pt-1.5 text-base-content/65">Puntos</span>
+                        <span class="text-center text-xs font-black uppercase tracking-wider border-t border-base-content/10 pt-1.5 text-base-content/65">CasePuntos</span>
                         <span class="tabular-nums font-black border-t border-base-content/10 pt-1.5" :class="points.b >= points.a && 'text-(--b)'">{{ points.b }}</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
@@ -166,7 +162,7 @@
                                     <div class="tooltip-content text-left text-xs leading-snug px-3 py-2 max-w-60">
                                         <p class="font-black">{{ a.name }}</p>
                                         <p v-if="a.description" class="opacity-85">{{ a.description }}</p>
-                                        <p class="opacity-70 mt-0.5">{{ ACHIEVEMENT_RARITY_LABELS[a.rarity] }} · {{ a.points }} pts</p>
+                                        <p class="opacity-70 mt-0.5">{{ ACHIEVEMENT_RARITY_LABELS[a.rarity] }} · {{ casePoints(a.points) }}</p>
                                     </div>
                                     <span tabindex="0" class="badge badge-sm font-semibold cursor-help focus-visible:outline-2 focus-visible:outline-primary" :class="RARITY_BADGE[a.rarity]">{{ a.name }}</span>
                                 </li>
@@ -237,18 +233,19 @@
  * enfrentadas stat a stat (por partido o totales), lo que han jugado juntos y sus logros.
  * Los dos con el mismo filtro de oficiales / amistosos que la ficha.
  */
+import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
+import { useRanking } from "@/composables/useRanking"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Chart as ChartJS, RadialLinearScale, PointElement, LineElement, Filler, Tooltip, RadarController, type ChartOptions } from "chart.js"
 import { Radar } from "vue-chartjs"
 import {
-    ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS, compareMetrics, compareRow, compareScore, shownWinner, smartDecimals,
+    ACHIEVEMENT_RARITIES, ACHIEVEMENT_RARITY_LABELS, casePoints, compareMetrics, compareRow, compareScore, shownWinner, smartDecimals,
     type AchievementRarity, type CompareMode
 } from "@trueno-proclub-services/shared"
 import { translatePosition, Position } from "@/i18n/translations"
 import { useMembers } from "@/composables/useMembers"
 import { useSiteFontInCharts } from "@/lib/chartFont"
-import { onPlayerImageError } from "@/lib/playerImage"
 import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
 import { tpcsApi } from "@/lib/api"
 import { CLUB } from "@/config/club"
@@ -300,6 +297,9 @@ async function loadOther(id: string) {
 }
 watch(vsId, (id) => { setQueryParams({ vs: id || null }); loadOther(id) }, { immediate: true })
 onMounted(() => loadMembers())
+// El nivel de los dos
+const { pointsOf, load: loadRanking } = useRanking()
+onMounted(() => loadRanking())
 
 // ── Selector (el genérico; con posiciones para su filtro) ──
 const picker = ref<InstanceType<typeof PlayerPickerModal> | null>(null)

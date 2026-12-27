@@ -25,6 +25,12 @@ describe("logros", () => {
         expect(d).toMatchObject({ userId: "u1", group: null, notification: { kind: "achievement", data: { name: "Secreto", milestone: false } } })
         expect(d!.push).toMatchObject({ title: "🏆 ¡Logro conseguido!", url: "https://city.test/jugador?id=p1&tab=achievements&logro=a1" })
         expect(d!.push!.body).toContain("Secreto")
+        expect(d!.push!.body).not.toContain("Desbloqueas")
+    })
+
+    it("dice lo que desbloquea", () => {
+        const [d] = draftsFor("city", "player.achievement.unlock.onetime", { ...ach, achievementId: "scoringStreak10_achievement" }, urls)
+        expect(d!.push!.body).toContain("Desbloqueas el fondo «Llamas» y el título «On fire»")
     })
 
     it("hito: con su escalón", () => {
@@ -85,6 +91,15 @@ describe("equipo, TOTW y cuenta", () => {
         // Lo de la cuenta sale al momento (no se junta con nada)
         expect(one("photo")!.push!.merge).toBeUndefined()
         expect(one("otro")).toBeUndefined()
+    })
+
+    it("cuenta: nivel nuevo, a editar el perfil", () => {
+        const of = (level: string) => draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "", at: "", kind: "level", level, points: 310 }, urls)
+        expect(of("gold")[0]).toMatchObject({
+            group: "account-level", notification: { kind: "account", data: { event: "level", level: "gold", points: 310 } },
+            push: { title: "⬆️ ¡Nivel Oro!", body: "Desbloqueas el marco Oro y los fondos «Destello» y «Rayitos».", url: "https://accounts.test/perfil" },
+        })
+        expect(of("no-existe")).toEqual([])
     })
 })
 

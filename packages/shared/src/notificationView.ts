@@ -1,6 +1,8 @@
 import { ACHIEVEMENT_RARITY_LABELS, type AchievementRarity } from "./constants.js"
 import { decimal } from "./format.js"
+import { LEVELS, casePoints } from "./levels.js"
 import { achievementIcon } from "./achievementIcons.js"
+import { levelRewardsLabel, rewardsLabel } from "./playerStyle.js"
 import { endedText, streakText, type StreakKind } from "./streaks.js"
 import type { AccountEventKind } from "./types/events.js"
 import type { INotification, MarketNotifyEvent } from "./types/notification.js"
@@ -72,6 +74,7 @@ const ACCOUNT_TEXT: Record<AccountEventKind, string> = {
     unlinked: "Cuenta desvinculada",
     linkRejected: "Solicitud de vínculo rechazada",
     photo: "Foto nueva",
+    level: "Has subido de nivel",
 }
 const MARKET: Record<MarketNotifyEvent, { path: string; tone: NotificationTone; text: (who: string | null) => string }> = {
     interest: { path: PATH.chat, tone: "chat", text: (who) => `${who ?? "Alguien"} quiere hablar contigo` },
@@ -123,7 +126,7 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 title: a.reached ? `${a.name} · ${a.reached}` : a.name,
                 rarity: a.rarity,
                 rarityLabel: ACHIEVEMENT_RARITY_LABELS[a.rarity],
-                sub: [`+${a.points} pts`, ...when].join(" · "),
+                sub: [`+${casePoints(a.points)}`, ...(rewardsLabel(a.achievementId) ? [`Desbloqueas ${rewardsLabel(a.achievementId)}`] : []), ...when].join(" · "),
                 href: `${ctx.clubWeb}${achievementPath(a.playerId, a.achievementId)}`,
             }
         }
@@ -174,6 +177,18 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
         }
         case "account": {
             const a = i.data
+            const level = a.event === "level" ? LEVELS.find((l) => l.key === a.level) : undefined
+            if (level) {
+                return {
+                    ...base,
+                    icon: { svg: null, path: PATH.sparkle },
+                    tone: "star",
+                    tag: "Nivel nuevo",
+                    title: `¡Ya eres nivel ${level.name}!`,
+                    sub: [`Desbloqueas ${levelRewardsLabel(level.key)}`, ...when].join(" · "),
+                    href: `${ctx.accounts}/perfil`,
+                }
+            }
             return {
                 ...base,
                 icon: { svg: null, path: PATH.user },

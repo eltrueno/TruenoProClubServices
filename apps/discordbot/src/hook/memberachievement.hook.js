@@ -31,7 +31,7 @@ async function handle(client, a, kind) {
         const name = a.hidden ? "un logro oculto" : `«${a.name}»`
         const lines = [`${player} ha conseguido ${name}${kind === "milestone" && a.reached ? ` (**${a.reached}**)` : ""}`]
         if (!a.hidden && a.description) lines.push(`*${a.description}*`)
-        lines.push(`\n+${a.points} pts`)
+        lines.push(`\n+${a.points} CasePuntos`)
 
         const embed = new client.discord.EmbedBuilder()
             .setTitle(`🎖️ Logro ${r.label}`)

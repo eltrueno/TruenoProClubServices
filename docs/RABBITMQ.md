@@ -91,7 +91,7 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
 | `worker.job` | worker, ingest → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | ingest → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
-| `account.update` | api → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`), para las notificaciones del dueño. Nunca sale a las webs |
+| `account.update` | api, worker → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo` y, del worker, `level`: sube de nivel, con `level` y `points`), para las notificaciones del dueño. Nunca sale a las webs |
 | `player.match` | worker → notifier | `IPlayerMatchEvent` | Un jugador **vinculado** ha jugado un partido que le cuenta: el partido, sus números y sus rachas (en marcha y cortadas). Solo partidos recientes. Lleva el `userId`: nunca sale a las webs |
 | `team.streak` | worker → notifier | `ITeamStreakEvent` | Rachas del equipo (victorias, sin perder) tras un partido reciente, con las cuentas del club (`userIds`) |
 | `totw.player` | worker → notifier | `ITotwPlayerEvent` | Un jugador vinculado sale en el TOTW (con el anuncio del TOTW) |
@@ -374,10 +374,11 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `streak` | Tus rachas: crecen o se cortan | `player.match` | `streak:<tipo>` | Sí (solo cuando crecen) |
 | `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
 | `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
-| `account` | Vínculo, solicitud rechazada, foto | `account.update` | `account-link` / `account-photo` | Sí |
+| `account` | Vínculo, solicitud rechazada, foto, nivel nuevo | `account.update` | `account-link` / `account-photo` / `account-level` | Sí |
 | `market` | Tus anuncios del mercado: te escriben (`interest`), encaja uno (`match`), caduca (`expiring` / `expired`), un admin lo mueve o lo borra (`moved` / `deleted`) | El bot del mercado, por HTTP (`POST /inbox/market`) | `market-expiry:<anuncio>` / `market-mod:<anuncio>` | Sí |
 
 - **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
+- **Nivel nuevo**: lo mira el worker tras cada sincronización, sumando todos los clubes y la cuenta. Apunta en `players.notifiedLevel` (base compartida) el más alto ya avisado: la primera vez no avisa, no repite si un recálculo baja y sube los CasePuntos, y con varios workers avisa uno solo.
 - **Qué se lee en las webs**: `notificationView` (shared, con tests), el mismo en la campana y en el historial de accounts (`/notificaciones`). Un logro lleva a ese logro en la ficha (`&logro=`) y lo del mercado sin enlace a Discord, a su anuncio (`/mercado?anuncio=`).
 - **El mercado** es de la comunidad, no de un club: se guarda con `club: "community"` (`NOTIFY_COMMUNITY`) y sale en la campana de todas las webs («marcar todas» en una también las marca). El bot solo sabe el Discord: el notifier busca la cuenta en el auth (`GET /api/v1/accounts?discordIds=`, 10 min en caché, `src/accounts.ts`).
 - **Qué quiere cada cuenta**: el notifier se lo pregunta al auth (`POST /api/v1/notify/prefs`, `src/prefs.ts`). Si no contesta, los valores por defecto.

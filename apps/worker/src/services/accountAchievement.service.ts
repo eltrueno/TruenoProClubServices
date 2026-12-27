@@ -1,4 +1,4 @@
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, accountMetrics, type AccountInfo, type IAccountAchievementUnlocked, type IPlayerClubTotals } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, accountMetrics, levelFor, levelRank, type AccountInfo, type IAccountAchievementUnlocked, type IPlayerClubTotals, type LevelKey } from "@trueno-proclub-services/shared"
 
 export { accountMetrics, type AccountInfo }
 import {
@@ -6,6 +6,7 @@ import {
     PlayerClubTotalsModel, PlayerIdentityModel, PlayerStatsFriendlyModel, PlayerStatsOfficialModel
 } from "@trueno-proclub-services/shared/models"
 import { evaluateAchievements } from "./achievement.service.js"
+import { publishLevelUps } from "./notifyEvents.js"
 
 /**
  * Logros de cuenta (comunes a todos los clubes, solo para cuentas vinculadas a su jugador).
@@ -152,15 +153,47 @@ export async function evaluateAccountAchievements(getAccounts: typeof fetchAccou
     return newUnlocks.length
 }
 
+export interface LevelUp { userId: string; playerId: string; level: LevelKey; points: number }
+
+/**
+ * Jugadores vinculados que han llegado a un nivel del que aún no se les ha avisado. La primera vez que se
+ * mira a uno solo se apunta el que tiene. Si le bajan los CasePuntos (un recálculo), lo apuntado no baja: no
+ * se le avisa dos veces de lo mismo. El que gana la escritura es quien avisa, aunque lo miren dos workers a la vez.
+ */
+export async function takeLevelUps(): Promise<LevelUp[]> {
+    const identities = await PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1, notifiedLevel: 1 }).lean()
+    if (identities.length === 0) return []
+    const [totals, unlocked] = await Promise.all([
+        PlayerClubTotalsModel.find({ playerId: { $in: identities.map((i) => i.playerId) } }, { _id: 0, playerId: 1, points: 1 }).lean(),
+        AccountAchievementUnlockedModel.find({ userId: { $in: identities.map((i) => i.userId!) } }, { _id: 0, userId: 1, achievementId: 1 }).lean(),
+    ])
+    const accountPoints = new Map(ACCOUNT_ACHIEVEMENT_DEFINITIONS.map((d) => [d._id, d.points]))
+    const points = new Map<string, number>()
+    const add = (key: string, n: number) => points.set(key, (points.get(key) ?? 0) + n)
+    for (const t of totals) add(`p:${t.playerId}`, t.points ?? 0)
+    for (const u of unlocked) add(`u:${u.userId}`, accountPoints.get(u.achievementId) ?? 0)
+
+    const ups: LevelUp[] = []
+    for (const { playerId, userId, notifiedLevel } of identities) {
+        const total = (points.get(`p:${playerId}`) ?? 0) + (points.get(`u:${userId}`) ?? 0)
+        const level = levelFor(total).key
+        if (notifiedLevel && levelRank(level) <= levelRank(notifiedLevel)) continue
+        const { modifiedCount } = await PlayerIdentityModel.updateOne({ playerId, userId, notifiedLevel: notifiedLevel ?? null }, { $set: { notifiedLevel: level } })
+        if (modifiedCount && notifiedLevel) ups.push({ userId: userId!, playerId, level, points: total })
+    }
+    return ups
+}
+
 /**
  * Lo que se hace al arrancar y después de cada sincronización: resumen de este club a la
- * base compartida y logros de cuenta. No tumba nada si falla (p. ej. sin permisos en la base
+ * base compartida, logros de cuenta y avisos de nivel. No tumba nada si falla (p. ej. sin permisos en la base
  * compartida): se avisa y se reintenta en la siguiente.
  */
 export async function syncAccountAchievements(clubId: number): Promise<void> {
     try {
         await refreshClubTotals(clubId)
         await evaluateAccountAchievements()
+        await publishLevelUps(await takeLevelUps())
     } catch (err) {
         console.error("[Account achievements] Error:", err instanceof Error ? err.message : err)
     }

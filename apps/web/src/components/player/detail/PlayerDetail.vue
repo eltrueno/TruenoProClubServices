@@ -13,7 +13,13 @@
              la tarjeta de cristal, el filtro y los KPIs. PlayerDetailSkeleton reproduce la banda al píxel:
              la foto que vuela desde la plantilla aterriza en su hueco (lib/playerPhotoTransition.ts) -->
         <section class="glass-card relative rounded-3xl overflow-hidden">
-            <div class="player-banner relative isolate overflow-hidden text-white">
+            <div class="player-banner relative isolate overflow-hidden rounded-b-3xl text-white">
+                <!-- El fondo que ha elegido, detrás de todo, y el marco de su nivel por encima. Imágenes quietas -->
+                <picture v-if="look?.background">
+                    <source media="(min-width: 640px)" :srcset="backgroundUrl(look.background, 'banner')" />
+                    <img :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+                </picture>
+                <LevelEdge v-if="look" :frame="look.frame" class="z-10 [--edge:2.5rem] lg:[--edge:4rem]" size="var(--edge)" />
                 <!-- Jugador sin cuenta vinculada: invitación discreta a vincularla, solo a quien aún no tiene
                      jugador (o no ha entrado). Arriba a la derecha y en absoluto: no mueve nada al aparecer -->
                 <a v-if="showClaimHint" :href="claimHref"
@@ -22,7 +28,7 @@
                     ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
                 </a>
                 <!-- La valoración media, enorme arriba a la derecha (como el jugador del momento de la portada) -->
-                <span v-if="bannerRating" aria-hidden="true" class="absolute right-4 lg:right-8 flex flex-col items-end leading-none select-none -z-10"
+                <span v-if="bannerRating" aria-hidden="true" class="absolute right-4 lg:right-8 flex flex-col items-end leading-none select-none"
                     :class="showClaimHint ? 'top-3 sm:top-12' : 'top-3 lg:top-5'">
                     <span class="banner-big font-black tracking-tighter tabular-nums">{{ bannerRating }}</span>
                     <span class="-mt-1 lg:-mt-3 text-[0.6875rem] lg:text-xs uppercase font-black tracking-[0.25em] text-white/75">de media</span>
@@ -52,8 +58,17 @@
                         <!-- Nombre y, al lado, Compartir -->
                         <div class="mb-2 lg:mb-4 flex items-center gap-3">
                             <h1 class="min-w-0 text-2xl lg:text-5xl font-black tracking-tighter leading-none break-words drop-shadow">{{ playerProfile.member.playerName }}</h1>
+                            <LevelBadge v-if="levelPoints !== null" :points="levelPoints" label class="text-lg lg:text-3xl max-sm:[&>span]:sr-only [&>span]:text-sm lg:[&>span]:text-lg" />
+                            <a v-if="playerId && playerId === myPlayerId" :href="editProfileUrl()" title="Cambiar el marco, el fondo y el título" aria-label="Editar perfil"
+                                class="btn btn-sm btn-circle sm:w-auto sm:px-3 sm:rounded-full gap-1.5 font-bold shrink-0 border-0 bg-white/90 hover:bg-white text-neutral">
+                                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.88 1.88 0 1 1 2.65 2.65L7.5 19.16 3 20.5l1.34-4.5L16.86 4.49Zm0 0 2.65 2.65" /></svg>
+                                <span class="hidden sm:inline">Editar perfil</span>
+                            </a>
                             <ShareButton v-if="playerId" variant="glass" :url="shareUrls.player(playerId)" :title="`${playerProfile.member.playerName} · ${CLUB.name}`" />
                         </div>
+
+                        <!-- Su título -->
+                        <p v-if="look?.title" class="-mt-1 mb-2.5 lg:-mt-2 lg:mb-4"><PlayerTitle :title="look.title" class="text-sm lg:text-xl" /></p>
 
                         <!-- Posiciones: la principal en blanco y el resto en cristal oscuro. Clic = filtrar por esa posición -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-3 mb-2 lg:mb-3">
@@ -169,9 +184,7 @@
                 <button v-if="tabsStuck" type="button" @click="scrollToTop"
                     class="hidden sm:flex items-center gap-2 min-w-0 shrink pl-1 pr-2 text-left cursor-pointer rounded-xl hover:bg-base-content/5"
                     title="Volver arriba">
-                    <span class="size-9 shrink-0 rounded-lg dark:bg-base-100 bg-base-300 overflow-hidden">
-                        <img :src="playerImage" alt="" class="w-full h-full object-contain object-top scale-[1.55] origin-top" @error="handleImageError" />
-                    </span>
+                    <LevelTile :src="playerImage" :look="look" class="w-9 h-10.5" />
                     <span class="min-w-0 hidden md:block">
                         <span class="block font-black text-sm leading-tight truncate max-w-40">{{ playerProfile.member.playerName }}</span>
                         <span class="block text-xs text-base-content/65 tabular-nums">{{ stickySummary }}</span>
@@ -250,7 +263,7 @@ import { reducedMotion } from "@/lib/fx"
     import AnimatedNumber from "@/components/ui/AnimatedNumber.vue";
     import LinkIcon from "@/icons/link.svg?component";
     import { useAuth } from "@/composables/useAuth";
-    import { accountsUrl } from "@/lib/accounts";
+    import { accountsUrl, editProfileUrl } from "@/lib/accounts";
     import { MATCH_SCOPE_OPTIONS, type MatchScope } from "@/lib/matchScope";
     import { Position, translatePosition } from "@/i18n/translations";
     import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query";
@@ -273,6 +286,12 @@ import { reducedMotion } from "@/lib/fx"
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
     import { navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
+    import LevelBadge from "@/components/levels/LevelBadge.vue"
+    import { useRanking } from "@/composables/useRanking"
+    import { backgroundUrl } from "@trueno-proclub-services/shared"
+    import LevelEdge from "@/components/levels/LevelEdge.vue"
+    import LevelTile from "@/components/levels/LevelTile.vue"
+    import PlayerTitle from "@/components/levels/PlayerTitle.vue"
     import ShareButton from "@/components/ui/ShareButton.vue"
 
     // El resto de pestañas van en su propio archivo: no retrasan la primera. Se bajan al abrirlas o, si no,
@@ -449,6 +468,12 @@ import { reducedMotion } from "@/lib/fx"
 
     // Cuenta vinculada al jugador (nombre / avatar de Twitch), si la hay
     const linkedUser = ref<IPublicUser | null>(null)
+    // El nivel, por sus CasePuntos (sin ellos, no sale)
+    const { pointsOf, lookOf, load: loadRanking } = useRanking()
+    const levelPoints = computed(() => pointsOf(playerId))
+    /** Su marco, su fondo y su título */
+    const look = computed(() => lookOf(playerId))
+    onMounted(() => loadRanking())
     watch(playerProfile, async (p) => {
         linkedUser.value = null
         const userId = p?.member?.userId

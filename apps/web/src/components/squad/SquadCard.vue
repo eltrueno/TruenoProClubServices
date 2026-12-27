@@ -9,6 +9,9 @@ import { fullEffects } from "@/lib/fx"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import "atropos/css"
 import type { SquadPlayer, SquadSort } from "@/lib/squad"
+import { backgroundUrl, levelArtUrl } from "@trueno-proclub-services/shared"
+import PlayerTitle from "@/components/levels/PlayerTitle.vue"
+import { useRanking } from "@/composables/useRanking"
 import { formatStat, sortByKey } from "@/lib/squad"
 import { playerImage, onPlayerImageError } from "@/lib/playerImage"
 import { routes } from "@/lib/query"
@@ -28,7 +31,10 @@ const SHORT: Record<string, string> = { goalkeeper: "POR", defender: "DEF", midf
 const MEDAL_CLASS = ["rank-gold", "rank-silver", "rank-bronze"]
 
 const s = computed(() => props.player.stats)
-const big = computed(() => formatStat(props.sort, props.sort.value(s.value)))
+const big = computed(() => formatStat(props.sort, props.sort.value(s.value, props.player.points ?? 0)))
+/** Su marco, su fondo y su título (la plantilla ya ha pedido el ranking) */
+const { lookOf } = useRanking()
+const look = computed(() => lookOf(props.player.member.playerId))
 
 // Los cuatro datos de abajo: los de siempre menos el que ya sale en grande
 const bottomStats = computed(() =>
@@ -43,7 +49,7 @@ const bottomStats = computed(() =>
         .slice(0, 4)
         .map((x) => {
             const sort = sortByKey(x.key)
-            return { label: x.label, value: formatStat(sort, sort.value(s.value)) }
+            return { label: x.label, value: formatStat(sort, sort.value(s.value, 0)) }
         }))
 
 const perGame = (n: number) => (s.value.gamesPlayed ? n / s.value.gamesPlayed : 0).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -69,8 +75,11 @@ onBeforeUnmount(() => atropos?.destroy())
                     class="atropos-inner squad-card group relative block aspect-[3/4] rounded-2xl overflow-hidden hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     :class="mine ? 'ring-[3px] ring-primary' : 'ring-1 ring-base-content/10'"
                     :aria-label="`${player.member.playerName}: ${big} ${sort.unit}`">
+                    <!-- Su fondo, detrás de la foto -->
+                    <img v-if="look?.background" :src="backgroundUrl(look.background)" alt="" class="still absolute inset-0 size-full object-cover" />
+
                     <!-- El dato del orden, con su etiqueta -->
-                    <span data-atropos-offset="3" class="absolute top-2 right-2.5 sm:right-3 z-20 flex flex-col items-end leading-none select-none" aria-hidden="true">
+                    <span data-atropos-offset="3" class="absolute top-4 right-4 sm:top-5 sm:right-5 z-20 flex flex-col items-end leading-none select-none" aria-hidden="true">
                         <!-- :key → al cambiar el orden, el número y su etiqueta vuelven a entrar -->
                         <span :key="`n-${sort.key}`" class="big-in font-black tracking-tighter text-white tabular-nums text-3xl sm:text-4xl [text-shadow:0_2px_8px_rgb(0_0_0/0.6)]">{{ big }}</span>
                         <span :key="`u-${sort.key}`" class="big-in big-in-late text-[0.6875rem] uppercase font-bold tracking-wide text-white/90 [text-shadow:0_1px_4px_rgb(0_0_0/0.8)]">{{ sort.unit }}</span>
@@ -78,18 +87,18 @@ onBeforeUnmount(() => atropos?.destroy())
 
                     <!-- Puesto: grande y metálico en el podio -->
                     <span v-if="medal !== null" data-atropos-offset="3"
-                        class="rank-medal absolute top-2 left-3 z-20 text-3xl sm:text-4xl font-black tracking-tighter leading-none" :class="MEDAL_CLASS[medal]"
+                        class="rank-medal absolute top-4 left-4 sm:top-5 sm:left-5 z-20 text-3xl sm:text-4xl font-black tracking-tighter leading-none" :class="MEDAL_CLASS[medal]"
                         aria-hidden="true">#{{ rank }}</span>
-                    <span v-else data-atropos-offset="2" class="absolute top-3 left-3 z-20 text-[0.6875rem] uppercase font-black tracking-widest text-white/70" aria-hidden="true">#{{ rank }}</span>
+                    <span v-else data-atropos-offset="2" class="absolute top-4.5 left-4 sm:top-5.5 sm:left-5 z-20 text-[0.6875rem] uppercase font-black tracking-widest text-white/70" aria-hidden="true">#{{ rank }}</span>
 
-                    <span v-if="mine" data-atropos-offset="3" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 badge badge-sm font-black tracking-widest bg-primary/35 border-white/25 text-white backdrop-blur-sm">TÚ</span>
+                    <span v-if="mine" data-atropos-offset="3" class="absolute top-8 left-1/2 -translate-x-1/2 z-30 badge badge-sm font-black tracking-widest bg-primary/35 border-white/25 text-white backdrop-blur-sm">TÚ</span>
 
                     <img data-atropos-offset="1" :src="playerImage(player.member)" alt="" loading="lazy" decoding="async"
                         :style="`view-transition-name: player-photo-${player.member.playerId}`"
                         class="absolute inset-x-0 bottom-0 z-10 w-full h-[92%] object-cover object-top scale-110 origin-top" @error="onPlayerImageError" />
 
                     <!-- Abajo: nombre, posición y datos; casi quieto con Atropos (si no, parece despegarse) -->
-                    <span data-atropos-offset="0.5" class="squad-info absolute inset-x-0 bottom-0 z-20 px-2.5 pb-3 sm:px-3 pt-10 text-white">
+                    <span data-atropos-offset="0.5" class="squad-info absolute inset-x-0 bottom-0 z-20 px-4 pb-4 sm:px-5 sm:pb-5 pt-10 text-white">
                         <span class="flex items-center gap-1.5 min-w-0">
                             <span v-if="player.positions[0]" class="relative shrink-0 flex">
                                 <span class="badge badge-xs badge-primary font-bold">{{ SHORT[player.positions[0]] }}</span>
@@ -101,6 +110,7 @@ onBeforeUnmount(() => atropos?.destroy())
                             </span>
                             <span class="font-black truncate text-sm sm:text-base">{{ player.member.playerName }}</span>
                         </span>
+                        <span v-if="look?.title" class="block truncate mt-0.5"><PlayerTitle :title="look.title" class="text-[0.6875rem]" /></span>
                         <span class="mt-1.5 flex justify-between gap-1 text-center sm:grid sm:grid-cols-4">
                             <span v-for="st in bottomStats" :key="st.label">
                                 <span class="block text-sm font-black tabular-nums">{{ st.value }}</span>
@@ -121,6 +131,9 @@ onBeforeUnmount(() => atropos?.destroy())
                             </span>
                         </span>
                     </span>
+
+                    <!-- Marco del nivel: una sola imagen quieta por encima de todo -->
+                    <img v-if="look" :src="levelArtUrl('frame', look.frame)" alt="" class="still absolute inset-0 z-20 size-full pointer-events-none" />
                 </a>
             </div>
         </div>
@@ -152,8 +165,8 @@ onBeforeUnmount(() => atropos?.destroy())
     .big-in-late { animation-delay: 80ms; }
     :root:not([data-fx="full"]) .big-in { animation: none; }
     /* La foto se acerca un poco con el ratón */
-    .squad-card img { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-    .squad-card:hover img { scale: 1.15; }
+    .squad-card img:not(.still) { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    .squad-card:hover img:not(.still) { scale: 1.15; }
 }
 @keyframes medal-shine {
     0%, 60% { background-position: 100% 0; }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Menú de la web: Mi cuenta · Notificaciones · Mercado · Clubes (las webs de los clubes) · Admin (solo admins).
+ * Menú de la web: Mi cuenta · Notificaciones · Ranking · Mercado · Clubes (las webs de los clubes) · Admin (solo admins).
  * En escritorio, en la cabecera (en tablet, solo iconos); en móvil, una barra fija abajo (la altura la da `--nav-h`, ver
  * global.css, para que el pie, los avisos y las barras de guardar no queden debajo).
  *
@@ -16,6 +16,7 @@ const BACK_KEY = "back-club"
 const ICONS = {
     account: "M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
     notifications: "M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0",
+    ranking: "M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z",
     market: "M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5",
     clubs: "M12 2.714A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
     admin: "M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75",
@@ -30,10 +31,11 @@ const menu = ref<HTMLElement | null>(null)
 let trigger: HTMLElement | null = null
 
 const path = computed(() => props.pathname.replace(/\/+$/, "") || "/")
-interface NavItem { key: "account" | "notifications" | "market" | "admin"; href: string; label: string; short: string; active: boolean }
+interface NavItem { key: "account" | "notifications" | "ranking" | "market" | "admin"; href: string; label: string; short: string; active: boolean }
 const items = computed<NavItem[]>(() => [
-    { key: "account", href: "/", label: "Mi cuenta", short: "Cuenta", active: path.value === "/" },
+    { key: "account", href: "/", label: "Mi cuenta", short: "Cuenta", active: path.value === "/" || path.value === "/perfil" },
     ...(NOTIFIER_URL ? [{ key: "notifications" as const, href: "/notificaciones", label: "Notificaciones", short: "Avisos", active: path.value === "/notificaciones" }] : []),
+    { key: "ranking", href: "/ranking", label: "Ranking", short: "Ranking", active: path.value === "/ranking" },
     { key: "market", href: "/mercado", label: "Mercado", short: "Mercado", active: path.value === "/mercado" },
     ...(isAdmin.value ? [{ key: "admin" as const, href: "/admin", label: "Admin", short: "Admin", active: path.value === "/admin" }] : []),
 ])
