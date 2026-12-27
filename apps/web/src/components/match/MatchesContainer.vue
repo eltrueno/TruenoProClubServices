@@ -216,7 +216,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                     </button>
                 </div>
                 <div class="w-48">
-                    <PlayerPickerModal v-model="players" :items="pickerItems" multiple zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER"
+                    <PlayerPickerModal v-model="players" :items="pickerItems" multiple zoom="xl" :fallback-image="PLAYER_PLACEHOLDER"
                         title="Partidos en los que estuvieron…" placeholder="Jugadores" search-placeholder="Buscar jugador…" size="sm" />
                 </div>
                 <div class="w-56"><DateRangePicker v-model="dates" size="sm" placeholder="Fechas" /></div>
@@ -383,7 +383,7 @@ const hasError = computed(() => !loading.value && status.value !== 200)
                 </div>
                 <div>
                     <p class="text-xs uppercase tracking-widest font-black text-base-content/65 mb-2">Jugadores</p>
-                    <PlayerPickerModal v-model="players" :items="pickerItems" multiple zoom="2xl" :fallback-image="PLAYER_PLACEHOLDER"
+                    <PlayerPickerModal v-model="players" :items="pickerItems" multiple zoom="xl" :fallback-image="PLAYER_PLACEHOLDER"
                         title="Partidos en los que estuvieron…" placeholder="Todos" search-placeholder="Buscar jugador…" size="md" />
                 </div>
                 <div>

@@ -26,6 +26,8 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  *   ha estado fuera más de 2 min o el notifier dice que no ha podido reponerlo todo (`missed`: se ha
  *   reiniciado, o era demasiado), se avisa (`onLiveResync`) para que lo cargado se ponga al día.
  *
+ * El directo de Twitch (`stream`) es del canal, no de un club (`club: "*"`): ver useStream.
+ *
  * También dice qué se está viendo (`watchTopic`), para enseñar cuántos más lo están viendo y, en el
  * panel, qué se mira ahora mismo (con su nombre: `label`).
  *
@@ -35,7 +37,7 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  */
 
 const NOTIFIER_URL = (import.meta.env.PUBLIC_NOTIFIER_URL || "").replace(/\/+$/, "")
-const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast", "notification", "notification.read"]
+const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast", "notification", "notification.read", "stream"]
 /** El notifier (también para pedir las notificaciones de la cuenta); vacío: no hay */
 export const notifierUrl = NOTIFIER_URL
 

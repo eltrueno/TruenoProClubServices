@@ -2,11 +2,12 @@
 /**
  * Hero de la portada: el escudo enorme y translúcido detrás (se inclina en 3D siguiendo al ratón y
  * se aleja despacio al bajar), el nombre del club con un brillo del color del club que lo cruza de vez
- * en cuando, el marcador del último partido (HeroScoreboard) y las dos llamadas.
+ * en cuando, si hay directo en Twitch lo que se ve y cómo va (LiveNow), el marcador del último partido (HeroScoreboard) y las dos llamadas.
  * Todo entra en cascada al cargar (.load-in). Con prefers-reduced-motion, quieto.
  */
 import { CLUB } from "@/config/club";
 import HeroScoreboard from "./HeroScoreboard.vue";
+import LiveNow from "./LiveNow.vue";
 ---
 
 <header class="home-hero relative isolate text-center pt-2 lg:pt-8">
@@ -31,6 +32,7 @@ import HeroScoreboard from "./HeroScoreboard.vue";
 	</p>
 
 	<div class="load-in mt-8 lg:mt-10" style="--d: 260ms">
+		<LiveNow client:only="vue" />
 		<HeroScoreboard client:only="vue">
 			<!-- Mientras carga el island: el mismo alto que el marcador, para que no salte la página -->
 			<div slot="fallback" class="w-full max-w-3xl mx-auto h-72 sm:h-80 rounded-3xl bg-base-200/70 ring-1 ring-base-content/10"></div>

@@ -25,13 +25,13 @@
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 px-3 py-2">
                     <span class="flex items-center gap-2 min-w-0 justify-end">
                         <span class="truncate text-xs sm:text-sm font-black text-(--a)">{{ profile.member.playerName }}</span>
-                        <PlayerFace :player-id="profile.member.playerId" class="size-10 [--face:color-mix(in_oklab,var(--a)_45%,transparent)]" />
+                        <PlayerFace :player-id="profile.member.playerId" class="size-10 [--face:var(--a)]" />
                     </span>
                     <button type="button" class="text-xl sm:text-2xl font-black tabular-nums leading-none px-2 cursor-pointer" title="Volver arriba" :tabindex="miniVisible ? 0 : -1" @click="toTop">
                         <span class="text-(--a)">{{ score.a }}</span><span class="text-base-content/30 mx-1">–</span><span class="text-(--b)">{{ score.b }}</span>
                     </button>
                     <span class="flex items-center gap-2 min-w-0">
-                        <PlayerFace :player-id="other.member.playerId" class="size-10 [--face:color-mix(in_oklab,var(--b)_45%,transparent)]" />
+                        <PlayerFace :player-id="other.member.playerId" class="size-10 [--face:var(--b)]" />
                         <span class="truncate text-xs sm:text-sm font-black text-(--b)">{{ other.member.playerName }}</span>
                     </span>
                 </div>
@@ -42,7 +42,7 @@
             <section ref="head" class="vs-head rounded-2xl bg-base-200 px-3 py-4 sm:p-6 shadow-md">
                 <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
                     <div v-for="(side, si) in sides" :key="side.key" class="flex flex-col items-center gap-2 text-center min-w-0" :class="si === 1 && 'order-3'">
-                        <PlayerFace :player-id="side.profile.member.playerId" class="size-20 sm:size-30" :class="si === 0 ? '[--face:color-mix(in_oklab,var(--a)_45%,transparent)]' : '[--face:color-mix(in_oklab,var(--b)_45%,transparent)]'" />
+                        <PlayerFace :player-id="side.profile.member.playerId" class="size-20 sm:size-30" :class="si === 0 ? '[--face:var(--a)]' : '[--face:var(--b)]'" />
                         <component :is="si === 0 ? 'span' : 'a'" :href="si === 1 ? routes.player(side.profile.member.playerId) : undefined"
                             class="font-black text-sm sm:text-xl leading-tight wrap-anywhere line-clamp-2" :class="si === 0 ? 'underline decoration-(--a) decoration-3 underline-offset-4 pb-2' : 'underline decoration-(--b) decoration-3 underline-offset-4 pb-2 hover:text-primary'">{{ side.profile.member.playerName }}</component>
                         <p class="text-[0.6875rem] sm:text-xs uppercase tracking-wider font-black text-base-content/65">
@@ -217,7 +217,7 @@
             :model-value="vsId || null"
             :items="pickerItems"
             :clearable="false"
-            zoom="2xl"
+            zoom="xl"
             :fallback-image="PLAYER_PLACEHOLDER"
             :title="`Comparar a ${profile.member.playerName} con…`"
             search-placeholder="Buscar jugador…"

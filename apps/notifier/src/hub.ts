@@ -86,7 +86,8 @@ export class Hub {
 
     static wants(c: Client, event: LiveEvent, audience: Audience): boolean {
         if (audience === "admin") return c.admin
-        return c.admin || c.clubs.size === 0 || c.clubs.has(event.club)
+        // `*`: no es de ningún club (el directo de Twitch), va a todos
+        return c.admin || event.club === "*" || c.clubs.size === 0 || c.clubs.has(event.club)
     }
 
     /** Engancha un cliente; devuelve su id (para `setTopic`) y cómo quitarlo */

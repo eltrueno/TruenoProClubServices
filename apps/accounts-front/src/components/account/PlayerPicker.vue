@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Selector de jugador en un modal con buscador. v-model: id del jugador (o null). */
 import { computed, nextTick, ref } from "vue"
-import { PLAYER_PLACEHOLDER } from "@/lib/format"
+import PlayerPhoto from "../admin/PlayerPhoto.vue"
 
 export interface PickerItem {
     id: string
@@ -36,16 +36,12 @@ const pick = (id: string) => {
     emit("update:modelValue", id)
     dialog.value?.close()
 }
-const onImgError = (e: Event) => {
-    const img = e.target as HTMLImageElement
-    if (!img.src.endsWith(PLAYER_PLACEHOLDER)) img.src = PLAYER_PLACEHOLDER
-}
 </script>
 
 <template>
     <button type="button" class="btn btn-sm w-full justify-between font-normal" :disabled="disabled" @click="open">
         <span v-if="selected" class="flex items-center gap-2 min-w-0">
-            <img :src="selected.image || PLAYER_PLACEHOLDER" alt="" class="size-6 rounded object-cover object-top" @error="onImgError" />
+            <PlayerPhoto :src="selected.image" size="2xs" zoom="lg" />
             <span class="truncate font-bold">{{ selected.name }}</span>
         </span>
         <span v-else class="text-base-content/75">Elige tu jugador…</span>
@@ -67,7 +63,7 @@ const onImgError = (e: Event) => {
                         :class="{ 'bg-base-300': item.id === modelValue }"
                         @click="pick(item.id)"
                     >
-                        <img :src="item.image || PLAYER_PLACEHOLDER" alt="" class="w-10 h-12 rounded-lg object-cover object-top bg-base-300 shrink-0" loading="lazy" @error="onImgError" />
+                        <PlayerPhoto :src="item.image" />
                         <span class="min-w-0">
                             <span class="block font-bold text-sm truncate">{{ item.name }}</span>
                             <span v-if="item.subtitle" class="block text-xs text-base-content/75 truncate">{{ item.subtitle }}</span>

@@ -18,7 +18,7 @@
             <img
               :src="topImage"
               :alt="player?.playerName"
-              class="w-full h-full object-cover object-top scale-[1.25] origin-top"
+              class="photo-shadow-lg w-full h-full object-cover object-top scale-[1.25] origin-top"
               @error="defaultTopImage"
             />
           </div>

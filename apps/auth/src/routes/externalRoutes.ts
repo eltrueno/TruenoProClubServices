@@ -1,9 +1,10 @@
 import express, { Router } from "express"
 import { ObjectId } from "mongodb"
-import { isNotifyKind, NOTIFY_KINDS, type IPushSendRequest } from "@trueno-proclub-services/shared"
+import { isNotifyKind, NOTIFY_KINDS, NOTIFY_PREFS_DEFAULTS, type IPushSendRequest } from "@trueno-proclub-services/shared"
 import { accountLookupService, MAX_LOOKUP } from "../services/accountLookupService.js"
 import { isPushEnabled, pushService } from "../services/pushService.js"
 import { notifyPrefsService } from "../services/notifyPrefsService.js"
+import { twitchStreamService } from "../services/twitchStreamService.js"
 import { adminAuditService, EXTERNAL_AUDIT_ACTIONS, type ExternalAuditAction } from "../services/adminAuditService.js"
 import { db } from "../db/index.js"
 
@@ -97,6 +98,40 @@ router.post("/notify/prefs", express.json({ limit: "16kb" }), async (req, res) =
     } catch (error) {
         console.error("[notify] prefs:", error)
         res.status(500).json({ status: "error", message: "Internal server error" })
+    }
+})
+
+/**
+ * GET /api/v1/notify/audience?kind=stream: qué cuentas quieren ese tipo, en la campana y por push. Para lo que
+ * no es de nadie en concreto (un directo): solo vale para los tipos apagados por defecto, porque de los demás
+ * serían casi todas. Con los mismos tokens que el push.
+ */
+router.get("/notify/audience", async (req, res) => {
+    if (!PUSH_TOKEN_NAMES.includes(req.apiToken!.name.trim().toLowerCase())) {
+        return res.status(403).json({ status: "error", code: "FORBIDDEN", message: "This token can't read notification settings" })
+    }
+    const kind = req.query.kind
+    if (!isNotifyKind(kind) || NOTIFY_PREFS_DEFAULTS.web[kind] || NOTIFY_PREFS_DEFAULTS.push[kind]) {
+        return res.status(400).json({ status: "error", code: "BAD_REQUEST", message: "kind must be an opt-in notification type" })
+    }
+    try {
+        res.json({ status: "success", data: await notifyPrefsService.audience(kind) })
+    } catch (error) {
+        console.error("[notify] audience:", error)
+        res.status(500).json({ status: "error", message: "Internal server error" })
+    }
+})
+
+/**
+ * GET /api/v1/twitch/stream: el directo del canal ahora mismo (`null`: no hay). Con cualquier token de API.
+ * 502 si Twitch no contesta: no es lo mismo que «no hay directo»
+ */
+router.get("/twitch/stream", async (_req, res) => {
+    try {
+        res.json({ status: "success", data: await twitchStreamService.current() })
+    } catch (error) {
+        console.warn("[twitch] directo:", error instanceof Error ? error.message : error)
+        res.status(502).json({ status: "error", code: "TWITCH_UNAVAILABLE", message: "Twitch is not available" })
     }
 })
 

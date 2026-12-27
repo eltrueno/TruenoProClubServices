@@ -235,6 +235,30 @@ const { response } = await res.json() // { member, stats: { official, friendly }
 
 Cada club tiene su API (`https://city.casemuro.stream/api` es la de City) y un jugador puede estar en uno, en varios o en ninguno. Las stats vienen con un documento por posición. Todo el detalle, en [API.md](API#miembros).
 
+### El directo de Twitch
+
+`GET /api/v1/twitch/stream`, con cualquier token de API: el directo del canal ahora mismo, o `data: null` si no hay.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": "41234567890",
+    "login": "mr_casemuro",
+    "name": "Mr_Casemuro",
+    "title": "Clubes Pro con la comunidad",
+    "game": "EA Sports FC 27",
+    "viewers": 321,
+    "startedAt": "2026-12-27T18:00:00Z",
+    "url": "https://www.twitch.tv/mr_casemuro",
+    "thumbnail": "https://static-cdn.jtvnw.net/previews-ttv/live_user_mr_casemuro-{width}x{height}.jpg"
+  }
+}
+```
+
+- La respuesta se guarda 20 s. `502` `TWITCH_UNAVAILABLE`: Twitch no contesta; no lo trates como «no hay directo».
+- Sin token, lo mismo en el notifier: `GET /stream`, o el evento `stream` para enterarte al momento ([RABBITMQ.md](RABBITMQ#el-directo-de-twitch)).
+
 ### Errores y límites
 
 Formato: `{ "status": "error", "code": "…", "message": "…" }`.
@@ -268,9 +292,10 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 | `GET /api/notify/prefs` | Con sesión | Lo de tu cuenta (`INotifyPrefs`) |
 | `PATCH /api/notify/prefs` `{ channel, kind, value }` | Con sesión | Un interruptor (`channel`: `web` o `push`); devuelve todas |
 | `POST /api/v1/notify/prefs` `{ userIds }` | Token de `PUSH_TOKEN_NAMES` | Las de esas cuentas (hasta 200), para el notifier |
+| `GET /api/v1/notify/audience?kind=stream` | Token de `PUSH_TOKEN_NAMES` | Qué cuentas lo han encendido: `{ web: [ids], push: [ids] }`. Solo para tipos apagados por defecto (400 con los demás) |
 
 - Quien no ha guardado nada parte de lo de antes: `notifyAchievements` / `notifyStreaks` / `notifyTeamStreaks` de la cuenta y `push_prefs`. Al cambiar algo se guarda todo en `notify_prefs`.
-- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`.
+- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`, `market` y `stream` (un directo en Twitch; apagado por defecto en los dos sitios).
 
 **Push, con sesión** (accounts › Ajustes › Notificaciones › «Push en tus dispositivos»):
 

@@ -23,6 +23,7 @@ export const TONE_ICON: Record<NotificationTone, string> = {
     fit: "bg-violet-500/20 text-violet-700 dark:text-violet-200",
     warning: "bg-warning/20 text-warning",
     star: "bg-amber-400/30 text-amber-700 dark:text-amber-200",
+    live: "bg-red-500/20 text-red-700 dark:text-red-300",
 }
 
 /** La rareza de un logro, en texto */

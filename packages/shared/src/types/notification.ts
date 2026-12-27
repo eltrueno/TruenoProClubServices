@@ -10,8 +10,8 @@ import type { AccountEventKind, IMatchAnnouncement } from "./events.js"
  */
 
 /** De qué es una notificación: cada tipo se enciende o apaga por separado en la web y por push */
-export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totw" | "account" | "market"
-export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totw", "account", "market"]
+export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totw" | "account" | "market" | "stream"
+export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totw", "account", "market", "stream"]
 
 /**
  * El «club» de lo que es de toda la comunidad y no de un club (el mercado de fichajes): sale en la
@@ -26,10 +26,10 @@ export const NOTIFY_CHANNELS: readonly NotifyChannel[] = ["web", "push"]
 /** Lo que tiene encendido una cuenta, por sitio y tipo (accounts › Notificaciones) */
 export type INotifyPrefs = Record<NotifyChannel, Record<NotifyKind, boolean>>
 
-/** Sin nada guardado. Los partidos y las rachas del equipo, por push solo si se piden */
+/** Sin nada guardado. Los partidos y las rachas del equipo, por push solo si se piden; el directo, ni en la campana (no es algo tuyo) */
 export const NOTIFY_PREFS_DEFAULTS: INotifyPrefs = {
-    web: { achievement: true, streak: true, teamStreak: true, match: true, totw: true, account: true, market: true },
-    push: { achievement: true, streak: true, teamStreak: false, match: false, totw: true, account: true, market: true },
+    web: { achievement: true, streak: true, teamStreak: true, match: true, totw: true, account: true, market: true, stream: false },
+    push: { achievement: true, streak: true, teamStreak: false, match: false, totw: true, account: true, market: true, stream: false },
 }
 
 type PartialPrefs = Partial<Record<NotifyChannel, Partial<Record<NotifyKind, unknown>> | null | undefined>>
@@ -140,6 +140,16 @@ export interface INotificationMarket {
     url: string | null
 }
 
+/** Ha empezado un directo del canal (para quien lo pide) */
+export interface INotificationStream {
+    streamId: string
+    /** el canal, como se escribe («Mr_Casemuro») */
+    name: string
+    title: string
+    game: string | null
+    url: string
+}
+
 /** `POST /inbox/market` (notifier, con `MARKET_INBOX_TOKEN`): de quién es (su Discord) y qué ha pasado */
 export interface IMarketNotifyRequest extends Omit<INotificationMarket, "who" | "section" | "url"> {
     discordId: string
@@ -155,6 +165,7 @@ export type NotificationBody =
     | { kind: "totw"; data: INotificationTotw }
     | { kind: "account"; data: INotificationAccount }
     | { kind: "market"; data: INotificationMarket }
+    | { kind: "stream"; data: INotificationStream }
 
 /**
  * Una notificación. `group`: mientras no se leen, las de un mismo grupo (y club) se pisan y queda solo

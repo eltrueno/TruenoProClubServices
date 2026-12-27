@@ -93,9 +93,10 @@ onBeforeUnmount(() => atropos?.destroy())
 
                     <span v-if="mine" data-atropos-offset="3" class="absolute top-8 left-1/2 -translate-x-1/2 z-30 badge badge-sm font-black tracking-widest bg-primary/35 border-white/25 text-white backdrop-blur-sm">TÚ</span>
 
+                    <!-- En móvil, un poco más abajo: el número y su etiqueta caían sobre los ojos -->
                     <img data-atropos-offset="1" :src="playerImage(player.member)" alt="" loading="lazy" decoding="async"
                         :style="`view-transition-name: player-photo-${player.member.playerId}`"
-                        class="absolute inset-x-0 bottom-0 z-10 w-full h-[92%] object-cover object-top scale-110 origin-top" @error="onPlayerImageError" />
+                        class="photo-shadow-lg absolute inset-x-0 bottom-0 z-10 w-full h-[84%] sm:h-[92%] object-cover object-top scale-110 origin-top" @error="onPlayerImageError" />
 
                     <!-- Abajo: nombre, posición y datos; casi quieto con Atropos (si no, parece despegarse) -->
                     <span data-atropos-offset="0.5" class="squad-info absolute inset-x-0 bottom-0 z-20 px-4 pb-4 sm:px-5 sm:pb-5 pt-10 text-white">

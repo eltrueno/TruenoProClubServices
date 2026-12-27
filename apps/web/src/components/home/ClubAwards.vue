@@ -86,7 +86,10 @@ const awards = computed<Award[]>(() => {
 <template>
     <div v-if="loading || enoughData" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-4 max-w-6xl mx-auto reveal-list">
         <template v-if="loading">
-            <div v-for="i in 8" :key="i" class="skeleton aspect-[3/4] rounded-2xl"></div>
+            <div v-for="i in 8" :key="i">
+                <div class="skeleton h-4 sm:h-4.5 w-28 mx-auto mb-2"></div>
+                <div class="skeleton aspect-[3/4] rounded-2xl"></div>
+            </div>
         </template>
         <AwardCard v-for="a in loading ? [] : awards" :key="a.label" v-bind="a" :member="memberFor(a.playerId)" :positions="positionsOf(a.playerId)" />
     </div>

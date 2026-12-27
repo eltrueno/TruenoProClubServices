@@ -241,7 +241,7 @@ const STREAK_TILE: Record<string, string> = { win: "bg-success/10 ring-1 ring-su
                 <span class="mt-1.5 text-[0.6875rem] uppercase font-black tracking-[0.25em] text-white/75">de media</span>
             </span>
             <img data-fly-photo :src="playerImage(playerOfTheMoment.member)" alt="" loading="lazy" decoding="async" @error="onPlayerImageError"
-                class="moment-photo absolute bottom-0 left-0 h-[92%] w-[70%] sm:w-[58%] object-cover object-top" />
+                class="photo-shadow-lg moment-photo absolute bottom-0 left-0 h-[92%] w-[70%] sm:w-[58%] object-cover object-top" />
             <span class="moment-beam absolute inset-0 pointer-events-none" aria-hidden="true"></span>
             <span class="moment-info relative z-10 p-4 sm:p-5 lg:p-7">
                 <span class="text-[0.7rem] uppercase tracking-[0.25em] font-black text-white/70">Jugador del momento</span>

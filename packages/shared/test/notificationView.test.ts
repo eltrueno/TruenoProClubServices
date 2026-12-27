@@ -39,6 +39,11 @@ describe("notificationView", () => {
         expect(notificationView(item({ kind: "market", data: market }), { ...accounts, when: false }).sub).toBe("Fulano_9")
     })
 
+    it("directo: a Twitch, en otra pestaña", () => {
+        expect(notificationView(item({ kind: "stream", data: { streamId: "s1", name: "Canal", title: "Clubes Pro", game: null, url: "https://www.twitch.tv/canal" } }, "community"), accounts))
+            .toMatchObject({ tag: "Twitch", tone: "live", title: "Canal ha empezado directo", sub: "Clubes Pro · ayer", href: "https://www.twitch.tv/canal", external: true })
+    })
+
     it("rachas: en marcha y cortadas, tuyas y del equipo", () => {
         const streak = { kind: "wins", value: 7, since: 1_796_000_000, last: 1_796_500_000 } as const
         expect(notificationView(item({ kind: "streak", data: { playerId: "p1", streak, endedAt: null } }), accounts)).toMatchObject({ tag: "Tu racha", tone: "streak-wins", href: "https://city.test/jugador?id=p1&tab=form", ended: false })

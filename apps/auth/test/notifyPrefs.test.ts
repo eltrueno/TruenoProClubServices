@@ -44,6 +44,14 @@ describe("notifyPrefsService", () => {
         expect((await notifyPrefsService.get(id)).web.achievement).toBe(false)
     })
 
+    it("a quién avisar de un directo: solo quien lo ha encendido, por cada sitio", async () => {
+        const a = new ObjectId().toString(), b = new ObjectId().toString(), c = new ObjectId().toString()
+        await notifyPrefsService.set(a, "push", "stream", true)
+        await notifyPrefsService.set(b, "web", "stream", true)
+        await notifyPrefsService.set(c, "push", "match", true)
+        expect(await notifyPrefsService.audience("stream")).toEqual({ web: [b], push: [a] })
+    })
+
     it("quién quiere un tipo por un sitio", async () => {
         const a = new ObjectId().toString(), b = new ObjectId().toString()
         await notifyPrefsService.set(b, "push", "streak", false)
