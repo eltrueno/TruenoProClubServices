@@ -4,7 +4,6 @@
  */
 import type { RosterEntry } from "@/lib/buildData";
 import { translatePosition } from "@/i18n/translations";
-import { playerPagePath } from "@/lib/playerSlug";
 import { routes } from "@/lib/query";
 
 interface Props {
@@ -20,7 +19,7 @@ const { roster } = Astro.props;
         <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {roster.map((p) => (
                 <li>
-                    <a href={p.slug ? playerPagePath(p.slug) : routes.player(p.playerId)} class="flex items-center justify-between gap-3 rounded-xl bg-base-200 px-4 py-3 hover:bg-base-300 transition-colors">
+                    <a href={routes.player(p.playerId)} class="flex items-center justify-between gap-3 rounded-xl bg-base-200 px-4 py-3 hover:bg-base-300 transition-colors">
                         <span class="min-w-0">
                             <span class="block font-bold truncate">{p.name}</span>
                             {p.position && <span class="block text-sm text-base-content/65">{translatePosition(p.position)}</span>}

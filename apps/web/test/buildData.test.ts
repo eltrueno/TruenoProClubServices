@@ -5,7 +5,7 @@ vi.mock("@/config/club", () => ({ CLUB: { apiUrl: "https://api.test" } }))
 /** El módulo lee el entorno al cargarse: uno nuevo por prueba */
 async function load(env: Record<string, string>) {
     vi.resetModules()
-    for (const [key, value] of Object.entries({ CI: "", WEB_BUILD_ALLOW_NO_API: "", ...env })) vi.stubEnv(key, value)
+    for (const [key, value] of Object.entries({ CI: "", ...env })) vi.stubEnv(key, value)
     return import("../src/lib/buildData")
 }
 
@@ -45,20 +45,15 @@ describe("datos del build si la api no responde", () => {
         expect(api).toHaveBeenCalledTimes(3)
     })
 
-    it("en CI, si no vuelve, el build falla y se queda la web de antes", async () => {
+    it("en CI, si no vuelve, sale sin datos igualmente", async () => {
         const api = stubApi(Infinity)
-        const { buildClub } = await load({ CI: "true" })
-        const failed = expect(buildClub()).rejects.toThrow("La api no responde (/club)")
-        await vi.runAllTimersAsync()
-        await failed
-        expect(api).toHaveBeenCalledTimes(6)
-    })
-
-    it("en CI se puede publicar sin datos a propósito", async () => {
-        stubApi(Infinity)
-        const { buildClub } = await load({ CI: "true", WEB_BUILD_ALLOW_NO_API: "true" })
+        const { buildClub, buildLatestTotw } = await load({ CI: "true" })
         const club = buildClub()
         await vi.runAllTimersAsync()
         expect(await club).toBeNull()
+        expect(api).toHaveBeenCalledTimes(5)
+        // Lo siguiente ya no vuelve a esperar
+        expect(await buildLatestTotw()).toBeNull()
+        expect(api).toHaveBeenCalledTimes(6)
     })
 })
