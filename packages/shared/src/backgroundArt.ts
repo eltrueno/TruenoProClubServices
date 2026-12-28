@@ -1,6 +1,7 @@
 import { BAT, base, dice, fill, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
 import { COLOR_ART } from "./backgroundColors.js"
 import { TEAM_ART, cholismo } from "./backgroundTeams.js"
+import { OUTLAW_ART } from "./backgroundOutlaws.js"
 import { THEME_ART } from "./backgroundThemes.js"
 import { CASE_POINTS_ICON } from "./levels.js"
 import type { BackgroundKey } from "./playerStyle.js"
@@ -10,7 +11,11 @@ import type { BackgroundKey } from "./playerStyle.js"
  * así que cogen el color del club de lo que tengan debajo; los de un logro traen el suyo. Se dibujan para
  * cada forma (una carta, un avatar, la cabecera…) en vez de recortar el mismo: así el motivo siempre se ve.
  */
-const SHAPES = { card: [300, 400], face: [100, 100], panel: [480, 350], banner: [1200, 340], share: [1200, 630] } as const
+/**
+ * Las que acaban en `Top` son lo que se ve de cada forma con los datos escritos abajo, y van pegadas arriba.
+ * `cardTop`, además, sombreada donde se escribe el número y acabada en negro
+ */
+const SHAPES = { card: [300, 400], cardTop: [300, 312], face: [100, 100], panel: [480, 350], panelTop: [480, 310], banner: [1200, 340], bannerTop: [1200, 308], share: [1200, 630] } as const
 export type BackgroundShape = keyof typeof SHAPES
 export const BACKGROUND_SHAPES = Object.keys(SHAPES) as BackgroundShape[]
 
@@ -246,13 +251,15 @@ const pumpkins: Art = (b) => {
 const ART: Record<BackgroundKey, Art> = {
     stripes, moustaches, pitch, balls, burst, lightning, floodlights, stainedGlass,
     flames, chains, bus: cholismo, gloves, redCards, laurel, snow, pumpkins,
-    ...THEME_ART, ...COLOR_ART, ...TEAM_ART,
+    ...THEME_ART, ...OUTLAW_ART, ...COLOR_ART, ...TEAM_ART,
 }
+
+const FADE = grad("fade", [[0, "#0a0b0e", 0.45], [0.3, "#0a0b0e", 0], [0.84, "#0a0b0e", 0], [1, "#0a0b0e"]]) + `<rect width="300" height="312" fill="url(#fade)"/>`
 
 export function backgroundSvg(key: BackgroundKey, shape: BackgroundShape = "card"): string {
     const [w, h] = SHAPES[shape]
     const u = Math.min(w, h) * (shape === "face" ? 0.24 : 0.17)
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${ART[key]({ w, h, u })}</svg>`
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${ART[key]({ w, h, u, clear: shape.endsWith("Top") })}${shape === "cardTop" ? FADE : ""}</svg>`
 }
 
 const urls = new Map<string, string>()

@@ -25,9 +25,10 @@ function bands(b: Box, dir: "rows" | "cols", colors: string[], weights = colors.
  * Lo que se ve de cada forma: lo de abajo queda bajo el nombre y los datos (y en la cabecera ancha, también los
  * lados). La bandera entera se dibuja ahí, y su última franja sigue hasta el borde.
  */
-function seen({ w, h }: Box): { x: number; w: number; h: number } {
+function seen({ w, h, clear }: Box): { x: number; w: number; h: number } {
     const ratio = w / h
-    if (ratio > 3) return { x: w * 0.27, w: w * 0.52, h: h * 0.64 }
+    if (ratio > 3) return { x: w * 0.27, w: w * 0.52, h: h * (clear ? 0.86 : 0.64) }
+    if (clear) return { x: 0, w, h: h * 0.86 }
     if (ratio > 1.7) return { x: 0, w, h: h * 0.8 }
     if (ratio > 1.2) return { x: 0, w, h: h * 0.64 }
     return { x: 0, w, h: h * (ratio === 1 ? 0.94 : 0.7) }

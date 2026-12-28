@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthAwardPath, monthOf, raceBySlug, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthAwardPath, monthOf, raceBySlug, titleRace, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import { publicBase } from "../services/publicBase.js"
 import { getRanking } from "../services/ranking.service.js"
 import * as ClubMemberService from "../services/clubMember.service.js"
@@ -414,7 +414,8 @@ router.get("/og/logro/:playerId/:file", async (req: Request, res: Response, next
 const loadRankingShare = async (when: string, slug?: string) => {
     const race = raceBySlug(slug)
     if (slug && !race) return null
-    const period = when === "mes" ? monthOf(Date.now()) : when === "temporada" ? SEASON.key : when
+    // El que solo es de la temporada, siempre con ella
+    const period = race && titleRace(race.key).seasonOnly ? SEASON.key : when === "mes" ? monthOf(Date.now()) : when === "temporada" ? SEASON.key : when
     const [found, players] = await Promise.all([
         isMonth(period) || period === SEASON.key ? getClubPeriod(Number(process.env.CLUBID), period) : null,
         getRanking().then((r) => r.players).catch(() => []),

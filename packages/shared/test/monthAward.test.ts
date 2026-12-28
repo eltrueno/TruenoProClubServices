@@ -62,7 +62,7 @@ describe("premio", () => {
         expect(wear("b")).toMatchObject({ frame: "monthPlayer", title: null })
         // El último mes, sin ganador: no lo lleva nadie
         expect(addMonthAwards(new Map(), [award("2026-11", "a"), award("2026-12", null)]).get("a")![0]!.current).toBeUndefined()
-        expect([isRaceTitle("vote:2026-12"), isRaceTitle("vote:month:1"), isUnlocked({ monthAward: true }, 9999, new Set(), true), isUnlocked({ monthAward: true }, 0, new Set(), false, true)]).toEqual([true, false, false, true])
+        expect([isRaceTitle("vote:2026-12"), isRaceTitle("vote:month:1"), isUnlocked({ monthAward: true }, 9999, new Set(), true), isUnlocked({ monthAward: true }, 0, new Set(), false, held.get("b"))]).toEqual([true, false, false, true])
         expect(unlockLabel({ monthAward: true })).toMatch(/jugador del mes/)
     })
     it("los avisos llevan a votar y al marco", () => {

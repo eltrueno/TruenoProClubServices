@@ -9,8 +9,8 @@ defineProps<{ name: string; src?: string | null; look: PlayerLook | null; points
 
 <template>
     <div class="card-bg relative isolate mx-auto w-52 aspect-[3/4] overflow-hidden rounded-2xl text-white shadow-xl">
-        <img v-if="look?.background" :src="backgroundUrl(look.background)" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
-        <img :src="src || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg absolute inset-x-0 bottom-0 -z-10 h-[90%] w-full object-cover object-top scale-[1.15] origin-top" @error="onPlayerImageError" />
+        <img v-if="look?.background" :src="backgroundUrl(look.background, 'cardTop')" alt="" class="absolute inset-x-0 top-0 -z-20 w-full" />
+        <img :src="src || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg absolute inset-x-0 bottom-0 -z-10 h-[92%] w-full object-cover object-top scale-[1.22] origin-top" @error="onPlayerImageError" />
         <div class="info absolute inset-x-0 bottom-0 px-4 pb-5 pt-12 text-center">
             <p class="truncate text-lg font-black tracking-tight">{{ name }}</p>
             <p class="flex items-center justify-center gap-2 text-sm">
@@ -26,7 +26,7 @@ defineProps<{ name: string; src?: string | null; look: PlayerLook | null; points
 .card-bg {
     background:
         radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 70%),
-        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #15191e);
+        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #0a0b0e 78%);
 }
-.info { background: linear-gradient(to top, rgb(8 9 12 / 0.95), rgb(8 9 12 / 0.75) 55%, transparent); }
+.info { background: linear-gradient(to top, #0a0b0e 12%, rgb(10 11 14 / 0.72) 62%, transparent); }
 </style>

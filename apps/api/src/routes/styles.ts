@@ -33,7 +33,7 @@ router.get("/players", async (req: Request, res: Response, next: NextFunction) =
 })
 
 router.get("/art/:type/:variant/:file", (req: Request, res: Response, next: NextFunction) => {
-    const [, key] = /^([A-Za-z]+)\.svg$/.exec(String(req.params.file)) ?? []
+    const [, key] = /^([A-Za-z0-9]+)\.svg$/.exec(String(req.params.file)) ?? []
     const svg = key ? StyleCatalog.getArt(String(req.params.type), String(req.params.variant), key) : null
     if (!svg) return next(new Error("ERROR_NOT_FOUND"))
     res.set("Cache-Control", "public, max-age=86400")

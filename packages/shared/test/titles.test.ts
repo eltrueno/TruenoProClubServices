@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    NO_STYLE, SEASON, clubShortName, cleanStyle, heldTitles, isClosed, isLiveTitle, isRaceTitle, lookOf, periodName, raceGames, raceTitleName, raceValue, shownStyle,
+    NO_STYLE, SEASON, clubShortName, cleanStyle, heldTitles, isClosed, isLiveTitle, isRaceTitle, isUnlocked, lookOf, periodName, racesIn, raceGames, raceTitleName, raceValue, shownStyle, unlockLabel,
     titlePeriods, titlePodium, titleRankingPath, titleRows, type IClubTitlePeriod, type TitleSource
 } from "../src/index.js"
 
@@ -64,6 +64,14 @@ describe("títulos en juego", () => {
         expect([raceValue("defending", 8.3), raceValue("cleanSheets", 1), raceGames("keeping", 1), raceGames("goals", 5)]).toEqual(["8,30 de media", "1 portería a cero", "1 partido de portero", "5 partidos"])
     })
 
+    it("El más buscado, solo de la temporada", () => {
+        const games = days("2026-11-10", Array.from({ length: 22 }, (_, i) => [p("a", 0, { redCards: i < 3 ? 1 : 0 }), p("b", 1, { redCards: i < 2 ? 1 : 0 })]))
+        expect(periodOf(games, SEASON.key).races.redCards).toMatchObject({ holder: { playerId: "a", value: 3 }, table: [{ playerId: "a" }, { playerId: "b" }] })
+        expect(periodOf(games, "2026-11").races.redCards).toEqual({ holder: null, table: [] })
+        expect([racesIn(SEASON.key).length - racesIn("2026-11").length, racesIn("2026-11").some((r) => r.key === "redCards")]).toEqual([1, false])
+        expect([raceTitleName("redCards", SEASON.key, "Casemuro City"), raceValue("redCards", 1), titleRankingPath("2026-12", "redCards")]).toEqual(["El más buscado del City", "1 roja", "/ranking?ver=temporada&titulo=mas-buscado"])
+    })
+
     it("nombres, claves y enlaces", () => {
         expect(clubShortName("Casemuro City")).toBe("City")
         expect(raceTitleName("goals", SEASON.key, "Casemuro City")).toBe("Pichichi del City")
@@ -94,7 +102,7 @@ describe("el título puesto", () => {
     const holder = (playerId: string) => ({ playerId, playerName: playerId, value: 9, gamesPlayed: 9, since: "2026-12-01T00:00:00.000Z" })
     const none = { holder: null, table: [] }
     const row = (clubId: number, period: string, goals: string): IClubTitlePeriod =>
-        ({ clubId, clubName: clubId === 1 ? "Casemuro City" : "Casemuro United", period, games: 9, races: { goals: { holder: holder(goals), table: [] }, assists: none, passes: none, defending: none, cleanSheets: none, keeping: none, motm: none } })
+        ({ clubId, clubName: clubId === 1 ? "Casemuro City" : "Casemuro United", period, games: 9, races: { goals: { holder: holder(goals), table: [] }, assists: none, passes: none, defending: none, cleanSheets: none, keeping: none, motm: none, redCards: none } })
     const held = heldTitles([row(1, "2026-11", "a"), row(1, "2026-12", "b"), row(1, SEASON.key, "b"), row(2, "2026-12", "a")], NOW)
     const wear = (playerId: string, title: string, prevTitle?: string | null) =>
         lookOf(0, shownStyle(cleanStyle({ title, prevTitle }), null, held.get(playerId)))?.title?.name ?? null
@@ -112,6 +120,18 @@ describe("el título puesto", () => {
         // El de otro no se lo puede poner nadie
         expect(wear("b", "goals:2026-11:1")).toBeNull()
         expect(wear("nadie", "goals:month:1", "sub")).toBeNull()
+    })
+
+    it("el fondo «Se busca», mientras vaya primero en rojas; si vuelve, sale solo", () => {
+        const wantedBy = (playerId: string) => heldTitles([{ ...row(1, SEASON.key, "b"), races: { ...row(1, SEASON.key, "b").races, redCards: { holder: holder(playerId), table: [] } } }], NOW)
+        const style = cleanStyle({ background: "wanted" })
+        const seen = (first: string) => shownStyle(style, null, wantedBy(first).get("a")).background
+        expect([seen("a"), seen("b"), seen("a")]).toEqual(["wanted", null, "wanted"])
+        const can = (first: string) => isUnlocked({ race: "redCards" }, 9999, new Set(), true, wantedBy(first).get("a"))
+        expect([can("a"), can("b")]).toEqual([true, false])
+        // Llevar otro título no vale
+        expect(isUnlocked({ race: "redCards" }, 0, new Set(), false, held.get("b"))).toBe(false)
+        expect(unlockLabel({ race: "redCards" })).toBe("Para «El más buscado» de tu club (más tarjetas rojas en la temporada), mientras lo seas")
     })
 
     it("lo guardado", () => {

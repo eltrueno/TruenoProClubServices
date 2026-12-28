@@ -120,6 +120,7 @@ export function matchMetrics(match: IMatch, player: IMatchPlayer, clubId: number
         newYearMatch: flag((day.month === 12 && day.day === 31) || (day.month === 1 && day.day === 1)),
         halloweenMatch: flag(day.month === 10 && day.day === 31),
         leapDayMatch: flag(day.month === 2 && day.day === 29),
+        matchYear: day.year,
     }
 }
 

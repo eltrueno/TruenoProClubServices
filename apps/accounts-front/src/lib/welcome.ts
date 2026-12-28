@@ -65,7 +65,7 @@ export function unlockedCounts(mine: Pick<IMyPlayerStyle, "points" | "unlocked" 
     const points = Math.max(0, ...mine.map((m) => m.points))
     const done = new Set(mine.flatMap((m) => m.unlocked))
     const held = mine.find((m) => m.titles?.length)?.titles ?? []
-    const has = (x: { unlock: Unlock }) => isUnlocked(x.unlock, points, done, mine.some((m) => !!m.subMonths), held.some((t) => t.current))
+    const has = (x: { unlock: Unlock }) => isUnlocked(x.unlock, points, done, mine.some((m) => !!m.subMonths), held)
     return {
         points,
         frames: LEVELS.filter((l) => hasLevel(points, l.key)).length + SPECIAL_FRAMES.filter(has).length,

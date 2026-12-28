@@ -16,9 +16,9 @@
             <div class="player-banner relative isolate overflow-hidden rounded-b-3xl text-white">
                 <!-- El fondo que ha elegido, detrás de todo, y su marco por encima. Imágenes quietas -->
                 <picture v-if="look?.background">
-                    <source media="(min-width: 640px)" :srcset="backgroundUrl(look.background, 'banner')" />
-                    <!-- En móvil, solo arriba y sin recortar: lo de abajo ya es casi negro -->
-                    <img :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-x-0 top-0 -z-20 w-full sm:h-full sm:object-cover" />
+                    <source media="(min-width: 640px)" :srcset="backgroundUrl(look.background, 'bannerTop')" />
+                    <!-- Solo hasta donde empiezan los datos (como .banner-photo): lo de abajo ya es casi negro -->
+                    <img :src="backgroundUrl(look.background, 'panelTop')" alt="" class="absolute inset-x-0 top-0 -z-20 w-full min-h-60 object-cover sm:h-[calc(100%-6rem)] lg:h-[calc(100%-7.5rem)]" />
                 </picture>
                 <LevelEdge v-if="look" :frame="look.frame" class="z-10 [--edge:2.5rem] lg:[--edge:4rem]" size="var(--edge)" />
 

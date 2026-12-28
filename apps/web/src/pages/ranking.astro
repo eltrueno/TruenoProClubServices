@@ -20,8 +20,10 @@ const crumbs = [{ name: "Plantilla", path: "/plantilla" }, { name: "Ranking", pa
 	<div class="w-full max-w-6xl mx-auto px-2 sm:px-4 lg:px-8 py-8 lg:py-12 flex flex-col gap-6">
 		<PageHeader title="Ranking" crumbs={crumbs} />
 		<TitlesPage client:only="vue">
-			<div slot="fallback" class="grid lg:grid-cols-2 gap-4 lg:gap-6 mt-32" aria-busy="true">
-				{Array.from({ length: 4 }, () => <div class="skeleton h-[26rem] rounded-box"></div>)}
+			<div slot="fallback" class="flex flex-col gap-5" aria-busy="true">
+				<div class="skeleton h-28 xl:h-17 rounded-t-3xl rounded-b-none"></div>
+				<div class="skeleton h-16 md:h-12 max-w-sm rounded-xl"></div>
+				<div class="grid lg:grid-cols-2 gap-4 lg:gap-6">{Array.from({ length: 4 }, () => <div class="skeleton h-[26rem] rounded-box"></div>)}</div>
 			</div>
 		</TitlesPage>
 	</div>

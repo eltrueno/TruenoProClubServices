@@ -350,6 +350,13 @@ describe("calendario (hora de Madrid)", () => {
         expect(got).toEqual(expect.arrayContaining(["christmas_achievement", "newYear_achievement", "leapDay_achievement"]))
         expect(got).not.toContain("halloween_achievement")
     })
+
+    it("el logro del año, por la fecha de Madrid", async () => {
+        await play(match({}, { at: Date.UTC(2026, 11, 31, 23, 30) / 1000 })) // en Madrid ya es 2027
+        expect(await unlocked()).not.toContain("year2026_achievement")
+        await play(match({}, { at: Date.UTC(2026, 11, 31, 22, 30) / 1000 }))
+        expect(await unlocked()).toContain("year2026_achievement")
+    })
 })
 
 describe("recálculo completo", () => {

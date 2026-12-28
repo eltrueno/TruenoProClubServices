@@ -128,7 +128,7 @@ Cada worker, al arrancar y después de cada sincronización (`WORKER_INTERVAL`),
 
 ### Títulos en juego
 
-Siete carreras en cada club (`TITLE_RACES` en `shared/titles.ts`), del mes y de la temporada:
+Ocho carreras en cada club (`TITLE_RACES` en `shared/titles.ts`), del mes y de la temporada:
 
 | Título | Clave | Qué cuenta |
 |---|---|---|
@@ -139,6 +139,7 @@ Siete carreras en cada club (`TITLE_RACES` en `shared/titles.ts`), del mes y de 
 | **Muro** | `cleanSheets` | Porterías a cero, solo de defensa |
 | **Zamora** | `keeping` | Porterías a cero, solo de portero |
 | **MVP** | `motm` | Veces mejor del partido |
+| **El más buscado** | `redCards` | Tarjetas rojas, solo de la temporada (en los meses va vacía) |
 
 - **De uno solo**: lo lleva quien va primero y lo pierde si alguien le pasa. El empate se lo queda quien ya lo tenía.
 - **Qué cuenta**: oficiales y amistosos no nulos con 15' o más. Para optar, 5 partidos en el mes o 20 en la temporada, y haber sumado algo. En los de una posición cuentan solo los jugados en ella: 5 y 10.
@@ -154,6 +155,7 @@ Respuesta de cada carrera (`TitleStanding`):
 **Para llevarlo puesto** (`style.title`), la clave es `<carrera>:<month|season|YYYY-MM>:<clubId>`:
 
 - solo se lo puede poner quien lo tiene; si no, `STYLE_LOCKED`;
+- **el fondo `wanted`** («Se busca») va con El más buscado: `STYLE_LOCKED` si no lo lleva y, si se lo quitan, `background` viene a `null` hasta que lo recupere;
 - si se lo quitan, el api enseña el último mes que lo ganó en ese club o, si no hay, el título que llevaba antes. Si lo recupera, vuelve solo;
 - `GET /ranking` da su nombre en `style.titleName`.
 
@@ -210,13 +212,15 @@ Para pintar el nivel, el marco, el fondo y el título de un jugador **sin usar `
 | `ring` | Avatar redondo: la foto ocupa el 76 % del centro | `face` | Avatar o foto pequeña (1:1) |
 | `tile` | Foto pequeña casi cuadrada (100×117) | `card` | Carta vertical (3:4) |
 | `frame` | Carta vertical (3:4) | `panel` | Tarjeta apaisada (480×350) |
+| | | `cardTop` | Carta 3:4 con texto abajo: pegado arriba, a todo el ancho; acaba en negro (300×312) |
+| | | `panelTop`, `bannerTop` | `panel` y `banner` con datos abajo: el dibujo entero en la parte de arriba (480×310 y 1200×308) |
 | `edge` | Caja de cualquier tamaño, con `border-image` y corte de 90 | `banner` | Cabecera (1200×340) |
 | `badge` | Escudo junto al nombre (1:1) | `share` | Imagen para compartir (1200×630) |
 
 - **Orden de las capas**: fondo, foto y marco encima. Los fondos generales son semitransparentes: cogen el color que tengan debajo.
 - **`frame` puede ser menor que `level`**: es el que ha elegido llevar. Para el nivel, `level`.
-- **`frame` puede no ser de un nivel** (`wreath`, `ice`, `barbedWire`, `monthPlayer`): no lo compares con los niveles. Su `badge` es el escudo del nivel del jugador.
-- **`unlock`**: `{ "level": … }`, `{ "achievement": … }`, `{ "sub": true }` o `{ "monthAward": true }`.
+- **`frame` puede no ser de un nivel** (`wreath`, `ice`, `barbedWire`, `year2026`, `monthPlayer`): no lo compares con los niveles. Su `badge` es el escudo del nivel del jugador.
+- **`unlock`**: `{ "level": … }`, `{ "achievement": … }`, `{ "sub": true }`, `{ "monthAward": true }` o `{ "race": "redCards" }` (mientras lleve ese título en juego).
 - **Lo de sub** llega ya resuelto: si ha dejado de serlo, `background` y `title` vienen a `null`. El nombre del título («Sub · 7 meses») cambia cada mes.
 - **Claves**: `key` no cambia; los nombres y los dibujos sí pueden. Guarda la clave o el `playerId`, no la URL ni el nombre.
 - **De Discord o Twitch al aspecto**: `GET /api/v1/accounts?discordIds=` en el auth (con token de API) y, con esas cuentas, `/styles/players?users=`.
