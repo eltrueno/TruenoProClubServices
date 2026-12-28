@@ -30,8 +30,10 @@ const ROWS: Row[] = [
     { kind: "account", title: "Mi cuenta", text: "Subes de nivel, ganas o pierdes un título, se vota al jugador del mes, te vinculan a tu jugador, rechazan la solicitud o te cambian la foto." },
     { kind: "market", title: "Mercado de fichajes", text: "Tus anuncios: alguien te escribe, se publica uno que encaja, caducan o los mueve un admin. Necesita tu Discord conectado." },
 ]
+const ADMIN_ROW: Row = { kind: "admin", title: "Solicitudes (admins)", text: "Cuando alguien pide vincular su cuenta a un jugador." }
 
 const { user } = useAccount()
+const rows = computed(() => (user.value?.role === "admin" ? [...ROWS, ADMIN_ROW] : ROWS))
 
 // ── Qué y dónde (en el auth) ──
 const prefs = ref<INotifyPrefs | null>(null)
@@ -133,7 +135,7 @@ onMounted(() => {
                 </tr>
             </thead>
             <tbody class="divide-y divide-base-content/10">
-                <tr v-for="r in ROWS" :key="r.kind">
+                <tr v-for="r in rows" :key="r.kind">
                     <th scope="row" class="text-left font-normal py-2.5 pr-2">
                         <span class="block font-medium">{{ r.title }}</span>
                         <span class="block text-xs text-base-content/70">{{ r.text }}</span>

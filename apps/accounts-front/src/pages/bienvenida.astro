@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import WelcomePage from "../components/welcome/WelcomePage.vue";
+---
+
+<!-- Primeros pasos: quién eres en el campo, pedir la vinculación y que te avisen. Sale sola al crear la cuenta -->
+<Layout title="Bienvenida · Casemuro" description="Vincula tu cuenta con tu jugador de los clubes de Casemuro." compact>
+	<WelcomePage client:only="vue" />
+</Layout>

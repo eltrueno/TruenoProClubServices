@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 import { useAccount } from "@/composables/useAccount"
 import { authApi } from "@/lib/api"
+import { readDiscordReturn } from "@/lib/discord"
 import { subTierLabel } from "@/lib/format"
 
 const { user, linkDiscord, unlinkDiscord } = useAccount()
@@ -15,25 +16,8 @@ const discordBusy = ref(false)
 const confirmUnlink = ref(false)
 const discordMessage = ref<{ ok: boolean; text: string } | null>(null)
 
-/** Códigos con los que Better Auth vuelve de Discord cuando algo falla */
-const DISCORD_ERRORS: Record<string, string> = {
-    account_already_linked_to_different_user: "Esa cuenta de Discord ya está conectada a otra cuenta de Casemuro. Desconéctala allí primero.",
-    access_denied: "Has cancelado la conexión en Discord.",
-}
-
 onMounted(async () => {
-    // Vuelta de Discord: ?discord=ok | ?discord=error&error=<código>
-    const params = new URLSearchParams(window.location.search)
-    const result = params.get("discord")
-    if (result) {
-        const code = params.get("error") ?? ""
-        discordMessage.value = result === "ok"
-            ? { ok: true, text: "Discord conectado." }
-            : { ok: false, text: DISCORD_ERRORS[code] ?? "No se ha podido conectar Discord. Inténtalo de nuevo." }
-        for (const k of ["discord", "error", "error_description"]) params.delete(k)
-        const qs = params.toString()
-        history.replaceState(history.state, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash)
-    }
+    discordMessage.value = readDiscordReturn()
     try {
         discordEnabled.value = (await authApi.discordStatus()).enabled
     } catch {

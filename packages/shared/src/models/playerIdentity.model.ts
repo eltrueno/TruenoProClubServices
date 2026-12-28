@@ -11,6 +11,7 @@ const playerIdentitySchema = new Schema<IPlayerIdentity>(
             type: new Schema({ userId: String, frame: String, background: String, title: String, prevTitle: String }, { _id: false }),
             default: undefined
         },
+        steps: { type: new Schema({ userId: String, done: { type: [String], default: [] } }, { _id: false }), default: undefined },
         notifiedLevel: { type: String, default: undefined },
         sub: {
             type: new Schema({ userId: String, since: { type: Date, default: null }, days: { type: Number, default: 0 } }, { _id: false }),

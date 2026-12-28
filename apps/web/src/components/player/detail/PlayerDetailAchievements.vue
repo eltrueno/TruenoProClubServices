@@ -129,7 +129,7 @@
 
         <p v-if="!profile.account" class="text-sm text-base-content/65 text-center px-4">
             Los logros de cuenta (entre clubes, Twitch, Discord…) son solo para jugadores con la cuenta vinculada.
-            <a :href="accountsUrl('mi-jugador')" class="link">Vincula la tuya</a>.
+            <a :href="linkPlayerUrl()" class="link">Vincula la tuya</a>.
         </p>
 
         <AchievementDetail :item="openItem" :you="isOwnProfile" :match-href="openItem?.matchId ? matchUrl(openItem.matchId) : undefined"
@@ -157,7 +157,7 @@ import {
 import type PlayerProfileEntity from "@/model/PlayerProfileEntity"
 import { tpcsApi } from "@/lib/api"
 import { useAchievementDefinitions } from "@/composables/useAchievementDefinitions"
-import { accountsUrl, editProfileUrl, rankingUrl } from "@/lib/accounts"
+import { editProfileUrl, linkPlayerUrl, rankingUrl } from "@/lib/accounts"
 import { CLUB } from "@/config/club"
 import { useTitles } from "@/composables/useTitles"
 import { useMonthAward } from "@/composables/useMonthAward"

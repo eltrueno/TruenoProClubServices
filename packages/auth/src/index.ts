@@ -69,9 +69,11 @@ export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
         throw new APIError("FORBIDDEN", { message: "Not allowed" })
       }
       if (ctx.path === "/update-user") {
-        const allowed = new Set(["showPublicName", "showPublicImage", "notifyAchievements", "notifyStreaks", "notifyTeamStreaks", "notifyToasts"])
-        const keys = Object.keys((ctx.body ?? {}) as Record<string, unknown>)
-        if (keys.length === 0 || keys.some((k) => !allowed.has(k))) {
+        const allowed = new Set(["showPublicName", "showPublicImage", "notifyAchievements", "notifyStreaks", "notifyTeamStreaks", "notifyToasts", "welcomePending"])
+        const body = (ctx.body ?? {}) as Record<string, unknown>
+        const keys = Object.keys(body)
+        // La bienvenida solo se puede dar por vista, no volver a pedirla
+        if (keys.length === 0 || keys.some((k) => !allowed.has(k)) || ("welcomePending" in body && body.welcomePending !== false)) {
           throw new APIError("FORBIDDEN", {
             message: "Not allowed"
           })
@@ -197,7 +199,9 @@ export const createAuth = (db: any, authHooks: AuthHooks = {}) => betterAuth({
       notifyAchievements: { type: "boolean", required: false, defaultValue: true },
       notifyStreaks: { type: "boolean", required: false, defaultValue: true },
       notifyTeamStreaks: { type: "boolean", required: false, defaultValue: true },
-      notifyToasts: { type: "boolean", required: false, defaultValue: true }
+      notifyToasts: { type: "boolean", required: false, defaultValue: true },
+      // Aún no ha pasado por la bienvenida (accounts › /bienvenida). Se pone al crear la cuenta; las de antes no lo tienen
+      welcomePending: { type: "boolean", required: false, defaultValue: true }
     },
     deleteUser: {
       enabled: true,

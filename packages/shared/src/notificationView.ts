@@ -1,3 +1,4 @@
+import { FIRST_STEPS_ACHIEVEMENT } from "./firstSteps.js"
 import { ACHIEVEMENT_RARITY_LABELS, type AchievementRarity } from "./constants.js"
 import { decimal } from "./format.js"
 import { LEVELS, casePoints } from "./levels.js"
@@ -77,6 +78,7 @@ const ACCOUNT_TEXT: Record<AccountEventKind, string> = {
     unlinked: "Cuenta desvinculada",
     linkRejected: "Solicitud de vínculo rechazada",
     photo: "Foto nueva",
+    firstSteps: "Primeros pasos completados",
     level: "Has subido de nivel",
     title: "Tienes un título nuevo",
     titleLost: "Te han quitado un título",
@@ -108,6 +110,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** La ficha de un jugador en la pestaña de logros, en ese logro (baja hasta él y lo resalta) */
 export const achievementPath = (playerId: string, achievementId: string) =>
     `/jugador?id=${encodeURIComponent(playerId)}&tab=achievements&logro=${encodeURIComponent(achievementId)}`
+
+/** Las solicitudes de vinculación, en el panel admin de la web de la cuenta */
+export const ADMIN_REQUESTS_PATH = "/admin?tab=solicitudes"
 
 /** Un anuncio en el mercado de la web de la cuenta (lo abre entero) */
 export const marketListingPath = (listingId: string) => `/mercado?anuncio=${encodeURIComponent(listingId)}`
@@ -197,6 +202,17 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                     href: `${ctx.accounts}/perfil`,
                 }
             }
+            if (a.event === "firstSteps") {
+                return {
+                    ...base,
+                    icon: { svg: null, path: PATH.star },
+                    tone: "star",
+                    tag: "Primeros pasos",
+                    title: "¡Primeros pasos completados!",
+                    sub: [`Tienes ${rewardsLabel(FIRST_STEPS_ACHIEVEMENT)}. Póntelos`, ...when].join(" · "),
+                    href: `${ctx.accounts}/perfil`,
+                }
+            }
             if (a.title) {
                 const { race, period, name, value } = a.title
                 const amount = raceValue(race, value)
@@ -231,7 +247,7 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 tag: "Tu cuenta",
                 title: ACCOUNT_TEXT[a.event] ?? "Tu cuenta",
                 sub: [a.playerName, ...when].join(" · "),
-                href: a.event === "photo" ? player(a.playerId) : `${ctx.accounts}/#mi-jugador`,
+                href: a.event === "photo" ? player(a.playerId) : `${ctx.accounts}${a.event === "unlinked" ? "/#mi-jugador" : "/bienvenida"}`,
             }
         }
         case "market": {
@@ -250,6 +266,18 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 href: m.url ?? `${ctx.accounts}${marketNotificationPath(m.event, m.listingId)}`,
                 external: !!m.url,
                 ended: m.event === "expired" || m.event === "deleted",
+            }
+        }
+        case "admin": {
+            const a = i.data
+            return {
+                ...base,
+                icon: { svg: null, path: PATH.user },
+                tone: "warning",
+                tag: "Admin",
+                title: `${a.userName} dice que es ${a.playerName}`,
+                sub: ["Solicitud de vinculación por revisar", ...when].join(" · "),
+                href: `${ctx.accounts}${ADMIN_REQUESTS_PATH}`,
             }
         }
         case "stream": {

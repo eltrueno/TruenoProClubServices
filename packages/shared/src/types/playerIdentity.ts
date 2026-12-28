@@ -1,4 +1,5 @@
 import type { LevelKey } from "../levels.js"
+import type { FirstStepKey } from "../firstSteps.js"
 import type { ISavedStyle } from "../playerStyle.js"
 
 /** Desde cuándo es sub la cuenta. Lo lleva el worker con lo que dice el auth; de aquí salen los meses (subMonths) */
@@ -26,6 +27,8 @@ export interface IPlayerIdentity {
     imageUrl: string | null
     /** marco, fondo y título, y la cuenta que los eligió: si el jugador cambia de cuenta, no se heredan */
     style?: (ISavedStyle & { userId: string }) | null
+    /** primeros pasos hechos (firstSteps.ts), y la cuenta que los hizo */
+    steps?: { userId: string; done: FirstStepKey[] } | null
     /** el nivel más alto del que ya se ha avisado a su cuenta (lo lleva el worker); el nivel real sale de sus CasePuntos */
     notifiedLevel?: LevelKey | null
     /** si es sub del canal y desde cuándo */

@@ -59,9 +59,9 @@
                         </div>
                         <!-- Jugador sin cuenta vinculada: invitación discreta, solo a quien aún no tiene jugador (o no ha entrado) -->
                         <a v-if="showClaimHint" :href="claimHref"
-                            class="claim-hint mb-3 hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/40 text-white/85 ring-1 ring-white/15 hover:text-white hover:ring-white/50 transition-colors">
+                            class="claim-hint mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-black/40 text-white/85 ring-1 ring-white/15 hover:text-white hover:ring-white/50 transition-colors">
                             <LinkIcon class="size-3.5" />
-                            ¿Eres {{ playerProfile.member.playerName }}? Vincula tu cuenta
+                            <span>¿Eres <span class="max-sm:hidden">{{ playerProfile.member.playerName }}</span><span class="sm:hidden">tú</span>? Vincula tu cuenta</span>
                         </a>
                         <!-- Su título -->
                         <p v-if="look?.title" class="mb-0.5 lg:mb-1.5"><PlayerTitle :title="look.title" class="text-sm lg:text-xl" /></p>
@@ -209,7 +209,8 @@ import { reducedMotion } from "@/lib/fx"
     import AnimatedNumber from "@/components/ui/AnimatedNumber.vue";
     import LinkIcon from "@/icons/link.svg?component";
     import { useAuth } from "@/composables/useAuth";
-    import { accountsUrl, editProfileUrl } from "@/lib/accounts";
+    import { markFirstStep } from "@/composables/useFirstSteps";
+    import { editProfileUrl, linkPlayerUrl } from "@/lib/accounts";
     import { MATCH_SCOPE_OPTIONS, type MatchScope } from "@/lib/matchScope";
     import { Position, translatePosition } from "@/i18n/translations";
     import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query";
@@ -431,7 +432,9 @@ import { reducedMotion } from "@/lib/fx"
 
     // "¿Eres tú? Vincula tu cuenta": en jugadores sin cuenta, para quien no ha entrado o aún no tiene jugador
     const { isLoggedIn, isPending: authPending, myPlayerId, myMemberLoaded } = useAuth()
-    const claimHref = accountsUrl("mi-jugador")
+    const claimHref = computed(() => linkPlayerUrl({ player: playerId }))
+    // Ver tu química es uno de los primeros pasos (compararte, en el comparador)
+    watch([activeTab, myPlayerId], ([tab]) => { if (tab === "chemistry") void markFirstStep("chemistry", [playerId]) }, { immediate: true })
     const showClaimHint = computed(() =>
         !!playerProfile.value && !playerProfile.value.member.userId && !authPending.value &&
         (!isLoggedIn.value || (myMemberLoaded.value && !myPlayerId.value)))

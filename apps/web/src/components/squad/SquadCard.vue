@@ -89,7 +89,7 @@ onBeforeUnmount(() => atropos?.destroy())
                     <span v-if="medal !== null" data-atropos-offset="3"
                         class="rank-medal absolute top-4 left-4 sm:top-5 sm:left-5 z-20 text-3xl sm:text-4xl font-black tracking-tighter leading-none" :class="MEDAL_CLASS[medal]"
                         aria-hidden="true">#{{ rank }}</span>
-                    <span v-else data-atropos-offset="2" class="absolute top-4.5 left-4 sm:top-5.5 sm:left-5 z-20 text-[0.6875rem] uppercase font-black tracking-widest text-white/70" aria-hidden="true">#{{ rank }}</span>
+                    <span v-else data-atropos-offset="2" class="absolute top-4.5 left-4 sm:top-5.5 sm:left-5 z-20 text-[0.6875rem] uppercase font-black tracking-widest text-white/85 [text-shadow:0_1px_3px_rgb(0_0_0/0.85)]" aria-hidden="true">#{{ rank }}</span>
 
                     <span v-if="mine" data-atropos-offset="3" class="absolute top-8 left-1/2 -translate-x-1/2 z-30 badge badge-sm font-black tracking-widest bg-primary/35 border-white/25 text-white backdrop-blur-sm">TÚ</span>
 

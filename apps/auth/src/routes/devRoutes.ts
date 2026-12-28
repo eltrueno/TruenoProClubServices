@@ -34,6 +34,8 @@ interface Preset {
 }
 
 const PRESETS: Preset[] = [
+  // Siempre como recién creada: para probar la bienvenida
+  { id: "nueva", label: "Nueva", role: "visitor", twitchFollowing: false, twitchSub: false, twitchSubTier: null, color: "#10b981" },
   { id: "visitante", label: "Visitante", role: "visitor", twitchFollowing: false, twitchSub: false, twitchSubTier: null, color: "#64748b" },
   { id: "seguidor", label: "Seguidor", role: "follower", twitchFollowing: true, twitchSub: false, twitchSubTier: null, color: "#0ea5e9" },
   { id: "sub", label: "Sub (nivel 1)", role: "subscriber", twitchFollowing: true, twitchSub: true, twitchSubTier: "1000", color: "#9146ff" },
@@ -70,6 +72,7 @@ export function createDevRoutes(auth: AuthType): Router {
         twitchSubTier: preset.twitchSubTier,
         twitchSyncedAt: new Date(),
         twitchNeedsReauth: false,
+        welcomePending: preset.id === "nueva",
       }
 
       const found = await ctx.internalAdapter.findUserByEmail(email)

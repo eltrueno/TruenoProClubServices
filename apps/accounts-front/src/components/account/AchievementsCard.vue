@@ -126,7 +126,7 @@ const clubPoints = computed(() =>
 
             <p v-if="!mine.playerId" class="text-sm text-base-content/75 mt-4">
                 Los logros de cuenta son para quien tiene su cuenta vinculada a su jugador. Pide la vinculación en
-                <a href="#mi-jugador" class="link">Mi jugador</a> y, cuando un admin la apruebe, recibirás de golpe todos los que ya te correspondan.
+                <a href="/bienvenida" class="link">Vincular mi jugador</a> y, cuando un admin la apruebe, recibirás de golpe todos los que ya te correspondan.
             </p>
             <p v-else-if="unlockedCount === 0 && !showAll" class="text-sm text-base-content/75 mt-4">
                 Todavía no tienes logros de cuenta. Si te acabas de vincular, aparecen en unos minutos.

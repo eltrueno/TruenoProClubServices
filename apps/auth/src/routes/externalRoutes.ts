@@ -123,6 +123,22 @@ router.get("/notify/audience", async (req, res) => {
 })
 
 /**
+ * GET /api/v1/notify/admins: las cuentas de los admins, para avisarles de lo que tienen que revisar (una
+ * solicitud de vinculación). Con los mismos tokens que el push.
+ */
+router.get("/notify/admins", async (req, res) => {
+    if (!PUSH_TOKEN_NAMES.includes(req.apiToken!.name.trim().toLowerCase())) {
+        return res.status(403).json({ status: "error", code: "FORBIDDEN", message: "This token can't read notification settings" })
+    }
+    try {
+        res.json({ status: "success", data: await accountLookupService.adminIds() })
+    } catch (error) {
+        console.error("[notify] admins:", error)
+        res.status(500).json({ status: "error", message: "Internal server error" })
+    }
+})
+
+/**
  * GET /api/v1/twitch/stream: el directo del canal ahora mismo (`null`: no hay). Con cualquier token de API.
  * 502 si Twitch no contesta: no es lo mismo que «no hay directo»
  */

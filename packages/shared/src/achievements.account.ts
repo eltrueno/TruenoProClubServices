@@ -1,4 +1,5 @@
 import { isHiddenAchievement, rarityFromPoints, type AchievementCategory } from "./constants.js"
+import { FIRST_STEPS, FIRST_STEPS_ACHIEVEMENT } from "./firstSteps.js"
 import type { IAchievementDefinition } from "./types/achievement.js"
 
 /**
@@ -24,6 +25,7 @@ const milestone = (category: AchievementCategory) => make(category, "infinite")
 export const ACCOUNT_ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
     // ---- Tu cuenta ----
     once("account")({ _id: "account_playerLinked", name: "Fichado", description: "Vincula tu cuenta a tu jugador", metric: "playerLinked", threshold: 1, points: 20 }),
+    once("account")({ _id: FIRST_STEPS_ACHIEVEMENT, icon: "megaphone", name: "Presentación oficial", description: "Completa los primeros pasos: vincula tu jugador, personaliza tu carta, mira tu química, compárate con alguien y pásate por el jugador del mes", metric: "firstSteps", threshold: FIRST_STEPS.length, points: 25 }),
     once("account")({ _id: "account_discordLinked", name: "En el grupo", description: "Conecta tu Discord", metric: "discordLinked", threshold: 1, points: 10 }),
     once("account")({ _id: "account_follower", icon: "heart", name: "De la casa", description: "Sigue el canal de Twitch", metric: "twitchFollower", threshold: 1, points: 5 }),
     once("account")({ _id: "account_sub", icon: "moustache", name: "Socio", description: "Suscríbete al canal de Twitch (con una vez vale)", metric: "twitchSub", threshold: 1, points: 25 }),

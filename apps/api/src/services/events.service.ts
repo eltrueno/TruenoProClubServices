@@ -1,5 +1,5 @@
 import { MqConnection, RpcClient, RpcServer } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IngestRpc, type IClubSettings, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IngestRpc, type IClubSettings, type ILinkRequestEvent, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
 import { loadClubSettings } from "@trueno-proclub-services/shared/models"
 import dotenv from "dotenv"
 import { INGEST_RPC_QUEUE } from "@trueno-proclub-services/shared/jobs"
@@ -46,6 +46,21 @@ export function publishAccountEvent(kind: AccountEventKind, userId: string | nul
     if (!userId || !mq.enabled) return
     const payload: IAccountEventPayload = { kind, userId, playerId: player.playerId, playerName: player.playerName, at: new Date().toISOString() }
     void mq.publish(EVENT_KEYS.accountUpdate, payload).catch(() => {})
+}
+
+/** Entre un aviso a los admins y el siguiente de la misma cuenta, como poco: pedir, cancelar y volver a pedir no los llena */
+const LINK_REQUEST_GAP_MS = 10 * 60_000
+const linkRequestAt = new Map<string, number>()
+
+/** Alguien ha pedido vincular su cuenta: a los admins (campana y push). Devuelve si se ha avisado */
+export function publishLinkRequest(req: Pick<ILinkRequestEvent, "userId" | "userName" | "playerId" | "playerName">, now = Date.now()): boolean {
+    if (!mq.enabled) return false
+    if (now - (linkRequestAt.get(req.userId) ?? -Infinity) < LINK_REQUEST_GAP_MS) return false
+    for (const [id, at] of linkRequestAt) if (now - at >= LINK_REQUEST_GAP_MS) linkRequestAt.delete(id)
+    linkRequestAt.set(req.userId, now)
+    const payload: ILinkRequestEvent = { userId: req.userId, userName: req.userName, playerId: req.playerId, playerName: req.playerName, at: new Date(now).toISOString() }
+    void mq.publish(EVENT_KEYS.linkRequest, payload).catch(() => {})
+    return true
 }
 
 /** Hay RabbitMQ configurado (sin él, los avisos al worker no salen) */
