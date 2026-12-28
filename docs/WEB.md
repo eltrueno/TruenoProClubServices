@@ -180,12 +180,14 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 `/ranking`, en `components/ranking/`: quién lleva cada título del club ([reglas](API#títulos-en-juego)). No es el de CasePuntos, que está en accounts y es de todos los clubes.
 
-- **Filtros**: cuándo (este mes, la temporada o un mes anterior) y qué título, con su icono (`lib/raceIcons.ts`). La barra se queda pegada al bajar, como la de plantilla; al elegir otra cosa se vuelve al principio.
+- **Filtros**: cuándo (este mes, la temporada o un mes anterior) y qué título, con su icono (`lib/raceIcons.ts`). Los meses anteriores salen en una lista con el Pichichi de cada uno (`MonthPicker`). La barra se queda pegada al bajar, como la de plantilla; al elegir otra cosa se vuelve al principio.
 - **Este mes, temporada o un mes anterior**: los siete títulos, y en la temporada también El más buscado (`TitleRaceCard`), con el podio (`PodiumSteps`, el mismo que el de CasePuntos) y los demás debajo. Tu fila sale siempre, y a quien no llega al mínimo se le dice cuántos partidos le faltan.
 - **Uno solo** (`&titulo=pichichi`): el podio y la tabla entera. Se llega pulsando su nombre, desde el palmarés, la ficha y los avisos.
 - **Compartir**, el ranking entero o un título: el enlace lleva siempre el mes, para que no cambie al acabar. La imagen es el podio ([API](API)).
 - **Palmarés**: quién ganó cada mes ya acabado, del último al primero.
 - **Jugador del mes** (`MonthAwardSection`, [reglas](API#jugador-del-mes)): el vigente, con sus votos y sus números, y cuándo se vota el siguiente. Los de antes salen en el palmarés de su mes. Se comparte como un título más.
+- **Sin jugador del mes todavía** (`MonthAwardTeaser`): su marco con una silueta, cuánto falta para votar y cómo se gana.
+- **Cómo se gana un título** (`TitlesHelp`), al final: las reglas con ejemplos dibujados. «El más buscado» lleva además un «?» en su tarjeta y, en los meses, una corona en su botón (solo es de la temporada).
 - **Aviso de votación** (`VoteBanner`): del 1 al 5, aquí y en la portada; lleva a votar en accounts. El resto del mes no pide nada al api.
 - **En la ficha**, pestaña Logros: los títulos que lleva ese jugador, los meses que ha ganado en el club y los de jugador del mes.
 - **Datos**: `GET /player-of-the-month` (`useMonthAward`) y `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.

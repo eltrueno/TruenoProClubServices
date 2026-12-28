@@ -4,6 +4,7 @@ import { computed, ref } from "vue"
 import { isClosed, minGamesOf, raceGames, raceNumber, raceUnit, titlePodium, titleRankingPath, titleRace, titleRows, type TitleRaceKey, type TitleStanding } from "@trueno-proclub-services/shared"
 import LevelAvatar from "@/components/levels/LevelAvatar.vue"
 import PodiumSteps from "@/components/levels/PodiumSteps.vue"
+import HelpTip from "@/components/ui/HelpTip.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { CLUB } from "@/config/club"
 import { useMembers } from "@/composables/useMembers"
@@ -51,10 +52,17 @@ const visible = computed(() => {
         <header class="flex items-start gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
             <span class="grid place-items-center size-11 shrink-0 rounded-xl bg-primary text-primary-content" aria-hidden="true"><svg class="size-6" viewBox="0 0 24 24" fill="currentColor" v-html="RACE_ICONS[race]"></svg></span>
             <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
                 <h3 class="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">
                     <a v-if="!full" :href="titleRankingPath(period, race)" class="hover:text-primary" :title="`Ver solo ${info.name}`" @click.exact.prevent="emit('open', race)">{{ info.name }}</a>
                     <template v-else>{{ info.name }}</template>
                 </h3>
+                <HelpTip v-if="info.seasonOnly" :label="`Qué es ${info.name}`">
+                    <p class="font-black mb-1.5">Quien más rojas lleva</p>
+                    <p>Solo hay el de la temporada: en un mes hay tan pocas rojas que con una casi lo ganarías.</p>
+                    <p class="mt-1.5">Quien lo lleva se puede poner su título y el fondo «Se busca». Si le pasan, los pierde.</p>
+                </HelpTip>
+                </div>
                 <p class="mt-1 text-sm text-base-content/75">{{ info.what }}<template v-if="holder"> · {{ closed ? "fue suyo" : "lo lleva" }} desde el {{ since }}</template></p>
             </div>
             <ShareButton :url="shareUrls.ranking(period, race)" :title="`${info.name} · ${CLUB.name}`" />
