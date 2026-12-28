@@ -403,9 +403,10 @@ Reglas:
 
 `/votar` (pública), en `src/components/VotePage.vue`. Las reglas, en [API](API#jugador-del-mes).
 
-- **Mientras se vota**: los candidatos con foto, clubes y números del mes, por orden alfabético o por el número que se elija. Se ve cuánta gente ha votado, no cómo va.
+- **Mientras se vota**: arriba, el marco del premio con quien vas eligiendo dentro (`MonthAwardTeaser`, el mismo de `/ranking` en las webs). Debajo, los candidatos en cartas con foto, clubes y números del mes, por orden alfabético o por el número que se elija. Se ve cuánta gente ha votado, no cómo va.
 - **Para votar** hace falta sesión y jugador vinculado; si falta algo, lo dice y lleva a ello. Se puede cambiar el voto hasta el cierre.
-- **El resto del mes**: el vigente, cuándo es la próxima, cómo funciona y los de meses anteriores.
+- **El resto del mes**: el vigente, cuántos días faltan para la próxima y si ya tienes lo necesario para votar, y los de meses anteriores.
+- **Las reglas**, dibujadas, siempre abajo (`account/VoteRules.vue`).
 - **Se llega** desde el aviso (`VoteNotice`, en Mi cuenta y en el ranking, a quien no ha votado), las webs de los clubes y la notificación.
 - **Si el api de un club no responde**, se vota en el del otro (`src/lib/monthAward.ts`).
 

@@ -6,14 +6,17 @@
  * El voto es secreto y no se enseña cómo va: salen por orden alfabético (o por lo que se elija), nunca por votos.
  */
 import { computed, onMounted, ref, shallowRef, watch } from "vue"
-import { MONTH_AWARD, MONTH_VOTE, decimal, lastVoteDay, monthAwardName, monthWord, sameClub, voteTimeLeft, votingPeriod, type IMonthAward, type IMonthCandidate, type IMyMonthVote } from "@trueno-proclub-services/shared"
+import { MONTH_AWARD, MONTH_VOTE, backgroundUrl, decimal, lastVoteDay, monthAwardName, monthWord, sameClub, votingPeriod, type IMonthAward, type IMonthCandidate, type IMyMonthVote } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { BRAND_CLUBS } from "@/config/site"
 import { ApiError } from "@/lib/api"
 import { getMonthAward, getMyVote, sendVote } from "@/lib/monthAward"
 import { markFirstStep } from "@/lib/firstStepsApi"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
 import { toast } from "@/lib/toast"
+import VoteRules from "./account/VoteRules.vue"
 import LevelAvatar from "./levels/LevelAvatar.vue"
+import MonthAwardTeaser from "./levels/MonthAwardTeaser.vue"
 import MonthWinnerCard from "./levels/MonthWinnerCard.vue"
 import Toaster from "./ui/Toaster.vue"
 
@@ -26,7 +29,6 @@ const voting = computed(() => award.value?.voting ?? null)
 const nobody = computed(() => !!award.value && !voting.value && !!votingPeriod())
 const voters = computed(() => Math.max(voting.value?.voters ?? 0, mine.value?.voters ?? 0))
 const winners = computed(() => award.value?.winners.filter((w) => w.period !== award.value?.current?.period) ?? [])
-const nextMonth = computed(() => (award.value ? new Date(award.value.next.opensAt).toLocaleDateString("es-ES", { month: "long", timeZone: "Europe/Madrid" }) : ""))
 
 async function load() {
     failed.value = false
@@ -37,7 +39,7 @@ onMounted(load)
 /** El elegido, sin mandar */
 const picked = ref<string | null>(null)
 watch(isLoggedIn, async (logged) => {
-    if (!logged || !votingPeriod()) return
+    if (!logged) return
     mine.value = await getMyVote().catch(() => null)
     picked.value ??= mine.value?.candidateId ?? null
 }, { immediate: true })
@@ -47,7 +49,7 @@ watch([award, isLoggedIn], ([a, logged]) => { if (a && logged && !votingPeriod()
 
 // ── Orden ──
 const SORTS = [
-    { key: "name", label: "Nombre" }, { key: "games", label: "Partidos" }, { key: "goals", label: "Goles" }, { key: "assists", label: "Asistencias" }, { key: "rating", label: "Media" }, { key: "motm", label: "MVP" },
+    { key: "name", label: "Nombre" }, { key: "games", label: "Partidos" }, { key: "goals", label: "Goles" }, { key: "assists", label: "Asistencias" }, { key: "rating", label: "Nota" }, { key: "motm", label: "MVP" },
 ] as const
 const sort = ref<(typeof SORTS)[number]["key"]>("name")
 const candidates = computed(() => {
@@ -95,17 +97,16 @@ async function vote() {
             <span>La votación no está disponible ahora mismo.</span><button type="button" class="btn btn-sm" @click="load">Reintentar</button>
         </div>
         <div v-else-if="!award" class="space-y-3" aria-busy="true">
-            <div class="skeleton h-28 rounded-box"></div>
-            <div class="grid sm:grid-cols-2 gap-3"><div v-for="i in 8" :key="i" class="skeleton h-24 rounded-box"></div></div>
+            <div class="skeleton h-96 sm:h-88 rounded-box"></div>
+            <div class="grid sm:grid-cols-3 gap-3"><div v-for="i in 3" :key="i" class="skeleton h-48 rounded-box"></div></div>
         </div>
 
         <!-- ═══ SE PUEDE VOTAR ═══ -->
         <section v-else-if="voting" aria-labelledby="votacion" class="space-y-4">
-            <div class="ballot rounded-box p-4 sm:p-6 text-white shadow-md">
-                <h2 id="votacion" class="text-xl sm:text-2xl font-black leading-tight">{{ monthAwardName(voting.period) }}</h2>
-                <p class="mt-1 text-white/85">{{ voteTimeLeft() }}: se puede votar, y cambiar el voto, hasta el {{ lastVoteDay(voting.period) }} incluido.</p>
-                <p class="mt-1 text-white/85" aria-live="polite"><template v-if="voters">{{ voters === 1 ? "Ha votado 1 persona" : `Han votado ${voters} personas` }}. </template>Cómo va no se ve hasta el final.</p>
-            </div>
+            <h2 id="votacion" class="sr-only">{{ monthAwardName(voting.period) }}</h2>
+            <MonthAwardTeaser :award="award" :pick="choice" :voted="!!choice && choice.playerId === mine?.candidateId" :voters="voters" :steps="false">
+                <p class="text-sm sm:text-base text-white/85 text-balance"><template v-if="choice && choice.playerId === mine?.candidateId">Este es tu voto. Lo puedes cambiar hasta el {{ lastVoteDay(voting.period) }}.</template><template v-else>Se vota hasta el {{ lastVoteDay(voting.period) }}, incluido.</template></p>
+            </MonthAwardTeaser>
 
             <p v-if="!isPending && !isLoggedIn" class="alert alert-info alert-soft">Para votar hay que entrar con tu cuenta y tener tu jugador vinculado.</p>
             <div v-else-if="unlinked" role="status" class="alert alert-warning alert-soft">
@@ -119,23 +120,26 @@ async function vote() {
 
             <fieldset>
                 <legend class="text-sm text-base-content/75 pb-3">{{ candidates.length }} candidatos: quienes jugaron al menos {{ MONTH_VOTE.minGames }} partidos en {{ monthWord(voting.period) }}, sumando los clubes.</legend>
-                <ul class="grid sm:grid-cols-2 gap-3">
-                    <li v-for="c in candidates" :key="c.playerId">
-                        <label class="candidate" :class="isMe(c) ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-base-300/70'">
-                            <input v-model="picked" type="radio" name="candidate" class="radio radio-primary shrink-0" :value="c.playerId" :disabled="isMe(c) || unlinked" />
-                            <LevelAvatar :src="c.imageUrl" :look="c.look" class="size-16" />
-                            <span class="min-w-0 flex-1">
-                                <span class="flex items-center gap-1.5 min-w-0">
-                                    <span class="font-black truncate">{{ c.playerName }}</span>
-                                    <img v-for="b in crests(c)" :key="b.id" :src="b.logo" :alt="b.name" :title="b.name" width="18" height="18" class="size-4.5 object-contain shrink-0" />
+                <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                    <li v-for="c in candidates" :key="c.playerId" class="candidate-slot">
+                        <label class="candidate" :class="isMe(c) ? 'cursor-not-allowed' : 'cursor-pointer'">
+                            <input v-model="picked" type="radio" name="candidate" class="sr-only" :value="c.playerId" :disabled="isMe(c) || unlinked" />
+                            <span class="photo" :class="isMe(c) && 'grayscale opacity-60'">
+                                <img v-if="c.look.background" :src="backgroundUrl(c.look.background)" alt="" class="absolute inset-0 size-full object-cover object-top" />
+                                <img :src="c.imageUrl || PLAYER_PLACEHOLDER" alt="" loading="lazy" decoding="async" class="photo-shadow absolute inset-x-0 bottom-0 h-[90%] w-full object-cover object-top" @error="onPlayerImageError" />
+                                <span class="shade" aria-hidden="true"></span>
+                                <span class="absolute top-2 left-2 flex gap-1"><img v-for="b in crests(c)" :key="b.id" :src="b.logo" :alt="b.name" :title="b.name" width="24" height="24" class="size-6 object-contain" /></span>
+                                <span class="absolute inset-x-2.5 bottom-2 text-white">
+                                    <span v-if="isMe(c)" class="block text-xs font-bold">No puedes votarte</span>
+                                    <span v-else-if="c.playerId === mine?.candidateId" class="block text-xs font-bold">Tu voto</span>
+                                    <span class="block font-black truncate leading-tight sm:text-lg">{{ c.playerName }}</span>
                                 </span>
-                                <span v-if="isMe(c)" class="block text-xs font-bold">Eres tú: no puedes votarte</span>
-                                <span v-else-if="c.playerId === mine?.candidateId" class="block text-xs font-bold text-success">Tu voto</span>
-                                <span class="mt-1.5 grid grid-cols-5 text-center">
-                                    <span v-for="[label, name, value] in ([['PJ', 'partidos', c.games], ['G', 'goles', c.goals], ['A', 'asistencias', c.assists], ['MVP', 'veces MVP', c.motm], ['Media', 'de media', decimal(c.rating)]] as const)" :key="label" class="leading-tight">
-                                        <span class="block font-black tabular-nums">{{ value }}</span>
-                                        <span class="block text-xs text-base-content/75"><span aria-hidden="true">{{ label }}</span><span class="sr-only">{{ name }}</span></span>
-                                    </span>
+                            </span>
+                            <span class="check" aria-hidden="true"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+                            <span class="grid grid-cols-5 text-center px-1.5 py-2.5">
+                                <span v-for="[key, label, name, value] in ([['games', 'PJ', 'partidos', c.games], ['goals', 'G', 'goles', c.goals], ['assists', 'A', 'asistencias', c.assists], ['motm', 'MVP', 'veces MVP', c.motm], ['rating', 'Nota', 'de media', decimal(c.rating)]] as const)" :key="key" class="leading-tight" :class="sort === key && 'text-primary'">
+                                    <span class="block text-sm sm:text-base font-black tabular-nums">{{ value }}</span>
+                                    <span class="block text-[0.6875rem] sm:text-xs opacity-75"><span aria-hidden="true">{{ label }}</span><span class="sr-only">{{ name }}</span></span>
                                 </span>
                             </span>
                         </label>
@@ -152,14 +156,16 @@ async function vote() {
                 <h2 id="vigente" class="text-xl font-black mb-3">{{ voting ? "Hasta que acabe la votación" : "Ahora mismo" }}</h2>
                 <MonthWinnerCard :winner="award.current" :href="playerHref(award.current)" />
             </section>
-            <section v-if="!voting" class="rounded-box bg-base-200 shadow-md p-4 sm:p-6">
-                <h2 class="text-xl font-black">Próxima votación</h2>
-                <p class="mt-1 text-base-content/85">El {{ monthAwardName(award.next.period) }} se vota del 1 al {{ MONTH_VOTE.lastDay }} de {{ nextMonth }}.</p>
-                <ul class="mt-3 space-y-1 text-sm text-base-content/75 list-disc pl-5">
-                    <li>Candidatos: quienes jueguen al menos {{ MONTH_VOTE.minGames }} partidos en el mes, sumando los clubes.</li>
-                    <li>Vota quien tenga su jugador vinculado: un voto por cuenta, y no a uno mismo.</li>
-                    <li>Si hay empate, gana quien haya sido más veces MVP ese mes; si siguen igual, quien tenga mejor media.</li>
-                </ul>
+            <MonthAwardTeaser v-if="!voting && !award.counting" :award="award">
+                <template v-if="!isPending">
+                    <a v-if="!isLoggedIn" href="/login?redirect=%2Fvotar" class="btn btn-sm sm:btn-md rounded-xl border-0 bg-white text-black hover:bg-white/85">Entrar para poder votar</a>
+                    <a v-else-if="unlinked" href="/bienvenida?redirect=/votar" class="btn btn-sm sm:btn-md rounded-xl border-0 bg-white text-black hover:bg-white/85">Vincular mi jugador</a>
+                    <p v-else-if="mine?.playerId" class="flex items-start gap-2 text-sm sm:text-base font-semibold"><svg class="size-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Lo tienes todo para votar. Te avisaremos cuando empiece.</p>
+                </template>
+            </MonthAwardTeaser>
+            <section aria-labelledby="reglas">
+                <h2 id="reglas" class="text-xl font-black mb-3">Cómo se vota</h2>
+                <VoteRules />
             </section>
             <section v-if="winners.length" aria-labelledby="anteriores">
                 <h2 id="anteriores" class="text-xl font-black mb-3">Meses anteriores</h2>
@@ -178,7 +184,7 @@ async function vote() {
         <div v-if="choice && choice.playerId !== mine?.candidateId && !unlinked && !isPending" class="fixed inset-x-0 bottom-(--nav-h) z-30 p-3 pointer-events-none">
             <div class="pointer-events-auto mx-auto max-w-md rounded-2xl bg-base-100 ring-1 ring-base-content/15 shadow-2xl p-2">
                 <button v-if="isLoggedIn" type="button" class="btn btn-primary btn-block" :disabled="saving" @click="vote">
-                    <span v-if="saving" class="loading loading-spinner loading-xs"></span><span class="truncate">{{ mine?.candidateId ? "Cambiar mi voto a" : "Votar a" }} {{ choice.playerName }}</span>
+                    <span v-if="saving" class="loading loading-spinner loading-xs"></span><LevelAvatar v-else :src="choice.imageUrl" :look="choice.look" class="size-9 -my-1" /><span class="truncate">{{ mine?.candidateId ? "Cambiar mi voto a" : "Votar a" }} {{ choice.playerName }}</span>
                 </button>
                 <a v-else href="/login?redirect=%2Fvotar" class="btn btn-primary btn-block">Entrar para votar</a>
             </div>
@@ -188,8 +194,17 @@ async function vote() {
 </template>
 
 <style scoped>
-.ballot { background: radial-gradient(90% 140% at 0% 0%, color-mix(in oklab, #2f74ff 45%, transparent), transparent 65%), #0a0f1d; }
-.candidate { display: flex; align-items: center; gap: 0.75rem; height: 100%; padding: 0.75rem; border-radius: var(--radius-box); background: var(--color-base-200); }
-.candidate:has(input:checked) { box-shadow: inset 0 0 0 2px var(--color-primary); }
-.candidate:has(input:focus-visible) { outline: 3px solid var(--color-base-content); outline-offset: 2px; }
+/* Con muchos candidatos, lo que no se ve no se pinta */
+.candidate-slot { content-visibility: auto; contain-intrinsic-size: auto 17rem; }
+.candidate { position: relative; display: flex; flex-direction: column; border-radius: var(--radius-box); overflow: hidden; background: var(--color-base-200); }
+.photo { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: linear-gradient(180deg, var(--color-primary) 10%, #0b0c10 95%); }
+.shade { position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / 0.85)); }
+.check { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(0 0 0 / 0.45); color: transparent; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.75); }
+.candidate:has(input:disabled) .check { display: none; }
+.candidate:has(input:checked) .check { background: var(--color-primary); color: var(--color-primary-content); }
+/* Por encima de la foto y por dentro: content-visibility recorta lo que sale */
+.candidate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.candidate:has(input:not(:disabled)):hover::after { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-base-content) 40%, transparent); }
+.candidate:has(input:checked)::after { box-shadow: inset 0 0 0 4px var(--color-primary) !important; }
+.candidate:has(input:focus-visible)::after { outline: 3px solid var(--color-base-content); outline-offset: -3px; }
 </style>
