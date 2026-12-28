@@ -58,6 +58,8 @@ export const ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
 
     // ---- Goles y asistencias ----
     total("attack")({ _id: "1goal_achievement", icon: "ball", name: "Bautismo de Gol", description: "Marca tu primer gol", metric: "goals", threshold: 1, points: 5 }),
+    // Uno por año, para quien estuvo: después ya no se puede conseguir
+    inMatch("matches")({ _id: "year2026_achievement", icon: "year26", name: "Quinta del 26", description: "Juega un partido en 2026", metric: "matchYear", exact: 2026, points: 10 }),
     total("attack")({ _id: "debutGoal_achievement", icon: "rocket", name: "El Niño Maravilla", description: "Marca en tu primer partido", metric: "debutGoal", threshold: 1, points: 15 }),
     total("attack")({ _id: "100goal_achievement", name: "Killer", description: "Marca 100 goles", metric: "goals", threshold: 100, points: 40 }),
     total("attack")({ _id: "250goal_achievement", name: "Máquina de goles", description: "Marca 250 goles", metric: "goals", threshold: 250, points: 80 }),

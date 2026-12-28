@@ -67,7 +67,7 @@ export const titlesDue = (now = new Date()) => monthOf(now) !== due.month || now
 
 /** Los calcula, los guarda y devuelve los avisos que tocan */
 export async function computeTitles(clubId: number, now = new Date()): Promise<TitleNotice[]> {
-    const player = Object.fromEntries(["playerId", "playerName", "position", "secondsPlayed", "rating", "passesSuccess", "goals", "assists", "cleanSheet", "manOfTheMatch"]
+    const player = Object.fromEntries(["playerId", "playerName", "position", "secondsPlayed", "rating", "passesSuccess", "goals", "assists", "cleanSheet", "manOfTheMatch", "redCards"]
         .flatMap((f) => [[`localClub.players.${f}`, 1], [`awayClub.players.${f}`, 1]]))
     const [matches, saved] = await Promise.all([
         MatchModel.find({ voided: { $ne: true } }, { _id: 0, timestamp: 1, localTeam: 1, "localClub.name": 1, "awayClub.name": 1, ...player }).sort({ timestamp: 1 }).lean<IMatch[]>(),

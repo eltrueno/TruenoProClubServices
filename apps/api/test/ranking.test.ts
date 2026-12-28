@@ -4,7 +4,7 @@ import { MongoMemoryServer } from "mongodb-memory-server"
 import express from "express"
 import type { AddressInfo } from "node:net"
 import mongoose from "mongoose"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, monthOf, raceTitleName } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, SEASON, monthOf, raceTitleName } from "@trueno-proclub-services/shared"
 
 const mongod = await MongoMemoryServer.create()
 process.env.CLUBID = "1"
@@ -107,6 +107,21 @@ describe("aspecto del jugador", () => {
         expect(parsePatch({ title: "goals:month" })).toBeNull()
     })
 
+    it("«Se busca»: solo quien lleva El más buscado, y se quita solo", async () => {
+        const hold = (playerId: string) => ClubTitlesModel.updateOne({ clubId: 1, period: SEASON.key }, { $set: { clubName: "Casemuro City", games: 30, races: {
+            redCards: { holder: { playerId, playerName: playerId, value: 4, gamesPlayed: 25, since: "2026-12-01T00:00:00.000Z" }, table: [] } } } }, { upsert: true })
+        await hold("b")
+        await expect(setMine("u1", { background: "wanted" })).rejects.toThrow("STYLE_LOCKED")
+        await hold("a")
+        expect((await setMine("u1", { background: "wanted" }))!.style.background).toBe("wanted")
+        await hold("b")
+        expect((await getMine("u1"))!.style.background).toBeNull()
+        // Lo guardado antes de haber una carrera sale sin ella, pero sale
+        expect((await getClubTitles(1)).season.races).toMatchObject({ goals: { holder: null, table: [] }, redCards: { holder: { playerId: "b" } } })
+        await ClubTitlesModel.deleteMany({ clubId: 1 })
+        await setMine("u1", { background: null })
+    })
+
     it("no se hereda si el jugador pasa a otra cuenta, y sin jugador no hay nada que elegir", async () => {
         await setMine("u1", { background: "stripes" })
         await PlayerIdentityModel.updateOne({ playerId: "a" }, { $set: { userId: "u9" } })
@@ -163,7 +178,7 @@ describe("aspecto para otros servicios (/styles)", () => {
         const { levels, frames, backgrounds, titles } = await json("")
         expect(levels.map((l: any) => l.key)).toEqual(["bronze", "silver", "gold", "elite", "legend"])
         expect(backgrounds.find((b: any) => b.key === "burst").how).toBe("Nivel Oro (300 CasePuntos)")
-        expect(frames.map((f: any) => f.name)).toEqual(["Alambrada", "Jugador del mes"]) // los otros dos salen de logros ocultos
+        expect(frames.map((f: any) => f.name)).toEqual(["Alambrada", "2026", "Jugador del mes"]) // los otros dos salen de logros ocultos
         expect(backgrounds.find((b: any) => b.key === "spain").group).toBe("country")
         expect([...frames, ...backgrounds, ...titles].some((x: any) => x.how.includes("oculto"))).toBe(false)
         for (const url of [...levels, ...frames, ...backgrounds].flatMap((x: any) => Object.values(x.images) as string[])) {

@@ -169,6 +169,18 @@ describe("ranking de títulos", () => {
         await imageOf((await page("/share/ranking/temporada/mvp")).image)
     })
 
+    it("El más buscado lleva siempre a la temporada, y no sale en la imagen con todos", async () => {
+        const row = (playerId: string, value: number) => ({ playerId, playerName: `jugador_${playerId}`, value, gamesPlayed: 30 })
+        await ClubTitlesModel.create({ clubId: 1, clubName: "Casemuro City", period: "fc27", games: 60, races: { redCards: { holder: { ...row("1", 7), since: "2026-12-09T00:00:00.000Z" }, table: [row("1", 7), row("2", 1)] } } } as any)
+        const p = await page("/share/ranking/mes/mas-buscado")
+        expect(p).toMatchObject({ title: "El más buscado · Temporada FC 27 · Casemuro City", description: "1.º jugador_1, 7 rojas · 2.º jugador_2, 1 roja", target: `${WEB}/ranking?ver=temporada&titulo=mas-buscado` })
+        await imageOf(p.image)
+        const all = await page("/share/ranking/temporada")
+        expect(all.description).not.toContain("buscado")
+        await imageOf(all.image)
+        await ClubTitlesModel.deleteOne({ clubId: 1, period: "fc27" })
+    })
+
     it("el jugador del mes: el de un mes y el vigente", async () => {
         const p = await page("/share/ranking/2026-12/jugador-del-mes")
         expect(p).toMatchObject({

@@ -75,8 +75,8 @@ onBeforeUnmount(() => atropos?.destroy())
                     class="atropos-inner squad-card group relative block aspect-[3/4] rounded-2xl overflow-hidden hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     :class="mine ? 'ring-[3px] ring-primary' : 'ring-1 ring-base-content/10'"
                     :aria-label="`${player.member.playerName}: ${big} ${sort.unit}`">
-                    <!-- Su fondo, detrás de la foto -->
-                    <img v-if="look?.background" :src="backgroundUrl(look.background)" alt="" class="still absolute inset-0 size-full object-cover" />
+                    <!-- Su fondo, detrás de la foto y hasta donde empiezan los datos -->
+                    <img v-if="look?.background" :src="backgroundUrl(look.background, 'cardTop')" alt="" class="still absolute inset-x-0 top-0 w-full" />
 
                     <!-- El dato del orden, con su etiqueta -->
                     <span data-atropos-offset="3" class="absolute top-4 right-4 sm:top-5 sm:right-5 z-20 flex flex-col items-end leading-none select-none" aria-hidden="true">
@@ -93,13 +93,13 @@ onBeforeUnmount(() => atropos?.destroy())
 
                     <span v-if="mine" data-atropos-offset="3" class="absolute top-8 left-1/2 -translate-x-1/2 z-30 badge badge-sm font-black tracking-widest bg-primary/35 border-white/25 text-white backdrop-blur-sm">TÚ</span>
 
-                    <!-- En móvil, un poco más abajo: el número y su etiqueta caían sobre los ojos -->
+                    <!-- Salen sentados: con este acercamiento, las piernas quedan fuera o bajo lo negro del todo -->
                     <img data-atropos-offset="1" :src="playerImage(player.member)" alt="" loading="lazy" decoding="async"
                         :style="`view-transition-name: player-photo-${player.member.playerId}`"
-                        class="photo-shadow-lg absolute inset-x-0 bottom-0 z-10 w-full h-[84%] sm:h-[92%] object-cover object-top scale-110 origin-top" @error="onPlayerImageError" />
+                        class="photo-shadow-lg absolute inset-x-0 bottom-0 z-10 w-full h-[92%] object-cover object-top scale-[1.22] origin-top" @error="onPlayerImageError" />
 
                     <!-- Abajo: nombre, posición y datos; casi quieto con Atropos (si no, parece despegarse) -->
-                    <span data-atropos-offset="0.5" class="squad-info absolute inset-x-0 bottom-0 z-20 px-4 pb-4 sm:px-5 sm:pb-5 pt-10 text-white">
+                    <span data-atropos-offset="0.5" class="squad-info absolute inset-x-0 bottom-0 z-20 px-4 pb-4 sm:px-5 sm:pb-5 pt-7 sm:pt-10 text-white">
                         <span class="flex items-center gap-1.5 min-w-0">
                             <span v-if="player.positions[0]" class="relative shrink-0 flex">
                                 <span class="badge badge-xs badge-primary font-bold">{{ SHORT[player.positions[0]] }}</span>
@@ -146,7 +146,7 @@ onBeforeUnmount(() => atropos?.destroy())
 .squad-card {
     background:
         radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 70%),
-        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #15191e); /* oscura en los dos temas: lleva letra blanca */
+        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #0a0b0e 78%); /* oscura en los dos temas: lleva letra blanca */
 }
 
 /* #1 #2 #3: grandes y con relleno metálico */
@@ -167,7 +167,7 @@ onBeforeUnmount(() => atropos?.destroy())
     :root:not([data-fx="full"]) .big-in { animation: none; }
     /* La foto se acerca un poco con el ratón */
     .squad-card img:not(.still) { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-    .squad-card:hover img:not(.still) { scale: 1.15; }
+    .squad-card:hover img:not(.still) { scale: 1.27; }
 }
 @keyframes medal-shine {
     0%, 60% { background-position: 100% 0; }
@@ -182,7 +182,7 @@ onBeforeUnmount(() => atropos?.destroy())
 
 /* Datos de abajo: degradado oscuro que sube al pasar el ratón; la fila extra se despliega */
 .squad-info {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.7) 60%, transparent);
+    background: linear-gradient(to top, #0a0b0e 12%, rgb(10 11 14 / 0.72) 62%, transparent);
     transition: padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .squad-more {

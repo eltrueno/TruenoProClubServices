@@ -150,25 +150,74 @@ const teamSevilla: Art = (b) => {
         around(b, `<g fill="#fff" stroke="#8f0c1c" stroke-width="1.200" stroke-linejoin="round">${giralda}${gold}</g>`, 0.88) + foot(b, "#2a0208", 0.65)
 }
 
-/** El murciélago sobre el fuego de las fallas */
+/** Valencia de día: el murciélago delante del sol, la ciudad, la senyera y los naranjos */
 const teamValencia: Art = (b) => {
     const { w, h, u } = b
+    const { x, y, r } = halo(b)
     const roll = dice(83)
-    const fire = (y: number, size: number, color: string) => {
-        let d = `M0 ${h}V${n(y)}`
-        for (let x = 0; x < w; ) {
-            const step = u * size * (0.6 + roll() * 0.6)
-            const tall = u * size * (0.9 + roll() * 1.3)
-            d += `q${n(step * 0.55)} ${n(-tall * 0.2)} ${n(step * 0.4)} ${n(-tall)}q${n(step * 0.6)} ${n(tall * 0.5)} ${n(step * 0.6)} ${n(tall)}`
-            x += step
-        }
-        return `<path d="${d}V${h}Z" fill="${color}"/>`
+    const wide = w > h * 1.2
+    const ground = Math.min(y + r * 1.12, h * 0.8)
+    /** Lo de los lados, sin salirse */
+    const left = Math.min(r * 1.55, x - r * 0.24), right = Math.min(r * 1.5, w - x - r * 0.24)
+
+    // Naranja y blanco: el sol, detrás de la cabeza, y sus rayos
+    let rays = ""
+    for (let i = 0; i < 20; i++) {
+        const [a, half] = [(Math.PI * i) / 10, 0.07]
+        const at = (deg: number) => `${n(x + Math.cos(deg) * w * 1.3)} ${n(y + Math.sin(deg) * w * 1.3)}`
+        rays += `M${n(x)} ${n(y)}L${at(a - half)} ${at(a + half)}Z`
     }
-    let sparks = ""
-    for (let i = 0; i < Math.round((w * h) / (u * u) * 0.8); i++) sparks += `M${n(roll() * w)} ${n(roll() * h * 0.8)}h.01`
-    return grad("b", [[0, "#fbfaf6"], [0.55, "#ffd9a0"], [1, "#e2650a"]]) + fill(b, "url(#b)") + glow("d", "#ff8a12", 1) + disc(b, "d", 1.4) +
-        fire(h * 0.72, 1.25, "#f28a1c") + fire(h * 0.84, 1, "#d2480a") + `<path d="${sparks}" stroke="#e2650a" stroke-width="${n(u * 0.09)}" stroke-linecap="round"/>` +
-        around(b, `<g transform="translate(0 -4) scale(5.600) translate(-12 -11.500)" fill="#121214" stroke="#fff" stroke-opacity=".7" stroke-width=".3" paint-order="stroke">${BAT}</g>`) + foot(b, "#1a0800", 0.6)
+    const clouds = (wide ? [[-2.3, -0.35, 0.5], [2.4, -0.5, 0.6], [3.4, 0, 0.42], [-3.5, 0.1, 0.4], [1.45, 0.05, 0.34]] : [[-0.95, 0.3, 0.3], [0.98, 0.18, 0.28]])
+        .map(([dx, dy, s]) => `<path transform="translate(${n(x + dx! * r)} ${n(y + dy! * r)}) scale(${Math.round(r * s! * 20) / 1000})" d="M-46 12a13 13 0 0 1 4 -25A22 22 0 0 1 -2 -24 17 17 0 0 1 27 -13 13 13 0 0 1 44 12Z"/>`).join("")
+
+    // El Micalet en piedra y, en blanco, el puente del jamonero, el Hemisfèric y el museo
+    const place = (cx: number, k: number, svg: string) => `<g transform="translate(${n(cx)} ${n(ground)}) scale(${Math.round(r * k * 20) / 1000})">${svg}</g>`
+    const micalet = `<path d="M-11 0V-52H-12.500V-56H-9.500V-72H-4.500V-79L0 -84 4.500 -79V-72H9.500V-56H12.500V-52H11V0Z" fill="#f0d3a0"/><path d="M3 0V-52H4V-56H3V-72H1V-83L4.500 -79V-72H9.500V-56H12.500V-52H11V0Z" fill="#c99a5b"/><path d="M-4 -57V-64a4 4 0 0 1 8 0V-57ZM-1.600 -26V-33a1.600 1.600 0 0 1 3.200 0V-26Z" fill="#5a3a22"/><path d="M-11 -20H11M-11 -38H11M-12.500 -53H12.500M-9.500 -69H9.500" stroke="#a87840" fill="none"/>`
+    let cables = ""
+    for (let i = 0; i < 11; i++) cables += `M${n(3.5 - i * 0.9 + i * i * 0.2)} ${n(-22 - i * 5.6)}L${n(-12 - i * 5.4)} -3`
+    const bridge = `<path d="${cables}M-74 -3H12" fill="none" stroke="#fff" stroke-width=".9"/><path d="M-3 0Q-6 -48 20 -84 5 -46 6 0Z" fill="#fff"/><path d="M2 0Q0 -48 20 -84 5 -46 6 0Z" fill="#b9d3e6"/>`
+    const eye = `<path d="M-46 0Q0 -58 46 0Z" fill="#fff"/><path d="M-34 0Q0 -40 34 0Z" fill="#2b6fa8"/><path d="M-16 0a16 15 0 0 1 32 0Z" fill="#e8f2f8"/><path d="M-26 -8L-34 -15M-13 -17L-17 -26M0 -20V-29M13 -17L17 -26M26 -8L34 -15" stroke="#9dbdd4" stroke-width="1.500" fill="none"/>`
+    let ribs = ""
+    for (let i = 0; i < 9; i++) ribs += `M${i * 13 - 60} 0Q${i * 13 - 58} -26 ${i * 13 - 46} -38 ${i * 13 - 51} -18 ${i * 13 - 53} 0Z`
+    const museum = `<path d="M-58 0L-50 -24H58V0Z" fill="#7fb2d6"/><path d="${ribs}" fill="#fff"/>`
+    const city = (x - r * 2.9 > 0 ? place(x - r * 2.9, 0.66, museum) : "") + place(x - left, 0.66, micalet) + (w - x > r * 2.6 ? place(x + r * 2.75, 0.66, eye) : "") + place(x + right, 0.66, bridge)
+
+    // La senyera, al viento por la orilla
+    const strip = r * 0.34, wave = r * 1.1
+    const edge = (off: number) => {
+        let d = ""
+        for (let at = x - Math.ceil(x / wave) * wave, up = -1; at < w; at += wave, up = -up) d += `q${n(wave / 2)} ${n(up * strip * 0.45)} ${n(wave)} 0`
+        return `M${n(x - Math.ceil(x / wave) * wave)} ${n(ground + strip * off)}${d}`
+    }
+    let bars = ""
+    for (let i = 0; i < 4; i++) bars += edge(0.36 + i * 0.28)
+    const senyera = `<g fill="none"><path d="${edge(0.78)}" stroke="#ffd21f" stroke-width="${n(strip * 1.28)}"/><path d="${bars}" stroke="#d3122a" stroke-width="${n(strip * 0.14)}"/></g>`
+    let shine = ""
+    const sea = ground + strip * 1.7
+    for (let i = 0; i < Math.round((w * (h - sea)) / (u * u) * 1.3); i++) shine += `M${n(roll() * w)} ${n(sea + roll() * (h - sea))}h${n(u * (0.2 + roll() * 0.7))}`
+
+    // Naranjas y azahar, colgando de las esquinas
+    const leaf = (lx: number, ly: number, turn: number) => `<path transform="translate(${lx} ${ly}) rotate(${turn})" d="M0 0Q9 -9 22 0 9 9 0 0Z" fill="#1f8a45"/><path transform="translate(${lx} ${ly}) rotate(${turn})" d="M0 0Q9 9 22 0Z" fill="#14682f"/>`
+    const orange = (ox: number, oy: number, s: number) => `<circle cx="${ox}" cy="${oy}" r="${s}" fill="url(#o)" stroke="#fff" stroke-width="1.300"/><circle cx="${ox}" cy="${n(oy - s * 0.86)}" r="1.400" fill="#14682f"/>`
+    const flower = (fx: number, fy: number) => `<g transform="translate(${fx} ${fy})" fill="#fff">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-4" rx="2.300" ry="4.200" transform="rotate(${a})"/>`).join("")}<circle r="1.700" fill="#ffd21f"/></g>`
+    const branch = `<path d="M-6 6Q22 2 48 12M-2 2Q8 22 8 44" stroke="#6b4a2a" stroke-width="2.200" fill="none"/>${leaf(14, 4, -24)}${leaf(30, 7, 34)}${leaf(46, 12, 8)}${leaf(4, 20, 50)}${leaf(8, 40, 74)}${leaf(2, 10, 118)}${orange(24, 20, 10)}${orange(9, 34, 8.5)}${flower(41, 14)}${flower(16, 9)}`
+    // Donde el murciélago deja sitio
+    const k = Math.round((wide ? r * 0.92 : r * 0.56) * 20) / 1000
+    const [near, far] = [!wide || x > r * 2, !wide || w - x > r * 2]
+    const grove = `<defs><g id="n">${branch}</g></defs>${near ? `<use href="#n" transform="scale(${k})"/>` : ""}${far ? `<use href="#n" transform="translate(${w} 0) scale(${-k} ${k})"/>` : ""}`
+
+    // El murciélago, con las alas abiertas delante del sol
+    const wing = "M0 -20L6 -22Q15 -26 18 -37 20 -46 27 -50L28 -55 31 -50Q50 -46 57 -17 46 -15 46 6 35 1 30 19 21 10 13 21 8 14 0 24Z"
+    const bones = "M28.500 -50Q48 -38 57 -17M28.500 -50Q43 -28 46 6M28.500 -50Q33 -20 30 19M28.500 -50Q20 -16 13 21M28.500 -50Q19 -36 6 -20"
+    const half = `<path d="${wing}" fill="url(#w)" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/><path d="${bones}" fill="none" stroke="#0a0e1c" stroke-width="1.800" stroke-linecap="round"/>`
+    const bat = `<g id="a">${half}</g><use href="#a" transform="scale(-1 1)"/>` +
+        `<path d="M0 -21Q9 -19 9 -4 8 14 0 27 -8 14 -9 -4 -9 -19 0 -21Z" fill="#0a0e1c"/><path d="M-7.500 -29Q-11.500 -38 -8.500 -45 -4.500 -42 -3.500 -37.500 0 -39 3.500 -37.500 4.500 -42 8.500 -45 11.500 -38 7.500 -29 6 -21 0 -18 -6 -21 -7.500 -29Z" fill="#0a0e1c"/>`
+
+    return `<defs>${grad("w", [[0, "#0d1430"], [1, "#24478f"]])}<radialGradient id="o" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9420"/><stop offset="1" stop-color="#c94f00"/></radialGradient></defs>` +
+        grad("b", [[0, "#f36a00"], [0.55, "#ff8d1a"], [1, "#ffbf5e"]], `gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${n(ground)}"`) + fill(b, "url(#b)") +
+        `<path d="${rays}" fill="#fff" fill-opacity=".34"/>` + glow("d", "#fffaf0", 1) + disc(b, "d", 1.45) + `<g fill="#fff" fill-opacity=".85">${clouds}</g>` + city +
+        grad("s", [[0, "#1c86b8"], [1, "#0b3a66"]]) + `<rect y="${n(ground)}" width="${w}" height="${n(h - ground)}" fill="url(#s)"/><path d="${shine}" stroke="#fff" stroke-opacity=".4" stroke-width="${n(u * 0.05)}" stroke-linecap="round"/>` +
+        senyera + around(b, `<g transform="translate(0 5) scale(${wide ? 0.92 : 0.8})">${bat}</g>`) + grove + grad("e", [[Math.round((ground / h) * 100) / 100 + 0.04, "#04101f", 0], [1, "#04101f", 0.6]]) + fill(b, "url(#e)")
 }
 
 /** El Pilar desde el Ebro, con cierzo */

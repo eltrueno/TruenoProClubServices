@@ -50,7 +50,7 @@ export const ACHIEVEMENT_METRICS = [
     "winMargin", "shutoutWinMargin", "teamGoals", "totalGoals", "lossMargin", "goallessDraw", "highScoringDraw",
     "penaltyWin", "dnfWin", "fullSquadWin", "outnumberedWin", "playoffWin", "teamScorers", "oneNilSaves", "robbery",
     // --- de un partido: fechas señaladas ---
-    "christmasMatch", "newYearMatch", "halloweenMatch", "leapDayMatch",
+    "christmasMatch", "newYearMatch", "halloweenMatch", "leapDayMatch", "matchYear",
     // --- equipo de la semana ---
     "totwBest", "totwWorst",
     // --- de cuenta (los evalúa el worker con los datos del auth y los totales entre clubes) ---

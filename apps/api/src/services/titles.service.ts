@@ -3,7 +3,8 @@ import { ClubTitlesModel, MonthAwardModel } from "@trueno-proclub-services/share
 
 /** Títulos en juego (Pichichi, Mariscal, Zamora…): los calcula el worker de cada club y están en la base compartida */
 
-const publicPeriod = ({ period, games, races }: ITitlePeriod): ITitlePeriod => ({ period, games, races })
+/** Con todas las carreras: una nueva no está en lo guardado hasta que el worker lo rehace */
+const publicPeriod = ({ period, games, races }: ITitlePeriod): ITitlePeriod => ({ period, games, races: { ...emptyTitlePeriod(period).races, ...races } })
 
 /** Cómo van en un club y quién ha ganado cada mes */
 export async function getClubTitles(clubId: number, now = new Date()): Promise<IClubTitles> {

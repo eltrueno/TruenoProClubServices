@@ -47,6 +47,14 @@ describe("títulos en juego", () => {
         expect(await computeTitles(1, new Date("2026-12-08T20:05:00Z"))).toEqual([])
     })
 
+    it("las rojas se guardan en la temporada", async () => {
+        for (let d = 10; d < 30; d++) await play(`2026-11-${d}`, { a: 0 })
+        await MatchModel.updateMany({}, { $set: { "localClub.players.0.redCards": 1, "awayClub.players.0.redCards": 1 } })
+        await computeTitles(1, new Date("2026-12-01T10:00:00Z"))
+        const rows = await ClubTitlesModel.find({ clubId: 1 }).lean()
+        expect(rows.map((r) => [r.period, r.races.redCards.holder?.value]).sort()).toEqual([["2026-11", undefined], [SEASON.key, 20]])
+    })
+
     it("al acabar el mes avisa una vez al ganador", async () => {
         await five("2026-12", { a: 1 })
         await computeTitles(1, new Date("2026-12-06T10:00:00Z"))

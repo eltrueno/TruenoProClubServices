@@ -15,7 +15,7 @@ interface TitleRace {
     slug: string
     name: string
     what: string
-    stat: "goals" | "assists" | "passesSuccess" | "rating" | "cleanSheet" | "manOfTheMatch"
+    stat: "goals" | "assists" | "passesSuccess" | "rating" | "cleanSheet" | "manOfTheMatch" | "redCards"
     one: string
     many: string
     /** solo cuentan los partidos jugados en esa posición: en total, entradas y pases los ganan los delanteros */
@@ -24,6 +24,8 @@ interface TitleRace {
     as?: string
     /** la media por partido, con dos decimales, y no la suma */
     average?: boolean
+    /** solo la de la temporada: por meses, sería demasiado fácil forzarla */
+    seasonOnly?: boolean
 }
 export const TITLE_RACES = [
     { key: "goals", slug: "pichichi", name: "Pichichi", what: "Más goles", stat: "goals", one: "gol", many: "goles" },
@@ -33,9 +35,12 @@ export const TITLE_RACES = [
     { key: "cleanSheets", slug: "muro", name: "Muro", what: "Más porterías a cero de defensa", stat: "cleanSheet", one: "portería a cero", many: "porterías a cero", position: "defender", as: "de defensa" },
     { key: "keeping", slug: "zamora", name: "Zamora", what: "Más porterías a cero de portero", stat: "cleanSheet", one: "portería a cero", many: "porterías a cero", position: "goalkeeper", as: "de portero" },
     { key: "motm", slug: "mvp", name: "MVP", what: "Más veces mejor del partido", stat: "manOfTheMatch", one: "vez mejor del partido", many: "veces mejor del partido" },
+    { key: "redCards", slug: "mas-buscado", name: "El más buscado", what: "Más tarjetas rojas", stat: "redCards", one: "roja", many: "rojas", seasonOnly: true },
 ] as const satisfies readonly TitleRace[]
 export type TitleRaceKey = (typeof TITLE_RACES)[number]["key"]
 export const titleRace = (key: TitleRaceKey): TitleRace & { key: TitleRaceKey } => TITLE_RACES.find((r) => r.key === key)!
+/** Las que se disputan en un periodo (SEASON.key o un mes) */
+export const racesIn = (period: string) => TITLE_RACES.filter(({ key }) => period === SEASON.key || !titleRace(key).seasonOnly)
 /** Por como va en los enlaces (`?titulo=pichichi`) */
 export const raceBySlug = (slug: unknown) => TITLE_RACES.find((r) => r.slug === slug) ?? null
 /** El número solo: «17», «8,30» */
@@ -133,6 +138,7 @@ export interface TitleSource {
         manOfTheMatch?: boolean | null
         rating?: number | null
         passesSuccess?: number | null
+        redCards?: number | null
     }[]
 }
 
@@ -169,7 +175,7 @@ export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[]
                     sum.sums[key] += Number(p[stat]) || 0
                 }
             }
-            for (const { key } of TITLE_RACES) {
+            for (const { key } of racesIn(period)) {
                 const holder = state.holders[key]
                 const able = [...state.players.values()].filter((p) => p.games[key] >= minGamesOf(period, key))
                 // A igualdad entre los que se lo quitan a la vez, el que ha jugado menos
@@ -188,6 +194,7 @@ export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[]
     return [...states].sort(([a], [b]) => order(b).localeCompare(order(a))).map(([period, state]) => ({
         period, games: state.games, ...(period === SEASON.key ? {} : { players: [...state.players.values()].map((p) => p.month) }),
         races: racesOf((key) => {
+            if (period !== SEASON.key && titleRace(key).seasonOnly) return { holder: null, table: [] }
             const holder = state.holders[key]
             const row = (p: Sum): TitleRow => ({ playerId: p.playerId, playerName: p.playerName, value: valueOf(p, key), gamesPlayed: p.games[key] })
             // En una media, quien ha jugado un partido y bordado saldría primero sin poder optar: van al final
@@ -225,7 +232,7 @@ export const titlePodium = (standing: TitleStanding, period: string, race: Title
  */
 export function titleRankingPath(period?: string | null, race?: TitleRaceKey | null, { now = Date.now(), fixed = false }: { now?: Date | number; fixed?: boolean } = {}): string {
     const query = new URLSearchParams()
-    if (period === SEASON.key) query.set("ver", "temporada")
+    if (period === SEASON.key || (race && titleRace(race).seasonOnly)) query.set("ver", "temporada")
     else if (period && (fixed || isClosed(period, now))) query.set("ver", period)
     if (race) query.set("titulo", titleRace(race).slug)
     return `/ranking${query.size ? `?${query}` : ""}`

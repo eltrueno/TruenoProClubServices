@@ -62,7 +62,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 | `/partido` | `id=<matchId>`, `player=<playerId>`, `tab=…` |
 | `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
 | `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |
-| `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp`; con `jugador-del-mes`, `ver` es el mes que ganó) |
+| `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp` y `mas-buscado`, siempre de la temporada; con `jugador-del-mes`, `ver` es el mes que ganó) |
 | `/totw` | `semana=<iso>`, `tipo=best\|worst` |
 
 ### Portada
@@ -180,7 +180,8 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 
 `/ranking`, en `components/ranking/`: quién lleva cada título del club ([reglas](API#títulos-en-juego)). No es el de CasePuntos, que está en accounts y es de todos los clubes.
 
-- **Este mes, temporada o un mes anterior**: los siete títulos (`TitleRaceCard`), con el podio (`PodiumSteps`, el mismo que el de CasePuntos) y los demás debajo. Tu fila sale siempre, y a quien no llega al mínimo se le dice cuántos partidos le faltan.
+- **Filtros**: cuándo (este mes, la temporada o un mes anterior) y qué título, con su icono (`lib/raceIcons.ts`). La barra se queda pegada al bajar, como la de plantilla; al elegir otra cosa se vuelve al principio.
+- **Este mes, temporada o un mes anterior**: los siete títulos, y en la temporada también El más buscado (`TitleRaceCard`), con el podio (`PodiumSteps`, el mismo que el de CasePuntos) y los demás debajo. Tu fila sale siempre, y a quien no llega al mínimo se le dice cuántos partidos le faltan.
 - **Uno solo** (`&titulo=pichichi`): el podio y la tabla entera. Se llega pulsando su nombre, desde el palmarés, la ficha y los avisos.
 - **Compartir**, el ranking entero o un título: el enlace lleva siempre el mes, para que no cambie al acabar. La imagen es el podio ([API](API)).
 - **Palmarés**: quién ganó cada mes ya acabado, del último al primero.
@@ -216,8 +217,8 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
 - **Niveles y marcos** (`components/levels/`, iguales en accounts):
   - el nivel sale de los CasePuntos (`useRanking`, `GET /ranking`); si no llegan, no se pinta nada;
-  - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). Cada nivel suma piezas al anterior;
-  - tres marcos no son de nivel, se ganan con un logro. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
+  - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, los de robos y rojas en `backgroundOutlaws.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). En las cartas con datos abajo se usa la forma `cardTop` (en la cabecera del jugador, `panelTop` y `bannerTop`), que cabe entera por encima del texto. Cada nivel suma piezas al anterior;
+  - cuatro marcos no son de nivel, se ganan con un logro. El fondo y el marco `year2026` son de quien jugó en 2026 (`year2026_achievement`, métrica `matchYear`): para otro año, un logro con su `exact` y sus dibujos. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
   - las banderas se dibujan en la parte que se ve de cada forma (`seen` en `backgroundColors.ts`): lo de abajo queda bajo el nombre y los datos;
   - los iconos propios de algunos logros están en `achievementIconsOwn.ts`;
   - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. Sin fondo elegido, el degradado del color del club (`.face-bg` en `global.css`; con `--face`, el de otro equipo), también en `PlayerPhoto`. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
@@ -442,6 +443,7 @@ Una lista en la cuenta (`components/account/FirstStepsCard.vue`) que se marca so
 - **Subs**: el fondo «Directo» y el título «Sub · N meses», mientras lo sean ([API](API#casepuntos-y-ranking)).
 - **Títulos en juego**: aparte, los que llevas ahora y los meses que has ganado, de todos los clubes. Si te quitan el que llevas, vuelves al de antes ([API](API#títulos-en-juego)).
 - **Jugador del mes**: su título, para siempre; su marco, solo mientras lo seas.
+- **El más buscado** (quien más rojas lleva en la temporada de su club): su título y el fondo «Se busca», mientras vaya primero.
 - **Guardar**: cada cambio va al api del club que puede comprobarlo. Las webs lo enseñan en un minuto como mucho.
 
 ### Historial de notificaciones
