@@ -7,6 +7,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { useAccount } from "@/composables/useAccount"
 import { readQuery, redirectHost, safeRedirect } from "@/lib/redirect"
+import { afterLogin, isWelcomePath } from "@/lib/welcome"
 import { AUTH_URL } from "@/config/site"
 
 const { isPending, isLoggedIn, user, authUnavailable, loginWithTwitch } = useAccount()
@@ -46,7 +47,7 @@ const devLogin = async (preset: string) => {
             body: JSON.stringify({ preset }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        window.location.replace(target.value)
+        window.location.reload() // con la sesión ya puesta, sigue como al volver de Twitch
     } catch (e) {
         console.error("[login] dev", e)
         loginError.value = "dev"
@@ -55,13 +56,15 @@ const devLogin = async (preset: string) => {
 }
 
 const target = computed(() => safeRedirect(rawRedirect.value))
+/** Viene de un botón de vincular: se dice a qué va, no solo «inicia sesión» */
+const linking = computed(() => isWelcomePath(target.value))
 const targetHost = computed(() => (target.value === "/" ? null : redirectHost(target.value)))
 
 // Ya hay sesión (vuelta de Twitch o venía logueado): seguir a donde tocaba
 watch([isPending, isLoggedIn], ([pending, logged]) => {
     if (pending || !logged || leaving.value) return
     leaving.value = true
-    window.location.replace(target.value)
+    window.location.replace(afterLogin(user.value, target.value))
 }, { immediate: true })
 
 const login = async () => {
@@ -95,7 +98,7 @@ const login = async () => {
                         <template v-else>Comprobando sesión</template>
                     </p>
                     <p v-if="isLoggedIn" class="text-xs text-base-content/75">
-                        Volviendo{{ targetHost ? ` a ${targetHost}` : " a tu cuenta" }}…
+                        {{ linking || user?.welcomePending ? "Un momento" : `Volviendo a ${targetHost ?? "tu cuenta"}` }}…
                     </p>
                 </div>
 
@@ -107,9 +110,9 @@ const login = async () => {
                     </div>
 
                     <div class="space-y-1.5">
-                        <h1 class="text-2xl font-black tracking-tight uppercase">Inicia sesión</h1>
+                        <h1 class="text-2xl font-black tracking-tight uppercase">{{ linking ? "Vincula tu jugador" : "Inicia sesión" }}</h1>
                         <p class="text-sm text-base-content/75 leading-relaxed">
-                            Una sola cuenta para todas las webs de Casemuro: tu perfil, tus conexiones y tu jugador.
+                            {{ linking ? "Primero entra con Twitch. Después eliges quién eres en el campo." : "Una sola cuenta para todas las webs de Casemuro: tu perfil, tus conexiones y tu jugador." }}
                         </p>
                     </div>
 

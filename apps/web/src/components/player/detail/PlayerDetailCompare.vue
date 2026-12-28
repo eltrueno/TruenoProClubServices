@@ -233,6 +233,8 @@
  * enfrentadas stat a stat (por partido o totales), lo que han jugado juntos y sus logros.
  * Los dos con el mismo filtro de oficiales / amistosos que la ficha.
  */
+import { markFirstStep } from "@/composables/useFirstSteps"
+import { useAuth } from "@/composables/useAuth"
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
 import { useRanking } from "@/composables/useRanking"
@@ -296,6 +298,9 @@ async function loadOther(id: string) {
     }
 }
 watch(vsId, (id) => { setQueryParams({ vs: id || null }); loadOther(id) }, { immediate: true })
+// Compararte con alguien es uno de los primeros pasos
+const { myPlayerId } = useAuth()
+watch([other, myPlayerId], ([o]) => { if (o) void markFirstStep("compare", [props.profile.member.playerId, o.member.playerId]) })
 onMounted(() => loadMembers())
 // El nivel de los dos
 const { pointsOf, load: loadRanking } = useRanking()

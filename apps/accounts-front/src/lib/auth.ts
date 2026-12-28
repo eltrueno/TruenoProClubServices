@@ -23,4 +23,8 @@ export const updateNotifySettings = (settings: Partial<INotifySettings>) =>
 export const updatePrivacySettings = (settings: PrivacySettings) =>
     (authClient.updateUser as (values: PrivacySettings) => ReturnType<typeof authClient.updateUser>)(settings)
 
+/** La bienvenida ya se ha visto: no vuelve a salir sola al entrar */
+export const markWelcomeSeen = () =>
+    (authClient.updateUser as (values: { welcomePending: false }) => ReturnType<typeof authClient.updateUser>)({ welcomePending: false })
+
 export type { User } from "@trueno-proclub-services/auth"

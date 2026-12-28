@@ -1,6 +1,7 @@
 import { Router } from "express"
 import { getAllMembers, getMemberProfileById, getAllPlayerStats, getAllPlayerStatsByType, getMyMember, getMyIdentity, unlinkMyIdentity, getPlayersByUsers, getMyAchievements } from "../controllers/clubMember.controller.js"
 import { getMyStyle, setMyStyle } from "../controllers/playerStyle.controller.js"
+import { getMySteps, markMyStep } from "../controllers/firstSteps.controller.js"
 import { requireAuth } from "../middleware/requireAdmin.js"
 import { getMyLinkRequest, createMyLinkRequest, cancelMyLinkRequest } from "../controllers/linkRequest.controller.js"
 
@@ -23,6 +24,9 @@ router.get("/me/achievements", requireAuth, getMyAchievements)
 // El marco, el fondo y el título de mi jugador (comunes a todos los clubes)
 router.get("/me/style", requireAuth, getMyStyle)
 router.patch("/me/style", requireAuth, setMyStyle)
+// Los primeros pasos de la cuenta (dan un logro al completarlos)
+router.get("/me/steps", requireAuth, getMySteps)
+router.post("/me/steps", requireAuth, markMyStep)
 // Solicitud de vinculacion cuenta <-> jugador (la aprueba un admin)
 router.get("/me/link-request", requireAuth, getMyLinkRequest)
 router.post("/me/link-request", requireAuth, createMyLinkRequest)

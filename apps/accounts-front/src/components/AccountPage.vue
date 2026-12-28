@@ -1,10 +1,15 @@
 <script setup lang="ts">
 /** Página de la cuenta: sin sesión manda a /login (y vuelve aquí después). */
-import { nextTick, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import type { IFirstSteps } from "@trueno-proclub-services/shared"
+import { stepsPhase, type LinkStage } from "@/lib/firstSteps"
+import { getFirstSteps } from "@/lib/firstStepsApi"
 import { useAccount } from "@/composables/useAccount"
+import { usePlayerLink } from "@/composables/usePlayerLink"
 import ProfileCard from "./account/ProfileCard.vue"
 import SupportProjectCard from "./account/SupportProjectCard.vue"
 import ConnectionsCard from "./account/ConnectionsCard.vue"
+import FirstStepsCard from "./account/FirstStepsCard.vue"
 import MyPlayerCard from "./account/MyPlayerCard.vue"
 import AchievementsCard from "./account/AchievementsCard.vue"
 import PrivacyCard from "./account/PrivacyCard.vue"
@@ -24,6 +29,33 @@ const SECTIONS: NavSection[] = [
 ]
 
 const { isPending, isLoggedIn, authUnavailable } = useAccount()
+
+// ── Primeros pasos: arriba hasta completarlos o cerrarlos (en este navegador). Sin jugador, hace también de «Mi jugador» ──
+const link = usePlayerLink()
+const steps = ref<IFirstSteps | null>(null)
+const stage = computed<LinkStage>(() => (link.linked.value ? "linked" : link.request.value ? "pending" : "none"))
+const phase = computed(() => (link.state.value === "ready" ? stepsPhase(stage.value, steps.value) : null))
+/** En qué momento se cerró: al pasar al siguiente (ya tiene jugador, ya los ha hecho), vuelve a salir */
+const CLOSED_KEY = "first-steps-closed"
+const readClosed = () => { try { return localStorage.getItem(CLOSED_KEY) } catch { return null } }
+/** Desde el menú o el aviso de las webs se viene a verlos: aunque se cerraran, salen */
+const asked = typeof window !== "undefined" && window.location.hash === "#primeros-pasos"
+const closed = ref(asked ? null : readClosed())
+const showSteps = computed(() => !!phase.value && phase.value !== closed.value)
+function closeSteps() {
+    closed.value = phase.value
+    try { localStorage.setItem(CLOSED_KEY, phase.value ?? "") } catch { /* sin almacenamiento: volverá a salir */ }
+}
+const stepsPlayer = computed(() => {
+    const m = link.mine.value[0]
+    return m ? { club: m.club, playerId: m.member.playerId, imageUrl: link.mine.value.find((x) => x.member.imageUrl)?.member.imageUrl ?? null } : null
+})
+const loadSteps = async () => { if (link.linked.value) steps.value = await getFirstSteps().catch(() => null) }
+watch(isLoggedIn, async (logged) => { if (logged) { await link.load(); await loadSteps() } }, { immediate: true })
+// Los pasos se hacen en otras webs: al volver a esta pestaña, se ponen al día
+const refresh = () => { if (document.visibilityState === "visible" && phase.value === "doing") void loadSteps() }
+onMounted(() => document.addEventListener("visibilitychange", refresh))
+onBeforeUnmount(() => document.removeEventListener("visibilitychange", refresh))
 
 watch([isPending, isLoggedIn], ([pending, logged]) => {
     if (pending || logged || authUnavailable.value) return
@@ -50,17 +82,22 @@ function scrollToHash() {
     for (const ms of [400, 1200]) setTimeout(go, ms)
 }
 watch(isLoggedIn, (logged) => { if (logged) scrollToHash() }, { immediate: true })
+// Los primeros pasos salen más tarde, cuando se sabe por dónde van
+watch(showSteps, (show) => { if (show && asked) scrollToHash() }, { once: true })
 </script>
 
 <template>
     <div v-if="isLoggedIn" class="space-y-5">
         <SectionNav :sections="SECTIONS" />
         <ProfileCard id="perfil" tabindex="-1" class="scroll-mt-20 focus:outline-none" />
+        <div v-if="showSteps && phase" id="primeros-pasos" tabindex="-1" class="scroll-mt-20 focus:outline-none">
+            <FirstStepsCard :id="stage === 'none' ? 'mi-jugador' : undefined" tabindex="-1" class="scroll-mt-20 focus:outline-none" :phase="phase" :stage="stage" :steps="steps" :player="stepsPlayer" @close="closeSteps" />
+        </div>
         <VoteNotice />
         <!-- Solo en las primeras semanas de la cuenta, y se puede cerrar -->
         <SupportProjectCard />
         <ConnectionsCard id="conexiones-card" tabindex="-1" class="scroll-mt-20 focus:outline-none" />
-        <MyPlayerCard />
+        <MyPlayerCard v-if="stage !== 'none' || !showSteps" :link="link" />
         <AchievementsCard id="logros-card" tabindex="-1" class="scroll-mt-20 focus:outline-none" />
         <div id="ajustes" tabindex="-1" class="space-y-5 scroll-mt-20 focus:outline-none">
             <h2 class="text-sm font-black uppercase tracking-widest text-base-content/75 pt-4">Ajustes</h2>

@@ -36,13 +36,14 @@ const getDefinitions = async (): Promise<IAchievementDefinitionWithStats[]> => {
  */
 const getFor = async (userId: string | null, playerId: string | null): Promise<IAccountAchievements | null> => {
     try {
-        const [unlocked, clubTotals] = await Promise.all([
+        const [unlocked, clubTotals, identity] = await Promise.all([
             userId
                 ? AccountAchievementUnlockedModel.find({ userId }, { _id: 0, userId: 1, playerId: 1, achievementId: 1, reached: 1, unlockedAt: 1 }).sort({ unlockedAt: 1 }).lean()
                 : [],
             playerId
                 ? PlayerClubTotalsModel.find({ playerId }, { _id: 0 }).sort({ clubId: 1 }).lean()
                 : [],
+            playerId ? PlayerIdentityModel.findOne({ playerId }, { _id: 0, userId: 1, style: 1, steps: 1 }).lean() : null,
         ])
         const achievements = unlocked.map((u) => ({ ...u, definition: definitions.get(u.achievementId) }))
         const clubs = clubTotals.map((c) => ({ clubId: c.clubId, points: c.points ?? 0, achievements: c.achievements ?? 0 }))
@@ -51,7 +52,7 @@ const getFor = async (userId: string | null, playerId: string | null): Promise<I
         // Twitch y Discord no se piden aquí), y solo si hay jugador vinculado
         const progress: Record<string, IAchievementProgressValue> = {}
         if (playerId) {
-            const metrics = accountMetrics(null, clubTotals)
+            const metrics = accountMetrics(null, clubTotals, undefined, identity ?? undefined)
             for (const def of ACCOUNT_ACHIEVEMENT_DEFINITIONS) {
                 const mine = unlocked.filter((u) => u.achievementId === def._id)
                 if (def.mode === "unique" && mine.length > 0) continue

@@ -23,7 +23,7 @@ describe("notificationView", () => {
         const ctx = { clubName: "Casemuro City", clubWeb: "", accounts: "https://accounts.test", now }
         expect(notificationView(item({ kind: "totw", data: { playerId: "p1", playerName: "F", weekIso: "2026-W50", weekNumber: 50, position: "forward", avgRating: 8.42 } }), ctx))
             .toMatchObject({ href: "/totw?semana=2026-W50", sub: "Semana 50 · media 8,4", tone: "star" })
-        expect(notificationView(item({ kind: "account", data: { event: "linked", playerId: "p1", playerName: "F" } }), ctx).href).toBe("https://accounts.test/#mi-jugador")
+        expect(notificationView(item({ kind: "account", data: { event: "linked", playerId: "p1", playerName: "F" } }), ctx).href).toBe("https://accounts.test/bienvenida")
         expect(notificationView(item({ kind: "account", data: { event: "photo", playerId: "p1", playerName: "F" } }), ctx).href).toBe("/jugador?id=p1")
         const title = (event: "title" | "titleLost" | "titleWon", period: string, name: string, rival?: string) =>
             notificationView(item({ kind: "account", data: { event, playerId: "p1", playerName: "", title: { race: "goals", period, name, value: 17 }, rival } }), ctx)
@@ -45,6 +45,7 @@ describe("notificationView", () => {
     })
 
     it("directo: a Twitch, en otra pestaña", () => {
+        expect(notificationView(item({ kind: "admin", data: { event: "linkRequest", userName: "Pepe", playerId: "p1", playerName: "PepeGol_9" } }), accounts)).toMatchObject({ title: "Pepe dice que es PepeGol_9", href: expect.stringContaining("/admin?tab=solicitudes") })
         expect(notificationView(item({ kind: "stream", data: { streamId: "s1", name: "Canal", title: "Clubes Pro", game: null, url: "https://www.twitch.tv/canal" } }, "community"), accounts))
             .toMatchObject({ tag: "Twitch", tone: "live", title: "Canal ha empezado directo", sub: "Clubes Pro · ayer", href: "https://www.twitch.tv/canal", external: true })
     })

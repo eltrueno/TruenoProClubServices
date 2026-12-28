@@ -131,3 +131,26 @@ describe("configuración", () => {
         expect(await readToken(encrypted)).toBe("tokendebetterauth")
     })
 })
+
+describe("bienvenida pendiente", () => {
+    const update = (body: unknown, cookie: string) => auth.handler(new Request("http://localhost:4000/api/auth/update-user", {
+        method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:4323", cookie }, body: JSON.stringify(body),
+    }))
+    const read = async (cookie: string) => (await (await auth.handler(new Request("http://localhost:4000/api/auth/get-session", { headers: { cookie } }))).json()).user
+
+    it("se pone al crear la cuenta y solo se puede dar por vista", async () => {
+        const user = await ctx.internalAdapter.createUser({ name: "Nueva", email: "w@x.test", emailVerified: true })
+        const cookie = sessionCookie((await ctx.internalAdapter.createSession(user.id)).token)
+        expect((await read(cookie)).welcomePending).toBe(true)
+        expect((await update({ welcomePending: false }, cookie)).status).toBe(200)
+        expect((await read(cookie)).welcomePending).toBe(false)
+        expect((await update({ welcomePending: true }, cookie)).status).toBe(403)
+    })
+
+    it("las cuentas de antes no la tienen", async () => {
+        const user = await ctx.internalAdapter.createUser({ name: "Vieja", email: "vieja@x.test", emailVerified: true })
+        await client.db("authtest").collection("user").updateOne({ email: "vieja@x.test" }, { $unset: { welcomePending: "" } })
+        const cookie = sessionCookie((await ctx.internalAdapter.createSession(user.id)).token)
+        expect((await read(cookie)).welcomePending ?? null).toBeNull()
+    })
+})

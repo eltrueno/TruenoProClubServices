@@ -73,7 +73,7 @@ export interface IStatsRecalculatePayload {
  * - `voteOpen` / `voteWon` (worker): se puede votar al jugador del mes, o lo has ganado tú (`votes`), con `month`.
  *   Son de todos los clubes, así que salen en la campana de cualquiera.
  */
-export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "title" | "titleLost" | "titleWon" | "voteOpen" | "voteWon"
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "firstSteps" | "title" | "titleLost" | "titleWon" | "voteOpen" | "voteWon"
 /** De qué título va un aviso */
 export interface IAccountEventTitle {
     race: TitleRaceKey
@@ -100,6 +100,20 @@ export interface IAccountEventPayload {
     month?: string
     /** solo en `voteWon` */
     votes?: number
+    /** ISO */
+    at: string
+}
+
+/**
+ * api → notifier (`account.link.request`): alguien pide vincular su cuenta a un jugador. El notifier avisa a
+ * los admins (los sabe el auth). Nunca sale a las webs: lleva el userId de quien lo pide.
+ */
+export interface ILinkRequestEvent {
+    /** quién lo pide */
+    userId: string
+    userName: string
+    playerId: string
+    playerName: string
     /** ISO */
     at: string
 }

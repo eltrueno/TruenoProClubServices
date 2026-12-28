@@ -91,7 +91,8 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
 | `worker.job` | worker, ingest → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
 | `worker.sync` | ingest → notifier | `IWorkerSyncEvent` | Ha terminado una sincronización con EA (`trigger`, `inserted`, `error`, `at`) |
-| `account.update` | api, worker → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo` y, del worker, `level`: sube de nivel, con `level` y `points`; `title`, `titleLost` y `titleWon`: se lleva, pierde o gana un título en juego, con `title` y `rival`; `voteOpen` y `voteWon`: se puede votar al jugador del mes y quién gana, con `month` y `votes`), para las notificaciones del dueño. Nunca sale a las webs |
+| `account.update` | api, worker → notifier | `IAccountEventPayload` | Cambio en el jugador vinculado de una cuenta (`linked`, `unlinked`, `linkRejected`, `photo`, `firstSteps`: ha completado los primeros pasos y, del worker, `level`: sube de nivel, con `level` y `points`; `title`, `titleLost` y `titleWon`: se lleva, pierde o gana un título en juego, con `title` y `rival`; `voteOpen` y `voteWon`: se puede votar al jugador del mes y quién gana, con `month` y `votes`), para las notificaciones del dueño. Nunca sale a las webs |
+| `account.link.request` | api → notifier | `ILinkRequestEvent` | Una cuenta pide vincularse a un jugador: `{ userId, userName, playerId, playerName, at }`. Como mucho uno cada 10 minutos por cuenta. Lleva el `userId`: nunca sale a las webs |
 | `player.match` | worker → notifier | `IPlayerMatchEvent` | Un jugador **vinculado** ha jugado un partido que le cuenta: el partido, sus números y sus rachas (en marcha y cortadas). Solo partidos recientes. Lleva el `userId`: nunca sale a las webs |
 | `team.streak` | worker → notifier | `ITeamStreakEvent` | Rachas del equipo (victorias, sin perder) tras un partido reciente, con las cuentas del club (`userIds`) |
 | `totw.player` | worker → notifier | `ITotwPlayerEvent` | Un jugador vinculado sale en el TOTW (con el anuncio del TOTW) |
@@ -377,10 +378,13 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
 | `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
 | `account` | Vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan, votación del jugador del mes | `account.update` | `account-link` / `account-photo` / `account-level` / `title-<carrera>-<periodo>` / `month-vote` | Sí |
+| `admin` | 🔗 Alguien pide vincular su cuenta. Lleva a accounts › Admin › Solicitudes | `account.link.request` | `link-request:<cuenta>`: queda la última de cada uno | Sí, solo a los admins |
 | `stream` | 🔴 Empieza un directo en Twitch | El notifier, que pregunta al auth (ver abajo) | `stream`: queda el último | **No, y tampoco en la campana**: solo a quien lo enciende |
 | `market` | Tus anuncios del mercado: te escriben (`interest`), encaja uno (`match`), caduca (`expiring` / `expired`), un admin lo mueve o lo borra (`moved` / `deleted`) | El bot del mercado, por HTTP (`POST /inbox/market`) | `market-expiry:<anuncio>` / `market-mod:<anuncio>` | Sí |
 
 - **De evento a notificación**: `src/notifications.ts` (con tests): qué se guarda, el texto del push y a dónde lleva.
+- **Solicitudes**: el notifier pregunta al auth quiénes son admins (`GET /api/v1/notify/admins`); si no contesta, usa los de la última vez.
+- **Primeros pasos completados**: del api, una sola vez. Dice lo que ha ganado y lleva a Editar perfil.
 - **Nivel nuevo**: lo mira el worker tras cada sincronización, sumando todos los clubes y la cuenta. Apunta en `players.notifiedLevel` (base compartida) el más alto ya avisado: la primera vez no avisa, no repite si un recálculo baja y sube los CasePuntos, y con varios workers avisa uno solo.
 - **Títulos en juego** ([API](API#títulos-en-juego)): el worker avisa a quien se lo lleva y a quien se lo quitan, como mucho una vez al día por título (`club_titles.notices`); si cambia antes, espera. Al acabar el mes avisa a quien lo ha ganado. La primera vez que se calculan en un club no avisa.
 - **Jugador del mes** ([API](API#jugador-del-mes)): el día 1 a las 10:00, a todas las cuentas con jugador, que ya se puede votar; al día siguiente del cierre, también a las 10:00, al ganador.

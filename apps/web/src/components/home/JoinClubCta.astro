@@ -5,7 +5,7 @@
  * el texto, las tres ventajas en tarjetas de cristal y el botón (morado de Twitch); a la derecha una
  * ficha de muestra con un logro recién desbloqueado, para que se vea lo que tendrás.
  */
-import { accountsUrl } from "@/lib/accounts";
+import { linkPlayerUrl } from "@/lib/accounts";
 import { PLAYER_PLACEHOLDER } from "@/lib/playerImage";
 
 // Iconos: Heroicons outline (24×24)
@@ -42,7 +42,7 @@ const TROPHY = benefits[2].icon;
 		</ul>
 
 		<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-			<a href={accountsUrl("mi-jugador")} class="cta-button btn btn-lg rounded-xl border-none text-white font-black gap-2.5">
+			<a href={linkPlayerUrl()} class="cta-button btn btn-lg rounded-xl border-none text-white font-black gap-2.5">
 				<svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={TWITCH} /></svg>
 				Vincular mi cuenta
 			</a>

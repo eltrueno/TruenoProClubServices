@@ -98,6 +98,7 @@ Así validan la sesión las APIs de los clubes. No guardes la cookie ni el objet
 | `notifyToasts` | `boolean` | Si quiere los avisos emergentes en las webs (por defecto, sí: `NOTIFY_DEFAULTS` en shared). Qué notificaciones le llegan va aparte (`/api/notify/prefs`). `notifyAchievements`, `notifyStreaks` y `notifyTeamStreaks` son de antes: solo se leen como punto de partida. |
 | `discordId` | `string \| null` | Id de la cuenta de Discord que el usuario ha conectado en accounts (`null` si no tiene). |
 | `discordName` | `string \| null` | Su nombre de usuario de Discord. |
+| `welcomePending` | `boolean \| null` | Cuenta nueva que aún no ha visto la bienvenida (`accounts.casemuro.stream/bienvenida`). El login la manda allí una vez; con `POST /api/auth/update-user` solo se puede poner a `false`. |
 
 Follow, sub y rol se refrescan solos (al entrar, y en segundo plano si tienen más de 6 h). No hace falta que llames a nada.
 
@@ -138,7 +139,7 @@ Cierra la sesión en **todas** las webs de `casemuro.stream`, no solo en la tuya
 
 La cookie de producción no llega a `localhost` y el login no redirige allí, así que contra producción no se puede probar desde local. Opciones:
 
-- **Con el repositorio:** `pnpm dev:local` levanta auth, API y accounts en localhost, con usuarios de prueba (visitante, seguidor, sub, admin) sin pasar por Twitch. Ver el [README](https://github.com/eltrueno/TruenoProClubServices#readme) (`pnpm dev:local`). Apunta tu web a `http://localhost:3001` (auth) y `http://localhost:4323/login` (login).
+- **Con el repositorio:** `pnpm dev:local` levanta auth, API y accounts en localhost, con usuarios de prueba (nueva, visitante, seguidor, sub, admin) sin pasar por Twitch. Ver el [README](https://github.com/eltrueno/TruenoProClubServices#readme) (`pnpm dev:local`). Apunta tu web a `http://localhost:3001` (auth) y `http://localhost:4323/login` (login).
 - **Sin el repositorio:** prueba en tu subdominio real una vez dado de alta.
 
 ### Si algo falla
@@ -293,9 +294,10 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 | `PATCH /api/notify/prefs` `{ channel, kind, value }` | Con sesión | Un interruptor (`channel`: `web` o `push`); devuelve todas |
 | `POST /api/v1/notify/prefs` `{ userIds }` | Token de `PUSH_TOKEN_NAMES` | Las de esas cuentas (hasta 200), para el notifier |
 | `GET /api/v1/notify/audience?kind=stream` | Token de `PUSH_TOKEN_NAMES` | Qué cuentas lo han encendido: `{ web: [ids], push: [ids] }`. Solo para tipos apagados por defecto (400 con los demás) |
+| `GET /api/v1/notify/admins` | Token de `PUSH_TOKEN_NAMES` | Los ids de las cuentas admin (`data: string[]`), para avisarles de las solicitudes |
 
 - Quien no ha guardado nada parte de lo de antes: `notifyAchievements` / `notifyStreaks` / `notifyTeamStreaks` de la cuenta y `push_prefs`. Al cambiar algo se guarda todo en `notify_prefs`.
-- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`, `market` y `stream` (un directo en Twitch; apagado por defecto en los dos sitios).
+- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`, `market` y `stream` (un directo en Twitch; apagado por defecto en los dos sitios) y `admin` (solicitudes de vinculación; solo le llega a los admins).
 
 **Push, con sesión** (accounts › Ajustes › Notificaciones › «Push en tus dispositivos»):
 

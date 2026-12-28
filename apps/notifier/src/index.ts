@@ -10,8 +10,8 @@ import { mapEvent, SUBSCRIBED_KEYS } from "./mapEvent.js"
 import { parseBroadcast } from "./broadcast.js"
 import { parseUserAgent } from "./clientInfo.js"
 import { authSender, PushQueue } from "./push.js"
-import { draftsFor, INBOX_KEYS, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
-import { authDiscordAccounts } from "./accounts.js"
+import { draftsFor, INBOX_KEYS, linkRequestDrafts, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
+import { authAdmins, authDiscordAccounts } from "./accounts.js"
 import { authPrefs } from "./prefs.js"
 import { authStream, claimStream, isFresh, streamDraft, streamPush, StreamWatch, STREAM_POLL_MS, touchStream } from "./stream.js"
 import * as store from "./store.js"
@@ -71,6 +71,7 @@ const inboxOn = !!MONGO_URL
 /** El bot del mercado: con este token (Bearer) manda lo de los anuncios de cada uno (`POST /inbox/market`) */
 const MARKET_INBOX_TOKEN = process.env.MARKET_INBOX_TOKEN || ""
 const discordAccount = authDiscordAccounts(AUTH_URL, AUTH_API_TOKEN)
+const readAdmins = authAdmins(AUTH_URL, AUTH_API_TOKEN)
 /** Entre un aviso puntual y el siguiente, como poco */
 const BROADCAST_GAP_MS = 5_000
 
@@ -100,7 +101,10 @@ async function fanOut(club: string | null, key: string, payload: unknown) {
 
 /** Un evento para las cuentas (cola durable): se guarda, se manda a sus pestañas y por push */
 async function handleInbox(club: string, key: string, content: unknown) {
-    await sendDrafts(club, key, draftsFor(club, key, content, PUSH_URLS))
+    const drafts = key === EVENT_KEYS.linkRequest
+        ? linkRequestDrafts(await readAdmins(), content, PUSH_URLS)
+        : draftsFor(club, key, content, PUSH_URLS)
+    await sendDrafts(club, key, drafts)
 }
 
 /** A cada cuenta, según lo que tenga encendido: se guarda (y a sus pestañas) y por push */

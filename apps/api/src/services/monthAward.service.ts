@@ -4,6 +4,7 @@ import {
 } from "@trueno-proclub-services/shared"
 import { ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import * as ClubMemberService from "./clubMember.service.js"
+import { markStep } from "./firstSteps.service.js"
 import { getAppearances } from "./styleCatalog.service.js"
 
 /**
@@ -95,5 +96,6 @@ export async function castVote(userId: string, candidateId: string, now = new Da
     // Dos a la vez de la misma cuenta: el índice único rechaza el segundo, que ya encuentra la fila
     await save().catch((err) => { if (err?.code !== 11000) throw err; return save() })
     cached = null
+    await markStep(userId, "month").catch((err) => console.error("[first steps]", err))
     return { period, playerId, candidateId, voters: await countVoters(period) }
 }
