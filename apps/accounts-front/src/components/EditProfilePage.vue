@@ -75,12 +75,10 @@ const heldGroups = computed(() => [
     { title: "En juego", hint: "Son tuyos mientras vayas primero. Si te lo quitan, vuelves al título de antes.", list: held.value.filter((t) => t.live) },
     { title: "Ganados", hint: "Tuyos para siempre.", list: held.value.filter((t) => !t.live) },
 ].filter((g) => g.list.length))
-/** El jugador del mes de ahora: su marco es suyo hasta la próxima votación */
-const isMonthPlayer = computed(() => held.value.some((t) => t.current))
 const look = computed(() => lookOf(points.value, { ...draft, subMonths: months.value, titleName: held.value.find((t) => t.key === draft.title)?.name }))
 
 const split = <T extends { unlock: Unlock }>(list: readonly T[]) => {
-    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value, isMonthPlayer.value))
+    const mine = list.filter((x) => isUnlocked(x.unlock, points.value, unlocked.value, !!months.value, held.value))
     const rest = list.filter((x) => !mine.includes(x))
     return { mine, locked: rest.filter((x) => !isSecretUnlock(x.unlock)), secrets: rest.filter((x) => isSecretUnlock(x.unlock)).length }
 }
@@ -188,7 +186,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
                 <div class="hidden lg:flex items-center gap-4 mt-4 rounded-box bg-base-200 p-4 shadow-md">
                     <div class="preview relative w-32 aspect-[3/4] rounded-xl overflow-hidden shrink-0">
                         <img v-if="look.background" :src="backgroundUrl(look.background)" alt="" class="absolute inset-0 size-full object-cover" />
-                        <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top" @error="onPlayerImageError" />
+                        <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top scale-[1.32] origin-top" @error="onPlayerImageError" />
                         <img :src="levelArtUrl('frame', look.frame)" alt="" class="absolute inset-0 size-full" />
                     </div>
                     <LevelAvatar :src="player.image" :look="look" class="size-22" />

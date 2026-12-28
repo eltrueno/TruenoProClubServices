@@ -501,7 +501,7 @@
   position: absolute;
   inset: 0;
   z-index: -10;
-  background: linear-gradient(to bottom, transparent 8rem, rgb(8 9 12 / 0.55) 13rem, rgb(8 9 12 / 0.95) 16.5rem);
+  background: linear-gradient(to bottom, transparent 9rem, rgb(8 9 12 / 0.45) 13rem, rgb(8 9 12 / 0.96) 15rem);
 }
 .player-banner:has(> picture)::after {
   content: "";
@@ -518,8 +518,8 @@
   .banner-info { width: 46%; padding-top: 4rem; }
   /* En el centro, con los dos lados fundidos: muchas fotos vienen cortadas por el brazo */
   .banner-photo { left: 34%; right: auto; top: 1rem; bottom: 6rem; height: auto; width: 38%; mask-image: linear-gradient(to right, transparent, #000 16%, #000 80%, transparent); }
-  .banner-photo img { scale: none; }
-  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 6.5rem, rgb(8 9 12 / 0.5) 9.5rem, transparent 14rem); }
+  .banner-photo img { scale: 1.16; }
+  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 6.5rem, rgb(8 9 12 / 0.35) 9rem, transparent 12rem); }
   .player-banner:has(> picture)::after { background: linear-gradient(to right, rgb(8 9 12 / 0.92) 12%, rgb(8 9 12 / 0.4) 44%, rgb(8 9 12 / 0.05) 56%, rgb(8 9 12 / 0.75) 84%); }
 }
 @media (min-width: 1024px) {
@@ -527,7 +527,8 @@
   .banner-rating { right: 3rem; top: 5.5rem; }
   .banner-actions { right: 2.5rem; top: 2rem; }
   .banner-photo { bottom: 7.5rem; }
-  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 8rem, rgb(8 9 12 / 0.5) 11rem, transparent 16rem); }
+  .banner-photo img { scale: none; }
+  .banner-body::before { background: linear-gradient(to top, rgb(8 9 12 / 0.96) 8rem, rgb(8 9 12 / 0.35) 10.5rem, transparent 14rem); }
 }
 
 /* ── Accesibilidad: «reducir movimiento» del sistema / navegador ──

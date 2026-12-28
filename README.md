@@ -68,7 +68,7 @@ Sobre los logros:
 - **Bienvenida** (`/bienvenida` en accounts): los primeros pasos de una cuenta: encontrar tu jugador, pedir la vinculación y activar los avisos ([detalle](docs/WEB.md#bienvenida-bienvenida)).
 - **Primeros pasos** en la cuenta: una lista corta para conocer las webs; al completarla, un logro con su fondo y su título ([detalle](docs/WEB.md#primeros-pasos)).
 - **Editar perfil** (`/perfil` en accounts): marco, fondo y título del jugador, que se desbloquean con niveles, logros o siendo sub.
-- **Títulos en juego** (`shared/titles.ts`): Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada ([reglas](docs/API.md#títulos-en-juego)).
+- **Títulos en juego** (`shared/titles.ts`): Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada, y El más buscado (más rojas), solo de la temporada ([reglas](docs/API.md#títulos-en-juego)).
 - **Jugador del mes** (`shared/monthAward.ts`): uno entre todos los clubes, por votación en accounts (`/votar`) del 1 al 5 de cada mes ([reglas](docs/API.md#jugador-del-mes)).
 
 #### `/apps`
@@ -521,7 +521,7 @@ About achievements:
 - **Welcome** (`/bienvenida` in accounts): an account's first steps: find your player, ask to link it and turn on notifications ([details](docs/WEB.md#bienvenida-bienvenida)).
 - **First steps** in the account: a short list to get to know the sites; finishing it gives an achievement with its own background and title ([details](docs/WEB.md#primeros-pasos)).
 - **Edit profile** (`/perfil` in accounts): the player's frame, background and title, unlocked with levels, achievements or by being a sub.
-- **Live titles** (`shared/titles.ts`): top scorer, assists, passes, best defender, clean sheets (defenders and keepers) and MVP of each club, per month and per season ([rules](docs/API.md#títulos-en-juego)).
+- **Live titles** (`shared/titles.ts`): top scorer, assists, passes, best defender, clean sheets (defenders and keepers) and MVP of each club, per month and per season, plus most red cards, per season only ([rules](docs/API.md#títulos-en-juego)).
 - **Player of the month** (`shared/monthAward.ts`): one across all clubs, voted in accounts (`/votar`) from the 1st to the 5th of each month ([rules](docs/API.md#jugador-del-mes)).
 
 #### `/apps`

@@ -20,6 +20,7 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year:
 export interface LocalDay {
     /** YYYY-MM-DD */
     key: string
+    year: number
     month: number
     day: number
     /** días desde 1970-01-01, para restar fechas */
@@ -35,7 +36,7 @@ export function localDay(timestampSeconds: number): LocalDay {
     const [y, m, d] = key.split("-").map(Number)
     const index = Math.round(Date.UTC(y, m - 1, d) / 86_400_000)
     // 1970-01-01 fue jueves: el lunes de esa semana es el día -3
-    return { key, month: m, day: d, index, week: Math.floor((index + 3) / 7), weekday: ((index + 3) % 7 + 7) % 7 + 1 }
+    return { key, year: y, month: m, day: d, index, week: Math.floor((index + 3) / 7), weekday: ((index + 3) % 7 + 7) % 7 + 1 }
 }
 
 /** Lo que miran los logros a partir del estado */

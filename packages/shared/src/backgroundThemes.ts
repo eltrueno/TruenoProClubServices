@@ -1,4 +1,4 @@
-import { base, dice, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
+import { YEAR_DIGITS, base, dice, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
 import { halo } from "./backgroundTeams.js"
 import { CASE_POINTS_ICON } from "./levels.js"
 import type { BackgroundKey } from "./playerStyle.js"
@@ -141,4 +141,43 @@ const grapes: Art = (b) => {
     return base(b, "#101a4a", "#2b0f3f") + rocket + rockets + scatter(b, (i) => (i % 3 === 0 ? bunch : ""), { turn: 14, gap: 1.5, seed: 67 })
 }
 
-export const THEME_ART = { live, photocall, galaxy, cardTable, brickWall, mineirazo, derby, grapes } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>
+/** La nochevieja de 2026: el año en globos dorados, dos cifras a cada lado de la cabeza, con confeti y serpentinas */
+const year2026: Art = (b) => {
+    const { w, h, u } = b
+    const { x, y, r } = halo(b)
+    const roll = dice(26)
+    const wide = w / h > 3
+    let rays = ""
+    for (let i = 0; i < 18; i++) {
+        const at = (deg: number) => `${n(x + Math.cos(deg) * (w + h))} ${n(y + Math.sin(deg) * (w + h))}`
+        rays += `M${n(x)} ${n(y)}L${at((Math.PI * i) / 9 - 0.08)} ${at((Math.PI * i) / 9 + 0.08)}Z`
+    }
+    const COLORS = ["#ffd77a", "#ff7d6b", "#fff4dc", "#4fd1c0"]
+    const confetti = COLORS.map((color, c) => {
+        let d = ""
+        for (let i = 0; i < Math.round((w * h) / (u * u) * (wide ? 0.6 : 0.9)); i++) {
+            const [cx, cy, a, s] = [roll() * w, roll() * h, roll() * Math.PI, u * (0.05 + roll() * 0.06)]
+            const [dx, dy] = [Math.cos(a) * s, Math.sin(a) * s]
+            d += c % 2 ? `M${n(cx)} ${n(cy)}h.01` : `M${n(cx - dx)} ${n(cy - dy)}L${n(cx + dx)} ${n(cy + dy)}`
+        }
+        return `<path d="${d}" stroke="${color}" stroke-width="${n(u * (c % 2 ? 0.11 : 0.08))}" stroke-linecap="${c % 2 ? "round" : "butt"}"/>`
+    }).join("")
+    let ribbons = ""
+    for (let i = 0; i < Math.max(4, Math.round(w / (u * 2.2))); i++) {
+        const [rx, len, k] = [w * ((i + 0.5) / Math.max(4, Math.round(w / (u * 2.2)))), 2 + Math.floor(roll() * 3), u * 0.3]
+        ribbons += `<path d="M${n(rx)} -4${`q${n(k)} ${n(k * 0.6)} 0 ${n(k * 1.2)}t0 ${n(k * 1.2)}`.repeat(len)}" stroke="${COLORS[i % 4]}"/>`
+    }
+    // Cada globo: borde oscuro, dorado y el brillo del papel de aluminio
+    const balloon = (digit: 0 | 2 | 6, dx: number, dy: number, turn: number) => `<g transform="translate(${dx} ${dy}) rotate(${turn} 5 8)">` +
+        [["#5e3503", 5.4], ["url(#o)", 4.3], ["#fff6d2", 0.8]].map(([paint, width], i) => `<path d="${YEAR_DIGITS[digit]}" stroke="${paint}" stroke-width="${width}"${i === 2 ? ` transform="translate(-.9 -.9)" stroke-opacity=".85"` : ""}/>`).join("") + "</g>"
+    // Lo más grandes que caben enteras entre la cabeza y los bordes; en las formas estrechas, más juntas
+    const size = (r * (wide ? 0.95 : w > h ? 0.5 : 0.55)) / 16, step = wide ? 15 : 12, half = (step / 2 + 7.5) * size
+    const gap = Math.min(r * (wide ? 1.45 : 1.1), w - x - half, x - half)
+    const pair = (side: number, first: 0 | 2 | 6, second: 0 | 2 | 6) => `<g transform="translate(${n(x + side * gap)} ${n(y + r * (w > h ? 0.08 : 0.3))}) scale(${Math.round(size * 100) / 100}) translate(${-5 - step / 2} -8)">${balloon(first, 0, side * 0.6, -5)}${balloon(second, step, -side * 0.6, 5)}</g>`
+    return base(b, "#0d5a5f", "#041a20") + `<path d="${rays}" fill="#8ff0e0" fill-opacity=".07"/>` + glow("l", "#ffe2a0", 0.5) + `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 1.5)}" fill="url(#l)"/>` +
+        `<g fill="none" stroke-linecap="round" stroke-width="${n(u * 0.07)}">${ribbons}</g><g fill="none">${confetti}</g>` + grad("o", [[0, "#fff0b0"], [0.4, "#f3b631"], [1, "#a86208"]], `gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="3" y2="17"`) +
+        `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${pair(-1, 2, 0)}${pair(1, 2, 6)}</g>` +
+        `<g transform="translate(${n(x)} ${n(y + r * 0.1)}) scale(${n(r / (wide ? 24 : 40))}) translate(-12 -12)">${stache("#ffd77a")}</g>`
+}
+
+export const THEME_ART = { live, photocall, galaxy, cardTable, brickWall, mineirazo, derby, grapes, year2026 } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>

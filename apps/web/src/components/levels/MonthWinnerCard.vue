@@ -15,7 +15,7 @@ const stats = computed(() => [
     <article class="winner relative rounded-box overflow-hidden text-white shadow-md p-4 sm:p-6 flex items-center gap-4 sm:gap-7">
         <a :href="href" class="winner-photo relative shrink-0 w-32 sm:w-44 aspect-[3/4] rounded-xl overflow-hidden" tabindex="-1" aria-hidden="true">
             <img v-if="winner.look.background" :src="backgroundUrl(winner.look.background)" alt="" class="absolute inset-0 size-full object-cover" />
-            <img :src="winner.imageUrl || PLAYER_PLACEHOLDER" alt="" loading="lazy" decoding="async" class="photo-shadow-lg absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top" @error="onPlayerImageError" />
+            <img :src="winner.imageUrl || PLAYER_PLACEHOLDER" alt="" loading="lazy" decoding="async" class="photo-shadow-lg absolute inset-x-0 bottom-0 h-[92%] w-full object-cover object-top scale-[1.32] origin-top" @error="onPlayerImageError" />
             <img :src="levelArtUrl('frame', 'monthPlayer')" alt="" class="absolute inset-0 size-full" />
         </a>
         <div class="min-w-0 flex-1">

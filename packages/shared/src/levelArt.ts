@@ -1,3 +1,4 @@
+import { YEAR_DIGITS } from "./backgroundKit.js"
 import { SPECIAL_FRAME_KEYS, type FrameKey, type LevelKey, type SpecialFrameKey } from "./levels.js"
 
 /**
@@ -16,6 +17,7 @@ const METAL: Record<FrameKey, Metal> = {
     wreath: { light: "#fff0b8", base: "#d9a22f", dark: "#7a4c08", glint: "#ffe08a", deep: "#2f1d02" },
     ice: { light: "#f2feff", base: "#8fdcf5", dark: "#2a7fb0", glint: "#c9f3ff", deep: "#06283d" },
     barbedWire: { light: "#f3f5f8", base: "#a9b2be", dark: "#4a1013", glint: "#d6dbe2", deep: "#1d0507" },
+    year2026: { light: "#ffeebc", base: "#e2ab3d", dark: "#0f5358", glint: "#ffd77a", deep: "#04191e" },
     monthPlayer: { light: "#e6efff", base: "#2f74ff", dark: "#0a2a80", glint: "#8fb8ff", deep: "#070b16" },
 }
 const TIER: Record<LevelKey, number> = { bronze: 0, silver: 1, gold: 2, elite: 3, legend: 4, myth: 5 }
@@ -153,7 +155,7 @@ export function levelTileSvg(key: FrameKey): string {
     return stretch(svg(w, h, m, s))
 }
 
-// ── Los que no van con el nivel: laurel, hielo, alambrada y el del jugador del mes ──
+// ── Los que no van con el nivel: laurel, hielo, alambrada, el del año y el del jugador del mes ──
 const isSpecial = (key: FrameKey): key is SpecialFrameKey => (SPECIAL_FRAME_KEYS as readonly string[]).includes(key)
 
 /** Una pieza de esquina repetida en las cuatro de una caja de w×h */
@@ -196,6 +198,17 @@ const slash = (m: Metal) =>
 const onyx = (w: number, h: number, t: number, r: number, m: Metal) =>
     `<rect x="${t / 2}" y="${t / 2}" width="${w - t}" height="${h - t}" rx="${r}" fill="none" stroke="${m.deep}" stroke-width="${t}"/><path d="M0 0H${r}L0 ${r}ZM${w} 0V${r}L${w - r} 0ZM0 ${h}V${h - r}L${r} ${h}ZM${w} ${h}H${w - r}L${w} ${h - r}Z" fill="${m.deep}"/><rect x="${t}" y="${t}" width="${w - t * 2}" height="${h - t * 2}" rx="${r - t / 2}" fill="none" stroke="${m.base}" stroke-width="2.4"/><rect x="${t}" y="${t}" width="${w - t * 2}" height="${h - t * 2}" rx="${r - t / 2}" fill="none" stroke="${m.light}" stroke-width=".9"/>`
 
+/** Abanico de esquina, como el de una entrada de gala: varillas y dos arcos */
+const fan = (m: Metal) => {
+    const at = (deg: number, r: number) => `${(Math.cos((deg * Math.PI) / 180) * r).toFixed(1)} ${(Math.sin((deg * Math.PI) / 180) * r).toFixed(1)}`
+    let ribs = ""
+    for (let i = 1; i < 6; i++) ribs += `M${at(i * 15, 18)}L${at(i * 15, 46)}`
+    return `<path d="M0 0H58A58 58 0 0 1 0 58Z" fill="${m.dark}" stroke="${m.base}" stroke-width="2.2"/><path d="M0 0H18A18 18 0 0 1 0 18Z" fill="url(#v)"/><path d="${ribs}M48 0A48 48 0 0 1 0 48" fill="none" stroke="${m.glint}" stroke-width="1.6"/>`
+}
+/** El año, escrito con las cifras de backgroundKit; `cx` y `cy` son su centro */
+const year = (m: Metal, digits: (keyof typeof YEAR_DIGITS)[], cx: number, cy: number, k: number) =>
+    `<g transform="translate(${cx - ((digits.length * 13 - 3) * k) / 2} ${cy - 8 * k}) scale(${k})" fill="none" stroke="${m.light}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${digits.map((d, i) => `<path transform="translate(${i * 13} 0)" d="${YEAR_DIGITS[d]}"/>`).join("")}</g>`
+
 interface SpecialArt { frame(m: Metal): string; ring(m: Metal): string; edge(m: Metal): string; tile(m: Metal): string }
 /** En `edge`, los adornos solo en la esquina (90 de 220): lo del medio se estira */
 const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
@@ -225,6 +238,15 @@ const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
             four(220, 220, both(wire(m, 11, 90, 40)))),
         tile: (m) => svg(100, 117, m, `<rect x="4" y="4" width="92" height="109" rx="10" fill="none" stroke="${m.dark}" stroke-width="9"/>` +
             sides(wire(m, 7, 117, 27, 0.8), 100) + `<g transform="matrix(0 1 1 0 0 0)">${wire(m, 7, 100, 27, 0.8)}</g><g transform="matrix(0 -1 1 0 0 117)">${wire(m, 7, 100, 27, 0.8)}</g>`),
+    },
+    year2026: {
+        frame: (m) => svg(W, H, m, onyx(W, H, 10, 18, m) + four(W, H, `<g transform="scale(.64)">${fan(m)}</g>`) +
+            `<path d="M104 0H196L186 26H114Z" fill="${m.deep}" stroke="${m.base}" stroke-width="2.2" stroke-linejoin="round"/>` + year(m, [2, 0, 2, 6], 150, 12.5, 0.95)),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="43" fill="none" stroke="${m.deep}" stroke-width="10"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="${m.dark}" stroke-width="5"/><circle cx="50" cy="50" r="44.5" fill="none" stroke="${m.glint}" stroke-width="5" stroke-dasharray="1.6 10.05"/><circle cx="50" cy="50" r="47.6" fill="none" stroke="${m.base}" stroke-width="1.8"/><circle cx="50" cy="50" r="39.4" fill="none" stroke="${m.base}" stroke-width="2.4"/>` +
+            `<path d="M31 0H69L62 18H38Z" fill="${m.deep}" stroke="${m.base}" stroke-width="1.8" stroke-linejoin="round"/>` + year(m, [2, 6], 50, 8.8, 0.76)),
+        edge: (m) => svg(220, 220, m, onyx(220, 220, 10, 18, m) + four(220, 220, fan(m))),
+        tile: (m) => svg(100, 117, m, onyx(100, 117, 7, 12, m) + four(100, 117, `<path d="M0 0H27A27 27 0 0 1 0 27Z" fill="${m.dark}" stroke="${m.base}" stroke-width="2"/><path d="M0 0H12A12 12 0 0 1 0 12Z" fill="${m.base}"/>`) +
+            `<path d="M31 0H69L62 20H38Z" fill="${m.deep}" stroke="${m.base}" stroke-width="2" stroke-linejoin="round"/>` + year(m, [2, 6], 50, 9.6, 0.82)),
     },
     monthPlayer: {
         frame: (m) => svg(W, H, m, onyx(W, H, 11, 18, m) + four(W, H, slash(m)) +

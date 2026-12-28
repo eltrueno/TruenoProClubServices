@@ -9,6 +9,7 @@ import { CLUB } from "@/config/club"
 import { useMembers } from "@/composables/useMembers"
 import { useRanking } from "@/composables/useRanking"
 import { routes, shareUrls } from "@/lib/query"
+import { RACE_ICONS } from "@/lib/raceIcons"
 
 const props = defineProps<{ race: TitleRaceKey; period: string; standing: TitleStanding; myId?: string | null; full?: boolean; wide?: boolean }>()
 const emit = defineEmits<{ open: [race: TitleRaceKey] }>()
@@ -47,8 +48,9 @@ const visible = computed(() => {
 
 <template>
     <section class="rounded-box bg-base-200 shadow-md overflow-hidden" :aria-label="info.name">
-        <header class="flex items-start justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
-            <div class="min-w-0">
+        <header class="flex items-start gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
+            <span class="grid place-items-center size-11 shrink-0 rounded-xl bg-primary text-primary-content" aria-hidden="true"><svg class="size-6" viewBox="0 0 24 24" fill="currentColor" v-html="RACE_ICONS[race]"></svg></span>
+            <div class="min-w-0 flex-1">
                 <h3 class="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">
                     <a v-if="!full" :href="titleRankingPath(period, race)" class="hover:text-primary" :title="`Ver solo ${info.name}`" @click.exact.prevent="emit('open', race)">{{ info.name }}</a>
                     <template v-else>{{ info.name }}</template>

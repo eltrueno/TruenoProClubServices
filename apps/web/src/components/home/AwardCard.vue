@@ -60,10 +60,10 @@ onBeforeUnmount(() => atropos?.destroy())
                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         :aria-label="`${label}: ${playerName}, ${detail}`">
                         <!-- Su fondo, detrás de la foto -->
-                        <img v-if="look?.background" :src="backgroundUrl(look.background)" alt="" class="still absolute inset-0 size-full object-cover" />
+                        <img v-if="look?.background" :src="backgroundUrl(look.background, 'cardTop')" alt="" class="still absolute inset-x-0 top-0 w-full" />
 
                         <img data-fly-photo data-atropos-offset="1" :src="playerImage(member)" alt="" loading="lazy" decoding="async" @error="onPlayerImageError"
-                            class="photo-shadow-lg absolute inset-x-0 bottom-0 z-10 w-full h-[92%] object-cover object-top scale-110 origin-top" />
+                            class="photo-shadow-lg absolute inset-x-0 bottom-0 z-10 w-full h-[92%] object-cover object-top scale-[1.22] origin-top" />
 
                         <span data-atropos-offset="0.5" class="award-info absolute inset-x-0 bottom-0 z-20 px-5 pb-7 pt-10">
                             <!-- La cifra del premio, por delante de la foto (detrás no se leía) -->
@@ -101,14 +101,14 @@ onBeforeUnmount(() => atropos?.destroy())
 .award-card {
     background:
         radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 70%),
-        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #15191e);
+        linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 35%, #15191e), #0a0b0e 78%);
 }
 @media (prefers-reduced-motion: no-preference) {
     .award-card img:not(.still) { transition: scale 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-    .award-card:hover img:not(.still) { scale: 1.15; }
+    .award-card:hover img:not(.still) { scale: 1.27; }
 }
 .award-info {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.7) 60%, transparent);
+    background: linear-gradient(to top, #0a0b0e 12%, rgb(10 11 14 / 0.72) 62%, transparent);
     transition: padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .award-more {

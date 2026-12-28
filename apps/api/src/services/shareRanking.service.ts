@@ -29,27 +29,29 @@ export interface RankingShare {
 }
 
 const RACES = TITLE_RACES.map((r) => r.key)
+/** Las de la imagen con todos: caben siete. Las que son solo de la temporada tienen la suya */
+const EVERY = RACES.filter((k) => !titleRace(k).seasonOnly)
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const when = (period: string) => (period === SEASON.key ? `Temporada ${SEASON.name}` : capital(periodName(period)))
 
 /** Los podios con el nombre, la foto y el aspecto de ahora (del ranking del club) */
 export function toRankingShare(data: ITitlePeriod, race: TitleRaceKey | null, players: readonly IRankingPlayer[]): RankingShare {
     const byId = new Map(players.map((p) => [p.playerId, p]))
-    const podium = (key: TitleRaceKey): PodiumPerson[] => titlePodium(data.races[key], data.period, key).map((r) => {
+    const podium = (key: TitleRaceKey): PodiumPerson[] => titlePodium(data.races[key] ?? { holder: null, table: [] }, data.period, key).map((r) => {
         const p = byId.get(r.playerId)
         return {
             playerId: r.playerId, name: p?.playerName ?? r.playerName, imageUrl: p?.imageUrl ?? null, value: r.value, games: r.gamesPlayed, rank: r.rank!,
             look: lookOf(p?.total ?? 0, p?.style)!,
         }
     })
-    return { period: data.period, race, podiums: Object.fromEntries(RACES.map((k) => [k, !race || race === k ? podium(k) : []])) as RankingShare["podiums"] }
+    return { period: data.period, race, podiums: Object.fromEntries(RACES.map((k) => [k, (race ? race === k : EVERY.includes(k)) ? podium(k) : []])) as RankingShare["podiums"] }
 }
 
 export const rankingTitle = ({ period, race }: RankingShare) => `${race ? titleRace(race).name : "Ranking"} · ${when(period)}`
 export function describeRanking({ period, race, podiums }: RankingShare): string {
     if (race) return podiums[race].map((p) => `${p.rank}.º ${p.name}, ${raceValue(race, p.value)}`).join(" · ") || `${titleRace(race).what}: aún no es de nadie`
-    const led = RACES.filter((k) => podiums[k].length).map((k) => `${titleRace(k).name}: ${podiums[k][0]!.name} (${raceValue(k, podiums[k][0]!.value)})`)
-    return led.join(" · ") || `${RACES.map((k) => titleRace(k).name).join(", ")}: ${isClosed(period) ? "sin dueño" : "aún sin dueño"}`
+    const led = EVERY.filter((k) => podiums[k].length).map((k) => `${titleRace(k).name}: ${podiums[k][0]!.name} (${raceValue(k, podiums[k][0]!.value)})`)
+    return led.join(" · ") || `${EVERY.map((k) => titleRace(k).name).join(", ")}: ${isClosed(period) ? "sin dueño" : "aún sin dueño"}`
 }
 
 /** Cara redonda con su fondo (o el degradado del club) dentro del aro de su nivel, como LevelAvatar en la web */
@@ -139,7 +141,7 @@ export async function renderRankingImage(share: RankingShare): Promise<Buffer> {
     // cabe el nombre de quien lo lleva
     const CELL_W = 270, CELL_H = 276, GAP = 16, X0 = 36, Y0 = 24
     const at = (i: number) => ({ x: X0 + (i % 4) * (CELL_W + GAP), y: Y0 + Math.floor(i / 4) * (CELL_H + GAP) })
-    const cells = await Promise.all(RACES.map(async (key, i) => {
+    const cells = await Promise.all(EVERY.map(async (key, i) => {
         const { x, y } = at(i + 1)
         const people = podiums[key], first = people[0]
         const { faces, body } = await podiumLayers(people, { cx: x + CELL_W / 2, floor: y + CELL_H, step: 82, gap: 4, heights: [62, 48, 38], faces: [120, 86, 82], name: 0, value: 34, race: key }, c.primary)
