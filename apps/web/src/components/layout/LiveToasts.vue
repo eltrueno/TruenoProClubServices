@@ -11,10 +11,11 @@
  * - Tu cuenta puede apagar todos estos (accounts › Notificaciones), menos los avisos del club.
  * - Logro: solo si es tuyo («¡Has conseguido…!»); además sale en la campana (useNotifications).
  * - Empieza un directo en Twitch mientras estás en la web (useStream): con enlace al canal.
+ * - Primeros pasos de la cuenta (useFirstSteps): que los tiene, una sola vez, y al hacer uno aquí.
  * - Aviso de la web cambiado: se lo pasa a SiteNotice (evento `tpcs:notice`).
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { casePoints, decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
@@ -22,6 +23,7 @@ import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
 import { useStream } from "@/composables/useStream"
 import { liveSettings } from "@/lib/publicSettings"
 import { useAuth } from "@/composables/useAuth"
+import { useFirstSteps } from "@/composables/useFirstSteps"
 import { routes } from "@/lib/query"
 
 interface Toast {
@@ -30,6 +32,8 @@ interface Toast {
     external?: boolean
     /** cuánto aguanta (por defecto 8 s) */
     ms?: number
+    /** el texto, entero (por defecto, una línea) */
+    wrap?: boolean
     /** la etiqueta de arriba (por defecto «En directo») */
     kicker?: string
 }
@@ -88,6 +92,9 @@ function handle(e: LiveEvent) {
     }
 }
 
+const { toast: stepsToast } = useFirstSteps()
+watch(stepsToast, (t) => { if (t && toastsOn()) push({ ...t, kicker: "Tu cuenta", wrap: true, ms: 15_000 }) }, { immediate: true })
+
 let off: (() => void) | null = null
 let offResync: (() => void) | null = null
 let offStream: (() => void) | null = null
@@ -131,7 +138,7 @@ const TONE: Record<Toast["tone"], string> = {
                 <span class="flex-1 min-w-0">
                     <span class="block text-[0.6875rem] uppercase tracking-widest font-black text-base-content/65">{{ t.kicker ?? "En directo" }}</span>
                     <span class="block font-black leading-tight">{{ t.title }}</span>
-                    <span v-if="t.text" class="block text-sm text-base-content/75 truncate">{{ t.text }}<span v-if="t.external" aria-hidden="true"> ↗</span></span>
+                    <span v-if="t.text" class="block text-sm text-base-content/75" :class="t.wrap ? 'text-pretty' : 'truncate'">{{ t.text }}<span v-if="t.external" aria-hidden="true"> ↗</span></span>
                 </span>
                 <button type="button" class="btn btn-ghost btn-xs btn-circle -mr-1" aria-label="Cerrar el aviso" @click.prevent.stop="close(t.id)">✕</button>
             </component>

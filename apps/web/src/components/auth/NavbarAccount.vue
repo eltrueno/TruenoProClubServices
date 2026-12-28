@@ -4,7 +4,7 @@ import { useAuth } from '@/composables/useAuth';
 import { translateRole } from '@/i18n/translations';
 import { routes } from '@/lib/query';
 import { CLUB } from '@/config/club';
-import { accountsAdminUrl, accountsLoginUrl, accountsUrl, notificationsUrl, rankingUrl } from '@/lib/accounts';
+import { accountsAdminUrl, accountsLoginUrl, accountsUrl, firstStepsUrl, linkPlayerUrl, notificationsUrl, rankingUrl } from '@/lib/accounts';
 import OptionToggle, { type ToggleOption } from '@/components/ui/OptionToggle.vue';
 import { getEffects, setEffects } from '@/lib/fx';
 import type { EffectsChoice } from '@trueno-proclub-services/shared';
@@ -13,6 +13,7 @@ import BellItem from './BellItem.vue';
 import LevelBadge from '@/components/levels/LevelBadge.vue';
 import { casePoints, levelProgress } from '@trueno-proclub-services/shared';
 import { useRanking } from '@/composables/useRanking';
+import { useFirstSteps } from '@/composables/useFirstSteps';
 
 import ChevronDown from '@/icons/chevron-down.svg?component';
 import UserRound from '@/icons/user-circle.svg?component';
@@ -31,6 +32,9 @@ const { isLoggedIn, isPending, user, logout, isAdmin, myMember, myPlayerId, myMe
 // Jugador de la cuenta: con él, "Mi jugador" lleva a su ficha aquí; vinculado pero sin partidos en este
 // club, el botón sale desactivado; sin vincular, lleva a accounts para pedirlo
 watch(isLoggedIn, (logged) => { if (logged) loadMyMember(); }, { immediate: true });
+// Primeros pasos: cuántos lleva, en el menú, y un puntito hasta que lo abra una vez
+const { pending: firstSteps, dot: stepsDot, load: loadSteps, seeMenu } = useFirstSteps();
+watch([isLoggedIn, myMemberLoaded], ([logged, loaded]) => { if (logged && loaded) void loadSteps(); }, { immediate: true });
 const linkedElsewhere = computed(() => !myMember.value && !!myPlayerId.value);
 
 // Su nivel, en el menú. El ranking se pide al ir a abrirlo (casi siempre ya lo ha cargado la página)
@@ -54,9 +58,9 @@ const showBell = computed(() => bellAvailable);
 // Login y ajustes en accounts.casemuro.stream (comunes a todos los clubes). Al loguearse se vuelve aquí.
 const loginHref = ref(accountsLoginUrl(CLUB.siteUrl));
 const settingsHref = accountsUrl();
-const linkPlayerHref = accountsUrl('mi-jugador');
+const linkPlayerHref = ref(linkPlayerUrl({ returnTo: CLUB.siteUrl }));
 const adminHref = accountsAdminUrl();
-const refreshLoginHref = () => { loginHref.value = accountsLoginUrl(window.location.href); };
+const refreshLoginHref = () => { loginHref.value = accountsLoginUrl(window.location.href); linkPlayerHref.value = linkPlayerUrl(); };
 
 // Tema y efectos: lo único de ajustes que se queda en la web de cada club
 type ThemeChoice = 'light' | 'dark' | 'system';
@@ -200,7 +204,7 @@ onUnmounted(() => {
   </div>
   <!-- Separador vertical -->
   <span v-if="showBell && !isPending" class="w-px h-5 bg-current opacity-20" aria-hidden="true"></span>
-  <div class="dropdown dropdown-end" @pointerenter="onMenuOpen" @focusin="onMenuOpen">
+  <div class="dropdown dropdown-end" @pointerenter="onMenuOpen" @focusin="onMenuOpen(); seeMenu()">
     <!-- Cargando sesión -->
     <div v-if="isPending" class="btn btn-sm h-9 rounded-full border-none px-2 cursor-default" :class="pillPendingClass">
       <div class="skeleton size-7 rounded-full shrink-0 bg-base-300"></div>
@@ -214,9 +218,10 @@ onUnmounted(() => {
         role="button"
         class="btn btn-sm h-9 border-none px-2 sm:pr-3 gap-2"
         :class="showBell ? ['rounded-r-full rounded-l-none shadow-none pl-2', halfClass] : ['rounded-full shadow-md', pillClass]"
-        aria-label="Mi cuenta"
+        :aria-label="stepsDot ? 'Mi cuenta: tienes primeros pasos por hacer' : 'Mi cuenta'"
       >
-        <div class="avatar">
+        <div class="avatar relative">
+          <span v-if="stepsDot" class="absolute -top-0.5 -right-0.5 z-10 size-3 rounded-full bg-warning ring-2" :class="brandPill ? 'ring-primary' : 'ring-white'" aria-hidden="true"></span>
           <div v-if="isLoggedIn && user?.image" class="size-7 rounded-full">
             <img :src="user.image" :alt="user.name || 'Usuario'" />
           </div>
@@ -240,6 +245,15 @@ onUnmounted(() => {
             <a :href="rankingUrl()" @click="closeDropdown" class="flex flex-col items-stretch gap-1 rounded-field bg-base-300/60 px-3 py-2">
               <span class="flex items-center justify-between gap-2 text-sm"><LevelBadge :points="points" label /><span class="font-bold tabular-nums">{{ casePoints(points) }}</span></span>
               <span class="text-xs text-base-content/75">{{ levelNext }}</span>
+            </a>
+          </li>
+
+          <!-- Primeros pasos, hasta completarlos -->
+          <li v-if="firstSteps">
+            <a :href="firstStepsUrl()" @click="closeDropdown" class="flex flex-col items-stretch gap-1.5 rounded-field bg-base-300/60 px-3 py-2">
+              <span class="flex items-center justify-between gap-2 text-sm font-bold">Primeros pasos<span class="tabular-nums">{{ firstSteps.done }} de {{ firstSteps.total }}</span></span>
+              <progress class="progress progress-primary h-1.5" :value="firstSteps.done" :max="firstSteps.total" aria-hidden="true"></progress>
+              <span class="text-xs text-base-content/75">Gana un fondo y un título</span>
             </a>
           </li>
 

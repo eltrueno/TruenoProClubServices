@@ -218,6 +218,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - el nivel sale de los CasePuntos (`useRanking`, `GET /ranking`); si no llegan, no se pinta nada;
   - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). Cada nivel suma piezas al anterior;
   - tres marcos no son de nivel, se ganan con un logro. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
+  - las banderas se dibujan en la parte que se ve de cada forma (`seen` en `backgroundColors.ts`): lo de abajo queda bajo el nombre y los datos;
   - los iconos propios de algunos logros están en `achievementIconsOwn.ts`;
   - `LevelAvatar`: foto redonda con aro y fondo. `LevelTile`: foto pequeña cuadrada. Sin fondo elegido, el degradado del color del club (`.face-bg` en `global.css`; con `--face`, el de otro equipo), también en `PlayerPhoto`. `LevelEdge`: marco de una caja de cualquier proporción. `PlayerTitle`: el título;
   - en las webs, `PlayerFace` pinta la foto de un jugador por su id, ya con su aspecto. Quien no es del club sigue con sus iniciales;
@@ -240,7 +241,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
-  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo, tus logros y que empieza un directo en Twitch;
+  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo, tus logros, los [primeros pasos](#primeros-pasos) y que empieza un directo en Twitch;
   - **«En directo»** bajo el escudo del menú, en todas las páginas, mientras hay directo; lleva a Twitch;
   - **la campana** (`NavbarAccount.vue` + `useNotifications`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta y lleva a entrar con Twitch, para animar a crearla. Con sesión:
     - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
@@ -404,6 +405,31 @@ Reglas:
 - **El resto del mes**: el vigente, cuándo es la próxima, cómo funciona y los de meses anteriores.
 - **Se llega** desde el aviso (`VoteNotice`, en Mi cuenta y en el ranking, a quien no ha votado), las webs de los clubes y la notificación.
 - **Si el api de un club no responde**, se vota en el del otro (`src/lib/monthAward.ts`).
+
+### Bienvenida (`/bienvenida`)
+
+Los primeros pasos de una cuenta, en `src/components/welcome/`. Se puede dejar en cualquier momento.
+
+1. **Quién eres**: buscador por nombre de EA (también los de antes), con foto y clubes. Arriba, quien se llame como en Twitch o Discord.
+2. **Tu carta**: foto, nivel, partidos, goles, asistencias y logros, y el botón que pide la vinculación.
+3. **Solicitud enviada**: activar los avisos en ese dispositivo y conectar Discord, las dos opcionales.
+
+- **Ya vinculado** (el aviso de «Cuenta vinculada» lleva aquí): cuánto tiene para su carta y el paso a `/perfil`.
+- **Cuándo sale**: sola una vez, al entrar con una cuenta recién creada (`welcomePending`); después se sigue a donde se iba. A las cuentas de antes no se les impone: tienen los [primeros pasos](#primeros-pasos) en su cuenta, que se pueden cerrar.
+- **Enlaces**: `?jugador=<EA ID>` llega con ese jugador elegido y `?redirect=` dice a dónde se vuelve. Todos los botones de vincular de las webs van aquí (`linkPlayerUrl` en `apps/web/src/lib/accounts.ts`).
+- **En qué paso se está** lo dice el vínculo, no la URL: con una solicitud pendiente se abre directamente el paso 3.
+- La lógica del vínculo está en `src/composables/usePlayerLink.ts` (también la usa «Mi jugador») y lo demás, en `src/lib/welcome.ts` (con tests).
+
+### Primeros pasos
+
+Una lista en la cuenta (`components/account/FirstStepsCard.vue`) que se marca sola: vincular tu jugador, personalizar tu carta, ver tu química, compararte y pasarte por el jugador del mes. Cada paso lleva a su sitio.
+
+- **Premio**: el logro «Presentación oficial» (25 CasePuntos), el fondo «Photocall» y el título «Fichaje estrella».
+- **Quién los apunta**: la web del club, en tu ficha, la química y el comparador (`composables/useFirstSteps.ts`); accounts, el jugador del mes; el api, la carta y el voto. Mientras se vota, el último pide votar.
+- **En las webs de los clubes**: cuántos llevas, en el menú de la cuenta; un puntito en ella hasta que lo abres; un aviso emergente, una sola vez por navegador, y otro al hacer un paso allí. A quien no tiene jugador, el puntito y el aviso le llevan a vincularlo; con la solicitud enviada, nada.
+- **Sin jugador** solo se puede con el primero, y la tarjeta ocupa el sitio de «Mi jugador». Con la solicitud enviada, lo dice.
+- **Cerrarla** vale en ese navegador hasta el siguiente momento (ya tienes jugador, ya los has hecho). Completados, sigue dos semanas con el botón para ponerse lo ganado.
+- La lista y sus textos están en `packages/shared/src/firstSteps.ts`.
 
 ### Editar perfil
 

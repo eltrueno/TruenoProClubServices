@@ -54,7 +54,7 @@ export const ACHIEVEMENT_METRICS = [
     // --- equipo de la semana ---
     "totwBest", "totwWorst",
     // --- de cuenta (los evalúa el worker con los datos del auth y los totales entre clubes) ---
-    "playerLinked", "discordLinked", "twitchFollower", "twitchSub", "twitchSubHighTier", "fullPack", "accountAgeDays",
+    "playerLinked", "discordLinked", "twitchFollower", "twitchSub", "twitchSubHighTier", "fullPack", "accountAgeDays", "firstSteps",
     "clubsPlayed", "minGamesPerClub", "clubsScored", "minGoalsPerClub", "sameDayClubs",
     "totalGamesPlayed", "totalGoalsScored", "totalAssists", "totalWins", "clubAchievements", "clubPoints"
 ] as const
@@ -149,6 +149,8 @@ export const EVENT_KEYS = {
     statsRecalculate: "stats.recalculate",
     /** api → notifier: cambios en el jugador vinculado de una cuenta, para el push (IAccountEventPayload) */
     accountUpdate: "account.update",
+    /** api → notifier: alguien ha pedido vincular su cuenta a un jugador; se avisa a los admins (ILinkRequestEvent) */
+    linkRequest: "account.link.request",
     /** worker → notifier: un jugador vinculado ha jugado un partido que le cuenta, con sus rachas (IPlayerMatchEvent) */
     playerMatch: "player.match",
     /** worker → notifier: rachas del equipo tras un partido (ITeamStreakEvent) */

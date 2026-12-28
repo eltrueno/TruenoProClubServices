@@ -11,6 +11,7 @@ import { useAccount } from "@/composables/useAccount"
 import { BRAND_CLUBS } from "@/config/site"
 import { ApiError } from "@/lib/api"
 import { getMonthAward, getMyVote, sendVote } from "@/lib/monthAward"
+import { markFirstStep } from "@/lib/firstStepsApi"
 import { toast } from "@/lib/toast"
 import LevelAvatar from "./levels/LevelAvatar.vue"
 import MonthWinnerCard from "./levels/MonthWinnerCard.vue"
@@ -40,6 +41,9 @@ watch(isLoggedIn, async (logged) => {
     mine.value = await getMyVote().catch(() => null)
     picked.value ??= mine.value?.candidateId ?? null
 }, { immediate: true })
+
+// Pasarse es uno de los primeros pasos de la cuenta; mientras se vota, lo apunta el voto
+watch([award, isLoggedIn], ([a, logged]) => { if (a && logged && !votingPeriod()) void markFirstStep("month").catch(() => { /* sin jugador, no hay pasos */ }) }, { immediate: true })
 
 // ── Orden ──
 const SORTS = [
@@ -105,7 +109,7 @@ async function vote() {
 
             <p v-if="!isPending && !isLoggedIn" class="alert alert-info alert-soft">Para votar hay que entrar con tu cuenta y tener tu jugador vinculado.</p>
             <div v-else-if="unlinked" role="status" class="alert alert-warning alert-soft">
-                <span>Solo votan las cuentas con un jugador vinculado.</span><a href="/#mi-jugador" class="btn btn-sm whitespace-nowrap">Vincular</a>
+                <span>Solo votan las cuentas con un jugador vinculado.</span><a href="/bienvenida?redirect=/votar" class="btn btn-sm whitespace-nowrap">Vincular</a>
             </div>
 
             <div class="flex gap-2 overflow-x-auto -mx-3 px-3 py-1 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label="Ordenar candidatos por">

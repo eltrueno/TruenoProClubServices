@@ -79,6 +79,14 @@ describe("accountMetrics", () => {
         expect(accountMetrics(null, [], NOW)).toMatchObject({ clubsPlayed: 0, sameDayClubs: 0, totalGamesPlayed: 0 })
     })
 
+    it("primeros pasos: los de su jugador, y solo si los hizo esta cuenta", () => {
+        const steps = { userId: "u", done: ["chemistry", "compare", "month"] as any }
+        expect(accountMetrics({ id: "u" }, [], NOW, { userId: "u", steps, style: { userId: "u", frame: "gold", background: null, title: null } as any }).firstSteps).toBe(5)
+        expect(accountMetrics({ id: "u" }, [], NOW, { userId: "u", steps }).firstSteps).toBe(4)
+        expect(accountMetrics({ id: "u" }, [], NOW, { userId: "otra", steps }).firstSteps).toBe(1)
+        expect(accountMetrics({ id: "u" }, [], NOW).firstSteps).toBe(0)
+    })
+
     it("datos de la cuenta: sub, nivel, pack completo y antigüedad", () => {
         const base = { id: "u", twitchFollowing: true, twitchSub: true, twitchSubTier: "1000", discordId: "9", createdAt: "2026-05-31T12:00:00Z" }
         expect(accountMetrics(base, [], NOW)).toMatchObject({ discordLinked: 1, twitchFollower: 1, twitchSub: 1, twitchSubHighTier: 0, fullPack: 1, accountAgeDays: 366 })

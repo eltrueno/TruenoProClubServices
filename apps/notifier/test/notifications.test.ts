@@ -1,8 +1,8 @@
 /** De los eventos de un club a las notificaciones de cada cuenta (src/notifications.ts) y su reparto (hub) */
 import { describe, expect, it } from "vitest"
 import type { IPlayerMatchEvent, LiveEvent } from "@trueno-proclub-services/shared"
-import { draftsFor, marketDraft, matchLine, matchTitle, parseMarketRequest, type PushUrls } from "../src/notifications.js"
-import { authDiscordAccounts } from "../src/accounts.js"
+import { draftsFor, INBOX_KEYS, linkRequestDrafts, marketDraft, matchLine, matchTitle, parseMarketRequest, type PushUrls } from "../src/notifications.js"
+import { authAdmins, authDiscordAccounts } from "../src/accounts.js"
 import { mapEvent } from "../src/mapEvent.js"
 import { Hub, type Client } from "../src/hub.js"
 
@@ -85,7 +85,7 @@ describe("equipo, TOTW y cuenta", () => {
     it("cuenta: vinculada, rechazada y foto", () => {
         const base = { userId: "u1", playerId: "p1", playerName: "Fulano", at: "" }
         const one = (kind: string) => draftsFor("city", "account.update", { ...base, kind }, urls)[0]
-        expect(one("linked")).toMatchObject({ group: "account-link", push: { url: "https://accounts.test/#mi-jugador" } })
+        expect(one("linked")).toMatchObject({ group: "account-link", push: { url: "https://accounts.test/bienvenida" } })
         expect(one("linkRejected")!.push!.title).toContain("rechazada")
         expect(one("photo")).toMatchObject({ group: "account-photo", notification: { kind: "account", data: { event: "photo" } } })
         // Lo de la cuenta sale al momento (no se junta con nada)
@@ -104,6 +104,13 @@ describe("equipo, TOTW y cuenta", () => {
             push: { title: "⬆️ ¡Nivel Oro!", body: "Desbloqueas el marco Oro y los fondos «Destello» y «Rayitos».", url: "https://accounts.test/perfil" },
         })
         expect(of("no-existe")).toEqual([])
+    })
+
+    it("primeros pasos: lo que ha ganado, y a ponérselo", () => {
+        expect(draftsFor("city", "account.update", { userId: "u1", playerId: "p1", playerName: "Fulano", at: "", kind: "firstSteps" }, urls)).toMatchObject([{
+            userId: "u1", notification: { kind: "account", data: { event: "firstSteps" } },
+            push: { title: "🎬 ¡Primeros pasos completados!", body: expect.stringMatching(/Photocall.*Fichaje estrella/), url: "https://accounts.test/perfil" },
+        }])
     })
 
     it("jugador del mes: de la comunidad, a votar y al marco", () => {
@@ -172,5 +179,33 @@ describe("mercado", () => {
         expect(await read("42424242")).toBe("u1")
         expect(calls).toBe(1)
         expect(await authDiscordAccounts("https://auth.test", "", fetcher)("42424242")).toBeNull()
+    })
+})
+
+describe("solicitudes de vinculación, a los admins", () => {
+    const asked = { userId: "u9", userName: "Pepe", playerId: "p1", playerName: "PepeGol_9", at: "" }
+    it("uno por admin, de la comunidad, y el de la misma cuenta pisa al anterior", () => {
+        const drafts = linkRequestDrafts(["a1", "a2", "a1"], asked, urls)
+        expect(drafts.map((d) => d.userId)).toEqual(["a1", "a2"])
+        expect(drafts[0]).toMatchObject({
+            group: "link-request:u9", community: true,
+            notification: { kind: "admin", data: { event: "linkRequest", userName: "Pepe", playerName: "PepeGol_9" } },
+            push: { body: "Pepe dice que es PepeGol_9.", url: "https://accounts.test/admin?tab=solicitudes" },
+        })
+        expect(linkRequestDrafts([], asked, urls)).toEqual([])
+        expect(linkRequestDrafts(["a1"], null, urls)).toEqual([])
+    })
+    it("llega por la cola de las cuentas y no sale a las webs", () => {
+        expect(INBOX_KEYS).toContain("account.link.request")
+        expect(mapEvent("city", "account.link.request", asked)).toBeNull()
+    })
+    it("los admins, del auth; si no contesta, los de la última vez", async () => {
+        let ok = true
+        const fetcher = (async () => (ok ? new Response(JSON.stringify({ data: ["a1", 3] })) : new Response("", { status: 500 }))) as unknown as typeof fetch
+        const read = authAdmins("https://auth.test", "t", fetcher)
+        expect(await read()).toEqual(["a1"])
+        ok = false
+        expect(await read()).toEqual(["a1"])
+        expect(await authAdmins("https://auth.test", "", fetcher)()).toEqual([])
     })
 })

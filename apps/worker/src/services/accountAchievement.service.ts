@@ -120,8 +120,8 @@ async function fetchAccounts(userIds: string[]): Promise<Map<string, AccountInfo
  * nuevos. `getAccounts` se puede sustituir en los tests. Devuelve cuántos ha desbloqueado.
  */
 export async function evaluateAccountAchievements(getAccounts: typeof fetchAccounts = fetchAccounts, now = new Date()): Promise<number> {
-    const identities = (await PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1, sub: 1 }).lean())
-        .flatMap((i) => (i.userId ? [{ playerId: i.playerId, userId: i.userId, sub: i.sub }] : []))
+    const identities = (await PlayerIdentityModel.find({ userId: { $type: "string" } }, { _id: 0, playerId: 1, userId: 1, sub: 1, style: 1, steps: 1 }).lean())
+        .flatMap((i) => (i.userId ? [{ ...i, userId: i.userId }] : []))
     if (identities.length === 0) return 0
 
     const [accounts, totals, unlocked] = await Promise.all([
@@ -132,11 +132,12 @@ export async function evaluateAccountAchievements(getAccounts: typeof fetchAccou
     if (accounts) await syncSubs(identities, accounts, unlocked, now)
 
     const newUnlocks: IAccountAchievementUnlocked[] = []
-    for (const { playerId, userId } of identities) {
+    for (const identity of identities) {
+        const { playerId, userId } = identity
         // El auth ha respondido y la cuenta no existe (borrada): no se le da nada
         if (accounts && !accounts.has(userId)) continue
 
-        const metrics = accountMetrics(accounts?.get(userId) ?? null, totals.filter((t) => t.playerId === playerId), now)
+        const metrics = accountMetrics(accounts?.get(userId) ?? null, totals.filter((t) => t.playerId === playerId), now, identity)
         const mine = unlocked.filter((u) => u.userId === userId)
         for (const { unlock } of evaluateAchievements(ACCOUNT_ACHIEVEMENT_DEFINITIONS, mine, { cumulative: metrics }, { playerId, playerName: "", unlockedAt: now })) {
             newUnlocks.push({ userId, playerId, achievementId: unlock.achievementId, reached: unlock.reached, unlockedAt: now })

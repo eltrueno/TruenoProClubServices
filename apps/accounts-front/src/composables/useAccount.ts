@@ -78,15 +78,18 @@ export function useAccount() {
     }
 
     /**
-     * Vincula Discord a la cuenta: va a Discord a página completa y vuelve a la cuenta
-     * (`?discord=ok`, o `?discord=error&error=<código>` si algo falla).
+     * Vincula Discord a la cuenta: va a Discord a página completa y vuelve a `back` (por defecto, a la
+     * cuenta) con `?discord=ok`, o `?discord=error&error=<código>` si algo falla (ver lib/discord).
      */
-    async function linkDiscord() {
-        const { error } = await authClient.linkSocial({
-            provider: "discord",
-            callbackURL: `${SITE_URL}/?discord=ok#conexiones`,
-            errorCallbackURL: `${SITE_URL}/?discord=error`,
-        })
+    async function linkDiscord(back = "/#conexiones") {
+        const returnTo = (result: "ok" | "error") => {
+            const url = new URL(back, SITE_URL)
+            url.searchParams.set("discord", result)
+            // Con un error, Better Auth añade el suyo a la URL: sin #, que lo dejaría detrás
+            if (result === "error") url.hash = ""
+            return url.href
+        }
+        const { error } = await authClient.linkSocial({ provider: "discord", callbackURL: returnTo("ok"), errorCallbackURL: returnTo("error") })
         if (error) throw new Error(error.code || error.message || "No se ha podido conectar con Discord")
     }
 

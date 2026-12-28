@@ -65,6 +65,8 @@ Sobre los logros:
 - **De club** (`shared/achievements.definitions.ts`): una línea por logro (qué mide, cuánto, CasePuntos y apartado; la rareza sale de ellos). Cuentan todos los partidos del jugador en el club.
 - **De cuenta** (`shared/achievements.account.ts`): comunes a todos los clubes, solo para cuentas vinculadas, y no se pierden.
 - **CasePuntos** (`shared/levels.ts`): la suma de todos. Dan el nivel, con su marco, y el puesto en el ranking. Otros servicios lo leen ya resuelto en [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
+- **Bienvenida** (`/bienvenida` en accounts): los primeros pasos de una cuenta: encontrar tu jugador, pedir la vinculación y activar los avisos ([detalle](docs/WEB.md#bienvenida-bienvenida)).
+- **Primeros pasos** en la cuenta: una lista corta para conocer las webs; al completarla, un logro con su fondo y su título ([detalle](docs/WEB.md#primeros-pasos)).
 - **Editar perfil** (`/perfil` en accounts): marco, fondo y título del jugador, que se desbloquean con niveles, logros o siendo sub.
 - **Títulos en juego** (`shared/titles.ts`): Pichichi, Asistente, Cerebro, Mariscal, Muro, Zamora y MVP de cada club, del mes y de la temporada ([reglas](docs/API.md#títulos-en-juego)).
 - **Jugador del mes** (`shared/monthAward.ts`): uno entre todos los clubes, por votación en accounts (`/votar`) del 1 al 5 de cada mes ([reglas](docs/API.md#jugador-del-mes)).
@@ -265,7 +267,7 @@ Con los servicios de producción no se puede probar el login desde localhost (CO
 | auth | http://localhost:3001 |
 
 - **Twitch:** usa las credenciales de `apps/auth/.env`; si ahí no está `TWITCH_CHANNEL_ID`, busca el id del canal de `mr_casemuro` (o `DEV_TWITCH_CHANNEL`).
-- **Entrar sin Twitch:** en el login de accounts aparecen botones para entrar como usuario de prueba (visitante, seguidor, sub, admin). Es un login de desarrollo del auth (`/api/dev/*`) que solo existe con `DEVMODE=true`, `DEV_LOGIN=true` **y** `BETTER_AUTH_URL` en localhost a la vez; en producción no existe. Para probar el login real con Twitch, añade `http://localhost:3001/api/auth/callback/twitch` a las redirect URLs de la app de Twitch.
+- **Entrar sin Twitch:** en el login de accounts aparecen botones para entrar como usuario de prueba (nueva, visitante, seguidor, sub, admin). Es un login de desarrollo del auth (`/api/dev/*`) que solo existe con `DEVMODE=true`, `DEV_LOGIN=true` **y** `BETTER_AUTH_URL` en localhost a la vez; en producción no existe. Para probar el login real con Twitch, añade `http://localhost:3001/api/auth/callback/twitch` a las redirect URLs de la app de Twitch.
 - **Bases de datos:** saca la conexión de `apps/api/.env` (`MONGO_URL`). El auth usa su propia base de desarrollo (`tpcs_auth_dev`). La base del club es la de `apps/api/.env` (casi solo lectura). La compartida (vínculos, solicitudes, fotos globales) es por defecto una **copia de desarrollo** (`tpcs27_shared_dev`), para que lo que pruebes no aparezca en el `/admin` de verdad; con `pnpm dev:local --real-shared` se usa la real. Las subidas de fotos a R2 van desactivadas y la limpieza de vínculos huérfanos no corre en `DEVMODE`.
 - `--only=auth,api` arranca solo algunos. Ctrl+C lo para todo.
 
@@ -516,6 +518,8 @@ About achievements:
 - **Club** ones (`shared/achievements.definitions.ts`): one line each (what it measures, how much, points and category; rarity comes from points, called CasePuntos). They count every match the player played for the club.
 - **Account** ones (`shared/achievements.account.ts`): shared across clubs, only for linked accounts, never lost.
 - **CasePuntos** (`shared/levels.ts`): the sum of them all. They set the level, with its frame, and the ranking position. Other services can read it all resolved from [`GET /styles`](docs/API.md#aspecto-para-otros-servicios).
+- **Welcome** (`/bienvenida` in accounts): an account's first steps: find your player, ask to link it and turn on notifications ([details](docs/WEB.md#bienvenida-bienvenida)).
+- **First steps** in the account: a short list to get to know the sites; finishing it gives an achievement with its own background and title ([details](docs/WEB.md#primeros-pasos)).
 - **Edit profile** (`/perfil` in accounts): the player's frame, background and title, unlocked with levels, achievements or by being a sub.
 - **Live titles** (`shared/titles.ts`): top scorer, assists, passes, best defender, clean sheets (defenders and keepers) and MVP of each club, per month and per season ([rules](docs/API.md#títulos-en-juego)).
 - **Player of the month** (`shared/monthAward.ts`): one across all clubs, voted in accounts (`/votar`) from the 1st to the 5th of each month ([rules](docs/API.md#jugador-del-mes)).
@@ -673,7 +677,7 @@ Mongo-backed tests use `mongodb-memory-server`, which downloads a Mongo binary (
 
 The production services can't be used for sign-in from localhost (CORS, `.casemuro.stream` cookies, Twitch redirect URL). `pnpm dev:local` ([`scripts/dev-local.mjs`](scripts/dev-local.mjs)) starts everything on localhost with the right config, without touching any `.env`: accounts on `:4323`, web (city) on `:4321`, api (city) on `:3010`, auth on `:3001`.
 
-- **Sign in without Twitch:** the accounts login shows buttons to sign in as a test user (visitor, follower, sub, admin). It's an auth dev login (`/api/dev/*`) that only exists when `DEVMODE=true`, `DEV_LOGIN=true` **and** a localhost `BETTER_AUTH_URL` are all set. For the real Twitch login, add `http://localhost:3001/api/auth/callback/twitch` to the Twitch app redirect URLs.
+- **Sign in without Twitch:** the accounts login shows buttons to sign in as a test user (new, visitor, follower, sub, admin). It's an auth dev login (`/api/dev/*`) that only exists when `DEVMODE=true`, `DEV_LOGIN=true` **and** a localhost `BETTER_AUTH_URL` are all set. For the real Twitch login, add `http://localhost:3001/api/auth/callback/twitch` to the Twitch app redirect URLs.
 - **Databases:** the connection comes from `apps/api/.env`. Auth uses its own dev database (`tpcs_auth_dev`); the club database is the one in `apps/api/.env` (mostly read-only); the shared database defaults to a **dev copy** (`tpcs27_shared_dev`) so your tests don't show up in the real `/admin` (`--real-shared` to use the real one). R2 uploads are disabled and the orphan-link sweep doesn't run under `DEVMODE`.
 - `--only=auth,api` starts a subset. Ctrl+C stops everything.
 

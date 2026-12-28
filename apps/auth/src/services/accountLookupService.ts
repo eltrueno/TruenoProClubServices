@@ -1,4 +1,5 @@
 import { ObjectId, type Document, type Filter } from "mongodb"
+import { UserRole } from "@trueno-proclub-services/shared"
 import { db } from "../db/index.js"
 
 /**
@@ -60,6 +61,11 @@ async function fetchPlayerIds(userIds: string[]): Promise<Map<string, string>> {
 }
 
 export const accountLookupService = {
+    /** Las cuentas con rol de admin (para avisarles, ver `GET /api/v1/notify/admins`) */
+    async adminIds(): Promise<string[]> {
+        return (await db.collection("user").find({ role: UserRole.admin }, { projection: { _id: 1 } }).toArray()).map((u) => u._id.toString())
+    },
+
     async lookup(query: LookupQuery): Promise<LookupResult> {
         const ids = query.ids.filter((id) => ObjectId.isValid(id))
         const twitchIds = query.twitchIds.filter((id) => /^\d{1,20}$/.test(id))

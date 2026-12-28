@@ -1,7 +1,7 @@
 import {
-    EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, lastVoteDay, levelRewardsLabel, marketNotificationPath, monthAwardName, raceValue, rewardsLabel, streakText, titleRankingPath,
+    ADMIN_REQUESTS_PATH, EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, lastVoteDay, levelRewardsLabel, FIRST_STEPS_ACHIEVEMENT, marketNotificationPath, monthAwardName, raceValue, rewardsLabel, streakText, titleRankingPath,
     type IMarketNotifyRequest, type INotificationMarket,
-    type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type IPlayerMatchEvent, type ITeamStreakEvent,
+    type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type ILinkRequestEvent, type IPlayerMatchEvent, type ITeamStreakEvent,
     type ITotwPlayerEvent, type NotificationBody, type Streak,
 } from "@trueno-proclub-services/shared"
 import type { PushJob } from "./push.js"
@@ -17,6 +17,7 @@ import type { PushJob } from "./push.js"
  * - TOTW (`totw.player`): sales en el equipo de la semana.
  * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan,
  *   y la votación del jugador del mes (de la comunidad: `community`).
+ * - Una solicitud de vinculación (`account.link.request`, `linkRequestDrafts`): a los admins, que los sabe el auth.
  * - El mercado de fichajes (`marketDraft`): no llega por RabbitMQ sino del bot del mercado, por
  *   `POST /inbox/market` (ver index.ts); es de la comunidad, no de un club (`NOTIFY_COMMUNITY`).
  *
@@ -49,6 +50,7 @@ export const INBOX_KEYS = [
     EVENT_KEYS.teamStreak,
     EVENT_KEYS.totwPlayer,
     EVENT_KEYS.accountUpdate,
+    EVENT_KEYS.linkRequest,
 ]
 
 export const clubLabel = (club: string) => club.charAt(0).toUpperCase() + club.slice(1)
@@ -187,9 +189,9 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 push: { title, body, url, tag },
             }]
             switch (e.kind) {
-                case "linked": return make("account-link", "✅ Cuenta vinculada", `Ya eres ${who}: tus logros y estadísticas cuentan en tu cuenta.`, account, "account-link")
+                case "linked": return make("account-link", "✅ Cuenta vinculada", `Ya eres ${who}. Entra a ponerle marco, fondo y título a tu carta.`, `${urls.accounts}/bienvenida`, "account-link")
                 case "unlinked": return make("account-link", "Cuenta desvinculada", `Tu cuenta ya no está vinculada a ${who}.`, account, "account-link")
-                case "linkRejected": return make("account-link", "Solicitud de vínculo rechazada", `No se ha aprobado tu solicitud para ${who}. Si es un error, habla con un admin.`, account, "account-link")
+                case "linkRejected": return make("account-link", "Solicitud de vínculo rechazada", `No se ha aprobado tu solicitud para ${who}. Si es un error, habla con un admin.`, `${urls.accounts}/bienvenida`, "account-link")
                 case "photo": return make("account-photo", "📸 Foto nueva", `Han actualizado la foto de ${who}.`, player(e.playerId), `account-photo-${e.playerId}`)
                 case "level": {
                     const level = LEVELS.find((l) => l.key === e.level)
@@ -200,6 +202,7 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                         push: { title: `⬆️ ¡Nivel ${level.name}!`, body: `Desbloqueas ${levelRewardsLabel(level.key)}.`, url: `${urls.accounts}/perfil`, tag: "account-level" },
                     }]
                 }
+                case "firstSteps": return make("first-steps", "🎬 ¡Primeros pasos completados!", `Tienes ${rewardsLabel(FIRST_STEPS_ACHIEVEMENT)}. Póntelos.`, `${urls.accounts}/perfil`, "first-steps")
                 case "title":
                 case "titleLost":
                 case "titleWon": {
@@ -238,6 +241,24 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
         default:
             return []
     }
+}
+
+/**
+ * Alguien pide vincular su cuenta: a cada admin. De la comunidad (el vínculo vale para todos los clubes). Si la
+ * misma cuenta vuelve a pedirlo, el aviso nuevo pisa al anterior.
+ */
+export function linkRequestDrafts(admins: string[], content: unknown, urls: PushUrls): Draft[] {
+    const e = (content ?? {}) as Partial<ILinkRequestEvent>
+    if (!e.userId || !e.playerId) return []
+    const userName = e.userName || "Alguien", playerName = e.playerName || "un jugador"
+    return [...new Set(admins)].map((userId) => ({
+        userId, group: `link-request:${e.userId}`, community: true,
+        notification: { kind: "admin", data: { event: "linkRequest", userName, playerId: e.playerId!, playerName } },
+        push: {
+            title: "🔗 Solicitud de vinculación", body: `${userName} dice que es ${playerName}.`,
+            url: `${urls.accounts}${ADMIN_REQUESTS_PATH}`, tag: `link-request-${e.userId}`,
+        },
+    }))
 }
 
 // ── El mercado de fichajes (del bot del mercado, por HTTP) ──

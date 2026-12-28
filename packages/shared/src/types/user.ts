@@ -25,6 +25,11 @@ export interface IAuthUser {
     showPublicName?: boolean | null
     showPublicImage?: boolean | null
     /**
+     * cuenta recién creada que aún no ha pasado por la bienvenida (accounts › /bienvenida). Las de antes no
+     * lo tienen: a esas no se les abre sola
+     */
+    welcomePending?: boolean | null
+    /**
      * antiguos: qué salía en la campana. Ahora va en `INotifyPrefs` (auth, `notify_prefs`); solo se leen
      * como punto de partida de quien aún no ha cambiado nada
      */

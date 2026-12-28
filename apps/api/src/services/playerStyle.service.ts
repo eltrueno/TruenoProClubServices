@@ -1,9 +1,10 @@
 import {
-    BACKGROUNDS, PLAYER_TITLES, SPECIAL_FRAMES, backgroundOf, cleanStyle, isUnlocked, shownStyle, specialFrameOf, subMonths, titleOf, LEVEL_KEYS, isLiveTitle, isRaceTitle,
+    FIRST_STEPS_ACHIEVEMENT, BACKGROUNDS, PLAYER_TITLES, SPECIAL_FRAMES, backgroundOf, cleanStyle, isUnlocked, shownStyle, specialFrameOf, subMonths, titleOf, LEVEL_KEYS, isLiveTitle, isRaceTitle,
     type FrameKey, type IMyPlayerStyle, type IPlayerStyle, type ISavedStyle, type HeldTitle, type LevelKey, type Unlock
 } from "@trueno-proclub-services/shared"
 import { AchievementUnlockedModel, ClubMemberModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import * as AccountAchievementsService from "./accountAchievements.service.js"
+import { markStep } from "./firstSteps.service.js"
 import { clearRankingCache } from "./ranking.service.js"
 import { getHeldTitles } from "./titles.service.js"
 
@@ -97,5 +98,8 @@ export async function setMine(userId: string, patch: StylePatch): Promise<IMyPla
     if (patch.title !== undefined) style.prevTitle = !isLiveTitle(patch.title) ? null : isLiveTitle(saved.title) ? saved.prevTitle ?? null : saved.title
     await PlayerIdentityModel.updateOne({ playerId: mine.playerId, userId }, { $set: { style: { ...style, userId } } })
     clearRankingCache()
+    // Ponerse algo es uno de los primeros pasos. Si era el último, lo que gana ya sale en la respuesta. Lo guardado, guardado está
+    const steps = patch.frame || patch.background || patch.title ? await markStep(userId, "card").catch((err) => { console.error("[first steps]", err); return null }) : null
+    if (steps?.completedAt && !unlocked.has(FIRST_STEPS_ACHIEVEMENT)) mine.unlocked.push(FIRST_STEPS_ACHIEVEMENT)
     return { ...mine, style: shown(style, mine.subMonths ?? null, mine.titles!) }
 }

@@ -1,4 +1,5 @@
 import { base, dice, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
+import { halo } from "./backgroundTeams.js"
 import { CASE_POINTS_ICON } from "./levels.js"
 import type { BackgroundKey } from "./playerStyle.js"
 
@@ -19,6 +20,31 @@ const live: Art = (b) => {
     const bubble = `<path d="M4 3H20Q22.5 3 22.5 5.5V14Q22.5 16.5 20 16.5H10L5 21V16.5H4Q1.5 16.5 1.5 14V5.5Q1.5 3 4 3Z" fill="#a56bff" stroke="#e2d2ff" stroke-width=".9"/><g transform="translate(5.4 3.2) scale(.55)">${stache("#fff")}</g>`
     return base(b, "#6d28d9", "#1b0b3b") + `<g fill="none" stroke="#c9adff" stroke-width="${n(u * 0.06)}">${rings}</g>` +
         scatter(b, (i) => [bubble, stache("#fff"), `<path d="${HEART}" fill="#ff5fa8"/>`][i % 3]!, { turn: 16, gap: 1.6, seed: 37 })
+}
+
+/** La presentación de un fichaje: el panel con los logos, un foco y los flashes de la prensa */
+const photocall: Art = (b) => {
+    const { w, h, u } = b
+    const { x, y, r } = halo(b)
+    const roll = dice(61)
+    const [cw, ch] = [u * 1.5, u * 0.95]
+    const cols = Math.ceil(w / cw / 2) + 1, rows = Math.ceil(h / ch) + 1
+    const shield = "M12 2.5L20.5 5.5V12C20.5 17 17 20.3 12 22 7 20.3 3.500 17 3.5 12V5.5Z"
+    let logos = ""
+    for (let row = 0; row < rows; row++) for (let c = -cols; c <= cols; c++) {
+        logos += `<use href="#${(row + c) % 2 ? "s" : "m"}" x="${n(x + (c + (row % 2 ? 0.5 : 0)) * cw)}" y="${n((row + 0.45) * ch)}"/>`
+    }
+    const k = Math.round((u / 24) * 62) / 100
+    const mark = (id: string, svg: string, size = 1) => `<g id="${id}"><g transform="scale(${n(k * size * 100) / 100}) translate(-12 -12)">${svg}</g></g>`
+    const flash = (fx: number, fy: number, s: number) => {
+        const ray = (len: number, wide: number, turn: number) => `<path d="M0 ${n(-len)}L${n(wide)} 0 0 ${n(len)} ${n(-wide)} 0Z" transform="rotate(${turn})"/>`
+        return `<g transform="translate(${n(fx)} ${n(fy)}) rotate(${n(roll() * 24 - 12)})" fill="#fff"><circle r="${n(s)}" fill="url(#h)"/>${ray(s, s * 0.05, 0)}${ray(s * 0.85, s * 0.05, 90)}${ray(s * 0.45, s * 0.045, 45)}${ray(s * 0.45, s * 0.045, 135)}<circle r="${n(s * 0.13)}"/></g>`
+    }
+    // Alrededor del jugador, nunca detrás de la cara
+    const spots = w === h ? [[-0.82, -0.62, 0.42], [0.86, -0.3, 0.5]] : [[-0.98, -0.42, 0.44], [1.02, -0.62, 0.36], [0.95, 0.42, 0.5], [-0.9, 0.62, 0.32], [-2.1, 0.05, 0.5], [2.1, 0.1, 0.44], [-3.1, -0.4, 0.3], [2.9, -0.45, 0.36]]
+    return base(b, "#26324d", "#0a0e19") + `<defs>${mark("m", stache("#fff"), 1.25)}${mark("s", `<path d="${shield}" fill="none" stroke="#f4c95d" stroke-width="2.2" stroke-linejoin="round"/><g transform="translate(6 6) scale(.5)">${stache("#f4c95d")}</g>`)}</defs>` +
+        glow("l", "#dbe7ff", 0.5) + glow("h", "#eaf2ff", 0.75) + `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 1.9)}" fill="url(#l)"/><g opacity=".62">${logos}</g>` +
+        spots.map(([dx, dy, s]) => flash(x + dx! * r, y + dy! * r, r * s!)).join("")
 }
 
 const galaxy: Art = (b) => {
@@ -115,4 +141,4 @@ const grapes: Art = (b) => {
     return base(b, "#101a4a", "#2b0f3f") + rocket + rockets + scatter(b, (i) => (i % 3 === 0 ? bunch : ""), { turn: 14, gap: 1.5, seed: 67 })
 }
 
-export const THEME_ART = { live, galaxy, cardTable, brickWall, mineirazo, derby, grapes } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>
+export const THEME_ART = { live, photocall, galaxy, cardTable, brickWall, mineirazo, derby, grapes } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>

@@ -6,7 +6,7 @@ import { ApiError, clubApi } from "./api"
  * Jugador del mes. La votación es una sola y está en la base compartida: vale el api de cualquier club, así que si uno
  * está caído se pregunta al siguiente. Lo que conteste (que no se puede votar, por ejemplo) sí es la respuesta.
  */
-async function anyClub<T>(call: (api: ReturnType<typeof clubApi>) => Promise<T>, clubs: ClubLink[] = CLUBS): Promise<T> {
+export async function anyClub<T>(call: (api: ReturnType<typeof clubApi>) => Promise<T>, clubs: ClubLink[] = CLUBS): Promise<T> {
     const [club, ...rest] = clubs
     try {
         return await call(clubApi(club!))

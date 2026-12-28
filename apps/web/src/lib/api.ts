@@ -1,6 +1,6 @@
 import type {
     ApiResponse, IAchievementDefinitionWithStats, IAverageStats, IClub, IClubMember, ILinkRequest,
-    IMatch, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITOTW, IMemberTotwAppearances
+    IMatch, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITOTW, IMemberTotwAppearances, IFirstSteps, VisitStep
 } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
@@ -75,6 +75,10 @@ export const tpcsApi = {
         /** Logros de cuenta de la cuenta con sesión (solo se usan sus ids: qué ocultos puede ver) */
         getMyAchievements: () => api<{ achievements: { achievementId: string }[] }>("/members/me/achievements", { credentials: true }),
         requestLink: (playerId: string) => api<ILinkRequest>("/members/me/link-request", { method: "POST", body: { playerId }, credentials: true }),
+        /** Los primeros pasos de la cuenta con sesión */
+        getSteps: () => api<IFirstSteps>("/members/me/steps", { credentials: true }),
+        /** Apunta uno de los primeros pasos de la cuenta */
+        markStep: (step: VisitStep) => api<IFirstSteps>("/members/me/steps", { method: "POST", body: { step }, credentials: true }),
         cancelLinkRequest: () => api<{ cancelled: boolean }>("/members/me/link-request", { method: "DELETE", credentials: true }),
     },
 

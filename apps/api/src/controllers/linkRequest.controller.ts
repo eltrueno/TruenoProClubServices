@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express"
 import * as LinkRequestService from "../services/linkRequest.service.js"
 import { logAdminAction } from "../services/adminAudit.service.js"
-import { publishAccountEvent } from "../services/events.service.js"
+import { publishAccountEvent, publishLinkRequest } from "../services/events.service.js"
 
 const ok = (res: Response, response: unknown) => res.json({ status: { code: 200, message: "Ok" }, response })
 
@@ -21,7 +21,9 @@ async function createMyLinkRequest(req: Request, res: Response, next: NextFuncti
         if (!req.user) return next(new Error("ERROR_BAD_REQUEST"))
         const playerId = typeof req.body?.playerId === "string" ? req.body.playerId.trim() : ""
         if (!playerId) return next(new Error("ERROR_BAD_REQUEST"))
-        ok(res, await LinkRequestService.create(req.user, playerId))
+        const request = await LinkRequestService.create(req.user, playerId)
+        publishLinkRequest(request)
+        ok(res, request)
     } catch (err) {
         const msg = err instanceof Error ? err.message : ""
         if (msg === "ALREADY_LINKED" || msg === "PLAYER_TAKEN") {

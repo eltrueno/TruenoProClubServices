@@ -9,7 +9,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue"
 import {
-    BACKGROUNDS, LEVELS, NO_STYLE, clubShortName, PLAYER_TITLES, SPECIAL_FRAMES, SUB_TITLE, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf,
+    BACKGROUNDS, FIRST_STEPS_ACHIEVEMENT, LEVELS, NO_STYLE, rewardsLabel, clubShortName, PLAYER_TITLES, SPECIAL_FRAMES, SUB_TITLE, backgroundOf, backgroundUrl, hasLevel, isSecretUnlock, isUnlocked, levelArtUrl, levelFor, lookOf,
     specialFrameOf, subTitleName, titleOf, unlockHint, type Background, type FrameKey, type IMyPlayerStyle, type IPlayerStyle, type Unlock
 } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
@@ -125,13 +125,17 @@ async function save() {
         const club = judgeOf(f)
         byClub.set(club, { ...byClub.get(club), [f]: draft[f] })
     }
+    let finished = false
     try {
         // De uno en uno: cada api guarda el aspecto entero con lo suyo cambiado
         for (const [club, patch] of byClub) {
-            await clubApi(club).setMyStyle(patch)
+            const mine = await clubApi(club).setMyStyle(patch)
+            // Personalizar la carta puede ser el último de los primeros pasos: lo ganado sale al momento
+            if (mine.unlocked.includes(FIRST_STEPS_ACHIEVEMENT) && !unlocked.value.has(FIRST_STEPS_ACHIEVEMENT)) finished = true
+            answers.value = answers.value.map((a) => (a.club.id === club.id ? { club, mine } : a))
             saved.value = { ...saved.value, ...patch }
         }
-        toast("Perfil guardado. En las webs se ve en un minuto")
+        toast(finished ? `Guardado, y primeros pasos completados. Tienes ${rewardsLabel(FIRST_STEPS_ACHIEVEMENT)}` : "Perfil guardado. En las webs se ve en un minuto")
     } catch (e) {
         const code = e instanceof ApiError ? e.code : ""
         toast(code === "STYLE_LOCKED" ? "Eso todavía no lo tienes desbloqueado" : code === "NOT_LINKED" ? "Tu cuenta ya no tiene un jugador vinculado" : "No se ha podido guardar. Inténtalo otra vez", "error")
@@ -166,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
         <div v-else-if="state === 'unlinked'" class="rounded-box bg-base-200 shadow-md p-6 text-center">
             <p class="font-black text-lg">Primero, vincula tu jugador</p>
             <p class="text-base-content/75 mt-1">El marco, el fondo y el título se ponen a tu jugador.</p>
-            <a href="/#mi-jugador" class="btn btn-primary mt-4">Vincular mi jugador</a>
+            <a href="/bienvenida?redirect=/perfil" class="btn btn-primary mt-4">Vincular mi jugador</a>
         </div>
 
         <div v-else class="grid lg:grid-cols-[22rem_minmax(0,1fr)] gap-6 items-start">
