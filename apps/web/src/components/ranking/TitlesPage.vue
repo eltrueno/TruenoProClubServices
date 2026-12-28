@@ -4,20 +4,21 @@
  * uno solo (`&titulo=pichichi`), y debajo el jugador del mes (`&titulo=jugador-del-mes`, que se vota) y el palmarés: quién ganó cada mes ya acabado. Los calcula el worker (ver shared/titles.ts).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS, MONTH_AWARD, SEASON, TITLE_MIN_GAMES, TITLE_RACES, isMonth, monthAwardPath, periodName, raceBySlug, racesIn, raceValue, titleRace, titleRankingPath, type TitleHolder, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS, MONTH_AWARD, SEASON, TITLE_RACES, isMonth, monthAwardPath, periodName, raceBySlug, racesIn, raceValue, titleRace, titleRankingPath, type TitleHolder, type TitleRaceKey } from "@trueno-proclub-services/shared"
 import EmptyState from "@/components/ui/EmptyState.vue"
 import LevelAvatar from "@/components/levels/LevelAvatar.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { CLUB } from "@/config/club"
 import MonthAwardSection from "./MonthAwardSection.vue"
+import MonthPicker from "./MonthPicker.vue"
 import TitleRaceCard from "./TitleRaceCard.vue"
+import TitlesHelp from "./TitlesHelp.vue"
 import VoteBanner from "./VoteBanner.vue"
 import { useAuth } from "@/composables/useAuth"
 import { useMembers } from "@/composables/useMembers"
 import { useMonthAward } from "@/composables/useMonthAward"
 import { useRanking } from "@/composables/useRanking"
 import { useTitles } from "@/composables/useTitles"
-import { editProfileUrl, rankingUrl } from "@/lib/accounts"
 import { navTop } from "@/lib/navOffset"
 import { RACE_ICONS, RACE_SHORT } from "@/lib/raceIcons"
 import { getQueryParam, monthWinnerUrl, routes, setQueryParams, shareUrls } from "@/lib/query"
@@ -70,10 +71,17 @@ const failed = computed(() => hasError.value || !!old.value?.hasError.value)
 const retry = () => { void load(true); void old.value?.load(true) }
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
-/** «Nov 2026» */
-const shortMonth = (period: string) => `${capital(periodName(period)).slice(0, 3)} ${period.slice(0, 4)}`
 const OPTIONS = [{ value: "month", label: "Este mes", svg: ACHIEVEMENT_CATEGORY_ICONS.curiosities.solid }, { value: "season", label: "Temporada", svg: ACHIEVEMENT_ICONS.crown.solid }]
 const heading = computed(() => (current.value ? (current.value.period === SEASON.key ? `Temporada ${SEASON.name}` : capital(periodName(current.value.period))) : ""))
+/** Para elegir otro mes: cada uno con quien fue su Pichichi */
+const pastMonths = computed(() => data.value.winners.map(({ period, holders: { goals } }) => ({
+    period, best: goals && { name: nameOf(goals), value: raceValue("goals", goals.value), image: imageFor(goals.playerId), look: lookOf(goals.playerId) },
+})))
+/** Quien lleva ahora uno de la temporada, para los ejemplos de TitlesHelp */
+const seasonHolder = (key: TitleRaceKey) => {
+    const h = data.value.season.races[key]?.holder
+    return h ? { name: nameOf(h), value: raceValue(key, h.value), image: imageFor(h.playerId), look: lookOf(h.playerId) } : null
+}
 const nameOf = (h: TitleHolder) => memberFor(h.playerId)?.playerName ?? h.playerName
 function open(period: string, only: TitleRaceKey | "all" = "all") {
     view.value = isMonth(period) && !months.value.includes(period) ? "month" : period === SEASON.key ? "season" : period
@@ -123,21 +131,14 @@ watch(race, showRace, { flush: "post" })
                     <button v-for="o in OPTIONS" :key="o.value" type="button" :aria-pressed="view === o.value" class="tile" @click="view = o.value">
                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" v-html="o.svg"></svg>{{ o.label }}
                     </button>
-                    <!-- El desplegable del navegador, invisible encima del botón -->
-                    <label v-if="months.length" class="tile relative" :class="isMonth(view) && 'on'">
-                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" v-html="ACHIEVEMENT_ICONS.clock.solid"></svg>
-                        <span aria-hidden="true">{{ isMonth(view) ? shortMonth(view) : "Otro mes" }}</span>
-                        <svg class="size-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-                        <select class="absolute inset-0 size-full opacity-0 cursor-pointer" aria-label="Meses anteriores" :value="isMonth(view) ? view : ''" @change="view = ($event.target as HTMLSelectElement).value || 'month'">
-                            <option class="bg-base-200 text-base-content" value="">Este mes</option>
-                            <option v-for="m in months" :key="m" class="bg-base-200 text-base-content" :value="m">{{ capital(periodName(m)) }}</option>
-                        </select>
-                    </label>
+                    <MonthPicker v-if="months.length" v-model="view" :months="pastMonths" />
                 </div>
                 <!-- En el móvil se desliza; con sitio, todos a la vista con el icono encima -->
                 <div ref="raceRow" role="group" aria-label="Qué título ver" class="races flex gap-1 max-md:-mx-2 max-md:px-2 max-md:overflow-x-auto md:grid md:grid-cols-9 flex-1 min-w-0">
                     <button v-for="o in RACE_OPTIONS" :key="o.value" type="button" :aria-pressed="race === o.value" :title="o.title" class="tile tall" @click="race = o.value">
                         <svg class="size-4 md:size-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" v-html="RACE_ICONS[o.value]"></svg>{{ o.label }}
+                        <!-- Solo la de la temporada: la corona de su botón -->
+                        <svg v-if="seasonOnly(o.value) && view !== 'season'" class="season-only" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" v-html="ACHIEVEMENT_ICONS.crown.solid"></svg>
                     </button>
                 </div>
             </div>
@@ -197,28 +198,20 @@ watch(race, showRace, { flush: "post" })
             </ol>
         </section>
 
-        <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="como-va">
-            <h2 id="como-va" class="text-xl font-black">Cómo va esto</h2>
-            <ul class="list-disc pl-5 mt-2 space-y-1.5 text-sm text-base-content/85">
-                <li>Cada título es de uno solo: lo lleva quien va primero y lo pierde si alguien le pasa.</li>
-                <li>Hay que haber jugado {{ TITLE_MIN_GAMES.month }} partidos en el mes o {{ TITLE_MIN_GAMES.season }} en la temporada.</li>
-                <li>Cerebro, Mariscal, Muro y Zamora solo cuentan los partidos jugados de medio, de defensa o de portero. En la temporada bastan {{ TITLE_MIN_GAMES.seasonPosition }} en esa posición.</li>
-                <li>«El más buscado» es solo de la temporada, y quien lo lleva puede ponerse el fondo «Se busca».</li>
-                <li>Si tienes tu jugador vinculado, te lo puedes poner bajo el nombre en <a :href="editProfileUrl()" class="link font-semibold">Editar perfil</a>.</li>
-            </ul>
-            <a :href="rankingUrl()" class="btn btn-sm btn-primary rounded-xl mt-4">Ver el ranking de CasePuntos</a>
-        </section>
+        <TitlesHelp :example="seasonHolder('goals')" :wanted="seasonHolder('redCards')" @open="(key) => open(SEASON.key, key)" />
     </div>
 </template>
 
 <style scoped>
 .tile { display: flex; align-items: center; justify-content: center; gap: 0.3125rem; min-width: 0; min-height: 2.25rem; padding-inline: 0.25rem; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 700; line-height: 1.1; white-space: nowrap; cursor: pointer; transition: background-color 0.15s; }
 .tile:hover { background: color-mix(in oklab, var(--color-base-content) 12%, transparent); }
-.tile[aria-pressed="true"], .tile.on { background: var(--color-primary); color: var(--color-primary-content); }
-.tile:focus-visible, .tile:has(:focus-visible) { outline: 2px solid var(--color-base-content); outline-offset: -2px; }
+.tile[aria-pressed="true"] { background: var(--color-primary); color: var(--color-primary-content); }
+.tile:focus-visible { outline: 2px solid var(--color-base-content); outline-offset: -2px; }
+.tall { position: relative; }
+.season-only { width: 0.75rem; height: 0.75rem; flex-shrink: 0; opacity: 0.7; }
 .races { scrollbar-width: none; overscroll-behavior-x: contain; }
 .tall:not([aria-pressed="true"], :hover) { background: color-mix(in oklab, var(--color-base-100) 60%, transparent); }
 @media (width < 48rem) { .tall { flex-shrink: 0; min-height: 2.5rem; padding-inline: 0.75rem; } }
 /* Con sitio, el icono encima del nombre */
-@media (width >= 48rem) { .tall { flex-direction: column; min-height: 3rem; font-size: 0.6875rem; } }
+@media (width >= 48rem) { .tall { flex-direction: column; min-height: 3rem; font-size: 0.6875rem; } .season-only { position: absolute; top: 0.25rem; right: 0.375rem; } }
 </style>

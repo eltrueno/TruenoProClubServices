@@ -2,6 +2,7 @@
 /** El jugador del mes en /ranking: el de `period` (un enlace compartido) o el vigente y, si aún no hay, cuándo se vota */
 import { computed } from "vue"
 import { MONTH_AWARD, MONTH_VOTE, isMonth, monthAwardName, monthWord, periodName, type IMonthAward } from "@trueno-proclub-services/shared"
+import MonthAwardTeaser from "./MonthAwardTeaser.vue"
 import MonthWinnerCard from "@/components/levels/MonthWinnerCard.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { voteUrl } from "@/lib/accounts"
@@ -23,7 +24,8 @@ const nextVote = computed(() => new Date(props.award.next.opensAt).toLocaleDateS
         <MonthWinnerCard v-if="winner" class="mt-4" :winner="winner" :href="monthWinnerUrl(winner)">
             <template #actions><ShareButton variant="glass" :url="shareUrls.monthAward(winner.period)" :title="`${winner.playerName}, ${monthAwardName(winner.period)}`" /></template>
         </MonthWinnerCard>
-        <p class="mt-4 text-sm text-base-content/85">
+        <MonthAwardTeaser v-else class="mt-4" :award="award" />
+        <p v-if="winner" class="mt-4 text-sm text-base-content/85">
             <template v-if="award.voting">Ahora se vota el de {{ monthWord(award.voting.period) }}. <a :href="voteUrl()" class="link font-semibold">Votar</a></template>
             <template v-else-if="award.counting">Contando los votos de {{ monthWord(award.counting) }}: en unos minutos se sabrá.</template>
             <template v-else>El de {{ monthWord(award.next.period) }} se vota del 1 al {{ MONTH_VOTE.lastDay }} de {{ nextVote }}. <a :href="voteUrl()" class="link font-semibold">Cómo funciona</a></template>
