@@ -344,7 +344,9 @@ Reglas:
 - **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
 - **Apoyo**: una tarjeta descartable en las dos primeras semanas de la cuenta, y el menú de cuenta sin sesión explica qué ganas al entrar.
 - **Colores**: el rojo del City (`#c80d0d`) funde con el granate del United (`#b90a34`) de izquierda a derecha.
-- **Logo** (`public/favicon.svg`; en la cabecera, `public/logo.svg`, el mismo recortado al escudo para que cuadre con el texto): la silueta del escudo con el degradado rojo → granate y un candado. Los PNG de `public/icons` (app, iPhone, máscara de Android y el icono pequeño de las notificaciones) salen de él.
+- **Logo**: un candado con bigote (el icono de los logros ocultos) con el degradado rojo → granate. Es `public/favicon.svg`; en la cabecera, `public/logo.svg`, el mismo sin márgenes.
+  - Los PNG de `public/icons` llevan el mismo dibujo; los opacos (iPhone y máscara de Android), en blanco sobre el rojo.
+  - Al cambiarlo, sube el `?v=` en `Layout.astro` y `manifest.webmanifest`: los navegadores guardan el icono por su url.
 
 ### Panel admin
 

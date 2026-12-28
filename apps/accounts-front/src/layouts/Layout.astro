@@ -27,10 +27,11 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="robots" content="noindex, nofollow" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<!-- ?v=: súbelo al cambiar el logo (también en el manifest), que los navegadores guardan el icono por su url -->
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
 		<!-- Instalable como app (Android, escritorio; iPhone con «Añadir a pantalla de inicio») -->
 		<link rel="manifest" href="/manifest.webmanifest" />
-		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
 		<meta name="apple-mobile-web-app-title" content="Casemuro" />
 		<link rel="canonical" href={`${SITE_URL}${pathname}`} />
 		<meta name="description" content={description} />
@@ -73,8 +74,8 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 
 		<header class:list={["w-full mx-auto px-3 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-2 sm:gap-4", wide ? "max-w-6xl" : "max-w-3xl"]}>
 			<a href="/" class="flex items-center gap-2.5 group shrink-0" aria-label="Casemuro">
-				<!-- Logo: el escudo con el candado (logo.svg: el favicon recortado al escudo, para que cuadre con el texto) -->
-				<img src="/logo.svg" alt="" class="h-8 w-auto drop-shadow" width="27" height="32" />
+				<!-- Logo: el candado con bigote (logo.svg: el favicon sin márgenes, para que cuadre con el texto) -->
+				<img src="/logo.svg?v=2" alt="" class="h-8 w-auto drop-shadow" width="27" height="32" />
 				<span class="text-xl min-[360px]:text-2xl leading-none font-black tracking-tight uppercase text-brand">Casemuro</span>
 			</a>
 			<div class="flex items-center gap-2">
