@@ -16,6 +16,10 @@ const playerIdentitySchema = new Schema<IPlayerIdentity>(
         sub: {
             type: new Schema({ userId: String, since: { type: Date, default: null }, days: { type: Number, default: 0 } }, { _id: false }),
             default: undefined
+        },
+        hidden: {
+            type: new Schema({ at: { type: Date, required: true }, by: { type: String, default: null }, name: { type: String, default: "" } }, { _id: false }),
+            default: undefined
         }
     },
     { timestamps: true, versionKey: false, collection: "players" }

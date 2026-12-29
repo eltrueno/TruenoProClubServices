@@ -1,12 +1,14 @@
-# Las webs: la del club y accounts
+# Las webs: la del club, accounts y el mercado
 
-Qué hay en cada página y dónde está el código. La web del club es [`apps/web`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web) y la de la cuenta y el panel admin, [`apps/accounts-front`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/accounts-front). Las dos son Astro 7 + Vue 3 + Tailwind CSS 4 + DaisyUI 5, 100 % estáticas.
+Qué hay en cada página y dónde está el código. La web del club es [`apps/web`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web) y la de la cuenta y el panel admin, [`apps/accounts-front`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/accounts-front). El mercado de fichajes tiene la suya, [`apps/market-front`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/market-front), con el aspecto de accounts. Todas son Astro 7 + Vue 3 + Tailwind CSS 4 + DaisyUI 5, 100 % estáticas.
 
 Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com/eltrueno/TruenoProClubServices/tree/main/packages/ui): niveles, logros, iconos de redes, la foto por defecto de un jugador y el color de cada notificación.
 
 - Se importa por archivo: `@trueno-proclub-services/ui/levels/LevelAvatar.vue`, `…/ui/lib/playerImage`.
 - No se compila aparte: lo hace cada web. Tailwind ve sus clases por el `@source` de cada `global.css`.
 - Dentro no vale `@/`, que en cada web apunta a un sitio distinto.
+
+**En el pie de todas las webs** está la lista «También en la comunidad», con todas las demás: los clubes, el mercado, la cuenta y el estado. Si se añade una web, hay que ponerla en tres sitios: `Footer.astro` de `apps/web`, `Footer.astro` de `apps/accounts-front` (sirve también al mercado) y `src/page.js` de `apps/status`.
 
 - [Web del club](#web-del-club)
   - [Cómo se construye y despliega](#cómo-se-construye-y-despliega)
@@ -24,8 +26,11 @@ Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com
   - [La cuenta](#la-cuenta)
   - [Votar al jugador del mes](#votar-al-jugador-del-mes)
   - [Panel admin](#panel-admin)
-  - [Mercado de fichajes](#mercado-de-fichajes)
   - [Despliegue en Cloudflare](#despliegue-en-cloudflare)
+- [Mercado de fichajes](#mercado-de-fichajes)
+  - [Cómo está hecho](#cómo-está-hecho)
+  - [Buscadores y enlaces compartidos](#buscadores-y-enlaces-compartidos)
+  - [Publicarlo](#publicarlo)
 
 ---
 
@@ -248,6 +253,8 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
 - **Accesibilidad**: con el teclado, lo primero es «Saltar al contenido»; cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
+- **Barra de estado** (también en `SiteNotice.astro`; en accounts, `StatusBar.astro`): si algo no funciona o el operador del visitante nos bloquea por el fútbol, con enlace a la [página de estado](STATUS). Se pide con el navegador ya tranquilo y se puede cerrar.
+- **«No conseguimos conectar»** (`/sw.js`): la página que sale en vez del error del navegador cuando la web no abre. [Cómo va](STATUS#dónde-se-ve).
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
   - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
   - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo, tus logros, los [primeros pasos](#primeros-pasos) y que empieza un directo en Twitch;
@@ -327,7 +334,7 @@ Reglas:
 
 ### Menú
 
-- **`SiteNav.vue`**: Mi cuenta · Notificaciones (con `PUBLIC_NOTIFIER_URL`) · Ranking · Mercado · Admin (solo admins) · Clubes (menú con las webs de los clubes).
+- **`SiteNav.vue`**: Mi cuenta · Notificaciones (con `PUBLIC_NOTIFIER_URL`) · Ranking · Admin (solo admins) · Webs (los clubes y el mercado, que son otras webs; menú con las webs de los clubes).
 - En escritorio va en la cabecera (en tablet, solo iconos); **en móvil (menos de 768 px), una barra fija abajo**. Su alto es `--nav-h` (global.css): el body deja ese hueco y lo fijo de abajo (avisos, la barra de guardar del panel) se pone encima.
 - **«← City»**: si se llega desde la web de un club (el referrer, o el `redirect` del login), se recuerda en la pestaña y sale un botón para volver.
 
@@ -345,9 +352,11 @@ Reglas:
   - «Ver todas mis notificaciones» lleva al historial.
 - **Instalable como app**: `manifest.webmanifest` e iconos en `public/icons` (el de máscara para Android y el de iPhone). En Android y escritorio, la tarjeta de avisos ofrece «Instalar app» cuando el navegador lo permite.
   - **Las webs de los clubes dentro de la app** (`scope_extensions` del manifest): al ir a City o United desde la app instalada, se abren en la misma ventana, sin la barra de navegador. Cada web publica `/.well-known/web-app-origin-association` (en `apps/web/public`) diciendo que acepta a accounts. Va en Chrome y Edge recientes (en escritorio seguro; en Android, según versión); en iPhone sigue saliendo la hoja de Safari.
-- **Service worker** (`public/sw.js`): **solo push** (enseña la notificación, abre su página al tocarla y renueva la suscripción). No guarda nada en caché: cada despliegue se ve al momento.
+- **Service worker** (`public/sw.js`): el push (enseña la notificación, abre su página al tocarla y renueva la suscripción) y la página de [«no conseguimos conectar»](STATUS#dónde-se-ve) (`/sw-offline.js`). No guarda nada en caché: cada despliegue se ve al momento.
 - **Páginas**: perfil y sincronización con Twitch, conexiones (conectar / desconectar Discord, para que el bot sepa a quién mencionar), **Mi jugador** (de todos los clubes a la vez: una cuenta = un EA ID), privacidad y borrar la cuenta.
-- **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
+- **Login**: la casilla es la edad mínima (14 años) y las condiciones de uso. La privacidad no se acepta, se informa: debajo va el resumen que pide la ley (quién trata los datos, para qué y qué derechos hay) con el enlace a la política.
+- **Privacidad** (Ajustes): si se ven en tu ficha tu nombre y tu foto de Twitch, y, con jugador vinculado, **pedir que se oculte** (`HidePlayerRow.vue`). Lo aprueba un admin; volver a salir es inmediato. Qué cambia al ocultarse: [API](API#conceptos).
+- **Legal**: la política de privacidad (`/privacidad`), el aviso legal (`/aviso-legal`) y los créditos y licencias (`/licencias`). Las tres usan `src/layouts/LegalPage.astro`, que saca el índice de los `<h2>`. **Al guardar un dato nuevo de alguien, hay que contarlo en `/privacidad`** y cambiar la fecha. La lista de `/licencias` sale de `src/data/licenses.json`, que genera `pnpm licenses`: hay que volver a ejecutarlo y commitear el JSON al cambiar dependencias.
 - **Apoyo**: una tarjeta descartable en las dos primeras semanas de la cuenta, y el menú de cuenta sin sesión explica qué ganas al entrar.
 - **Colores**: el rojo del City (`#c80d0d`) funde con el granate del United (`#b90a34`) de izquierda a derecha.
 - **Logo**: un candado con bigote (el icono de los logros ocultos) con el degradado rojo → granate. Es `public/favicon.svg`; en la cabecera, `public/logo.svg`, el mismo sin márgenes.
@@ -366,8 +375,8 @@ Reglas:
 | Sección | Qué hay |
 |---|---|
 | ***Del club*** | *(siguen al club elegido)* |
-| **Solicitudes** | Las de vinculación pendientes |
-| **Jugadores** | Una sola lista con los de todos los clubes, con los escudos de dónde ha jugado. Su ventana: foto (editor de encuadre a 400×450, subida a R2), cuenta vinculada y sus datos, solicitudes (quién la aprobó o rechazó y cuándo) e historial de logros |
+| **Solicitudes** | Las pendientes: vincular una cuenta a un jugador, u ocultar el suyo en las webs |
+| **Jugadores** | Una sola lista con los de todos los clubes, con los escudos de dónde ha jugado. Su ventana: foto (editor de encuadre a 400×450, subida a R2), cuenta vinculada y sus datos, solicitudes (quién la aprobó o rechazó y cuándo) e historial de logros. También se oculta en las webs o se vuelve a mostrar, y hay un filtro «Ocultos». Al final, **Ocultar a un rival** (`AdminHidden.vue`), por su nombre exacto |
 | **Partidos** | Los últimos de cada club, para marcarlos como nulos o devolverlos al automático, con un filtro «Para revisar» (nulos, desconexiones, penaltis, partidos cortos) |
 | **Bot y avisos** | Los de un club (con «Todos», pide elegir uno), se aplica sin reiniciar (ver [RabbitMQ: ajustes](RABBITMQ#ajustes-del-club)). Si hay cambios sin guardar, pregunta antes de cambiar de club o de sección |
 | **Sistema** | El estado del club (o de todos) y lo que se lanza a mano (abajo). El registro de acciones enseña las de ese club y las globales |
@@ -467,35 +476,6 @@ Una lista en la cuenta (`components/account/FirstStepsCard.vue`) que se marca so
 - **Leer**: pulsar una te lleva a su sitio y la marca; la ✓ la marca sin moverte; «Marcar todas como leídas» marca las de todos los sitios, también en las campanas.
 - **Datos**: `GET /notifications/history` del notifier ([RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push)). Su `ALLOWED_ORIGINS` tiene que incluir accounts.
 
-### Mercado de fichajes
-
-`/mercado` (enlace en la cabecera): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Se ve todo sin cuenta; **con cuenta** también se publica y se gestiona lo tuyo. Hablar, en Discord.
-
-- **De dónde sale**: la api del bot en `PUBLIC_MARKET_API_URL`. Sin ella, la página dice que no está disponible.
-  - leer: `GET /listings` (cacheada 30 s allí);
-  - escribir: `/me` y `/listings…` con la cookie de sesión de la cuenta (`credentials: "include"`); el bot la valida contra el auth (`/api/auth/get-session`). Cliente en `src/lib/marketApi.ts`.
-- **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
-- **Qué hay**:
-  - **una sola barra** (fija arriba al bajar, en escritorio): pestañas Jugadores / Equipos con cuántos hay, buscador y, debajo, los filtros;
-  - **filtros** (`FilterMenu.vue`): posición, días y liga son botones que dicen lo que hay puesto y abren sus opciones (debajo del botón; en móvil, un panel desde abajo). «Verificados» y «Míos» (solo si tienes alguno) se encienden al pulsarlos. Todo queda en la URL;
-  - **orden**, junto a cuántos salen: verificados primero (por defecto; luego los de Discord vinculado), últimos actualizados, últimos publicados, mejor valorados o más interesados;
-  - **cada tarjeta** (`MarketCard.vue`): quién, posiciones (con los colores del juego: portero naranja, defensa amarillo, medio verde, delantero azul), días («Lunes a viernes», «Fines de semana»…), un trozo de lo que cuenta, reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
-  - **fechas** (`MarketDates.vue`): «Publicado hace 8 días» y, si después se ha editado o renovado, «Actualizado hace 3 h», con la misma regla que la tarjeta de Discord (más de un minuto entre las dos). «Nuevo» los dos primeros días;
-  - **el anuncio entero** (`MarketDetail.vue`): al pulsar la tarjeta, en una ventana. Tiene **enlace directo** (`/mercado?anuncio=<id>`, «Copiar enlace»); si ya no está, lo dice;
-  - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
-  - **Discord vinculado** (`linked`): tiene cuenta de aquí con su Discord, pero aún sin jugador. Sale en azul («🔗»); «verificados primero» los pone justo detrás de los verificados;
-  - **Tus anuncios** (`MyListings.vue`), dentro de la cabecera, según cómo tengas la cuenta:
-    - sin sesión → entrar; sin Discord conectado → conectarlo; fuera del servidor de Discord → unirte;
-    - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);
-    - botones para publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
-  - **Publicar / editar** (`MarketForm.vue`): los mismos campos y límites que los formularios de Discord. El bot publica o actualiza la tarjeta en el canal que toca y editar cuenta como «sigo buscando». Los errores salen junto al campo.
-    - **El EA ID sale puesto** si tu cuenta tiene un jugador vinculado (el último nombre que se le ha visto, del api de los clubes); se puede cambiar. Si no lo hay o no responden, se escribe a mano.
-  - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar), que se abre en una capa por encima (popover) para que la tarjeta no lo recorte. Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
-  - Si no puedes publicar desde aquí, la cabecera lleva a «Publicar en Discord» (la invitación la da el bot).
-- **Reglas**: las pone el bot, no esta página (una de cada tipo, quién puede tocar qué, límite de cambios por persona).
-- **Privacidad**: la api pública no da la foto de Discord (la tarjeta pinta la inicial) y tapa los teléfonos de los textos («[teléfono oculto]»). Lo tuyo te llega tal cual, en `/me`: el formulario de editar lo carga de ahí, para no guardar el texto tapado.
-- **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier).
-
 ### Despliegue en Cloudflare
 
 Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de Cloudflare: compila y publica solo con cada push a `main` (no hay Action ni secrets en GitHub). Config en [`wrangler.jsonc`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/accounts-front/wrangler.jsonc). Puesta en marcha, una vez:
@@ -509,7 +489,69 @@ Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de C
    | Deploy command | `npx wrangler deploy --config apps/accounts-front/wrangler.jsonc` |
    | Root directory | vacío (la raíz del repo) |
    | Production branch | `main`, sin builds de otras ramas |
-   | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` y `PUBLIC_MARKET_API_URL` (opcionales) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
+   | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` (opcional) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
    | Build watch paths | `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*`, `packages/ui/*` |
 
 3. *Settings → Domains & Routes → Add → Custom domain* → `accounts.casemuro.stream` (el DNS y el certificado se crean solos).
+
+## Mercado de fichajes
+
+En [mercado.casemuro.stream](https://mercado.casemuro.stream) (`apps/market-front`): el mercado del Discord de la comunidad, el del **bot del mercado** (repo aparte, `ProclubsMarketBot`). Se ve todo sin cuenta; **con cuenta** también se publica y se gestiona lo tuyo. Hablar, en Discord.
+
+- **De dónde sale**: la api del bot en `PUBLIC_MARKET_API_URL`. Sin ella, la página dice que no está disponible.
+  - leer: `GET /listings` (cacheada 30 s allí);
+  - escribir: `/me` y `/listings…` con la cookie de sesión de la cuenta (`credentials: "include"`); el bot la valida contra el auth (`/api/auth/get-session`). Cliente en `src/lib/marketApi.ts`.
+- **Desacoplado**: el contrato se copia en `src/lib/market.ts` (no se importa nada del bot) y lo que no conozca no se pinta. TPCS no toca su base de datos ni él la nuestra.
+- **Qué hay**:
+  - **una sola barra** (fija arriba al bajar, en escritorio): pestañas Jugadores / Equipos con cuántos hay, buscador y, debajo, los filtros;
+  - **filtros** (`FilterMenu.vue`): posición, días y liga son botones que dicen lo que hay puesto y abren sus opciones (debajo del botón; en móvil, un panel desde abajo). «Verificados» y «Míos» (solo si tienes alguno) se encienden al pulsarlos. Todo queda en la URL;
+  - **orden**, junto a cuántos salen: verificados primero (por defecto; luego los de Discord vinculado), últimos actualizados, últimos publicados, mejor valorados o más interesados;
+  - **cada tarjeta** (`MarketCard.vue`): quién, posiciones (con los colores del juego: portero naranja, defensa amarillo, medio verde, delantero azul), días («Lunes a viernes», «Fines de semana»…), un trozo de lo que cuenta, reputación 👍/👎, interesados y «Ver en Discord» (el mensaje del anuncio);
+  - **fechas** (`MarketDates.vue`): «Publicado hace 8 días» y, si después se ha editado o renovado, «Actualizado hace 3 h», con la misma regla que la tarjeta de Discord (más de un minuto entre las dos). «Nuevo» los dos primeros días;
+  - **el anuncio entero** (`MarketDetail.vue`): al pulsar la tarjeta, en una ventana. Tiene **enlace directo** (`/?anuncio=<id>`, «Copiar enlace»); si ya no está, lo dice;
+  - **Jugador verificado**: su Discord está vinculado a una cuenta de aquí con jugador de EA. Sale su club con más partidos, sus PJ y su nota, con enlace a su ficha. Lo calcula el bot (con un token de API del auth y la ficha en cada club), no esta página;
+  - **Discord vinculado** (`linked`): tiene cuenta de aquí con su Discord, pero aún sin jugador. Sale en azul («🔗»); «verificados primero» los pone justo detrás de los verificados;
+  - **Tus anuncios** (`MyListings.vue`), dentro de la cabecera, según cómo tengas la cuenta:
+    - sin sesión → entrar; sin Discord conectado → conectarlo; fuera del servidor de Discord → unirte;
+    - con todo: tus anuncios con cuándo te preguntará el bot si sigues buscando, y **Editar**, **Sigo buscando** (renovar) y **Borrar** (con confirmación);
+    - botones para publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
+  - **Publicar / editar** (`MarketForm.vue`): los mismos campos y límites que los formularios de Discord. El bot publica o actualiza la tarjeta en el canal que toca y editar cuenta como «sigo buscando». Los errores salen junto al campo.
+    - **El EA ID sale puesto** si tu cuenta tiene un jugador vinculado (el último nombre que se le ha visto, del api de los clubes); se puede cambiar. Si no lo hay o no responden, se escribe a mano.
+  - En las tarjetas: «Tuyo» en las tuyas y un menú **Gestionar** (editar, borrar), que se abre en una capa por encima (popover) para que la tarjeta no lo recorte. Los **admins** del mercado (los del bot) tienen **Moderar** en todas: mover a Competitivo / No competitivo y borrar.
+  - Si no puedes publicar desde aquí, la cabecera lleva a «Publicar en Discord» (la invitación la da el bot).
+- **Cuáles son tuyos** lo dice `/me`: de la lista pública no se usa el ID de Discord de nadie, así que el bot puede dejar de darlo.
+- **Reglas**: las pone el bot, no esta página (una de cada tipo, quién puede tocar qué, límite de cambios por persona).
+- **Privacidad**: la api pública no da la foto de Discord (la tarjeta pinta la inicial) y tapa los teléfonos de los textos («[teléfono oculto]»). Lo tuyo te llega tal cual, en `/me`: el formulario de editar lo carga de ahí, para no guardar el texto tapado.
+- **Pendiente** (fases siguientes): verlo en directo (eventos del bot por RabbitMQ y el notifier).
+
+### Cómo está hecho
+
+- **Es otra web de la comunidad**, como las de los clubes: tiene su cabecera, su pie, su logo y su SEO (`src/layouts/Layout.astro`). En accounts y en las webs de los clubes solo sale como enlace.
+- **Se ve como accounts** porque importa de allí (con `@/`) los estilos, el tema, el pie y la sesión. Lo propio, con rutas relativas y su `src/config/site.ts`.
+- **La cuenta no vive aquí**: entrar, conectar Discord y lo legal están en accounts. Después de entrar se vuelve al mercado.
+- **Enlaces antiguos** (`accounts.casemuro.stream/mercado`, los de Discord y los del push): siguen valiendo. Esa página lleva aquí con su anuncio o sus filtros.
+
+### Buscadores y enlaces compartidos
+
+- **La página se indexa; los anuncios, no**: son de personas y caducan. A los robots no se les cargan (`isCrawler` en `MarketPage.vue`), como las fichas de jugador, que tampoco van a Google.
+- **Una sola dirección buena** (canónica y `sitemap.xml`): la portada, también con filtros o con un anuncio abierto.
+- **Sin JavaScript** se leen el título, qué es y «Cómo funciona».
+- **Imagen para compartir** (`public/og.png`) y los iconos PNG: están hechos a mano a partir de `favicon.svg`. Si cambia el logo, hay que rehacerlos.
+
+### Publicarlo
+
+Un Worker de solo archivos, como [accounts](#despliegue-en-cloudflare), conectado al repo. En este orden:
+
+1. Añadir `https://mercado.casemuro.stream` a `ALLOWED_ORIGINS` del **auth** y de los dos **api**, y a `MARKET_API_ORIGINS` del bot del mercado. Sin esto, el mercado no ve los anuncios ni tu sesión.
+2. En Cloudflare, quitar la regla que manda `mercado.casemuro.stream` a accounts y su registro DNS: el Worker crea el suyo.
+3. Crear el Worker `casemuro-market` con los mismos ajustes que accounts, cambiando:
+
+   | Ajuste | Valor |
+   |---|---|
+   | Build command | `pnpm --filter @trueno-proclub-services/shared build && pnpm --filter @trueno-proclub-services/auth build && pnpm --filter @trueno-proclub-services/market-front build` |
+   | Deploy command | `npx wrangler deploy --config apps/market-front/wrangler.jsonc` |
+   | Variables del build | las de accounts (sin `PUBLIC_NOTIFIER_URL`), con `PUBLIC_SITE_URL=https://mercado.casemuro.stream` y `PUBLIC_MARKET_API_URL=https://marketbot.casemuro.stream` |
+   | Build watch paths | `apps/market-front/*`, `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*`, `packages/ui/*` |
+
+4. Con el mercado ya abriendo, el merge a `main`: desde entonces accounts y las webs de los clubes enlazan aquí.
+5. En Search Console, añadir la web y su `sitemap.xml`.

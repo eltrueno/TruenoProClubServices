@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** La foto de quien publica (su Discord); si no carga, la inicial del anuncio */
 import { ref } from "vue"
-import { listingTitle, type MarketListing } from "@/lib/market"
+import { listingTitle, type MarketListing } from "../lib/market"
 
 defineProps<{ listing: MarketListing }>()
 const failed = ref(false)

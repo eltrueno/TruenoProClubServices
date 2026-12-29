@@ -19,6 +19,8 @@ describe("publishLinkRequest", () => {
         expect(publishLinkRequest(ask("u2"), t + 60_000)).toBe(true)
         expect(publishLinkRequest(ask("u1"), t + 10 * 60_000)).toBe(true)
         expect(published.map((p) => [p.key, p.payload.userId])).toEqual([["account.link.request", "u1"], ["account.link.request", "u2"], ["account.link.request", "u1"]])
+        expect(publishLinkRequest({ ...ask("u1"), kind: "hide" }, t)).toBe(true) // otra cosa: no espera a la de vincular
+        expect(published.pop()!.payload).toMatchObject({ kind: "hide" })
         expect(published[0]!.payload).toEqual({ ...ask("u1"), at: "2026-12-28T12:00:00.000Z" })
     })
 })

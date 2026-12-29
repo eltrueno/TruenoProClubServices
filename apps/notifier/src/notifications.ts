@@ -192,6 +192,8 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
                 case "linked": return make("account-link", "✅ Cuenta vinculada", `Ya eres ${who}. Entra a ponerle marco, fondo y título a tu carta.`, `${urls.accounts}/bienvenida`, "account-link")
                 case "unlinked": return make("account-link", "Cuenta desvinculada", `Tu cuenta ya no está vinculada a ${who}.`, account, "account-link")
                 case "linkRejected": return make("account-link", "Solicitud de vínculo rechazada", `No se ha aprobado tu solicitud para ${who}. Si es un error, habla con un admin.`, `${urls.accounts}/bienvenida`, "account-link")
+                case "hidden": return make("account-link", "🙈 Tu jugador ya no sale en las webs", `${who} deja de aparecer con su nombre y su foto. Puedes volver a salir cuando quieras.`, account, "account-link")
+                case "hideRejected": return make("account-link", "Tu jugador sigue visible", `No se ha aprobado ocultar a ${who}. Habla con un admin.`, account, "account-link")
                 case "photo": return make("account-photo", "📸 Foto nueva", `Han actualizado la foto de ${who}.`, player(e.playerId), `account-photo-${e.playerId}`)
                 case "level": {
                     const level = LEVELS.find((l) => l.key === e.level)
@@ -244,19 +246,22 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
 }
 
 /**
- * Alguien pide vincular su cuenta: a cada admin. De la comunidad (el vínculo vale para todos los clubes). Si la
+ * Alguien pide vincular su cuenta u ocultar su jugador: a cada admin. De la comunidad (el vínculo vale para todos los clubes). Si la
  * misma cuenta vuelve a pedirlo, el aviso nuevo pisa al anterior.
  */
 export function linkRequestDrafts(admins: string[], content: unknown, urls: PushUrls): Draft[] {
     const e = (content ?? {}) as Partial<ILinkRequestEvent>
     if (!e.userId || !e.playerId) return []
     const userName = e.userName || "Alguien", playerName = e.playerName || "un jugador"
+    const hide = e.kind === "hide"
+    const from = `${hide ? "hide" : "link"}-request`
     return [...new Set(admins)].map((userId) => ({
-        userId, group: `link-request:${e.userId}`, community: true,
-        notification: { kind: "admin", data: { event: "linkRequest", userName, playerId: e.playerId!, playerName } },
+        userId, group: `${from}:${e.userId}`, community: true,
+        notification: { kind: "admin", data: { event: hide ? "hideRequest" : "linkRequest", userName, playerId: e.playerId!, playerName } },
         push: {
-            title: "🔗 Solicitud de vinculación", body: `${userName} dice que es ${playerName}.`,
-            url: `${urls.accounts}${ADMIN_REQUESTS_PATH}`, tag: `link-request-${e.userId}`,
+            title: hide ? "🙈 Solicitud de ocultar jugador" : "🔗 Solicitud de vinculación",
+            body: hide ? `${userName} quiere que ${playerName} no salga en las webs.` : `${userName} dice que es ${playerName}.`,
+            url: `${urls.accounts}${ADMIN_REQUESTS_PATH}`, tag: `${from}-${e.userId}`,
         },
     }))
 }

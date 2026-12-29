@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Un anuncio entero, en un diálogo: al pulsar una tarjeta o con su enlace directo (`/mercado?anuncio=<id>`,
+ * Un anuncio entero, en un diálogo: al pulsar una tarjeta o con su enlace directo (`/?anuncio=<id>`,
  * que se copia desde aquí). Si es tuyo, también editarlo y renovarlo.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
-import { SECTION_LABEL, listingTitle, type MarketListing } from "@/lib/market"
+import { SECTION_LABEL, listingTitle, type MarketListing } from "../lib/market"
 import MarketAvatar from "./MarketAvatar.vue"
 import MarketDates from "./MarketDates.vue"
 import MarketTags from "./MarketTags.vue"
@@ -34,7 +34,7 @@ let copiedTimer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(copiedTimer))
 async function copyLink() {
     if (!props.listing) return
-    const url = `${location.origin}/mercado?anuncio=${encodeURIComponent(props.listing.id)}`
+    const url = `${location.origin}/?anuncio=${encodeURIComponent(props.listing.id)}`
     try {
         await navigator.clipboard.writeText(url)
         copied.value = true

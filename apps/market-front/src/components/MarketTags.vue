@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Posiciones (coloreadas por línea) y días de un anuncio */
 import { computed } from "vue"
-import { ANY, LINE_CHIP, daysLabel, positionLine, type MarketListing } from "@/lib/market"
+import { ANY, LINE_CHIP, daysLabel, positionLine, type MarketListing } from "../lib/market"
 
 const props = defineProps<{ listing: MarketListing }>()
 const anyPosition = computed(() => props.listing.positions.includes(ANY) || !props.listing.positions.length)

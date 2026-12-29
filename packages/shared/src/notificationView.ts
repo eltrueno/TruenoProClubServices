@@ -43,6 +43,8 @@ export interface NotificationViewContext {
     clubWeb: string
     /** origen de la web de la cuenta, sin barra al final («» si ya se está en ella) */
     accounts: string
+    /** La web del mercado. Sin ella, por accounts (su /mercado lleva allí) */
+    market?: string
     /** decir también cuándo («hoy», «hace 3 días»); no, si ya va por días */
     when?: boolean
     now?: number
@@ -77,6 +79,8 @@ const ACCOUNT_TEXT: Record<AccountEventKind, string> = {
     linked: "Cuenta vinculada",
     unlinked: "Cuenta desvinculada",
     linkRejected: "Solicitud de vínculo rechazada",
+    hidden: "Tu jugador ya no sale en las webs",
+    hideRejected: "Tu jugador sigue visible",
     photo: "Foto nueva",
     firstSteps: "Primeros pasos completados",
     level: "Has subido de nivel",
@@ -114,7 +118,7 @@ export const achievementPath = (playerId: string, achievementId: string) =>
 /** Las solicitudes de vinculación, en el panel admin de la web de la cuenta */
 export const ADMIN_REQUESTS_PATH = "/admin?tab=solicitudes"
 
-/** Un anuncio en el mercado de la web de la cuenta (lo abre entero) */
+/** Un anuncio del mercado, por accounts (su /mercado lleva a la web del mercado, que lo abre entero) */
 export const marketListingPath = (listingId: string) => `/mercado?anuncio=${encodeURIComponent(listingId)}`
 
 /** A dónde lleva algo del mercado: el chat o la tarjeta en Discord, el anuncio o, si ya no está, el mercado */
@@ -247,7 +251,7 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 tag: "Tu cuenta",
                 title: ACCOUNT_TEXT[a.event] ?? "Tu cuenta",
                 sub: [a.playerName, ...when].join(" · "),
-                href: a.event === "photo" ? player(a.playerId) : `${ctx.accounts}${a.event === "unlinked" ? "/#mi-jugador" : "/bienvenida"}`,
+                href: a.event === "photo" ? player(a.playerId) : `${ctx.accounts}${["unlinked", "hidden", "hideRejected"].includes(a.event) ? "/#mi-jugador" : "/bienvenida"}`,
             }
         }
         case "market": {
@@ -263,7 +267,7 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 tag: "Mercado de fichajes",
                 title: look.text(m.who),
                 sub: [detail, ...when].join(" · "),
-                href: m.url ?? `${ctx.accounts}${marketNotificationPath(m.event, m.listingId)}`,
+                href: m.url ?? (ctx.market ? `${ctx.market}${marketNotificationPath(m.event, m.listingId).replace("/mercado", "/")}` : `${ctx.accounts}${marketNotificationPath(m.event, m.listingId)}`),
                 external: !!m.url,
                 ended: m.event === "expired" || m.event === "deleted",
             }
@@ -275,8 +279,8 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 icon: { svg: null, path: PATH.user },
                 tone: "warning",
                 tag: "Admin",
-                title: `${a.userName} dice que es ${a.playerName}`,
-                sub: ["Solicitud de vinculación por revisar", ...when].join(" · "),
+                title: a.event === "hideRequest" ? `${a.userName} quiere ocultar a ${a.playerName}` : `${a.userName} dice que es ${a.playerName}`,
+                sub: [a.event === "hideRequest" ? "Solicitud de no salir en las webs" : "Solicitud de vinculación por revisar", ...when].join(" · "),
                 href: `${ctx.accounts}${ADMIN_REQUESTS_PATH}`,
             }
         }

@@ -1,5 +1,5 @@
 import { Schema } from "mongoose"
-import { LINK_REQUEST_STATUS } from "../constants.js"
+import { LINK_REQUEST_KINDS, LINK_REQUEST_STATUS } from "../constants.js"
 import type { ILinkRequest } from "../types/linkRequest.js"
 import { sharedDb } from "./sharedDb.js"
 
@@ -10,6 +10,7 @@ const linkRequestSchema = new Schema<ILinkRequest>(
         userImage: { type: String, default: null },
         playerId: { type: String, required: true, index: true },
         playerName: { type: String, required: true },
+        kind: { type: String, enum: LINK_REQUEST_KINDS, default: "link" },
         status: { type: String, enum: LINK_REQUEST_STATUS, default: "pending", index: true },
         resolvedAt: { type: Date, default: null },
         resolvedBy: { type: String, default: null }

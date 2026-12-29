@@ -1,10 +1,11 @@
 ---
 import "../styles/global.css";
-import { EFFECTS_BOOT } from "@trueno-proclub-services/shared";
+import BaseHead from "./BaseHead.astro";
 import ThemeToggle from "../components/ThemeToggle.vue";
 import SiteNav from "../components/SiteNav.vue";
 import Footer from "../components/Footer.astro";
-import { SITE_URL, BRAND, AUTH_URL } from "../config/site";
+import StatusBar from "../components/StatusBar.astro";
+import { SITE_URL, AUTH_URL } from "../config/site";
 
 interface Props {
 	title: string;
@@ -16,7 +17,8 @@ interface Props {
 }
 
 const { title, description = "Tu cuenta de la comunidad Casemuro: inicio de sesión, conexiones y jugador vinculado.", compact = false, wide = false } = Astro.props;
-const pathname = Astro.url.pathname.replace(/\/+$/, "") || "";
+// Sin barra final ni «.html» (el build de la portada la llama /index.html)
+const pathname = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/+$/, "");
 /** El service worker (notificaciones push); la misma URL que src/lib/push.ts */
 const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 ---
@@ -35,10 +37,8 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 		<meta name="apple-mobile-web-app-title" content="Casemuro" />
 		<link rel="canonical" href={`${SITE_URL}${pathname}`} />
 		<meta name="description" content={description} />
-		<meta name="theme-color" content={BRAND.from} />
-		<meta name="color-scheme" content="dark light" />
 		<title>{title}</title>
-		<!-- Service worker (solo para las notificaciones push: no guarda nada en caché) y el aviso de
+		<!-- Service worker (las notificaciones push y la página de «no conseguimos conectar»: no guarda nada en caché) y el aviso de
 		     «Instalar», que llega antes de que cargue la página (lo usa src/lib/push.ts) -->
 		<script is:inline define:vars={{ swUrl }}>
 			if ("serviceWorker" in navigator) {
@@ -46,27 +46,9 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 			}
 			window.addEventListener("beforeinstallprompt", (e) => { window.__installPrompt = e; });
 		</script>
-		<!-- Nivel de efectos (<html data-fx>), el mismo que en las webs de los clubes: ver shared/effects.ts -->
-		<script is:inline set:html={EFFECTS_BOOT}></script>
-		<!-- Tema antes de pintar, para que no parpadee -->
-		<script is:inline>
-			(() => {
-				const apply = () => {
-					let theme = "system";
-					try { theme = localStorage.getItem("theme") || "system"; } catch {}
-					const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-					document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-				};
-				apply();
-				window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-					let theme = null;
-					try { theme = localStorage.getItem("theme"); } catch {}
-					if (!theme || theme === "system") apply();
-				});
-			})();
-		</script>
+		<BaseHead />
 	</head>
-	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content flex flex-col page-glow pb-(--nav-h)">
+	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content flex flex-col page-glow pb-[calc(var(--nav-h)+var(--notice-h,0px))]">
 		<!-- Con el teclado, lo primero: saltarse el menú -->
 		<a href="#contenido" class="btn btn-neutral sr-only focus:not-sr-only focus:fixed! focus:top-2 focus:left-2 focus:px-4! focus:py-2.5! focus:z-[100]">Saltar al contenido</a>
 		<!-- Barra de marca: rojo del City → granate del United -->
@@ -79,7 +61,7 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 				<span class="text-xl min-[360px]:text-2xl leading-none font-black tracking-tight uppercase text-brand">Casemuro</span>
 			</a>
 			<div class="flex items-center gap-2">
-				<!-- Mi cuenta · Mercado · Clubes · Admin (en móvil, abajo) y «Volver a City» -->
+				<!-- Mi cuenta · Notificaciones · Ranking · Webs · Admin (en móvil, abajo) y «Volver a City» -->
 				<SiteNav client:load pathname={pathname || "/"} />
 				<ThemeToggle client:only="vue" />
 			</div>
@@ -90,5 +72,6 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 		</main>
 
 		<Footer compact={compact} wide={wide} />
+		<StatusBar site="accounts" />
 	</body>
 </html>

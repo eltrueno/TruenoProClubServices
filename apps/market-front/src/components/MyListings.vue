@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * /mercado › Tus anuncios: lo que puedes hacer con tu cuenta según cómo la tengas.
+ * Tus anuncios: lo que puedes hacer con tu cuenta según cómo la tengas.
  * - Sin sesión: entrar (con Twitch).
  * - Sin Discord conectado: conectarlo (los anuncios son de un usuario de Discord).
  * - Sin estar en el servidor de Discord: unirte.
@@ -8,14 +8,14 @@
  *   borrar) y publicar el que te falte (uno de jugador y uno de equipo, como en Discord).
  */
 import { computed } from "vue"
-import { listingTitle, type MarketKind, type MarketListing } from "@/lib/market"
-import type { MarketMe } from "@/lib/marketApi"
+import { ACCOUNTS_URL, LOGIN_URL } from "../config/site"
+import { listingTitle, type MarketKind, type MarketListing } from "../lib/market"
+import type { MarketMe } from "../lib/marketApi"
 import MarketDates from "./MarketDates.vue"
 
 const props = defineProps<{ me: MarketMe | null; loggedIn: boolean; pending: boolean; meLoading: boolean; meError: string | null; busyId: string | null }>()
 const emit = defineEmits<{ retry: []; create: [kind: MarketKind]; edit: [l: MarketListing]; renew: [l: MarketListing]; remove: [l: MarketListing] }>()
 
-const loginHref = "/login?redirect=%2Fmercado"
 const has = (k: MarketKind) => !!props.me?.listings.some((l) => l.kind === k)
 const missing = computed(() => (["player", "team"] as const).filter((k) => !has(k)))
 const day = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })
@@ -30,7 +30,7 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
         <div v-if="pending || meLoading" class="skeleton h-16 rounded-box"></div>
         <div v-else-if="!loggedIn" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Entra con tu cuenta para publicar, editar y renovar tus anuncios desde aquí, y salir como <span class="text-success font-semibold">verificado</span>.</p>
-            <a :href="loginHref" class="btn btn-sm btn-primary">Entrar con Twitch</a>
+            <a :href="LOGIN_URL" class="btn btn-sm btn-primary">Entrar con Twitch</a>
         </div>
         <div v-else-if="!me" role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-warning/10 ring-1 ring-warning/30 p-3 sm:p-4">
             <p class="text-sm">{{ meError ?? "No se han podido cargar tus anuncios." }}</p>
@@ -38,7 +38,7 @@ const soon = (iso: string) => new Date(iso).getTime() - Date.now() < 3 * 86_400_
         </div>
         <div v-else-if="!me.discordId" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Los anuncios son de tu usuario de Discord: conecta tu Discord a la cuenta para tenerlos aquí.</p>
-            <a href="/#conexiones-card" class="btn btn-sm btn-primary">Conectar Discord</a>
+            <a :href="`${ACCOUNTS_URL}/#conexiones-card`" class="btn btn-sm btn-primary">Conectar Discord</a>
         </div>
         <div v-else-if="!me.inGuild" class="flex flex-wrap items-center justify-between gap-3 rounded-field bg-base-100/60 dark:bg-base-300/50 p-3 sm:p-4">
             <p class="text-sm">Para publicar tienes que estar en el Discord de la comunidad (allí es donde sale tu anuncio y te escriben).</p>

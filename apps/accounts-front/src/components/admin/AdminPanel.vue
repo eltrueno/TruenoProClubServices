@@ -10,7 +10,7 @@
  * una foto propia antigua tapando a la nueva.
  */
 import { computed, nextTick, ref, watch } from "vue"
-import type { IClubMember, IClubMemberAdminPatch, ILinkRequest } from "@trueno-proclub-services/shared"
+import type { IClubMember, IClubMemberAdminPatch, IHiddenPlayer, ILinkRequest } from "@trueno-proclub-services/shared"
 import { useAccount } from "@/composables/useAccount"
 import { ApiError, authApi, clubApi, type IAdminUser } from "@/lib/api"
 import { CLUBS, type ClubLink } from "@/config/site"
@@ -24,6 +24,7 @@ import AdminAccounts from "./AdminAccounts.vue"
 import AdminMatches from "./AdminMatches.vue"
 import AdminSystem from "./AdminSystem.vue"
 import AdminSettings from "./AdminSettings.vue"
+import AdminHidden from "./AdminHidden.vue"
 import AdminPlayerInfo from "./AdminPlayerInfo.vue"
 import Toaster from "../ui/Toaster.vue"
 import PanelTabs, { type PanelTab } from "../ui/PanelTabs.vue"
@@ -182,6 +183,35 @@ const linkRequests = ref<ILinkRequest[]>([])
 const requestBusy = ref<Record<string, boolean>>({})
 const requestError = ref("")
 
+// ---- Jugadores que no salen en las webs: `members()` ya no los trae, así que se juntan aquí ----
+const hiddenPlayers = ref<IHiddenPlayer[]>([])
+const hiddenIds = computed(() => new Set(hiddenPlayers.value.map((p) => p.playerId)))
+/** Los que no son de ningún club: rivales */
+const hiddenOutsiders = computed(() => hiddenPlayers.value.filter((p) => !clubsFor(p.playerId).length))
+const hidingBusy = ref(false)
+async function toggleHidden(m: IClubMember) {
+    const [club] = clubsFor(m.playerId)
+    if (!club) return
+    const hidden = !hiddenIds.value.has(m.playerId)
+    hidingBusy.value = true
+    try {
+        await clubApi(club).admin.setHidden(m.playerId, hidden)
+        markHidden(m, hidden)
+        flash(m.playerId, true, hidden ? "Ya no sale en las webs" : "Vuelve a salir en las webs")
+    } catch (e) {
+        flash(m.playerId, false, `No se ha podido cambiar (${e instanceof ApiError ? e.code : "ERROR"})`)
+    } finally {
+        hidingBusy.value = false
+    }
+}
+function markHidden(m: Pick<IClubMember, "playerId" | "playerName">, hidden: boolean) {
+    hiddenPlayers.value = hiddenPlayers.value.filter((p) => p.playerId !== m.playerId)
+    if (!hidden) return
+    hiddenPlayers.value.push({ playerId: m.playerId, playerName: m.playerName, hiddenAt: new Date().toISOString(), member: null })
+    // Si lo había pedido, el api ya ha retirado su solicitud
+    linkRequests.value = linkRequests.value.filter((r) => r.kind !== "hide" || r.playerId !== m.playerId)
+}
+
 const inFilter = (playerId: string) => clubFilter.value === "all" || clubsFor(playerId).some((c) => c.id === clubFilter.value)
 const visibleRequests = computed(() => linkRequests.value.filter((r) => inFilter(r.playerId)))
 const pendingCount = (f: ClubFilter) =>
@@ -194,13 +224,14 @@ async function resolveRequest(r: ILinkRequest, action: "approve" | "reject") {
     try {
         if (action === "approve") {
             const { member } = await clubApi(c).admin.approveLinkRequest(r.id)
+            if (!member) return markHidden(r, true)
             // Misma regla que el PATCH: la cuenta se libera de cualquier otro jugador
             members.value.forEach((o) => { if (o.userId === member.userId && o.playerId !== member.playerId) o.userId = null })
             const target = members.value.find((m) => m.playerId === member.playerId)
             if (target) target.userId = member.userId
             drafts.value[member.playerId] = { imageUrl: target?.imageUrl ?? "", userId: member.userId ?? "" }
             // Al aprobar, el api descarta las demás pendientes del mismo usuario/jugador
-            linkRequests.value = linkRequests.value.filter((x) => x.id !== r.id && x.userId !== r.userId && x.playerId !== r.playerId)
+            linkRequests.value = linkRequests.value.filter((x) => x.kind === "hide" || (x.id !== r.id && x.userId !== r.userId && x.playerId !== r.playerId))
         } else {
             await clubApi(c).admin.rejectLinkRequest(r.id)
             linkRequests.value = linkRequests.value.filter((x) => x.id !== r.id)
@@ -213,15 +244,16 @@ async function resolveRequest(r: ILinkRequest, action: "approve" | "reject") {
 }
 
 /** Filtro rápido de la lista: los que más se buscan son los que aún no tienen cuenta o foto */
-type StatusFilter = "all" | "noAccount" | "noPhoto"
+type StatusFilter = "all" | "noAccount" | "noPhoto" | "hidden"
 const statusFilter = ref<StatusFilter>("all")
 const STATUS_FILTERS: { id: StatusFilter, label: string }[] = [
     { id: "all", label: "Todos" },
     { id: "noAccount", label: "Sin cuenta" },
     { id: "noPhoto", label: "Sin foto" },
+    { id: "hidden", label: "Ocultos" },
 ]
 const matchesStatus = (m: IClubMember, f: StatusFilter) =>
-    f === "all" || (f === "noAccount" ? !m.userId : !m.imageUrl)
+    f === "all" || (f === "noAccount" ? !m.userId : f === "noPhoto" ? !m.imageUrl : hiddenIds.value.has(m.playerId))
 const statusCount = (f: StatusFilter) => members.value.filter((m) => inFilter(m.playerId) && matchesStatus(m, f)).length
 
 const filteredMembers = computed(() => {
@@ -234,7 +266,7 @@ const filteredMembers = computed(() => {
 
 interface Section extends PanelTab { id: TabId; text: string }
 const clubSections = computed<Section[]>(() => [
-    { id: "solicitudes", label: "Solicitudes", icon: ICONS.requests, count: loading.value ? undefined : visibleRequests.value.length || undefined, text: "Quién pide vincular su cuenta a un jugador." },
+    { id: "solicitudes", label: "Solicitudes", icon: ICONS.requests, count: loading.value ? undefined : visibleRequests.value.length || undefined, text: "Quién pide vincular su cuenta a un jugador, o que el suyo no salga en las webs." },
     { id: "jugadores", label: "Jugadores", icon: ICONS.players, text: "Fotos y cuentas vinculadas. Lo que cambies de un jugador se aplica en todos los clubes." },
     { id: "partidos", label: "Partidos", icon: ICONS.matches, text: "Marcar partidos como nulos, quitarles el nulo o devolverlos al criterio automático." },
     { id: "bot", label: "Bot y avisos", icon: ICONS.bot, text: "El bot de Discord, la sincronización con EA y el aviso de la web." },
@@ -323,9 +355,9 @@ async function load() {
         const [u, ...perClub] = await Promise.all([
             authApi.adminUsers(),
             ...CLUBS.map((c) =>
-                Promise.all([clubApi(c).members(), clubApi(c).admin.linkRequests()]).then(
-                    ([m, r]) => ({ club: c, members: m, requests: r }),
-                    () => ({ club: c, members: null, requests: null })
+                Promise.all([clubApi(c).members(), clubApi(c).admin.linkRequests(), clubApi(c).admin.hiddenPlayers().catch(() => [])]).then(
+                    ([m, r, h]) => ({ club: c, members: [...m, ...h.flatMap((p) => p.member ?? [])], requests: r, hidden: h }),
+                    () => ({ club: c, members: null, requests: null, hidden: [] })
                 )
             )
         ])
@@ -347,6 +379,7 @@ async function load() {
         for (const { requests: list } of ok) for (const r of list!) requests.set(r.id, r)
 
         clubsOf.value = clubs
+        hiddenPlayers.value = [...new Map(ok.flatMap((x) => x.hidden).map((p) => [p.playerId, p])).values()]
         members.value = [...byId.values()].sort((a, b) => a.playerName.localeCompare(b.playerName))
         users.value = u
         linkRequests.value = [...requests.values()].sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt))
@@ -516,7 +549,7 @@ watch(loading, (l) => {
         <section v-else-if="activeTab === 'solicitudes'" aria-labelledby="section-title" class="mt-6">
             <div v-if="visibleRequests.length === 0" class="rounded-box bg-base-200 p-10 text-center">
                 <p class="font-bold">No hay solicitudes pendientes</p>
-                <p class="text-sm text-base-content/75 mt-1">Cuando alguien pida vincular su cuenta a un jugador, aparecerá aquí.</p>
+                <p class="text-sm text-base-content/75 mt-1">Cuando alguien pida vincular su cuenta a un jugador, u ocultarlo, aparecerá aquí.</p>
             </div>
             <ul v-else class="flex flex-col gap-3">
                 <li v-for="r in visibleRequests" :key="r.id" class="rounded-box bg-base-200 p-4 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -529,7 +562,7 @@ watch(loading, (l) => {
                         <div class="min-w-0">
                             <p class="text-sm">
                                 <span class="font-bold">{{ r.userName }}</span>
-                                <span class="text-base-content/75"> quiere ser </span>
+                                <span class="text-base-content/75">{{ r.kind === "hide" ? " no quiere salir en las webs con " : " quiere ser " }}</span>
                                 <a :href="playerUrl(r.playerId)" target="_blank" rel="noopener" class="font-bold hover-text-brand">{{ r.playerName }}</a>
                             </p>
                             <p class="text-xs text-base-content/75 mt-0.5 flex items-center gap-1.5">
@@ -543,7 +576,7 @@ watch(loading, (l) => {
                     <div class="flex gap-2 sm:shrink-0">
                         <button class="btn sm:btn-sm btn-primary flex-1 sm:flex-none" :disabled="requestBusy[r.id]" @click="resolveRequest(r, 'approve')">
                             <span v-if="requestBusy[r.id]" class="loading loading-spinner loading-xs"></span>
-                            Aprobar
+                            {{ r.kind === "hide" ? "Ocultar" : "Aprobar" }}
                         </button>
                         <button class="btn sm:btn-sm btn-ghost text-error flex-1 sm:flex-none" :disabled="requestBusy[r.id]" @click="resolveRequest(r, 'reject')">Rechazar</button>
                     </div>
@@ -584,6 +617,7 @@ watch(loading, (l) => {
                                 <img v-for="c in (CLUBS.length > 1 ? clubsFor(m.playerId) : [])" :key="c.id" :src="c.logo" :alt="c.name" :title="c.name" class="size-4 object-contain" />
                                 <span v-if="!m.imageUrl" class="badge badge-xs badge-ghost">Sin foto</span>
                                 <span v-if="!m.userId" class="badge badge-xs badge-ghost sm:hidden">Sin cuenta</span>
+                                <span v-if="hiddenIds.has(m.playerId)" class="badge badge-xs badge-warning">Oculto</span>
                             </span>
                         </PlayerCard>
                         <span class="hidden sm:flex items-center gap-2 min-w-0 w-48 shrink-0">
@@ -600,6 +634,7 @@ watch(loading, (l) => {
                 </li>
             </ul>
             <p v-else class="rounded-box bg-base-200 p-10 text-center text-base-content/75">Ningún jugador coincide.</p>
+            <AdminHidden :outsiders="hiddenOutsiders" @changed="load" />
         </section>
         </div>
     </div>
@@ -608,7 +643,7 @@ watch(loading, (l) => {
     <dialog ref="editDialog" class="modal modal-bottom sm:modal-middle" closedby="any" aria-labelledby="edit-title" @close="onEditClosed">
         <div v-if="editing" class="modal-box text-left sm:max-w-2xl">
             <h3 id="edit-title" class="sr-only">Editar {{ editing.playerName }}</h3>
-            <PlayerCard :member="editing" :image="draftFor(editing).imageUrl || null" size="md" :link="playerUrl(editing.playerId)" show-id>
+            <PlayerCard :member="editing" :image="draftFor(editing).imageUrl || null" size="md" :link="hiddenIds.has(editing.playerId) ? undefined : playerUrl(editing.playerId)" show-id>
                 <span v-if="CLUBS.length > 1" class="flex gap-1 mt-1">
                     <img v-for="c in clubsFor(editing.playerId)" :key="c.id" :src="c.logo" :alt="c.name" :title="c.name" class="size-4 object-contain" />
                 </span>
@@ -644,9 +679,19 @@ watch(loading, (l) => {
                 </p>
             </div>
 
+            <div class="mt-6">
+                <p class="text-xs font-black uppercase tracking-wider text-base-content/75">En las webs</p>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2">
+                    <p class="text-sm flex-1 min-w-56">{{ hiddenIds.has(editing.playerId)
+                        ? "Oculto: no tiene ficha, y en los partidos pone «Jugador oculto». En los textos para buscadores, cuando se vuelvan a publicar las webs."
+                        : "Sale con su nombre y su foto. Ocúltalo solo si lo pide." }}</p>
+                    <button type="button" class="btn btn-sm btn-outline" :disabled="hidingBusy" @click="toggleHidden(editing)">{{ hiddenIds.has(editing.playerId) ? "Volver a mostrar" : "Ocultar" }}</button>
+                </div>
+            </div>
+
             <!-- Lo que se sabe de él: su cuenta, cómo se vinculó y sus logros -->
             <div class="mt-6 pt-6 border-t border-base-content/10">
-                <AdminPlayerInfo :member="editing" :clubs="clubsFor(editing.playerId)" :user="editing.userId ? usersById.get(editing.userId) : undefined"
+                <AdminPlayerInfo :member="editing" :hidden="hiddenIds.has(editing.playerId)" :clubs="clubsFor(editing.playerId)" :user="editing.userId ? usersById.get(editing.userId) : undefined"
                     :users-by-id="usersById" @open-account="goToAccount" />
             </div>
 

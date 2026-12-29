@@ -129,6 +129,9 @@ export type TotwType = typeof TOTW_TYPES[number]
 /** Estados de una solicitud de vinculación cuenta ↔ jugador */
 export const LINK_REQUEST_STATUS = ["pending", "approved", "rejected"] as const
 export type LinkRequestStatus = typeof LINK_REQUEST_STATUS[number]
+/** Qué se pide: vincular la cuenta a un jugador u ocultar el que ya se tiene */
+export const LINK_REQUEST_KINDS = ["link", "hide"] as const
+export type LinkRequestKind = typeof LINK_REQUEST_KINDS[number]
 
 /** Routing keys del exchange `events` de RabbitMQ */
 export const EVENT_KEYS = {
@@ -149,7 +152,7 @@ export const EVENT_KEYS = {
     statsRecalculate: "stats.recalculate",
     /** api → notifier: cambios en el jugador vinculado de una cuenta, para el push (IAccountEventPayload) */
     accountUpdate: "account.update",
-    /** api → notifier: alguien ha pedido vincular su cuenta a un jugador; se avisa a los admins (ILinkRequestEvent) */
+    /** api → notifier: alguien ha pedido vincular su cuenta a un jugador, u ocultarlo; se avisa a los admins (ILinkRequestEvent) */
     linkRequest: "account.link.request",
     /** worker → notifier: un jugador vinculado ha jugado un partido que le cuenta, con sus rachas (IPlayerMatchEvent) */
     playerMatch: "player.match",

@@ -263,6 +263,31 @@ importers:
         specifier: ^5.5.3
         version: 5.9.3
 
+  apps/market-front:
+    dependencies:
+      '@astrojs/vue':
+        specifier: ^7.0.1
+        version: 7.0.3(@types/node@22.19.15)(astro@7.3.3(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@types/node@22.19.15)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(vue@3.5.43(typescript@5.9.3))(yaml@2.9.1)
+      '@tailwindcss/vite':
+        specifier: ^4.3.2
+        version: 4.3.2(vite@8.3.0(@types/node@22.19.15)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@trueno-proclub-services/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      astro:
+        specifier: ^7.0.7
+        version: 7.3.3(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@types/node@22.19.15)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      vue:
+        specifier: ^3.5.39
+        version: 3.5.43(typescript@5.9.3)
+    devDependencies:
+      '@astrojs/check':
+        specifier: ^0.9.4
+        version: 0.9.10(@emnapi/runtime@1.11.3)(prettier@3.8.1)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.5.0
+        version: 5.9.3
+
   apps/notifier:
     dependencies:
       '@trueno-proclub-services/mq':
@@ -295,6 +320,8 @@ importers:
         version: 5.9.3
 
   apps/share-preview: {}
+
+  apps/status: {}
 
   apps/web:
     dependencies:
@@ -8020,7 +8047,7 @@ snapshots:
       globals: 13.24.0
       ignore: 5.3.2
       import-fresh: 3.3.1
-      js-yaml: 4.1.1
+      js-yaml: 4.3.2
       minimatch: 3.1.5
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
@@ -8805,7 +8832,7 @@ snapshots:
 
   '@types/estree-jsx@1.0.5':
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.10
 
   '@types/estree@1.0.10': {}
 
@@ -10019,7 +10046,7 @@ snapshots:
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.1
-      js-yaml: 4.1.1
+      js-yaml: 4.3.2
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 4.9.5
@@ -10028,7 +10055,7 @@ snapshots:
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.1
-      js-yaml: 4.1.1
+      js-yaml: 4.3.2
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 5.9.3

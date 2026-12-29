@@ -28,6 +28,8 @@ it("los índices se crean aunque haya repetidos, y repetirlo no rompe nada", asy
     const plan = await db.collection("session").find({ token: "a" }).explain()
     expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain("token_1")
     expect((await db.collection("account").indexes()).length).toBe(3)
+    // Las caducadas (con su IP) las borra Mongo solo
+    expect((await db.collection("session").indexes()).find((i) => i.key.expiresAt)).toMatchObject({ expireAfterSeconds: 0 })
 })
 
 it("la búsqueda del panel mira el nombre y el de Discord, y no interpreta expresiones", async () => {

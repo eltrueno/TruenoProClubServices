@@ -1,7 +1,7 @@
 import type { IAchievementDefinition, IAchievementUnlocked } from "./achievement.js"
 import type { IMatch } from "./match.js"
 import type { ITOTW } from "./totw.js"
-import type { PlayerPosition } from "../constants.js"
+import type { LinkRequestKind, PlayerPosition } from "../constants.js"
 import type { LevelKey } from "../levels.js"
 import type { EndedStreak, Streak } from "../streaks.js"
 import type { TitleRaceKey } from "../titles.js"
@@ -66,6 +66,7 @@ export interface IStatsRecalculatePayload {
  * avisar al dueño. Nunca sale a las webs (lleva el userId).
  * - `linked` / `unlinked`: un admin ha vinculado o desvinculado la cuenta (o ha aprobado la solicitud);
  * - `linkRejected`: han rechazado tu solicitud de vínculo;
+ * - `hidden` / `hideRejected`: han aprobado o rechazado que tu jugador no salga en las webs;
  * - `photo`: te han cambiado la foto del jugador;
  * - `level` (worker): ha subido de nivel de CasePuntos, con `level` y `points`;
  * - `title` / `titleLost` / `titleWon` (worker): se ha llevado un título en juego del club, se lo han quitado
@@ -73,7 +74,7 @@ export interface IStatsRecalculatePayload {
  * - `voteOpen` / `voteWon` (worker): se puede votar al jugador del mes, o lo has ganado tú (`votes`), con `month`.
  *   Son de todos los clubes, así que salen en la campana de cualquiera.
  */
-export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "photo" | "level" | "firstSteps" | "title" | "titleLost" | "titleWon" | "voteOpen" | "voteWon"
+export type AccountEventKind = "linked" | "unlinked" | "linkRejected" | "hidden" | "hideRejected" | "photo" | "level" | "firstSteps" | "title" | "titleLost" | "titleWon" | "voteOpen" | "voteWon"
 /** De qué título va un aviso */
 export interface IAccountEventTitle {
     race: TitleRaceKey
@@ -105,10 +106,12 @@ export interface IAccountEventPayload {
 }
 
 /**
- * api → notifier (`account.link.request`): alguien pide vincular su cuenta a un jugador. El notifier avisa a
+ * api → notifier (`account.link.request`): alguien pide vincular su cuenta a un jugador, u ocultarlo. El notifier avisa a
  * los admins (los sabe el auth). Nunca sale a las webs: lleva el userId de quien lo pide.
  */
 export interface ILinkRequestEvent {
+    /** sin él, de vincular */
+    kind?: LinkRequestKind
     /** quién lo pide */
     userId: string
     userName: string

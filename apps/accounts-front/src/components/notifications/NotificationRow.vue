@@ -5,14 +5,14 @@
  */
 import { computed } from "vue"
 import { notificationView, type INotification } from "@trueno-proclub-services/shared"
-import { BRAND_CLUBS } from "@/config/site"
+import { BRAND_CLUBS, MARKET_URL } from "@/config/site"
 import { RARITY_TEXT, TONE_ICON } from "@trueno-proclub-services/ui/lib/notificationTone"
 
 const props = defineProps<{ item: INotification }>()
 const emit = defineEmits<{ read: [] }>()
 
 const club = computed(() => BRAND_CLUBS.find((c) => c.id === props.item.club) ?? null)
-const view = computed(() => notificationView(props.item, { clubName: club.value?.name ?? "", clubWeb: club.value?.webUrl ?? "", accounts: "", when: false }))
+const view = computed(() => notificationView(props.item, { clubName: club.value?.name ?? "", clubWeb: club.value?.webUrl ?? "", accounts: "", market: MARKET_URL, when: false }))
 const read = computed(() => !!props.item.readAt)
 const time = computed(() => new Date(props.item.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }))
 const exact = computed(() => new Date(props.item.createdAt).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }))

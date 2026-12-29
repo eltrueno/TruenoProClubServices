@@ -10,7 +10,7 @@ const mongod = await MongoMemoryServer.create()
 process.env.SHARED_DB_NAME = "shared_test"
 process.env.AUTH_URL = "http://auth.test"
 
-const { PlayerIdentityModel, LinkRequestModel } = await import("@trueno-proclub-services/shared/models")
+const { AccountAchievementUnlockedModel, NotificationModel, PlayerIdentityModel, LinkRequestModel } = await import("@trueno-proclub-services/shared/models")
 const { sweepOrphanLinks, unlinkUser } = await import("../src/services/identityCleanup.service.js")
 
 const oid = () => new mongoose.Types.ObjectId().toString()
@@ -39,6 +39,8 @@ afterAll(async () => {
 beforeEach(async () => {
     await PlayerIdentityModel.deleteMany({})
     await LinkRequestModel.deleteMany({})
+    await NotificationModel.deleteMany({})
+    await AccountAchievementUnlockedModel.deleteMany({})
     alive = new Set()
     calls = 0
     authDown = false
@@ -58,6 +60,26 @@ describe("unlinkUser", () => {
 })
 
 describe("sweepOrphanLinks", () => {
+    it("de la cuenta borrada no queda nada, aunque ya no tuviera jugador; lo de las demás no se toca", async () => {
+        const [viva, borrada] = [oid(), oid()]
+        alive = new Set([viva])
+        const mine = (userId: string) => ({ style: { userId, frame: "oro" }, steps: { userId, done: ["link"] }, sub: { userId, since: new Date(), days: 3 } })
+        // Su jugador ya es de otra cuenta, pero guardaba su aspecto
+        await PlayerIdentityModel.create([{ playerId: "p1", userId: null, imageUrl: "/f.webp", ...mine(borrada) }, { playerId: "p2", userId: viva, ...mine(viva) }])
+        for (const userId of [viva, borrada]) {
+            await LinkRequestModel.create({ userId, userName: "a", playerId: "p1", playerName: "P1", status: "approved" })
+            await AccountAchievementUnlockedModel.create({ userId, playerId: "p1", achievementId: "x" })
+            await NotificationModel.create([{ userId, club: "city", kind: "account" }, { userId: viva, club: "*", kind: "admin", group: `link-request:${userId}` }])
+        }
+        expect((await sweepOrphanLinks(fakeFetch)).orphans).toEqual([borrada])
+        for (const model of [LinkRequestModel, AccountAchievementUnlockedModel]) expect(await (model as typeof LinkRequestModel).distinct("userId")).toEqual([viva])
+        expect(await NotificationModel.countDocuments({ $or: [{ userId: borrada }, { group: `link-request:${borrada}` }] })).toBe(0)
+        expect(await NotificationModel.countDocuments({ userId: viva })).toBe(2)
+        const [p1, p2] = await PlayerIdentityModel.find().sort({ playerId: 1 }).lean()
+        expect([p1!.style, p1!.steps, p1!.sub, p1!.imageUrl]).toEqual([undefined, undefined, undefined, "/f.webp"])
+        expect([p2!.style?.frame, p2!.sub?.days]).toEqual(["oro", 3])
+    })
+
     it("libera solo el jugador de la cuenta borrada", async () => {
         const [a, b, c, borrada] = [oid(), oid(), oid(), oid()]
         alive = new Set([a, b, c])

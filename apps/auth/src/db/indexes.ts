@@ -16,4 +16,8 @@ export async function ensureAuthIndexes(): Promise<void> {
     await Promise.all(Object.entries(INDEXES).flatMap(([name, keys]) => keys.map((key) =>
         db.collection(name).createIndex(key).catch((e: unknown) =>
             console.warn(`[auth] No se ha podido crear el índice de ${name}:`, e instanceof Error ? e.message : e)))))
+    // Las sesiones guardan la IP y el navegador. Better Auth solo borra una caducada si vuelve su misma cookie:
+    // sin esto, las demás se quedaban para siempre
+    await db.collection("session").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch((e: unknown) =>
+        console.warn("[auth] No se han podido borrar solas las sesiones caducadas:", e instanceof Error ? e.message : e))
 }

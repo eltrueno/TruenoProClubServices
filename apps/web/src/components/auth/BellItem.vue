@@ -15,7 +15,7 @@ const props = defineProps<{ item: INotification }>()
 const emit = defineEmits<{ read: []; navigate: [] }>()
 
 /** Qué dice y a dónde lleva: lo mismo que el historial de la cuenta (accounts › /notificaciones) */
-const view = computed(() => notificationView(props.item, { clubName: CLUB.name, clubWeb: "", accounts: CLUB.accountsUrl }))
+const view = computed(() => notificationView(props.item, { clubName: CLUB.name, clubWeb: "", accounts: CLUB.accountsUrl, market: CLUB.marketUrl }))
 /** Los que se mueven un poco (animaciones en NavbarAccount) */
 const iconExtra = computed(() => (view.value.tone === "legendary" ? "bell-legend" : view.value.tone === "streak-wins" ? "bell-flame" : ""))
 const read = computed(() => !!props.item.readAt)

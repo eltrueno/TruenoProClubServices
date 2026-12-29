@@ -1,4 +1,4 @@
-import { achievementPath, monthAwardPath, sameClub, titleRankingPath, type IMonthWinner, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { HIDDEN_PLAYER_NAME, achievementPath, monthAwardPath, sameClub, titleRankingPath, type IMonthWinner, type TitleRaceKey } from "@trueno-proclub-services/shared"
 import { CLUB, OTHER_CLUBS } from "@/config/club"
 
 /**
@@ -65,6 +65,9 @@ export const routes = {
         return `/totw${s ? `?${s}` : ""}`
     },
 }
+
+/** Si tiene ficha a la que enlazar: quien ha pedido no salir llega como «Jugador oculto» y no la tiene */
+export const hasProfile = (playerId: string | null | undefined, name: string) => !!playerId && name !== HIDDEN_PLAYER_NAME
 
 /** La ficha del jugador del mes: aquí si juega en este club; si no, en la web del suyo */
 export function monthWinnerUrl({ playerId, clubs }: Pick<IMonthWinner, "playerId" | "clubs">): string {

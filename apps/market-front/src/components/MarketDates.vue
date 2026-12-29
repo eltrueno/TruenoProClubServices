@@ -4,7 +4,7 @@
  * de Discord. Al pasar el ratón, la fecha exacta.
  */
 import { computed } from "vue"
-import { ago, wasUpdated, type MarketListing } from "@/lib/market"
+import { ago, wasUpdated, type MarketListing } from "../lib/market"
 
 const props = defineProps<{ listing: Pick<MarketListing, "createdAt" | "renewedAt"> }>()
 const updated = computed(() => wasUpdated(props.listing))
