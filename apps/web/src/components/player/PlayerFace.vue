@@ -3,8 +3,8 @@
 import { onMounted } from "vue"
 import { useMembers } from "@/composables/useMembers"
 import { useRanking } from "@/composables/useRanking"
-import LevelAvatar from "@/components/levels/LevelAvatar.vue"
-import LevelTile from "@/components/levels/LevelTile.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
+import LevelTile from "@trueno-proclub-services/ui/levels/LevelTile.vue"
 
 defineProps<{ playerId: string | null | undefined; square?: boolean }>()
 const { imageFor, load: loadMembers } = useMembers()

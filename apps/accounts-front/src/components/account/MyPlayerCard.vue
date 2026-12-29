@@ -12,7 +12,7 @@ import { clubApi } from "@/lib/api"
 import { totalsOf, welcomePath } from "@/lib/welcome"
 import { useRanking } from "@/composables/useRanking"
 import type { usePlayerLink } from "@/composables/usePlayerLink"
-import LevelAvatar from "../levels/LevelAvatar.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
 import PlayerPhoto from "../admin/PlayerPhoto.vue"
 
 const props = defineProps<{ link: ReturnType<typeof usePlayerLink> }>()

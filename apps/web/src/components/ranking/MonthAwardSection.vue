@@ -2,8 +2,8 @@
 /** El jugador del mes en /ranking: el de `period` (un enlace compartido) o el vigente y, si aún no hay, cuándo se vota */
 import { computed } from "vue"
 import { MONTH_AWARD, MONTH_VOTE, isMonth, monthAwardName, monthWord, periodName, type IMonthAward } from "@trueno-proclub-services/shared"
-import MonthAwardTeaser from "@/components/levels/MonthAwardTeaser.vue"
-import MonthWinnerCard from "@/components/levels/MonthWinnerCard.vue"
+import MonthAwardTeaser from "@trueno-proclub-services/ui/levels/MonthAwardTeaser.vue"
+import MonthWinnerCard from "@trueno-proclub-services/ui/levels/MonthWinnerCard.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { voteUrl } from "@/lib/accounts"
 import { monthWinnerUrl, shareUrls } from "@/lib/query"

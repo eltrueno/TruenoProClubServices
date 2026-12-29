@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Foto de un jugador, pequeña y casi cuadrada, con su marco y su fondo. El tamaño lo pone quien la usa (`w-12 h-14`). Sin fondo propio, `.face-bg`. Igual en web y accounts */
 import { backgroundUrl, levelArtUrl, type PlayerLook } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "../lib/playerImage"
 
 withDefaults(defineProps<{ src?: string | null; look: PlayerLook | null; alt?: string; /** acercamiento a la cara */ zoom?: string }>(), { src: null, alt: "", zoom: "scale-[1.8]" })
 </script>

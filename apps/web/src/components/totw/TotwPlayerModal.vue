@@ -137,14 +137,14 @@
 
 <script setup lang="ts">
 import { backgroundUrl, decimal } from "@trueno-proclub-services/shared"
-import LevelEdge from "@/components/levels/LevelEdge.vue"
+import LevelEdge from "@trueno-proclub-services/ui/levels/LevelEdge.vue"
 import { useRanking } from "@/composables/useRanking"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { computed, ref } from 'vue'
 import type { ITOTWPlayer } from '@trueno-proclub-services/shared';
 import { translatePosition } from '@i18n/translations';
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
+import { onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 import { routes } from "@/lib/query"
 
 const props = defineProps<{

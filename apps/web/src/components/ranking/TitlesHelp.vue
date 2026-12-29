@@ -2,12 +2,12 @@
 /** «Cómo se gana un título», al final de /ranking: las reglas con ejemplos dibujados en vez de una lista. Los números salen de shared/titles.ts */
 import { computed } from "vue"
 import { ACHIEVEMENT_ICONS, SEASON, TITLE_MIN_GAMES, TITLE_RACES, backgroundUrl, raceTitleName, titleRace, type PlayerLook, type TitleRaceKey } from "@trueno-proclub-services/shared"
-import CasePointsIcon from "@/components/levels/CasePointsIcon.vue"
-import LevelAvatar from "@/components/levels/LevelAvatar.vue"
-import PlayerTitle from "@/components/levels/PlayerTitle.vue"
+import CasePointsIcon from "@trueno-proclub-services/ui/levels/CasePointsIcon.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
+import PlayerTitle from "@trueno-proclub-services/ui/levels/PlayerTitle.vue"
 import { CLUB } from "@/config/club"
 import { editProfileUrl, rankingUrl } from "@/lib/accounts"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 import { RACE_ICONS } from "@/lib/raceIcons"
 
 interface Holder { name: string; value: string; image?: string | null; look: PlayerLook | null }

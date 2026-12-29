@@ -6,7 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS, MONTH_AWARD, SEASON, TITLE_RACES, isMonth, monthAwardPath, periodName, raceBySlug, racesIn, raceValue, titleRace, titleRankingPath, type TitleHolder, type TitleRaceKey } from "@trueno-proclub-services/shared"
 import EmptyState from "@/components/ui/EmptyState.vue"
-import LevelAvatar from "@/components/levels/LevelAvatar.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { CLUB } from "@/config/club"
 import MonthAwardSection from "./MonthAwardSection.vue"

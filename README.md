@@ -344,6 +344,7 @@ packages/
 │   └── model/                    # Tipos de la respuesta de EA
 ├── mq/src/                       # RabbitMQ común: conexión, eventos y RPC (api, worker, bot, notifier)
 ├── auth/src/                     # createAuth() de Better Auth
+├── ui/src/                       # Componentes de Vue e iconos comunes a las webs y a accounts (sin compilar)
 └── image-renderer-client/
 
 apps/
@@ -371,7 +372,7 @@ apps/
 ├── web/src/
 │   ├── pages/                    # Una página por ruta (sin [params]: query string)
 │   ├── components/  layouts/  composables/
-│   ├── lib/                      # api.ts (cliente tipado), auth.ts, query.ts (rutas), playerImage.ts
+│   ├── lib/                      # api.ts (cliente tipado), auth.ts, query.ts (rutas)
 │   ├── services/  model/         # FetchService + entidades de vista
 │   └── styles/global.css         # Tailwind 4 + temas DaisyUI
 ├── discordbot/src/               # hook/ (avisos), handlers/ (eventos y RPC), settings.js

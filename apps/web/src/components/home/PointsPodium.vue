@@ -5,7 +5,7 @@ import { rankPlayers } from "@trueno-proclub-services/shared"
 import { useRanking } from "@/composables/useRanking"
 import { rankingUrl } from "@/lib/accounts"
 import { routes } from "@/lib/query"
-import PodiumSteps from "@/components/levels/PodiumSteps.vue"
+import PodiumSteps from "@trueno-proclub-services/ui/levels/PodiumSteps.vue"
 
 const { data, loaded, hasError, load } = useRanking()
 // Las cartas de arriba pueden haberlo cargado ya: se espera a montar para que coincida con el HTML del servidor

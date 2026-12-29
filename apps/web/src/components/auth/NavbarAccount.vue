@@ -10,7 +10,7 @@ import { getEffects, setEffects } from '@/lib/fx';
 import type { EffectsChoice } from '@trueno-proclub-services/shared';
 import { useNotifications } from '@/composables/useNotifications';
 import BellItem from './BellItem.vue';
-import LevelBadge from '@/components/levels/LevelBadge.vue';
+import LevelBadge from '@trueno-proclub-services/ui/levels/LevelBadge.vue';
 import { casePoints, levelProgress } from '@trueno-proclub-services/shared';
 import { useRanking } from '@/composables/useRanking';
 import { useFirstSteps } from '@/composables/useFirstSteps';

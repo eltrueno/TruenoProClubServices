@@ -6,7 +6,7 @@
 import { computed } from "vue"
 import { notificationView, type INotification } from "@trueno-proclub-services/shared"
 import { BRAND_CLUBS } from "@/config/site"
-import { RARITY_TEXT, TONE_ICON } from "@/lib/notificationTone"
+import { RARITY_TEXT, TONE_ICON } from "@trueno-proclub-services/ui/lib/notificationTone"
 
 const props = defineProps<{ item: INotification }>()
 const emit = defineEmits<{ read: [] }>()

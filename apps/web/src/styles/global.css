@@ -68,6 +68,8 @@
 
 /* Fuentes explícitas: src y componentes de terceros con clases de Tailwind */
 @source "../";
+/* Los componentes comunes (packages/ui): sin esto Tailwind no generaría sus clases */
+@source "../../../../packages/ui/src";
 /* Clases construidas dinámicamente en los componentes */
 @source inline("{bg,text,border}-{base,primary}-{100,200,300}");
 

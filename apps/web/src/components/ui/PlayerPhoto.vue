@@ -4,7 +4,7 @@
  * Cae al placeholder si no hay foto o el enlace está roto.
  */
 import { backgroundUrl, levelArtUrl, type PlayerLook } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 
 export type PhotoZoom = "none" | "sm" | "md" | "lg" | "xl"
 

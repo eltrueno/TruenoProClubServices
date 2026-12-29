@@ -17,6 +17,8 @@ on:
       - "apps/imagerenderer/**"
       - "apps/notifier/**"
       - "packages/**"
+      # Solo lo usan las webs
+      - "!packages/ui/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

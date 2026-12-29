@@ -5,7 +5,7 @@
  */
 import { onBeforeUnmount, ref, useId, watch } from "vue"
 import { ACHIEVEMENT_ICONS, isMonth, periodName, titleRace, type PlayerLook } from "@trueno-proclub-services/shared"
-import LevelAvatar from "@/components/levels/LevelAvatar.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
 
 interface PastMonth { period: string; best: { name: string; value: string; image?: string | null; look: PlayerLook | null } | null }
 defineProps<{ months: PastMonth[] }>()

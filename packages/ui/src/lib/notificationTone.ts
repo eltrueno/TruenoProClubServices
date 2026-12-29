@@ -1,8 +1,8 @@
 import type { AchievementRarity, NotificationTone } from "@trueno-proclub-services/shared"
 
 /**
- * El color del icono de cada notificación (`notificationView().tone`). El mismo archivo en la web de los
- * clubes y en accounts: las clases tienen que estar escritas en cada app para que Tailwind las genere.
+ * El color del icono de cada notificación (`notificationView().tone`).
+ * Lo usan la web de los clubes y accounts.
  */
 export const TONE_ICON: Record<NotificationTone, string> = {
     common: "bg-base-300 text-base-content",
