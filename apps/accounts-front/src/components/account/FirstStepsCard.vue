@@ -7,9 +7,9 @@ import { computed } from "vue"
 import { BACKGROUNDS, FIRST_STEPS, FIRST_STEPS_ACHIEVEMENT, PLAYER_TITLES, backgroundUrl, rewardsLabel, type FirstStepKey, type IFirstSteps } from "@trueno-proclub-services/shared"
 import type { ClubLink } from "@/config/site"
 import { stepRows, type LinkStage } from "@/lib/firstSteps"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 import { welcomePath } from "@/lib/welcome"
-import PlayerTitle from "../levels/PlayerTitle.vue"
+import PlayerTitle from "@trueno-proclub-services/ui/levels/PlayerTitle.vue"
 
 const props = defineProps<{
     phase: "link" | "doing" | "done"

@@ -2,7 +2,7 @@ import { computed, ref } from "vue"
 import type { IClubMember } from "@trueno-proclub-services/shared"
 import { tpcsApi } from "@/lib/api"
 import { registerLiveRefresh } from "./cachedResource"
-import { playerImage } from "@/lib/playerImage"
+import { playerImage } from "@trueno-proclub-services/ui/lib/playerImage"
 
 // Caché de módulo: la lista de miembros se pide una vez por página y la comparten todas las islas
 const members = ref<IClubMember[]>([])

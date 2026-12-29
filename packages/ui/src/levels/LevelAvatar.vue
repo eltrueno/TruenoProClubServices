@@ -4,7 +4,7 @@
  * (`size-16`). Sin fondo propio, el degradado de siempre (`.face-bg`) con el color del club o el de `--face`. Sin `look` (no ha cargado), sin aro. Igual en web y accounts
  */
 import { LEVEL_RING_PHOTO, backgroundUrl, levelArtUrl, type PlayerLook } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "../lib/playerImage"
 
 defineProps<{ src?: string | null; look: PlayerLook | null }>()
 const inset = `${((1 - LEVEL_RING_PHOTO) / 2) * 100}%`

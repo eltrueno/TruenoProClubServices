@@ -5,7 +5,7 @@
  */
 import { computed } from "vue"
 import { ACHIEVEMENT_CATEGORY_ICONS, ACHIEVEMENT_ICONS, MONTH_AWARD, MONTH_VOTE, backgroundUrl, levelArtUrl, localDay, monthAwardName, monthWord, periodName, voteTimeLeft, type IMonthAward, type MonthFace } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "../lib/playerImage"
 
 const props = withDefaults(defineProps<{ award: IMonthAward; pick?: ({ playerName: string } & MonthFace) | null; /** `pick` ya es tu voto */ voted?: boolean; voters?: number; steps?: boolean }>(), { steps: true })
 defineSlots<{ default?(): unknown }>()

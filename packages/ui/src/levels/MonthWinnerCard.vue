@@ -2,7 +2,7 @@
 /** El jugador de un mes: su carta con el marco del premio, los votos y lo que hizo ese mes. Sobre fondo oscuro. Igual en web y accounts */
 import { computed } from "vue"
 import { MONTH_AWARD, backgroundUrl, decimal, levelArtUrl, periodName, type IMonthWinner } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "../lib/playerImage"
 
 const props = defineProps<{ winner: IMonthWinner; href: string }>()
 defineSlots<{ actions?(): unknown }>()

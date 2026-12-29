@@ -16,7 +16,7 @@ import { routes } from "@/lib/query"
 import { streamSession, streamTime } from "@/lib/streamSession"
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import BellIcon from "@/icons/bell.svg?component"
-import TwitchIcon from "@/icons/twitch.svg?component"
+import TwitchIcon from "@trueno-proclub-services/ui/icons/twitch.svg?component"
 
 const MAX_MATCHES = 6
 const MAX_PLAYERS = 12

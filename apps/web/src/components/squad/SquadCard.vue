@@ -10,10 +10,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import "atropos/css"
 import type { SquadPlayer, SquadSort } from "@/lib/squad"
 import { backgroundUrl, levelArtUrl } from "@trueno-proclub-services/shared"
-import PlayerTitle from "@/components/levels/PlayerTitle.vue"
+import PlayerTitle from "@trueno-proclub-services/ui/levels/PlayerTitle.vue"
 import { useRanking } from "@/composables/useRanking"
 import { formatStat, sortByKey } from "@/lib/squad"
-import { playerImage, onPlayerImageError } from "@/lib/playerImage"
+import { playerImage, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 import { routes } from "@/lib/query"
 
 const props = defineProps<{

@@ -17,6 +17,7 @@
     "@tailwindcss/vite": "^4.3.2",
     "@trueno-proclub-services/auth": "workspace:*",
     "@trueno-proclub-services/shared": "workspace:*",
+    "@trueno-proclub-services/ui": "workspace:*",
     "astro": "^7.0.7",
     "better-auth": "latest",
     "daisyui": "^5.6.16",

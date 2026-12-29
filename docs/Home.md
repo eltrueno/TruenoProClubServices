@@ -29,7 +29,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Cuenta y panel admin (Cloudflare, estática) | https://accounts.casemuro.stream | `apps/accounts-front` |
 | Vistas previas de fichas (y su química, comparador y logros) partidos y ranking (Cloudflare Worker) | `/jugador*`, `/partido*` y `/ranking*` de cada web | `apps/share-preview` |
 
-Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/image-renderer-client`.
+Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/ui` (componentes de Vue e iconos comunes a las webs y a accounts), `packages/image-renderer-client`.
 
 ## Conceptos clave
 

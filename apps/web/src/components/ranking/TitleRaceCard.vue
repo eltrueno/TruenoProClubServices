@@ -2,8 +2,8 @@
 /** Una carrera (Pichichi, Asistente…): el podio y debajo los que van detrás. `full`: la tabla entera, cuando se mira solo esta. `wide`: ocupa la fila entera */
 import { computed, ref } from "vue"
 import { isClosed, minGamesOf, raceGames, raceNumber, raceUnit, titlePodium, titleRankingPath, titleRace, titleRows, type TitleRaceKey, type TitleStanding } from "@trueno-proclub-services/shared"
-import LevelAvatar from "@/components/levels/LevelAvatar.vue"
-import PodiumSteps from "@/components/levels/PodiumSteps.vue"
+import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
+import PodiumSteps from "@trueno-proclub-services/ui/levels/PodiumSteps.vue"
 import HelpTip from "@/components/ui/HelpTip.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { CLUB } from "@/config/club"

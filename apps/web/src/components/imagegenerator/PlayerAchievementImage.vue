@@ -35,7 +35,7 @@ import { computed, onBeforeMount } from "vue"
 import PlayerProfileService from "@services/PlayerProfileService"
 import { translateAchievementCategory, translatePosition } from "@/i18n/translations"
 import { getQueryParam } from "@/lib/query"
-import { playerImage, onPlayerImageError } from "@/lib/playerImage"
+import { playerImage, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 
 // /imagegenerator/playerachievement?id=<playerId>&type=<categoría>&reached=<n>
 const playerId = getQueryParam("id")

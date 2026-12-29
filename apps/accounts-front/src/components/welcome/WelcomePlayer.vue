@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** La carta de un jugador (foto, marco de su nivel y nombre), para la bienvenida */
 import { backgroundUrl, levelArtUrl, type PlayerLook } from "@trueno-proclub-services/shared"
-import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@/lib/playerImage"
-import LevelBadge from "../levels/LevelBadge.vue"
+import { PLAYER_PLACEHOLDER, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
+import LevelBadge from "@trueno-proclub-services/ui/levels/LevelBadge.vue"
 
 defineProps<{ name: string; src?: string | null; look: PlayerLook | null; points: number | null; position?: string | null }>()
 </script>

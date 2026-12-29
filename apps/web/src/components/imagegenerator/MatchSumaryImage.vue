@@ -137,7 +137,7 @@ import ClubMatchEntity from '@models/match/ClubMatchEntity'
 import { translateMatchResult } from '@/i18n/translations';
 import { getQueryParam } from "@/lib/query"
 import { useMembers } from "@/composables/useMembers"
-import { onPlayerImageError } from "@/lib/playerImage"
+import { onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage"
 
 // /imagegenerator/matchsummary?id=<matchId>
 const matchId = Number(getQueryParam("id"))

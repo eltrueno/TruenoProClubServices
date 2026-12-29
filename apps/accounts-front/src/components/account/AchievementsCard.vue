@@ -13,9 +13,9 @@ import {
 import { CLUBS, type ClubLink } from "@/config/site"
 import { clubApi, type IMyAchievements } from "@/lib/api"
 import { useRanking } from "@/composables/useRanking"
-import LevelSummary from "../levels/LevelSummary.vue"
-import AchievementTile from "../achievements/AchievementTile.vue"
-import AchievementDetail from "../achievements/AchievementDetail.vue"
+import LevelSummary from "@trueno-proclub-services/ui/levels/LevelSummary.vue"
+import AchievementTile from "@trueno-proclub-services/ui/achievements/AchievementTile.vue"
+import AchievementDetail from "@trueno-proclub-services/ui/achievements/AchievementDetail.vue"
 
 const loading = ref(true)
 const failed = ref(false)

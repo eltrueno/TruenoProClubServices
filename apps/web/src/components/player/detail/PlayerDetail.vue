@@ -214,7 +214,7 @@ import { reducedMotion } from "@/lib/fx"
     import { MATCH_SCOPE_OPTIONS, type MatchScope } from "@/lib/matchScope";
     import { Position, translatePosition } from "@/i18n/translations";
     import { getQueryParam, setQueryParams, shareUrls } from "@/lib/query";
-    import { playerImage as memberImage, onPlayerImageError } from "@/lib/playerImage";
+    import { playerImage as memberImage, onPlayerImageError } from "@trueno-proclub-services/ui/lib/playerImage";
     import SegmentedTabs from "@/components/ui/SegmentedTabs.vue";
     import { staticVtName } from "@/lib/vtHandoff";
     import { playerPhotoName } from "@/lib/playerPhotoTransition";
@@ -233,12 +233,12 @@ import { reducedMotion } from "@/lib/fx"
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
     import { navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
-    import LevelBadge from "@/components/levels/LevelBadge.vue"
+    import LevelBadge from "@trueno-proclub-services/ui/levels/LevelBadge.vue"
     import { useRanking } from "@/composables/useRanking"
     import { backgroundUrl } from "@trueno-proclub-services/shared"
-    import LevelEdge from "@/components/levels/LevelEdge.vue"
-    import LevelTile from "@/components/levels/LevelTile.vue"
-    import PlayerTitle from "@/components/levels/PlayerTitle.vue"
+    import LevelEdge from "@trueno-proclub-services/ui/levels/LevelEdge.vue"
+    import LevelTile from "@trueno-proclub-services/ui/levels/LevelTile.vue"
+    import PlayerTitle from "@trueno-proclub-services/ui/levels/PlayerTitle.vue"
     import ShareButton from "@/components/ui/ShareButton.vue"
 
     // El resto de pestañas van en su propio archivo: no retrasan la primera. Se bajan al abrirlas o, si no,

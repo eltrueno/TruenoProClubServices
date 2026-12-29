@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/web/**"
       - "packages/shared/**"
+      - "packages/ui/**"
       - "packages/auth/**"
       - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
@@ -37,7 +38,7 @@ jobs:
           cache: pnpm
 
       - name: Instalar dependencias
-        # Solo la web y sus dependencias del workspace (shared, auth). No se
+        # Solo la web y sus dependencias del workspace (shared, auth, ui). No se
         # instala eafcapi: trae puppeteer y su postinstall descarga Chrome.
         run: pnpm install --frozen-lockfile --filter @trueno-proclub-services/web...
 

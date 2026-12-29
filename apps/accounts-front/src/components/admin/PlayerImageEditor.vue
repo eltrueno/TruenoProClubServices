@@ -8,7 +8,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import type { IClubMember } from "@trueno-proclub-services/shared"
 import { ApiError, clubApi } from "@/lib/api"
 import type { ClubLink } from "@/config/site"
-import { PLAYER_PLACEHOLDER } from "@/lib/playerImage"
+import { PLAYER_PLACEHOLDER } from "@trueno-proclub-services/ui/lib/playerImage"
 
 // Resolución de todas las fotos del club (las antiguas eran 400x450 PNG, busto arriba)
 const FRAME_W = 400

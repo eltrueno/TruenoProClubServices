@@ -80,6 +80,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @source "../";
+/* Los componentes comunes (packages/ui): sin esto Tailwind no generaría sus clases */
+@source "../../../../packages/ui/src";
 
 
 /* ── Degradado de marca ─────────────────────────────────────────────────────

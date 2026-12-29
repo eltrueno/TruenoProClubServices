@@ -2,6 +2,12 @@
 
 Qué hay en cada página y dónde está el código. La web del club es [`apps/web`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/web) y la de la cuenta y el panel admin, [`apps/accounts-front`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/accounts-front). Las dos son Astro 7 + Vue 3 + Tailwind CSS 4 + DaisyUI 5, 100 % estáticas.
 
+Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com/eltrueno/TruenoProClubServices/tree/main/packages/ui): niveles, logros, iconos de redes, la foto por defecto de un jugador y el color de cada notificación.
+
+- Se importa por archivo: `@trueno-proclub-services/ui/levels/LevelAvatar.vue`, `…/ui/lib/playerImage`.
+- No se compila aparte: lo hace cada web. Tailwind ve sus clases por el `@source` de cada `global.css`.
+- Dentro no vale `@/`, que en cada web apunta a un sitio distinto.
+
 - [Web del club](#web-del-club)
   - [Cómo se construye y despliega](#cómo-se-construye-y-despliega)
   - [Buscadores y vistas previas](#buscadores-y-vistas-previas)
@@ -153,7 +159,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
   - **Ventana de cada logro**: medalla del color de su rareza (el aro es el progreso), puntos, fecha, cuánta gente lo tiene, ir al partido y compartir el enlace.
   - **Ocultos**: solo se desvelan a quien también los tiene (para no destripar: el api los manda igual); de los conseguidos se ve solo la rareza y la fecha. Los admins tienen «Ver ocultos» (marcado «Solo admin»), que los desvela todos. Los que faltan van juntos en una tarjeta.
   - **Enlace a uno concreto**: `&logro=<achievementId>` abre su ventana, con su tarjeta detrás. Es a donde llevan las notificaciones de logros. Al cerrarla o cambiar de pestaña se quita de la URL.
-  - Lo que falta («Le faltan 7 victorias») sale de `achievementView.ts` (shared). `AchievementTile.vue` y `AchievementDetail.vue` son iguales en esta web y en la de cuentas.
+  - Lo que falta («Le faltan 7 victorias») sale de `achievementView.ts` (shared). `AchievementTile.vue` y `AchievementDetail.vue` están en `packages/ui`: los usan esta web y la de cuentas.
 - **Comparador** (`PlayerDetailCompare.vue`, `?vs=<playerId>` y botón Compartir), con otro jugador del club y el mismo filtro de oficiales / amistosos:
   - marcador de «ventajas» (en cuántas stats gana cada uno, con los empates);
   - radar superpuesto con la tabla de sus ejes, y barras enfrentadas stat a stat (por partido o totales);
@@ -217,7 +223,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - `SectionCard`: tarjeta con título, pista, icono y acciones;
   - `EmptyState`: icono o ilustración, título, frase y acción para cualquier vacío o error;
   - `InfoDot`: la (i) diminuta junto a lo que tiene tooltip.
-- **Niveles y marcos** (`components/levels/`, iguales en accounts):
+- **Niveles y marcos** (`packages/ui/src/levels/`, los mismos en accounts):
   - el nivel sale de los CasePuntos (`useRanking`, `GET /ranking`); si no llegan, no se pinta nada;
   - los dibujos son SVG en `packages/shared/src/levelArt.ts` (marcos, aro y escudo) y `backgroundArt.ts` (fondos; por temas en `backgroundThemes.ts`, los de robos y rojas en `backgroundOutlaws.ts`, países en `backgroundColors.ts` y equipos en `backgroundTeams.ts`). En las cartas con datos abajo se usa la forma `cardTop` (en la cabecera del jugador, `panelTop` y `bannerTop`), que cabe entera por encima del texto. Cada nivel suma piezas al anterior;
   - cuatro marcos no son de nivel, se ganan con un logro. El fondo y el marco `year2026` son de quien jugó en 2026 (`year2026_achievement`, métrica `matchYear`): para otro año, un logro con su `exact` y sus dibujos. Los fondos de equipos llevan sus colores, su ciudad y algún guiño: ni escudos ni nombres oficiales;
@@ -503,6 +509,6 @@ Un **Worker de solo archivos estáticos**, conectado al repo desde el panel de C
    | Root directory | vacío (la raíz del repo) |
    | Production branch | `main`, sin builds de otras ramas |
    | Variables del build | `NODE_VERSION=24`, `PNPM_VERSION=10.32.1`, `PUPPETEER_SKIP_DOWNLOAD=true`, `PUBLIC_SITE_URL=https://accounts.casemuro.stream`, `PUBLIC_NOTIFIER_URL` y `PUBLIC_MARKET_API_URL` (opcionales) y, si algún club aún no tiene api, `PUBLIC_CLUBS=city` |
-   | Build watch paths | `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*` |
+   | Build watch paths | `apps/accounts-front/*`, `packages/shared/*`, `packages/auth/*`, `packages/ui/*` |
 
 3. *Settings → Domains & Routes → Add → Custom domain* → `accounts.casemuro.stream` (el DNS y el certificado se crean solos).
