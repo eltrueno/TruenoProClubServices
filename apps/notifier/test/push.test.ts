@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { IPushSendRequest } from "@trueno-proclub-services/shared"
-import { mergeJobs, PushQueue, type PushJob } from "../src/push.js"
+import { mergeJobs, PUSH_RETRY_MS, PushNotSent, PushQueue, type PushJob } from "../src/push.js"
 import { draftsFor, type PushUrls } from "../src/notifications.js"
 
 const urls: PushUrls = { accounts: "https://accounts.test", clubWeb: (c) => `https://${c}.test` }
@@ -37,5 +37,24 @@ describe("PushQueue", () => {
         const merged = mergeJobs([racha, logro, match])
         expect(merged).toMatchObject({ kind: "match", title: "✅ Victoria 3-1 contra Rival", url: "m" })
         expect(merged.body).toBe("2 goles · 🏆 Doblete · 🔥 4 victorias seguidas")
+    })
+})
+
+describe("si el auth no lo ha podido mandar", () => {
+    const job: PushJob = { userId: "u", kind: "account", title: "t", body: "b", url: "/", tag: "x" }
+    const run = async (error: () => Error, times: number) => {
+        const waits: number[] = []
+        let calls = 0
+        const q = new PushQueue(async () => { if (++calls <= times) throw error() }, 0, (fn, ms) => { waits.push(ms); setTimeout(fn, 0) })
+        q.add(job)
+        await new Promise((r) => setTimeout(r, 60))
+        return { calls, waits }
+    }
+    it("se reintenta hasta tres veces", async () => {
+        expect(await run(() => new PushNotSent("parado"), 1)).toEqual({ calls: 2, waits: [PUSH_RETRY_MS[0]] })
+        expect(await run(() => new PushNotSent("parado"), 99)).toEqual({ calls: 4, waits: PUSH_RETRY_MS })
+    })
+    it("si el auth lo rechaza o puede que haya salido, no", async () => {
+        expect(await run(() => new Error("auth respondió 403"), 99)).toEqual({ calls: 1, waits: [] })
     })
 })

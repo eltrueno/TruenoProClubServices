@@ -17,6 +17,8 @@ export interface INotificationDoc {
     data: Record<string, unknown>
     createdAt: Date
     readAt: Date | null
+    /** de qué evento viene: si se repite (un reintento), no se guarda otra vez */
+    eventKey?: string
 }
 
 const notificationSchema = new Schema<INotificationDoc>(
@@ -28,6 +30,7 @@ const notificationSchema = new Schema<INotificationDoc>(
         data: { type: Schema.Types.Mixed, default: {} },
         createdAt: { type: Date, default: () => new Date(), expires: 60 * 60 * 24 * NOTIFICATIONS_TTL_DAYS },
         readAt: { type: Date, default: null },
+        eventKey: { type: String },
     },
     { versionKey: false, collection: "notifications", minimize: false }
 )
@@ -39,5 +42,7 @@ notificationSchema.index({ userId: 1, readAt: 1 })
 notificationSchema.index({ userId: 1, club: 1, readAt: -1 })
 // Para pisar las del mismo grupo
 notificationSchema.index({ userId: 1, club: 1, group: 1 }, { partialFilterExpression: { group: { $type: "string" } } })
+// Un evento repetido no la duplica
+notificationSchema.index({ eventKey: 1 }, { unique: true, partialFilterExpression: { eventKey: { $type: "string" } } })
 
 export const NotificationModel = sharedDb.model<INotificationDoc>("notifications", notificationSchema)

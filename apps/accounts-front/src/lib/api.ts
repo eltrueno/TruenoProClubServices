@@ -1,5 +1,5 @@
 import type { INotificationHistory, INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
-import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
+import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
@@ -232,6 +232,10 @@ export const clubApi = (club: ClubLink) => {
             /** Cómo va un trabajo (404: el worker ya no lo conoce, p. ej. se ha reiniciado) */
             job: (id: string) => api<IWorkerJob>(`/admin/jobs/${encodeURIComponent(id)}`),
             /** Mantenimientos: lista, vista previa (no toca nada) y aplicar (`expected` = afectados de la vista previa; 409 si ya no) */
+            failedEvents: () => api<IFailedEvent[]>("/admin/events/failed"),
+            /** `ids` null: todos */
+            settleFailedEvents: (what: "retry" | "discard", ids: string[] | null) =>
+                api<{ count: number }>(`/admin/events/failed/${what}`, { method: "POST", body: ids ? { ids } : { all: true } }),
             maintenance: () => api<IMaintenanceTask[]>("/admin/maintenance"),
             previewMaintenance: (name: string) => api<IMaintenancePreview>(`/admin/maintenance/${encodeURIComponent(name)}/preview`, { method: "POST" }),
             applyMaintenance: (name: string, expected: number) =>

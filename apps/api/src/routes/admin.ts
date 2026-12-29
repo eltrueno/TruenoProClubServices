@@ -3,7 +3,7 @@ import { requireAdmin, requireAuth } from "../middleware/requireAdmin.js"
 import { patchMember, uploadMemberImage, imageProxy, setMatchVoided } from "../controllers/admin.controller.js"
 import { getPendingLinkRequests, approveLinkRequest, rejectLinkRequest } from "../controllers/linkRequest.controller.js"
 import { getSettings, putSettings, getBot, testBotChannel } from "../controllers/adminSettings.controller.js"
-import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
+import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
 
 const router = Router()
 
@@ -35,6 +35,10 @@ router.post("/sync", syncNow)
 router.post("/recalculate", recalculate)
 // Trabajos largos (sincronizar, recalcular, mantenimientos): cómo van
 router.get("/jobs/:id", getJob)
+// Eventos que han fallado todas las veces: verlos, volver a mandarlos o descartarlos
+router.get("/events/failed", getFailedEvents)
+router.post("/events/failed/retry", retryFailedEvents)
+router.post("/events/failed/discard", discardFailedEvents)
 // Mantenimientos: arreglos de partidos guardados, con vista previa antes de aplicar
 router.get("/maintenance", listMaintenance)
 router.post("/maintenance/:name/preview", previewMaintenance)

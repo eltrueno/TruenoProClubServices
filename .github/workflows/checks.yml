@@ -53,6 +53,37 @@ jobs:
       - run: pnpm --filter "./packages/*" build
       - run: pnpm exec vitest run ${{ matrix.dirs }}
 
+  # Los reintentos de los eventos, contra un RabbitMQ de verdad (en las demás pruebas es de mentira)
+  rabbitmq:
+    name: RabbitMQ ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["3", "4"]
+    services:
+      rabbitmq:
+        image: rabbitmq:${{ matrix.version }}
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s --health-timeout 10s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" build
+      - run: pnpm exec vitest run packages/mq
+        env:
+          RABBITMQ_TEST_URL: amqp://guest:guest@localhost:5672
+
   services:
     name: Compilar servicios
     runs-on: ubuntu-latest
@@ -102,7 +133,7 @@ jobs:
 
   ok:
     name: Todo bien
-    needs: [tests, services, webs]
+    needs: [tests, rabbitmq, services, webs]
     # Siempre: un job saltado cuenta como bueno en la protección de la rama
     if: ${{ always() }}
     runs-on: ubuntu-latest
