@@ -416,6 +416,10 @@ La foto que ve la web es la del club si la tiene y, si no, la global. El api mig
 
 La base de datos de auth (Better Auth) es independiente: `user`, `session`, `account`, `verification`.
 
+### 🚦 Comprobaciones
+
+Cada PR (y cada push a `dev`) pasa en GitHub las pruebas y compila los servicios y las tres webs (`.github/workflows/checks.yml`). Para que nada roto llegue a `main`, su protección exige el job **Todo bien**.
+
 ### 🐳 Docker
 
 Cada push a `main` o `dev` publica las imágenes de `api`, `worker`, `ingest`, `auth`, `discordbot`, `imagerenderer` y `notifier` en GHCR (`.github/workflows/publish-images.yml`): `ghcr.io/eltrueno/tpcs-<app>:main` | `:dev` | `:<sha>` (y `:latest` en main), multi-arquitectura (`linux/amd64` + `linux/arm64`). Si los paquetes salen privados, en el servidor hay que hacer `docker login ghcr.io` con un PAT `read:packages`.
@@ -732,6 +736,10 @@ MongoDB. Explicit collection names live in `packages/shared/src/models`.
 | Auth (Better Auth) | `user`, `session`, `account`, `verification` |
 
 A club can override a player's photo with its own (`members.imageUrl`).
+
+### 🚦 Checks
+
+Every PR (and every push to `dev`) runs the tests on GitHub and builds the services and the three sites (`.github/workflows/checks.yml`). To keep broken code out of `main`, its protection requires the **Todo bien** job.
 
 ### 🐳 Docker
 
