@@ -49,6 +49,7 @@ Puedes ver el sistema en funcionamiento en el despliegue oficial de **Casemuro C
 - [API](docs/API.md): endpoints;
 - [RabbitMQ](docs/RABBITMQ.md): eventos, RPC y notifier;
 - [Webs](docs/WEB.md): qué hay en cada página;
+- [Estado](docs/STATUS.md): la página de estado y los bloqueos por el fútbol;
 - [AUTH](docs/AUTH.md): usar las cuentas desde otra web.
 
 #### `/packages`
@@ -113,9 +114,8 @@ Sobre los logros:
 - **Común a todos los clubes**:
   - login (con vuelta segura a la web de origen) y perfil;
   - conexiones (Discord) y **Mi jugador**;
-  - **notificaciones**: qué te avisa y dónde (en la campana de las webs o por **push**, también con la web cerrada), con su historial (`/notificaciones`), privacidad y borrar la cuenta;
+  - **notificaciones**: qué te avisa y dónde (en la campana de las webs o por **push**, también con la web cerrada), con su historial (`/notificaciones`), privacidad (también ocultar tu jugador en las webs) y borrar la cuenta;
   - instalable como app (Android, escritorio; en iPhone, «Añadir a pantalla de inicio»);
-  - **mercado de fichajes** (`/mercado`): lo del Discord de la comunidad, con jugadores verificados; con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios (api del bot del mercado, repo aparte);
   - páginas legales y licencias (`pnpm licenses` regenera la lista al cambiar dependencias).
 - **Panel admin** (`/admin`), con un lateral: el club arriba (vale para todo) y las secciones en dos grupos:
   - **del club**: Solicitudes, Jugadores y Partidos;
@@ -123,6 +123,16 @@ Sobre los logros:
   - **Sistema**: worker en directo, quién hay ahora en las webs, mandar un aviso al momento, sincronizar o recalcular, y herramientas;
   - **comunidad**: Cuentas y Tokens de API.
 - 📖 [El panel y el despliegue en Cloudflare](docs/WEB.md#accounts)
+
+##### **market-front** — Mercado de fichajes (`mercado.casemuro.stream`)
+- Lo del Discord de la comunidad, con jugadores verificados. Con tu cuenta (y Discord conectado) publicas y gestionas tus anuncios.
+- Web aparte, como las de los clubes, con el estilo de accounts. Los datos, de la api del bot del mercado (repo aparte).
+- 📖 [Qué tiene y cómo se publica](docs/WEB.md#mercado-de-fichajes)
+
+##### **status** — Página de estado (`status.casemuro.stream`)
+- Worker de Cloudflare aparte del servidor: cada 5 min mira webs, login, apis y partidos, y avisa en Discord si algo se cae.
+- Detecta si algún operador bloquea las webs por el fútbol y se lo dice a quien lo usa.
+- 📖 [Cómo va y cómo se publica](docs/STATUS.md)
 
 ##### **discordbot** — Bot de Discord
 - Anuncia partidos (con sus momentos: debuts, partido 100, hat-tricks, rachas…), el TOTW (mejor y peor) y los logros.
@@ -307,7 +317,10 @@ Las más importantes:
 | `PUSH_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden mandar push y leer qué notificaciones quiere cada cuenta (por defecto `notifier`) |
 | `AUDIT_TOKEN_NAMES` | auth | Nombres de los tokens de API que pueden apuntar en el registro de acciones (por defecto `market,notifier`) |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | URL pública del notifier (p. ej. `https://events.casemuro.stream`). Sin ella, sin directo |
-| `PUBLIC_MARKET_API_URL` | accounts-front | Api del bot del mercado (p. ej. `https://market.casemuro.stream`, en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, `/mercado` dice que no está disponible |
+| `PUBLIC_MARKET_API_URL` | market-front | Api del bot del mercado (`https://marketbot.casemuro.stream`; en un subdominio de casemuro.stream para que llegue la cookie). Sin ella, dice que no está disponible |
+| `PUBLIC_MARKET_URL` | web, accounts-front | Web del mercado (por defecto, `https://mercado.casemuro.stream`) |
+| `PUBLIC_STATUS_URL` / `PUBLIC_STATUS_BACKUP_URL` | web, accounts-front, market-front | [Página de estado](docs/STATUS.md) y su segunda dirección (`workers.dev`). Opcionales |
+| `DISCORD_WEBHOOK` | status | Secreto del Worker: a dónde avisa en Discord. Sin él, no avisa |
 | `INGEST_INTERVAL` | ingest | Segundos entre preguntas a EA (sin él, usa `WORKER_INTERVAL`; por defecto 300) |
 | `WORKER_INTERVAL` | worker | Segundos entre vueltas del worker: lo que quede por procesar y los logros de cuenta |
 | `FORCE_RECALCULATE` | worker | Recalcula todas las stats y logros desde el histórico al arrancar (también lo hace solo si cambian las condiciones de algún logro) |
@@ -369,12 +382,14 @@ apps/
 │   ├── components/admin/         # Panel admin: una pestaña por componente
 │   ├── lib/                      # auth.ts, api.ts (auth + api de cada club), redirect.ts (vuelta segura)
 │   └── config/site.ts            # URL del auth y clubes
+├── market-front/src/            # mercado.casemuro.stream: los estilos y la sesión, de accounts-front
 ├── web/src/
 │   ├── pages/                    # Una página por ruta (sin [params]: query string)
 │   ├── components/  layouts/  composables/
 │   ├── lib/                      # api.ts (cliente tipado), auth.ts, query.ts (rutas)
 │   ├── services/  model/         # FetchService + entidades de vista
 │   └── styles/global.css         # Tailwind 4 + temas DaisyUI
+├── status/src/                   # status.casemuro.stream (Worker de Cloudflare)
 ├── discordbot/src/               # hook/ (avisos), handlers/ (eventos y RPC), settings.js
 ├── imagerenderer/src/
 └── notifier/src/                # SSE: index.ts (servidor), mapEvent.ts, hub.ts, config.ts; notifications.ts, store.ts, prefs.ts y push.ts (notificaciones de cada cuenta); stream.ts (directo de Twitch)
@@ -452,7 +467,7 @@ docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, ingest, a
 
 ### 📄 Licencia
 
-Este proyecto está bajo la [Licencia MIT](LICENSE).
+[PolyForm Noncommercial 1.0.0](LICENSE): se puede usar, modificar y compartir sin fines comerciales, citando al autor.
 
 ### 🤝 Contribuciones
 
@@ -507,6 +522,7 @@ This project is an **evolution** of [Caracantosmeaos](https://github.com/Caracan
 - [API](docs/API.md): endpoints;
 - [RabbitMQ](docs/RABBITMQ.md): events, RPC and notifier;
 - [Webs](docs/WEB.md): what each page has;
+- [Status](docs/STATUS.md): the status page and the football blocks;
 - [AUTH](docs/AUTH.md): using the accounts from another site.
 
 #### `/packages`
@@ -563,7 +579,7 @@ About achievements:
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
   - Same stack, on a static-assets Cloudflare Worker that deploys itself on every push to `main`.
-  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, the **transfer market** (`/mercado`, via the market bot's API: browse, and with your account post and manage your listings), legal pages and licenses (`pnpm licenses` regenerates the list).
+  - Shared by every club: sign-in (with a safe redirect back), profile, connections (Discord), **Mi jugador**, notifications, privacy, account deletion, legal pages and licenses (`pnpm licenses` regenerates the list).
   - **Notifications**: what reaches you and where (the sites' bell or **push**, even with the site closed), the full history (`/notificaciones`), and installable as an app (Android, desktop; on iPhone, "Add to Home Screen").
   - **Admin panel** (`/admin`), with a sidebar: the club on top (applies to everything) and the sections in two groups:
     - **club**: requests, players and matches;
@@ -571,6 +587,14 @@ About achievements:
     - **System**: live worker, who is on the sites right now, sending a one-off notice, sync or recalculate, and tools;
     - **community**: accounts and API tokens.
   - 📖 [The panel and the Cloudflare setup](docs/WEB.md#accounts)
+- **market-front** — Transfer market (`mercado.casemuro.stream`).
+  - The community Discord's listings, with verified players; with your account (and Discord connected) you post and manage yours.
+  - A site of its own, like the clubs', styled like accounts. Data comes from the market bot's API (separate repo).
+  - 📖 [What it has and how to publish it](docs/WEB.md#mercado-de-fichajes)
+- **status** — Status page (`status.casemuro.stream`).
+  - A Cloudflare Worker apart from the server: every 5 min it checks the sites, sign-in, APIs and matches, and posts to Discord if something breaks.
+  - Detects when a Spanish ISP blocks the sites because of football, and tells whoever uses it.
+  - 📖 [How it works and how to publish it](docs/STATUS.md)
 - **discordbot** — Discord bot.
   - Announces matches (with their moments), the TOTW (best and worst) and achievements.
   - What and where is set in the panel (**Bot & notices**) and applied without restarts; by default only the TOTW in the `config.js` channels.
@@ -708,6 +732,10 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `MONGO_URL` | notifier | MongoDB with access to the shared database (`SHARED_DB_NAME`): notifications are stored there. Without it, no bell (push still works) |
 | `MARKET_INBOX_TOKEN` | notifier | Token the market bot uses to send each user's listing notifications (`POST /inbox/market`). Without it, nothing from the market |
 | `PUBLIC_NOTIFIER_URL` | web, accounts-front | Public notifier URL (e.g. `https://events.casemuro.stream`). Without it, no live updates |
+| `PUBLIC_MARKET_API_URL` | market-front | Market bot API (`https://marketbot.casemuro.stream`; on a casemuro.stream subdomain so the cookie reaches it). Without it, the page says it is unavailable. |
+| `PUBLIC_MARKET_URL` | web, accounts-front | Market site (defaults to `https://mercado.casemuro.stream`). |
+| `PUBLIC_STATUS_URL` / `PUBLIC_STATUS_BACKUP_URL` | web, accounts-front, market-front | [Status page](docs/STATUS.md) and its second address (`workers.dev`). Optional. |
+| `DISCORD_WEBHOOK` | status | Worker secret: where it posts on Discord. Without it, no alerts. |
 | `INGEST_INTERVAL` | ingest | Seconds between EA polls (falls back to `WORKER_INTERVAL`; default 300) |
 | `WORKER_INTERVAL` | worker | Seconds between worker rounds: anything left to process and account achievements |
 | `FORCE_RECALCULATE` | worker | Recompute all stats and achievements from match history on startup (also happens on its own when an achievement's conditions change) |
@@ -756,4 +784,4 @@ docker build -f apps/<app>/Dockerfile -t tpcs-<app> .   # api, worker, ingest, a
 
 ### 📄 License
 
-[MIT License](LICENSE).
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, modify and share for noncommercial purposes, with attribution.

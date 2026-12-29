@@ -52,7 +52,7 @@ onMounted(() => {
             <div>
                 <p class="font-medium text-sm">Eliminar cuenta</p>
                 <p class="text-xs text-base-content/75 mt-1 leading-relaxed">
-                    Se borran tu cuenta y tus conexiones en todas las webs de Casemuro. Tu jugador queda sin cuenta vinculada; sus estadísticas no se tocan. No se puede deshacer.
+                    Se borran tu cuenta y tus conexiones en todas las webs de Casemuro. También tus logros de cuenta y el aspecto de tu carta. Tu jugador queda sin cuenta vinculada; sus estadísticas no se tocan. No se puede deshacer.
                 </p>
             </div>
             <button class="btn btn-sm btn-error text-white font-bold whitespace-nowrap" @click="open">Eliminar cuenta</button>

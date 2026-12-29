@@ -192,7 +192,7 @@
                 <li><a href="/plantilla" class="hover:text-primary">Plantilla</a></li>
             </ul>
         </nav>
-        <EmptyState illustration="/illustrations/bugfixingsvg.svg" title="No se ha podido encontrar al jugador" text="Puede que no haya jugado nunca con el club o que el enlace esté mal.">
+        <EmptyState illustration="/illustrations/bugfixingsvg.svg" title="No se ha podido encontrar al jugador" text="Puede que no haya jugado nunca con el club, que no quiera salir en la web o que el enlace esté mal.">
             <a href="/plantilla" class="btn btn-primary rounded-xl">Ver la plantilla</a>
         </EmptyState>
     </div>

@@ -3,6 +3,10 @@ import { computed, ref, watch } from "vue"
 import { useAccount } from "@/composables/useAccount"
 import { updatePrivacySettings } from "@/lib/auth"
 import { toast } from "@/lib/toast"
+import type { usePlayerLink } from "@/composables/usePlayerLink"
+import HidePlayerRow from "./HidePlayerRow.vue"
+
+defineProps<{ link: ReturnType<typeof usePlayerLink> }>()
 
 const { user } = useAccount()
 
@@ -45,7 +49,7 @@ const save = async () => {
 
 <template>
     <section class="rounded-box bg-base-200 shadow-md p-4 sm:p-6" aria-labelledby="privacidad">
-        <h2 id="privacidad" class="text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Privacidad</h2>
+        <h2 id="privacidad" tabindex="-1" class="scroll-mt-20 focus:outline-none text-xs font-black text-base-content/75 mb-2 uppercase tracking-widest">Privacidad</h2>
         <p class="text-xs text-base-content/75 mb-4 leading-relaxed">
             Cuando tu cuenta aparece vinculada a tu jugador en la web de un club, elige qué se muestra públicamente.
         </p>
@@ -68,5 +72,6 @@ const save = async () => {
                 Guardar
             </button>
         </div>
+        <HidePlayerRow :link="link" />
     </section>
 </template>

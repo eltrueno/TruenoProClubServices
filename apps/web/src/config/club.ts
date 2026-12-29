@@ -83,6 +83,8 @@ export interface ClubConfig extends ClubData {
     authUrl: string;
     /** web de la cuenta (login, ajustes, vincular jugador), común a todos los clubes */
     accountsUrl: string;
+    /** Mercado de fichajes de la comunidad (apps/market-front) */
+    marketUrl: string;
 }
 
 const clubs: Record<ClubId, ClubData> = {
@@ -168,6 +170,7 @@ export const CLUB: ClubConfig = {
     apiUrl: stripSlash(import.meta.env.PUBLIC_API_URL || clubs[clubId].apiUrl),
     authUrl: stripSlash(import.meta.env.PUBLIC_AUTH_URL || "https://auth.casemuro.stream"),
     accountsUrl: stripSlash(import.meta.env.PUBLIC_ACCOUNTS_URL || "https://accounts.casemuro.stream"),
+    marketUrl: stripSlash(import.meta.env.PUBLIC_MARKET_URL || "https://mercado.casemuro.stream"),
 };
 
 /** Todos los clubes de la comunidad, siempre en el mismo orden (el del selector de la navbar) */

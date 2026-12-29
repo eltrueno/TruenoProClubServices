@@ -1,9 +1,30 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import MarketPage from "../components/market/MarketPage.vue";
+import { MARKET_URL } from "../config/site";
 ---
 
-<!-- Mercado de fichajes de la comunidad: lo que hay en el Discord (bot ProclubsMarketBot, su api pública de solo lectura) -->
-<Layout title="Mercado de fichajes · Casemuro" description="Jugadores que buscan equipo y equipos que buscan jugadores en la comunidad Casemuro." wide>
-	<MarketPage client:only="vue" />
+<!--
+	El mercado está en su propia web (apps/market-front). Aquí siguen llegando los enlaces de Discord, los de las
+	notificaciones y los guardados: van allí con sus filtros o su anuncio.
+	- `desde`: mercado.casemuro.stream antes redirigía aquí, y hay navegadores que lo recuerdan para esa dirección exacta.
+	- Si se vuelve a caer aquí enseguida, se para y se deja el botón, en vez de dar vueltas.
+-->
+<Layout title="Mercado de fichajes · Casemuro" description="Jugadores que buscan equipo y equipos que buscan jugadores en la comunidad Casemuro.">
+	<div class="min-h-[50vh] flex flex-col items-center justify-center text-center gap-4">
+		<h1 class="text-2xl font-black">El mercado tiene web propia</h1>
+		<p class="text-base-content/75">Te llevamos a {MARKET_URL.replace(/^https?:\/\//, "")}.</p>
+		<a id="market-link" href={`${MARKET_URL}/?desde=cuenta`} class="btn btn-primary btn-sm font-bold">Ir al mercado</a>
+	</div>
+	<script>
+		const link = document.getElementById("market-link") as HTMLAnchorElement;
+		const url = new URL(link.href);
+		for (const [k, v] of new URLSearchParams(location.search)) url.searchParams.set(k, v);
+		link.href = url.href;
+		let last = 0;
+		try {
+			last = Number(sessionStorage.getItem("market-jump")) || 0;
+			sessionStorage.setItem("market-jump", String(Date.now()));
+		} catch { /* sin almacenamiento: se va igual */ }
+		if (Date.now() - last > 10_000) location.replace(url.href);
+	</script>
 </Layout>

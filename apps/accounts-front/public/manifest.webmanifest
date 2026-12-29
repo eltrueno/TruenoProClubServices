@@ -1,13 +1,14 @@
 {
   "name": "Casemuro",
   "short_name": "Casemuro",
-  "description": "La comunidad de Mr Casemuro: tu cuenta, tu jugador, el mercado de fichajes y las webs de los clubes.",
+  "description": "La comunidad de Mr Casemuro: tu cuenta, tu jugador y las webs de los clubes.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "scope_extensions": [
     { "type": "origin", "origin": "https://city.casemuro.stream" },
-    { "type": "origin", "origin": "https://united.casemuro.stream" }
+    { "type": "origin", "origin": "https://united.casemuro.stream" },
+    { "type": "origin", "origin": "https://mercado.casemuro.stream" }
   ],
   "display": "standalone",
   "lang": "es",
@@ -20,7 +21,6 @@
     { "src": "/favicon.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Mercado de fichajes", "short_name": "Mercado", "url": "/mercado", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] },
     { "name": "Mis logros", "short_name": "Logros", "url": "/#logros-card", "icons": [{ "src": "/icons/icon-192.png?v=2", "sizes": "192x192" }] }
   ]
 }

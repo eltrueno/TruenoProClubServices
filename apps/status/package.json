@@ -1,0 +1,10 @@
+{
+  "name": "@trueno-proclub-services/status",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker: página de estado, aviso en Discord y detección de bloqueos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx wrangler deploy --config wrangler.jsonc"
+  }
+}

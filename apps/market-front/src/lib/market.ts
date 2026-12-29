@@ -19,8 +19,6 @@ export interface MarketVerification {
 export interface MarketListing {
     id: string
     kind: MarketKind
-    /** id de Discord de quien lo publica (para «mis anuncios»; un bot antiguo no lo manda) */
-    userId?: string
     section: MarketSection
     displayName: string
     avatarUrl: string
@@ -101,13 +99,13 @@ const SORTERS: Record<MarketSort, (a: MarketListing, b: MarketListing) => number
 }
 
 /**
- * Los anuncios que pasan el filtro, en el orden elegido. `myDiscordId`: el Discord de tu cuenta (para
- * «mis anuncios»; sin él, ese filtro no deja ninguno)
+ * Los anuncios que pasan el filtro, en el orden elegido. `mine`: los ids de tus
+ * anuncios (para «mis anuncios»; sin ellos, ese filtro no deja ninguno)
  */
-export function filterListings(all: MarketListing[], f: MarketFilter, myDiscordId: string | null = null): MarketListing[] {
+export function filterListings(all: MarketListing[], f: MarketFilter, mine: ReadonlySet<string> = new Set()): MarketListing[] {
     const q = fold(f.q.trim())
     return all
-        .filter((l) => !f.mine || (!!myDiscordId && l.userId === myDiscordId))
+        .filter((l) => !f.mine || mine.has(l.id))
         .filter((l) => l.kind === f.kind)
         .filter((l) => f.section === "all" || l.section === f.section)
         .filter((l) => !f.verifiedOnly || !!l.verified)
@@ -152,7 +150,7 @@ export function daysLabel(days: string[]): string {
     return `${short.slice(0, -1).join(", ")} y ${short[short.length - 1]}`
 }
 
-/** Los filtros en la URL de /mercado (y el anuncio abierto, `anuncio`), sin lo que está por defecto */
+/** Los filtros en la URL (y el anuncio abierto, `anuncio`), sin lo que está por defecto */
 export function marketQuery(f: MarketFilter, listingId: string | null = null): string {
     const q = new URLSearchParams()
     if (f.kind === "team") q.set("tipo", "equipos")

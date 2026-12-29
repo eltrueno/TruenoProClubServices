@@ -1,4 +1,4 @@
-import { ClubMemberModel } from "@trueno-proclub-services/shared/models"
+import { ClubMemberModel, hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import type { IClubMember, IClubMemberAdminPatch } from "@trueno-proclub-services/shared"
 import * as PlayerIdentityService from "./playerIdentity.service.js"
 import * as PlayerStatsService from "./playerStats.service.js"
@@ -16,9 +16,11 @@ const getMerged = async (playerId: string) => {
 
 /**
  * Las fotos de varios jugadores (id → URL), solo de los que tienen: la de este club o la suya global. Vale
- * también para los de otro club de la comunidad, que aquí no son miembros.
+ * también para los de otro club de la comunidad, que aquí no son miembros. Sin las de los ocultos.
  */
-const getImages = async (playerIds: string[]): Promise<Map<string, string>> => {
+const getImages = async (ids: string[]): Promise<Map<string, string>> => {
+    const hidden = await hiddenPlayerIds()
+    const playerIds = ids.filter((id) => !hidden.has(id))
     const [members, identities] = await Promise.all([
         ClubMemberModel.find({ playerId: { $in: playerIds }, imageUrl: { $type: "string" } }, { _id: 0, playerId: 1, imageUrl: 1 }).lean<{ playerId: string, imageUrl: string }[]>(),
         PlayerIdentityService.getMany(playerIds),

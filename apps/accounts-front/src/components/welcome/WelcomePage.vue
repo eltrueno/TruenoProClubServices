@@ -105,6 +105,13 @@ watch(linked, async (member) => {
     const all = await Promise.allSettled(CLUBS.map((c) => clubApi(c).myStyle()))
     styles.value = all.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []))
 }, { immediate: true })
+/** Lo que se va a ver de su cuenta en la ficha al vincularla */
+const publicNow = computed(() => {
+    const name = user.value?.showPublicName !== false, image = user.value?.showPublicImage !== false
+    if (!name && !image) return "Tu nombre y tu foto de Twitch no se verán en tu ficha: los tienes ocultos."
+    const what = name && image ? "tu nombre y tu foto" : name ? "tu nombre" : "tu foto"
+    return `En tu ficha pública se ${name && image ? "verán" : "verá"} ${what} de Twitch. Puedes ocultarlo cuando quieras.`
+})
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const unlocked = computed(() => {
     if (!styles.value.length) return ""
@@ -185,6 +192,10 @@ const here = welcomePath({ redirect: back })
             <div class="mt-6 flex flex-col gap-2">
                 <a v-if="step === 'pick'" :href="back" class="btn btn-ghost">No juego, solo vengo a mirar</a>
                 <template v-else-if="step === 'confirm'">
+                    <!-- Antes de confirmar: hasta aquí su cuenta no se veía en ningún sitio (RGPD, art. 25.2) -->
+                    <p class="mb-2 rounded-box bg-base-200 p-3 text-sm text-base-content/80">
+                        {{ publicNow }} <a href="/#privacidad" class="link font-semibold">Cambiarlo</a>
+                    </p>
                     <button type="button" class="btn btn-primary btn-lg font-bold" :disabled="busy" @click="picked && requestLink(picked)">
                         <span v-if="busy" class="loading loading-spinner loading-sm"></span>Sí, pedir vinculación
                     </button>

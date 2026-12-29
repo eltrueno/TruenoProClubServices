@@ -39,6 +39,8 @@ describe("notificationView", () => {
         expect(of({ event: "interest", who: "Mengano", url: "https://discord.com/channels/1" })).toMatchObject({ title: "Mengano quiere hablar contigo", href: "https://discord.com/channels/1", external: true })
         expect(of({})).toMatchObject({ href: "/mercado?anuncio=l%201", external: false, ended: false })
         expect(of({ event: "deleted" })).toMatchObject({ href: "/mercado", ended: true, tone: "loss" })
+        const direct = (event: "expiring" | "deleted") => notificationView(item({ kind: "market", data: { ...market, event } }), { ...accounts, market: "https://mercado.test" }).href
+        expect([direct("expiring"), direct("deleted")]).toEqual(["https://mercado.test/?anuncio=l%201", "https://mercado.test/"])
         expect(of({ event: "moved", section: "Competitivo" }).sub).toBe("Fulano_9 → Competitivo · ayer")
         // En el historial, que ya va por días, sin el cuándo
         expect(notificationView(item({ kind: "market", data: market }), { ...accounts, when: false }).sub).toBe("Fulano_9")

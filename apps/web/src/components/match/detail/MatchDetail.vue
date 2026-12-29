@@ -14,7 +14,7 @@ import { useAuth } from "@/composables/useAuth"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { useAverages } from "@/composables/useAverages"
 import { translateMatchResult, translateMatchType } from "@/i18n/translations"
-import { getQueryParam, routes, setQueryParams, shareUrls } from "@/lib/query"
+import { getQueryParam, hasProfile, routes, setQueryParams, shareUrls } from "@/lib/query"
 import { ApiError, tpcsApi } from "@/lib/api"
 import { neighbours } from "@/lib/matchInsights"
 import { matchPhrase } from "@/lib/matchPhrases"
@@ -369,7 +369,7 @@ async function setVoided(voided: boolean | null) {
                     <ul class="flex flex-col min-w-0 items-end text-right">
                         <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0">
                             <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
-                            <a v-if="p.playerId" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
+                            <a v-if="hasProfile(p.playerId, p.playerName)" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
                             <span v-else class="font-bold truncate">{{ p.playerName }}</span>
                             <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
                         </li>

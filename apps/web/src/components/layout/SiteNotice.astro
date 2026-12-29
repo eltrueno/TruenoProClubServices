@@ -6,13 +6,25 @@
  * (`GET /settings/public`, cacheado 1 min). Si se cambia desde el panel mientras alguien está en la
  * web, se actualiza en directo (LiveToasts → evento `tpcs:notice`).
  *
+ * Encima puede salir otra, la de la página de estado (apps/status): «No se puede iniciar sesión»,
+ * «Movistar está bloqueando…». Esa sí se puede cerrar.
+ *
  * Deja su alto en `--notice-h` (en <html>) para que no tape nada: el final de la página tiene ese
  * hueco de más y los avisos en directo (LiveToasts) salen por encima.
  */
+import { STATUS_URL } from "@trueno-proclub-services/ui/lib/siteStatus";
 ---
 
-<div id="site-notice" class="hidden fixed inset-x-0 bottom-0 z-50 pointer-events-none">
-	<div role="status" data-bar class="pointer-events-auto border-t shadow-[0_-4px_16px_rgb(0_0_0/0.12)] pb-[env(safe-area-inset-bottom)]">
+<div id="site-notice" class="fixed inset-x-0 bottom-0 z-50 pointer-events-none has-[[data-bar]:not([hidden])]:[&_[data-status-bar]]:pb-0">
+	<div role="status" data-status-bar hidden class="pointer-events-auto border-t border-warning-content/15 bg-warning text-warning-content pb-[env(safe-area-inset-bottom)]">
+		<div class="max-w-[100rem] mx-auto flex items-center gap-3 py-1 pl-4 pr-1.5 text-sm font-semibold sm:justify-center">
+			<p class="min-w-0 flex-1 py-1.5 sm:flex-none"><span data-status-text></span> <a href={STATUS_URL} class="whitespace-nowrap underline underline-offset-2">Ver el estado</a></p>
+			<button type="button" data-status-close aria-label="Cerrar el aviso" class="btn btn-ghost btn-square size-11 shrink-0 text-warning-content! hover:bg-warning-content/10">
+				<svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" /></svg>
+			</button>
+		</div>
+	</div>
+	<div role="status" data-bar hidden class="pointer-events-auto border-t shadow-[0_-4px_16px_rgb(0_0_0/0.12)] pb-[env(safe-area-inset-bottom)]">
 		<div class="max-w-[100rem] mx-auto px-4 lg:px-8 py-2.5 flex items-center justify-center gap-2.5 text-sm font-semibold">
 			<svg class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46" /></svg>
 			<span data-text class="min-w-0 text-balance"></span>
@@ -27,6 +39,8 @@
 
 <script>
 	import { loadPublicSettings, type PublicNotice as Notice } from "@/lib/publicSettings"
+	import { loadStatusNotice, paintStatusBar, whenIdle } from "@trueno-proclub-services/ui/lib/siteStatus"
+	import { CLUB } from "@/config/club"
 	const TONES = {
 		info: ["bg-info", "text-info-content", "border-info-content/15"],
 		warning: ["bg-warning", "text-warning-content", "border-warning-content/15"],
@@ -34,12 +48,12 @@
 	/** Una petición por visita (compartida con el directo): con las transiciones de página se vuelve a pintar sin pedirlo otra vez */
 	const fetchNotice = () => loadPublicSettings().then((s) => s.notice)
 
-	/** El alto de la barra, para que la página y los avisos en directo le dejen sitio */
+	/** El alto de las barras, para que la página y los avisos en directo le dejen sitio */
 	let ro: ResizeObserver | null = null
 	function trackHeight(box: HTMLElement | null) {
 		ro?.disconnect()
 		const root = document.documentElement
-		if (!box || box.classList.contains("hidden")) {
+		if (!box?.offsetHeight) {
 			root.style.removeProperty("--notice-h")
 			return
 		}
@@ -52,27 +66,36 @@
 	/** Pinta (o esconde) el aviso; sin `live`, el que diga el api */
 	async function showNotice(live?: Notice) {
 		const box = document.getElementById("site-notice")
-		if (!box) return
+		const bar = box?.querySelector<HTMLElement>("[data-bar]")
+		if (!box || !bar) return
 		try {
 			const notice = live !== undefined ? live : await fetchNotice()
-			const bar = box.querySelector<HTMLElement>("[data-bar]")!
 			bar.classList.remove(...TONES.info, ...TONES.warning)
 			if (!notice?.text) {
-				box.classList.add("hidden")
+				bar.hidden = true
 				return
 			}
 			box.querySelector("[data-text]")!.textContent = notice.text
 			bar.classList.add(...TONES[notice.tone === "warning" ? "warning" : "info"])
-			box.classList.remove("hidden")
+			bar.hidden = false
 		} catch {
 			// Sin api no hay aviso: la web sigue igual
-			box.classList.add("hidden")
+			bar.hidden = true
 		} finally {
 			trackHeight(box)
 		}
 	}
 	// En cada página (también la primera): con las transiciones de Astro el layout se vuelve a pintar
 	document.addEventListener("astro:page-load", () => void showNotice())
+
+	/** La de la página de estado: sin prisa, y guardada unos minutos (cambiar de página no la pide otra vez) */
+	async function showStatus() {
+		const notice = await loadStatusNotice(CLUB.id)
+		const box = document.getElementById("site-notice")
+		const bar = box?.querySelector<HTMLElement>("[data-status-bar]")
+		if (bar) paintStatusBar(bar, notice, () => trackHeight(box))
+	}
+	document.addEventListener("astro:page-load", () => whenIdle(() => void showStatus()))
 	// En directo: lo cambian desde el panel (y lo que llegue vale también para las páginas siguientes)
 	window.addEventListener("tpcs:notice", (e) => {
 		// (useLiveEvents ya lo ha guardado en los ajustes públicos: las páginas siguientes lo pintan igual)

@@ -102,7 +102,7 @@ watch(showSteps, (show) => { if (show && asked) scrollToHash() }, { once: true }
         <div id="ajustes" tabindex="-1" class="space-y-5 scroll-mt-20 focus:outline-none">
             <h2 class="text-sm font-black uppercase tracking-widest text-base-content/75 pt-4">Ajustes</h2>
             <NotificationsCard />
-            <PrivacyCard />
+            <PrivacyCard :link="link" />
             <DangerZoneCard />
         </div>
         <Toaster />

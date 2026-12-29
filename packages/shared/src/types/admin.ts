@@ -193,6 +193,7 @@ export type IngestRpc = {
 export type AdminAction =
     | "member.link" | "member.unlink" | "member.photo" | "member.photo.upload"
     | "linkRequest.approve" | "linkRequest.reject"
+    | "player.hide" | "player.show"
     | "match.void" | "match.unvoid" | "match.voidAuto"
     | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
     | "events.retry" | "events.discard"
@@ -217,3 +218,11 @@ export interface IAdminAuditEntry {
     createdAt: Date | string
 }
 
+/** `GET /health` del api de un club: lo que mira la página de estado (público) */
+export interface IClubHealth {
+    clubId: number
+    /** llega a su base de datos */
+    db: boolean
+    /** la última vez que se preguntó a EA (null: nunca, o no se sabe) */
+    sync: { at: string; ok: boolean; intervalSec: number | null } | null
+}

@@ -1,0 +1,20 @@
+// status.casemuro.stream: mira cada 5 min que todo funcione y lo enseña (ver src/index.js y docs/STATUS.md).
+// Va en Cloudflare y no en el servidor: si se cae el servidor, esto sigue.
+// Publicar (una vez, y cuando cambie): npx wrangler deploy --config apps/status/wrangler.jsonc
+// Aviso en Discord (una vez): npx wrangler secret put DISCORD_WEBHOOK --config apps/status/wrangler.jsonc
+{
+  "name": "casemuro-status",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  // Que mire las webs como un visitante, pasando por Cloudflare y por los otros Workers
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "routes": [{ "pattern": "status.casemuro.stream", "custom_domain": true }],
+  // La segunda dirección (casemuro-status.<cuenta>.workers.dev) va por otras IPs: con las del dominio
+  // bloqueadas, es la que contesta a la página «no conseguimos conectar» de las webs
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Sin id: wrangler lo crea la primera vez que se publica y lo apunta aquí
+  "kv_namespaces": [{ "binding": "STATE" }],
+  "observability": { "enabled": true }
+}

@@ -6,20 +6,36 @@ import InstagramIcon from "@trueno-proclub-services/ui/icons/instagram.svg";
 import TiktokIcon from "@trueno-proclub-services/ui/icons/tiktok.svg";
 import GithubIcon from "@trueno-proclub-services/ui/icons/github.svg";
 import HeartIcon from "@trueno-proclub-services/ui/icons/heart.svg";
-import { BRAND_CLUBS, CASEMURO_SOCIALS, DEV_SOCIALS, REPO } from "../config/site";
+import { BRAND_CLUBS, CASEMURO_SOCIALS, DEV_SOCIALS, MARKET_URL, REPO } from "../config/site";
+import { STATUS_URL } from "@trueno-proclub-services/ui/lib/siteStatus";
 import EffectsToggle from "./EffectsToggle.vue";
 import GithubRepoButtons from "./ui/GithubRepoButtons.vue";
 
 interface Props {
-	/** en el login: solo la banda, lo legal (privacidad, aviso legal y licencias) y los créditos */
+	/** en el login: solo la banda, las otras webs, lo legal (privacidad, aviso legal y licencias) y los créditos */
 	compact?: boolean;
 	/** a la misma medida que la página (las anchas: la cuenta y el panel admin) */
 	wide?: boolean;
+	/** desde el mercado, la dirección de accounts: lo legal está allí, y sale en la lista de webs en vez del mercado */
+	accountsUrl?: string;
 }
-const { compact = false, wide = false } = Astro.props;
+const { compact = false, wide = false, accountsUrl = "" } = Astro.props;
 
 const ICONS = { twitch: TwitchIcon, youtube: YoutubeIcon, x: XIcon, instagram: InstagramIcon, tiktok: TiktokIcon, github: GithubIcon } as const;
 const year = new Date().getFullYear();
+/** Las demás webs de la comunidad: todas, menos en la que se está */
+const sites = [
+	...BRAND_CLUBS.map((c) => ({ name: c.name, href: c.webUrl, logo: c.logo, icon: "" })),
+	accountsUrl
+		? { name: "Tu cuenta", href: accountsUrl, logo: "", icon: "M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" }
+		: { name: "Mercado de fichajes", href: MARKET_URL, logo: "", icon: "M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" },
+	{ name: "Estado de las webs", href: STATUS_URL, logo: "", icon: "M3 12h4l3-8 4 16 3-8h4" },
+];
+const legal = [
+	{ href: `${accountsUrl}/privacidad`, label: "Política de privacidad" },
+	{ href: `${accountsUrl}/aviso-legal`, label: "Aviso legal" },
+	{ href: `${accountsUrl}/licencias`, label: "Créditos" },
+];
 
 const people = [
 	{
@@ -45,25 +61,29 @@ const people = [
 	<div class:list={["w-full mx-auto px-3 sm:px-6 pb-6", wide ? "max-w-6xl" : "max-w-3xl", compact ? "pt-6" : "pt-10"]}>
 		{!compact && (
 		<div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
-			<!-- Marca y clubes -->
+			<!-- Marca (el mercado pone la suya) y las otras webs -->
 			<section class="sm:col-span-2 lg:col-span-1">
+				<slot name="brand">
 				<div class="w-fit">
 					<div class="text-lg font-black tracking-tight uppercase text-brand">Casemuro</div>
 					<div class="h-[2px] bg-brand mt-1"></div>
 				</div>
 				<p class="mt-4 text-sm leading-relaxed text-base-content/75">
-					La web de la comunidad de Mr Casemuro: una sola cuenta para todos los clubes, tu jugador, el mercado de fichajes y tus avisos.
+					La web de la comunidad de Mr Casemuro: una sola cuenta para todos los clubes, tu jugador, tus logros y tus avisos.
 				</p>
-				<div class="mt-5 flex flex-col gap-2">
-					<span class="text-xs uppercase tracking-widest font-black text-base-content/65">Webs de los clubes</span>
-					{BRAND_CLUBS.map((club) => (
-						<a href={club.webUrl} class="group inline-flex w-fit min-h-11 sm:min-h-8 items-center gap-2 text-sm font-semibold text-base-content/75 hover:text-base-content transition-colors">
-							<img src={club.logo} alt="" class="h-5 w-5 object-contain" loading="lazy" />
-							{club.name}
+				</slot>
+				<nav class="mt-5 flex flex-col gap-2" aria-label="También en la comunidad">
+					<span class="text-xs uppercase tracking-widest font-black text-base-content/65">También en la comunidad</span>
+					{sites.map((w) => (
+						<a href={w.href} class="group inline-flex w-fit min-h-11 sm:min-h-8 items-center gap-2 text-sm font-semibold text-base-content/75 hover:text-base-content transition-colors">
+							{w.logo
+								? <img src={w.logo} alt="" class="size-5 object-contain" loading="lazy" width="20" height="20" />
+								: <svg class="size-5 p-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d={w.icon} /></svg>}
+							{w.name}
 							<span aria-hidden="true" class="transition-transform group-hover:translate-x-0.5">→</span>
 						</a>
 					))}
-				</div>
+				</nav>
 			</section>
 
 			{people.map((p) => (
@@ -105,21 +125,27 @@ const people = [
 		{!compact && <div class="my-8 h-px bg-base-content/10"></div>}
 		{!compact && <div class="mb-6"><EffectsToggle client:visible /></div>}
 
-		<div class="flex flex-col gap-3 text-center text-xs text-base-content/75 sm:flex-row sm:items-center sm:justify-between sm:text-left">
-			<div class="flex flex-col sm:flex-row gap-1 sm:gap-3 items-center">
-				<span>© {year} Casemuro &amp; el_trueno</span>
-				<span class="hidden sm:inline">·</span>
-				<a href="/privacidad" class="inline-flex items-center min-h-11 sm:min-h-6 hover:text-base-content transition-colors">Política de privacidad</a>
-				<span class="hidden sm:inline">·</span>
-				<a href="/aviso-legal" class="inline-flex items-center min-h-11 sm:min-h-6 hover:text-base-content transition-colors">Aviso legal</a>
-				<span class="hidden sm:inline">·</span>
-				<a href="/licencias" class="inline-flex items-center min-h-11 sm:min-h-6 hover:text-base-content transition-colors">Créditos</a>
+		<!-- El login: las webs, en una fila -->
+		{compact && (
+			<nav class="mb-2 flex flex-wrap items-center justify-center gap-x-4 text-sm font-semibold text-base-content/75" aria-label="También en la comunidad">
+				{sites.map((w) => <a href={w.href} class="inline-flex items-center min-h-11 sm:min-h-8 whitespace-nowrap hover:text-base-content transition-colors">{w.name}</a>)}
+			</nav>
+		)}
+
+		<!-- En las páginas estrechas no cabe todo en una fila: debajo, centrado, como en el móvil -->
+		<div class:list={["flex flex-col gap-3 text-center text-xs text-base-content/75", wide && "lg:flex-row lg:items-center lg:justify-between lg:text-left"]}>
+			<div class="flex flex-wrap items-center justify-center gap-x-4">
+				<span class="max-sm:w-full whitespace-nowrap">© {year} Casemuro &amp; el_trueno</span>
+				{legal.map((l) => (
+					<a href={l.href} class="inline-flex items-center min-h-11 sm:min-h-6 whitespace-nowrap hover:text-base-content transition-colors">{l.label}</a>
+				))}
 			</div>
 			<div class="flex items-center justify-center gap-1">
 				Hecho con mucho <HeartIcon class="size-3.5 text-primary animate-pulse" /> por
 				<a href="https://github.com/eltrueno" class="inline-flex items-center min-h-11 sm:min-h-6 font-bold text-brand">R. Jiménez (el_trueno)</a>
 			</div>
 		</div>
+		<slot name="note" />
 	</div>
 </footer>
 

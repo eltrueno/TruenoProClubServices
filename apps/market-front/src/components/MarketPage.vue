@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
- * /mercado: el mercado de fichajes de la comunidad, el del Discord (bot ProclubsMarketBot), por su api
+ * El mercado de fichajes de la comunidad, el del Discord (bot ProclubsMarketBot), por su api
  * (`PUBLIC_MARKET_API_URL`). Pestañas jugadores / equipos, filtros (FilterMenu) y orden, en la URL. Pulsar un anuncio lo abre entero (`?anuncio=<id>`, enlace directo).
  * Con tu cuenta (sesión + Discord conectado + estar en el servidor): tus anuncios, publicar, editar,
  * renovar y borrar, con las mismas reglas que en Discord (MyListings, MarketForm). Los admins, además,
  * mueven cualquier anuncio de canal (competitivo / no competitivo) y lo borran.
  */
 import { computed, onMounted, ref, watch } from "vue"
-import { MARKET_API_URL } from "@/config/site"
-import { DAYS, LINE_DOT, MARKET_SORTS, POSITIONS, SECTION_LABEL, filterListings, marketQuery, positionLine, type MarketData, type MarketFilter, type MarketKind, type MarketSort } from "@/lib/market"
+import { INTRO, MARKET_API_URL } from "../config/site"
+import { DAYS, LINE_DOT, MARKET_SORTS, POSITIONS, SECTION_LABEL, filterListings, marketQuery, positionLine, type MarketData, type MarketFilter, type MarketKind, type MarketSort } from "../lib/market"
 import { useAccount } from "@/composables/useAccount"
-import { MarketApiError, marketApi, type MarketMe } from "@/lib/marketApi"
-import type { MarketListing, MarketSection } from "@/lib/market"
+import { MarketApiError, marketApi, type MarketMe } from "../lib/marketApi"
+import type { MarketListing, MarketSection } from "../lib/market"
 import { toast } from "@/lib/toast"
 import Toaster from "@/components/ui/Toaster.vue"
 import FilterMenu from "./FilterMenu.vue"
@@ -23,12 +23,18 @@ import MyListings from "./MyListings.vue"
 const data = ref<MarketData | null>(null)
 const loading = ref(true)
 const failed = ref(false)
+/**
+ * Google ejecuta la página: sin esto, los nombres de quien se anuncia acabarían en los buscadores (como las
+ * fichas de jugador, que tampoco van). La página en sí, sí se indexa. `cu`: los móviles Cubot no son un robot.
+ */
+const isCrawler = typeof navigator !== "undefined" && /(?<!cu)bot\b|crawl|spider|slurp|inspectiontool/i.test(navigator.userAgent)
 
 /**
  * `fresh`: tras un cambio, sin cachés por el camino (navegador o Cloudflare): una URL que no se ha
  * pedido nunca. La caché del bot ya se ha vaciado al escribir.
  */
 async function load(fresh = false) {
+    if (isCrawler) { loading.value = false; return }
     if (!MARKET_API_URL) { loading.value = false; failed.value = true; return }
     if (!fresh) loading.value = true
     failed.value = false
@@ -61,6 +67,8 @@ const filter = ref<MarketFilter>({
 const openId = ref<string | null>(params.get("anuncio"))
 const syncUrl = () => history.replaceState(history.state, "", `${location.pathname}${marketQuery(filter.value, openId.value)}`)
 watch([filter, openId], syncUrl, { deep: true })
+// Al llegar desde accounts/mercado, fuera el `desde` (ver mercado.astro de accounts)
+if (params.has("desde")) syncUrl()
 
 const setKind = (k: MarketKind) => { filter.value.kind = k }
 const clearFilters = () => { filter.value = { ...filter.value, positions: [], days: [], section: "all", verifiedOnly: false, mine: false, q: "" } }
@@ -75,9 +83,7 @@ const SECTION_OPTIONS = (["competitive", "casual"] as const).map((s) => ({ value
 const section = computed({ get: () => (filter.value.section === "all" ? [] : [filter.value.section]), set: (v: string[]) => { filter.value.section = (v[0] ?? "all") as MarketFilter["section"] } })
 const sort = computed({ get: () => [filter.value.sort], set: (v: string[]) => { filter.value.sort = v[0] as MarketSort } })
 
-// ── Tus anuncios: los de tu Discord (si tu cuenta lo tiene conectado) ──
-const { user, isLoggedIn, isPending } = useAccount()
-const myDiscordId = computed(() => (user.value as { discordId?: string | null } | null)?.discordId ?? null)
+const { isLoggedIn, isPending } = useAccount()
 
 // ── Con tu cuenta: tus anuncios y lo que puedes hacer (la api del bot con tu sesión) ──
 const me = ref<MarketMe | null>(null)
@@ -105,6 +111,8 @@ watch(isLoggedIn, (logged) => { if (logged) void loadMe(); else me.value = null 
 /** Puede publicar desde aquí */
 const canPost = computed(() => !!me.value?.discordId && !!me.value.inGuild)
 const isAdmin = computed(() => !!me.value?.isAdmin)
+/** Los tuyos los dice /me: la lista pública no tiene por qué llevar el ID de Discord de nadie */
+const myIds = computed(() => new Set(me.value?.listings.map((l) => l.id)))
 
 const form = ref<InstanceType<typeof MarketForm> | null>(null)
 const busyId = ref<string | null>(null)
@@ -152,7 +160,7 @@ const all = computed(() => data.value?.listings ?? [])
 
 // ── El anuncio abierto ──
 const opened = computed(() => all.value.find((l) => l.id === openId.value) ?? null)
-const isMine = (l: MarketListing) => !!myDiscordId.value && l.userId === myDiscordId.value && canPost.value
+const isMine = (l: MarketListing) => canPost.value && myIds.value.has(l.id)
 // Con el enlace directo: su pestaña detrás, o decir que ya no está (caducado o borrado)
 watch(data, (d) => {
     if (!d || !openId.value) return
@@ -168,7 +176,7 @@ function fromDetail(l: MarketListing, run: (l: MarketListing) => unknown) {
     void run(l)
 }
 const counts = computed(() => ({ player: all.value.filter((l) => l.kind === "player").length, team: all.value.filter((l) => l.kind === "team").length }))
-const shown = computed(() => filterListings(all.value, filter.value, myDiscordId.value))
+const shown = computed(() => filterListings(all.value, filter.value, myIds.value))
 /** «4 jugadores» (y, si cabe, «buscan equipo») o, con filtros, «2 de 4 jugadores» */
 const resultText = computed(() => {
     const n = counts.value[filter.value.kind], player = filter.value.kind === "player", one = n === 1
@@ -176,7 +184,7 @@ const resultText = computed(() => {
     return hasFilters.value ? `${shown.value.length} de ${n} ${who}` : `${n} ${who}`
 })
 const resultVerb = computed(() => `${counts.value[filter.value.kind] === 1 ? "busca" : "buscan"} ${filter.value.kind === "player" ? "equipo" : "jugadores"}`)
-const myCount = computed(() => (myDiscordId.value ? all.value.filter((l) => l.kind === filter.value.kind && l.userId === myDiscordId.value).length : 0))
+const myCount = computed(() => all.value.filter((l) => l.kind === filter.value.kind && myIds.value.has(l.id)).length)
 const verifiedCount = computed(() => all.value.filter((l) => l.kind === filter.value.kind && l.verified).length)
 const invite = computed(() => data.value?.discordInvite ?? null)
 /** Pestañas (iconos: Heroicons outline) */
@@ -197,7 +205,7 @@ onMounted(() => load())
                     <div class="max-w-2xl">
                         <h1 class="text-2xl lg:text-4xl font-black tracking-tight">Mercado de fichajes</h1>
                         <p class="text-sm text-base-content/75 mt-1">
-                            Lo del Discord de la comunidad, de un vistazo. <span class="max-sm:hidden">Los <span class="text-success font-semibold">verificados</span> tienen su jugador de EA vinculado: sus números son de verdad.</span>
+                            {{ INTRO }} <span class="max-sm:hidden">Los <span class="text-success font-semibold">verificados</span> tienen su jugador de EA vinculado: sus números son de verdad.</span>
                         </p>
                     </div>
                     <!-- Quien puede publicar desde aquí lo hace en «Tus anuncios» -->
@@ -260,6 +268,7 @@ onMounted(() => load())
             <p class="text-sm text-base-content/70">Los anuncios siguen en el Discord de la comunidad.</p>
             <button v-if="MARKET_API_URL" type="button" class="btn btn-sm" @click="load()">Reintentar</button>
         </div>
+        <p v-else-if="isCrawler" class="rounded-box bg-base-200 p-8 text-center font-bold">Los anuncios de jugadores y equipos se ven al entrar en el mercado.</p>
         <div v-else-if="!shown.length" class="rounded-box bg-base-200 p-8 text-center flex flex-col items-center gap-3">
             <p class="font-black">{{ filter.mine ? (filter.kind === "player" ? "No tienes anuncios de jugador" : "No tienes anuncios de equipo") : hasFilters ? "Nada con esos filtros" : filter.kind === "player" ? "Ahora mismo nadie busca equipo" : "Ahora mismo ningún equipo busca jugadores" }}</p>
             <button v-if="hasFilters" type="button" class="btn btn-sm" @click="clearFilters">Quitar filtros</button>

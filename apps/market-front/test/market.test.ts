@@ -1,4 +1,4 @@
-/** Mercado de fichajes (lib/market): filtros y textos de /mercado */
+/** Mercado de fichajes (lib/market): filtros y textos */
 import { describe, expect, it } from "vitest"
 import { ago, daysLabel, filterListings, isNew, listingTitle, marketQuery, positionLine, verifiedSummary, wasUpdated, type MarketFilter, type MarketListing } from "../src/lib/market"
 
@@ -40,11 +40,11 @@ describe("filterListings", () => {
 
 describe("orden y mis anuncios", () => {
     const all = [
-        listing({ id: "a", userId: "u1", renewedAt: "2026-12-03T00:00:00Z", reputation: { up: 1, down: 0 }, interested: 0 }),
-        listing({ id: "b", userId: "u2", renewedAt: "2026-12-01T00:00:00Z", reputation: { up: 5, down: 1 }, interested: 2, verified: { playerId: "1", clubs: [] } }),
-        listing({ id: "c", userId: "u1", renewedAt: "2026-12-02T00:00:00Z", reputation: { up: 3, down: 3 }, interested: 7 }),
+        listing({ id: "a", renewedAt: "2026-12-03T00:00:00Z", reputation: { up: 1, down: 0 }, interested: 0 }),
+        listing({ id: "b", renewedAt: "2026-12-01T00:00:00Z", reputation: { up: 5, down: 1 }, interested: 2, verified: { playerId: "1", clubs: [] } }),
+        listing({ id: "c", renewedAt: "2026-12-02T00:00:00Z", reputation: { up: 3, down: 3 }, interested: 7 }),
     ]
-    const ids = (f: Partial<MarketFilter>, me: string | null = null) => filterListings(all, { ...F, ...f }, me).map((l) => l.id)
+    const ids = (f: Partial<MarketFilter>, mine: string[] = []) => filterListings(all, { ...F, ...f }, new Set(mine)).map((l) => l.id)
 
     it("ordena por reciente, valoración (👍 − 👎), interesados o verificados primero", () => {
         expect(ids({ sort: "recent" })).toEqual(["a", "c", "b"])
@@ -52,9 +52,9 @@ describe("orden y mis anuncios", () => {
         expect(ids({ sort: "interest" })).toEqual(["c", "b", "a"])
         expect(ids({ sort: "verified" })).toEqual(["b", "a", "c"])
     })
-    it("mis anuncios: los de tu Discord; sin Discord, ninguno", () => {
-        expect(ids({ mine: true }, "u1")).toEqual(["a", "c"])
-        expect(ids({ mine: true }, null)).toEqual([])
+    it("mis anuncios: solo los tuyos; sin ninguno, nada", () => {
+        expect(ids({ mine: true }, ["a", "c"])).toEqual(["a", "c"])
+        expect(ids({ mine: true })).toEqual([])
     })
 })
 

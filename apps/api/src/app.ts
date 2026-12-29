@@ -28,6 +28,8 @@ app.use(cors({
 }))
 
 /* ROUTES */
+import { hidePlayers } from "./middleware/hidePlayers.js"
+app.use(hidePlayers)
 import membersRouter from "./routes/members.js"
 import * as ImageStorage from "./services/imageStorage.service.js"
 import clubRouter from "./routes/club.js"
@@ -54,6 +56,10 @@ app.use("/player-of-the-month", playerOfTheMonthRouter)
 // Lo público de los ajustes del club (el aviso de la web)
 import { getPublicSettings } from "./controllers/adminSettings.controller.js"
 app.get("/settings/public", getPublicSettings)
+
+// Para la página de estado (apps/status)
+import { getHealth } from "./controllers/health.controller.js"
+app.get("/health", getHealth)
 
 import matchesRouter from "./routes/matches.js"
 app.use("/matches", matchesRouter)

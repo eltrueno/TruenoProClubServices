@@ -159,9 +159,9 @@ export interface INotificationStream {
     url: string
 }
 
-/** Algo que tiene que mirar un admin: de momento, una solicitud de vinculación (`linkRequest`) */
+/** Algo que tiene que mirar un admin: una solicitud de vincular un jugador (`linkRequest`) o de ocultarlo (`hideRequest`) */
 export interface INotificationAdmin {
-    event: "linkRequest"
+    event: "linkRequest" | "hideRequest"
     /** la cuenta que lo pide */
     userName: string
     playerId: string

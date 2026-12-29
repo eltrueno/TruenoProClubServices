@@ -1,4 +1,4 @@
-import { MARKET_API_URL } from "@/config/site"
+import { MARKET_API_URL } from "../config/site"
 import type { MarketKind, MarketListing, MarketSection } from "./market"
 
 /**

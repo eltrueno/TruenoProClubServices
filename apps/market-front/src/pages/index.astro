@@ -1,0 +1,48 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MarketPage from "../components/MarketPage.vue";
+import { INTRO } from "../config/site";
+
+const steps = [
+	{ title: "Busca", text: "Filtra por posición, días y liga. Cada anuncio dice qué busca, cuándo juega y qué opinan de él." },
+	{ title: "Habla", text: "Abre el anuncio en Discord y escríbele desde ahí. La conversación va siempre por Discord." },
+	{ title: "Publica el tuyo", text: "Entra con Twitch y conecta tu Discord. Sale aquí y en el Discord a la vez, y lo editas desde los dos sitios." },
+];
+---
+
+<!-- Mercado de fichajes de la comunidad: lo que hay en el Discord (bot ProclubsMarketBot, su api pública) -->
+<Layout
+	title="Mercado de fichajes de Clubes Pro · Casemuro"
+	description="Encuentra equipo o jugadores para Clubes Pro de EA SPORTS FC: anuncios de la comunidad de Mr Casemuro por posición, días y liga, con jugadores verificados."
+>
+	<MarketPage client:only="vue">
+		<!-- Mientras carga (y lo que lee quien no tiene JavaScript, como algunos buscadores) -->
+		<div slot="fallback" class="flex flex-col gap-4 sm:gap-5">
+			<div class="rounded-box bg-base-200 shadow-md ring-1 ring-base-content/5 p-4 sm:p-6">
+				<h1 class="text-2xl lg:text-4xl font-black tracking-tight">Mercado de fichajes</h1>
+				<p class="text-sm text-base-content/75 mt-1 max-w-2xl">{INTRO}</p>
+				<noscript><p class="mt-3 text-sm font-semibold">Activa JavaScript para ver los anuncios.</p></noscript>
+				<div class="skeleton h-28 mt-5 rounded-field"></div>
+			</div>
+			<div class="skeleton h-32 rounded-box"></div>
+			<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+				{[1, 2, 3].map(() => <div class="skeleton h-60 rounded-box" />)}
+			</div>
+		</div>
+	</MarketPage>
+
+	<section class="mt-10" aria-labelledby="como-funciona">
+		<h2 id="como-funciona" class="text-lg font-black">Cómo funciona</h2>
+		<ol class="mt-3 grid gap-3 md:grid-cols-3">
+			{steps.map((s, i) => (
+				<li class="rounded-box bg-base-200 ring-1 ring-base-content/5 p-4">
+					<h3 class="flex items-center gap-2 font-bold"><span class="size-6 grid place-items-center rounded-full bg-brand text-white text-xs font-black" aria-hidden="true">{i + 1}</span>{s.title}</h3>
+					<p class="mt-2 text-sm leading-relaxed text-base-content/75">{s.text}</p>
+				</li>
+			))}
+		</ol>
+		<p class="mt-3 text-sm text-base-content/75">
+			<strong class="text-success">Verificado</strong>: tiene su jugador de EA vinculado a su cuenta, así que sus partidos y su nota son de verdad.
+		</p>
+	</section>
+</Layout>

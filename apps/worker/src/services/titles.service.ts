@@ -1,8 +1,8 @@
 import {
-    TITLE_RACES, isClosed, monthOf, raceTitleName, titlePeriods,
-    type AccountEventKind, type IAccountEventTitle, type IMatch, type ITitlePeriod, type TitleHolder, type TitleRaceKey
+    TITLE_RACES, isClosed, maskHidden, monthOf, raceTitleName, titlePeriods,
+    type AccountEventKind, type IAccountEventTitle, type IMatch, type ITitlePeriod, type TitleHolder, type TitleRaceKey,
 } from "@trueno-proclub-services/shared"
-import { ClubTitlesModel, MatchModel, type TitleNoticeState } from "@trueno-proclub-services/shared/models"
+import { ClubTitlesModel, MatchModel, hiddenPlayerIds, type TitleNoticeState } from "@trueno-proclub-services/shared/models"
 import { ourSide } from "./matchAnnouncement.js"
 import { publishTitleNotices } from "./notifyEvents.js"
 
@@ -79,9 +79,11 @@ export async function computeTitles(clubId: number, now = new Date()): Promise<T
     const before = new Map(saved.map((s) => [s.period, s.notices ?? {}]))
 
     const all: TitleNotice[] = []
+    // El aviso al que pierde un título dice quién se lo ha quitado
+    const hidden = await hiddenPlayerIds()
     let at = Infinity
     const writes = periods.map((p) => {
-        const { notices, out, retryAt } = titleNotices(p, clubName, before.get(p.period) ?? {}, now, saved.length === 0)
+        const { notices, out, retryAt } = titleNotices(maskHidden(p, hidden), clubName, before.get(p.period) ?? {}, now, saved.length === 0)
         all.push(...out)
         at = Math.min(at, retryAt)
         return { updateOne: { filter: { clubId, period: p.period }, update: { $set: { ...p, clubId, clubName, notices } }, upsert: true } }

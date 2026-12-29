@@ -141,6 +141,9 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 			// Bloques que entran al bajar, con efectos equilibrados (ver lib/enterOnce.ts)
 			import { enableEnterOnce } from "@/lib/enterOnce";
 			enableEnterOnce();
+			// La página de «no conseguimos conectar» (pages/sw.js.ts). En desarrollo no: confundiría más que ayudar
+			if (import.meta.env.PROD && "serviceWorker" in navigator)
+				window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 			enablePlayerPhotoTransition();
 			enableMatchTransition();
 		</script>

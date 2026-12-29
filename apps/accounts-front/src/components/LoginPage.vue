@@ -16,7 +16,7 @@ const rawRedirect = ref<string | null>(null)
 const loginError = ref<string | null>(null)
 const accepted = ref(false)
 const loggingIn = ref(false)
-/** Ha pulsado Entrar sin aceptar la privacidad: se le dice qué falta */
+/** Ha pulsado Entrar sin marcar la casilla: se le dice qué falta */
 const needsAccept = ref(false)
 const acceptBox = ref<HTMLInputElement | null>(null)
 watch(accepted, (yes) => { if (yes) needsAccept.value = false })
@@ -127,9 +127,9 @@ const login = async () => {
                     <label class="flex items-center justify-center gap-2 min-h-11 px-2 rounded-field cursor-pointer select-none text-sm text-base-content/75" :class="needsAccept && 'ring-1 ring-error bg-error/10'">
                         <input ref="acceptBox" v-model="accepted" type="checkbox" required class="checkbox checkbox-primary checkbox-sm"
                             :aria-invalid="needsAccept" :aria-describedby="needsAccept ? 'accept-error' : undefined" />
-                        <span>
-                            He leído y acepto la
-                            <a href="/privacidad" target="_blank" rel="noopener" class="link link-primary font-bold">política de privacidad</a>
+                        <span class="text-left">
+                            Tengo 14 años o más y acepto las
+                            <a href="/aviso-legal" target="_blank" rel="noopener" class="link link-primary font-bold">condiciones de uso</a>
                         </span>
                     </label>
                     <p v-if="needsAccept" id="accept-error" class="mt-1.5 text-sm text-error font-semibold">Marca la casilla para poder entrar.</p>
@@ -149,6 +149,13 @@ const login = async () => {
                             ENTRAR CON TWITCH
                         </button>
                     </div>
+
+                    <!-- Primera capa de la información de privacidad (LOPDGDD, art. 11.2): quién, para qué y qué derechos -->
+                    <dl class="w-full space-y-1.5 border-t border-base-content/10 pt-4 text-left text-xs leading-relaxed text-base-content/75">
+                        <div><dt class="inline font-bold text-base-content">Quién trata tus datos:</dt> <dd class="inline">Raúl Jiménez (el_trueno).</dd></div>
+                        <div><dt class="inline font-bold text-base-content">Para qué:</dt> <dd class="inline">para darte la cuenta. Twitch nos da tu nombre, tu imagen, tu correo y si sigues el canal o estás suscrito.</dd></div>
+                        <div><dt class="inline font-bold text-base-content">Tus derechos:</dt> <dd class="inline">puedes ver, corregir o borrar tus datos, y oponerte a su uso. Más en la <a href="/privacidad" target="_blank" rel="noopener" class="link link-primary font-bold">política de privacidad</a>.</dd></div>
+                    </dl>
 
                     <p v-if="targetHost" class="text-xs text-base-content/75">
                         Después volverás a <span class="font-bold text-base-content/75">{{ targetHost }}</span>

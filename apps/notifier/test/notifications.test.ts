@@ -192,6 +192,9 @@ describe("solicitudes de vinculación, a los admins", () => {
             notification: { kind: "admin", data: { event: "linkRequest", userName: "Pepe", playerName: "PepeGol_9" } },
             push: { body: "Pepe dice que es PepeGol_9.", url: "https://accounts.test/admin?tab=solicitudes" },
         })
+        expect(linkRequestDrafts(["a1"], { ...asked, kind: "hide" }, urls)[0]).toMatchObject({
+            group: "hide-request:u9", notification: { data: { event: "hideRequest" } }, push: { body: "Pepe quiere que PepeGol_9 no salga en las webs." },
+        })
         expect(linkRequestDrafts([], asked, urls)).toEqual([])
         expect(linkRequestDrafts(["a1"], null, urls)).toEqual([])
     })

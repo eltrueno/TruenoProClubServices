@@ -98,6 +98,7 @@ const viewers = computed(() => (shown.value?.viewers ?? 0).toLocaleString("es-ES
                     <a :href="shown.url" target="_blank" rel="noopener" class="btn btn-sm border-none bg-[#9146ff] text-white hover:bg-[#7d2df0] rounded-xl font-bold"><TwitchIcon class="size-4" aria-hidden="true" />Ver en Twitch</a>
                     <a :href="accountsUrl('notificaciones')" class="btn btn-sm btn-ghost rounded-xl font-bold"><BellIcon class="size-4" aria-hidden="true" />Avísame del próximo</a>
                 </div>
+                <p v-if="!playing" class="mt-3 text-xs text-base-content/75">Si lo ves aquí, se carga el reproductor de Twitch, que puede usar sus cookies.</p>
             </div>
         </div>
 

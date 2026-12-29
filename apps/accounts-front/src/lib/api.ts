@@ -1,4 +1,5 @@
 import type { INotificationHistory, INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
+import type { IFoundPlayer, IHiddenPlayer, IMyVisibility } from "@trueno-proclub-services/shared"
 import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
@@ -179,6 +180,9 @@ export const clubApi = (club: ClubLink) => {
         myLinkRequest: () => api<ILinkRequest | null>("/members/me/link-request"),
         requestLink: (playerId: string) => api<ILinkRequest>("/members/me/link-request", { method: "POST", body: { playerId } }),
         cancelLinkRequest: () => api<{ cancelled: boolean }>("/members/me/link-request", { method: "DELETE" }),
+        /** Que mi jugador no salga en las webs: `true` lo pide (lo aprueba un admin); `false` lo retira o vuelve a salir ya */
+        visibility: () => api<IMyVisibility>("/members/me/visibility"),
+        setVisibility: (hidden: boolean) => api<IMyVisibility>("/members/me/visibility", { method: "PUT", body: { hidden } }),
         /** Suelta el jugador vinculado y retira la solicitud pendiente (antes de borrar la cuenta) */
         unlinkMe: () => api<{ unlinked: boolean }>("/members/me/identity", { method: "DELETE" }),
         /** Logros de cuenta y puntos de la cuenta con sesión. `clubId` es el id (de EA) de ESTE club */
@@ -213,9 +217,15 @@ export const clubApi = (club: ClubLink) => {
             /** Pendientes de jugadores de este club (las solicitudes son globales, cada api filtra las suyas) */
             linkRequests: () => api<ILinkRequest[]>("/admin/link-requests"),
             approveLinkRequest: (id: string) =>
-                api<{ request: ILinkRequest; member: IClubMember }>(`/admin/link-requests/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+                api<{ request: ILinkRequest; member: IClubMember | null }>(`/admin/link-requests/${encodeURIComponent(id)}/approve`, { method: "POST" }),
             rejectLinkRequest: (id: string) =>
                 api<ILinkRequest>(`/admin/link-requests/${encodeURIComponent(id)}/reject`, { method: "POST" }),
+            /** Los que no salen en las webs (en `members()` tampoco), y ocultar o volver a mostrar a uno */
+            hiddenPlayers: () => api<IHiddenPlayer[]>("/admin/hidden-players"),
+            setHidden: (playerId: string, hidden: boolean) =>
+                api<{ playerId: string; playerName: string; hidden: boolean }>(`/admin/players/${encodeURIComponent(playerId)}/hidden`, { method: "PUT", body: { hidden } }),
+            /** Por nombre exacto en los partidos del club, también los rivales */
+            searchPlayers: (name: string) => api<IFoundPlayer[]>(`/admin/players/search?name=${encodeURIComponent(name)}`),
             /** Solicitudes ya resueltas de un jugador: quién la aprobó o rechazó y cuándo */
             linkRequestHistory: (playerId: string) => api<ILinkRequest[]>(`/admin/link-requests/history?playerId=${encodeURIComponent(playerId)}`),
             /** Nulo a mano (true / false) o vuelta al automático (null); el worker recalcula */

@@ -1,8 +1,8 @@
 import { isValidObjectId } from "mongoose"
-import { LinkRequestModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import { AccountAchievementUnlockedModel, LinkRequestModel, MonthVoteModel, NotificationModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 
 /**
- * Vínculos cuenta ↔ jugador de cuentas que ya no existen.
+ * Lo que queda en la base compartida de las cuentas que ya no existen: su vínculo con un jugador, y lo suyo.
  *
  * La vinculación vive en la base compartida (player_identity.userId) y las cuentas en la
  * del auth, que puede estar en otro servidor: borrar la cuenta en Better Auth no toca
@@ -11,8 +11,10 @@ import { LinkRequestModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-p
  *
  * Dos caminos:
  *  - accounts desvincula antes de borrar la cuenta (`unlinkUser`, DELETE /members/me/identity).
- *  - Red de seguridad: `sweepOrphanLinks` pregunta al auth qué cuentas existen y libera las
- *    que no. Lo corre cada api de club; es idempotente, da igual que lo hagan dos.
+ *  - `sweepOrphanLinks` pregunta al auth qué cuentas existen y, de las que no, libera el jugador y borra
+ *    lo demás (`forgetUser`). Lo corre cada api de club; es idempotente, da igual que lo hagan dos.
+ * Lo que no tiene vuelta atrás (sus logros de cuenta, su aspecto) solo se borra en el segundo: el primero va
+ * antes de borrar la cuenta, y si eso falla no puede haber perdido nada que no se arregle volviendo a vincularla.
  */
 
 const AUTH_URL = (process.env.AUTH_URL || "https://auth.casemuro.stream").replace(/\/+$/, "")
@@ -27,6 +29,32 @@ export async function unlinkUser(userId: string): Promise<{ unlinked: number; re
         MonthVoteModel.deleteMany({ userId }),
     ])
     return { unlinked: identities.modifiedCount, requests: requests.deletedCount }
+}
+
+/** Lo que un jugador guarda de la cuenta que lo tenía */
+const OF_ACCOUNT = ["style", "steps", "sub"] as const
+
+/**
+ * Borra todo lo de una cuenta que ya no existe: además de soltar su jugador, sus solicitudes (también las
+ * resueltas), sus notificaciones y las que llevan su nombre a los admins, sus logros de cuenta y su aspecto.
+ */
+export async function forgetUser(userId: string): Promise<void> {
+    await unlinkUser(userId)
+    await Promise.all([
+        LinkRequestModel.deleteMany({ userId }),
+        NotificationModel.deleteMany({ $or: [{ userId }, { group: { $in: [`link-request:${userId}`, `hide-request:${userId}`] } }] }),
+        AccountAchievementUnlockedModel.deleteMany({ userId }),
+        ...OF_ACCOUNT.map((field) => PlayerIdentityModel.updateMany({ [`${field}.userId`]: userId }, { $unset: { [field]: 1 } })),
+    ])
+}
+
+/** Todas las cuentas de las que hay algo guardado, tengan jugador o no */
+async function knownUserIds(): Promise<string[]> {
+    const found = await Promise.all([
+        ...["userId", ...OF_ACCOUNT.map((f) => `${f}.userId`)].map((path) => PlayerIdentityModel.distinct(path)),
+        ...[LinkRequestModel, NotificationModel, AccountAchievementUnlockedModel, MonthVoteModel].map((model) => (model as typeof LinkRequestModel).distinct("userId")),
+    ])
+    return [...new Set((found.flat() as unknown[]).filter((id): id is string => typeof id === "string" && !!id))]
 }
 
 /** Ids (de entre `ids`) que existen en el auth. Lanza si el auth no responde bien. */
@@ -47,14 +75,13 @@ export interface SweepResult {
 }
 
 /**
- * Busca cuentas vinculadas que ya no existen en el auth y las desvincula. Por seguridad no
+ * Busca cuentas que ya no existen en el auth y borra lo que quede de ellas. Por seguridad no
  * cambia nada si el auth falla en cualquier lote, si no aparece ninguna de las cuentas o si de
  * golpe "faltaran" más de la mitad (con 3 o más): eso huele a fallo del auth o de su base, no a
  * gente borrándose.
  */
 export async function sweepOrphanLinks(fetchImpl: typeof fetch = fetch): Promise<SweepResult> {
-    const linked = await PlayerIdentityModel.find({ userId: { $nin: [null, ""] } }, { _id: 0, userId: 1 }).lean<{ userId: string }[]>()
-    const userIds = [...new Set(linked.map((l) => l.userId))]
+    const userIds = await knownUserIds()
     // Ids que no tienen forma de ObjectId no pueden ser cuentas de Better Auth: no se tocan, por si acaso
     const checkable = userIds.filter((id) => isValidObjectId(id))
     if (checkable.length === 0) return { checked: 0, orphans: [], aborted: false }
@@ -77,7 +104,7 @@ export async function sweepOrphanLinks(fetchImpl: typeof fetch = fetch): Promise
     if (orphans.length >= 3 && orphans.length > checkable.length / 2) {
         return { checked: checkable.length, orphans, aborted: true, reason: "demasiadas cuentas ausentes de golpe" }
     }
-    for (const userId of orphans) await unlinkUser(userId)
+    for (const userId of orphans) await forgetUser(userId)
     return { checked: checkable.length, orphans, aborted: false }
 }
 
@@ -93,7 +120,7 @@ export function startOrphanLinkSweep(): void {
         try {
             const r = await sweepOrphanLinks()
             if (r.aborted) console.warn(`[identity] Limpieza de vínculos cancelada (${r.reason}); no se ha tocado nada`)
-            else if (r.orphans.length) console.log(`[identity] ${r.orphans.length} vínculo(s) de cuentas borradas liberados`)
+            else if (r.orphans.length) console.log(`[identity] ${r.orphans.length} cuenta(s) borradas: jugador libre y sus datos eliminados`)
         } catch (err) {
             console.error("[identity] Error en la limpieza de vínculos:", err)
         }

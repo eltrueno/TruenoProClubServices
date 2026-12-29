@@ -34,7 +34,7 @@ jobs:
         include:
           - { name: api y auth, dirs: apps/api apps/auth }
           - { name: worker y notifier, dirs: apps/worker apps/notifier }
-          - { name: webs y packages, dirs: apps/web apps/accounts-front apps/share-preview packages }
+          - { name: webs y packages, dirs: apps/web apps/accounts-front apps/market-front apps/share-preview apps/status packages }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -112,6 +112,7 @@ jobs:
           - { name: City, app: web, club: city, site: "https://city.casemuro.stream" }
           - { name: United, app: web, club: united, site: "https://united.casemuro.stream" }
           - { name: accounts, app: accounts-front, site: "https://accounts.casemuro.stream" }
+          - { name: mercado, app: market-front, site: "https://mercado.casemuro.stream" }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

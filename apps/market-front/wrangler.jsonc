@@ -1,0 +1,13 @@
+// mercado.casemuro.stream en Cloudflare Workers (solo archivos estáticos), igual que accounts.
+//   npx wrangler deploy --config apps/market-front/wrangler.jsonc
+{
+  // Tiene que coincidir con el nombre del Worker en el panel de Cloudflare
+  "name": "casemuro-market",
+  "compatibility_date": "2026-10-01",
+  "routes": [{ "pattern": "mercado.casemuro.stream", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

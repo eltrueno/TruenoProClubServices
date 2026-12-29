@@ -1,6 +1,7 @@
 /*
- * Service worker de accounts.casemuro.stream: SOLO notificaciones push (no guarda nada en caché ni
- * toca las peticiones, así que cada despliegue se ve al momento). Ver src/lib/push.ts.
+ * Service worker de accounts.casemuro.stream: notificaciones push (ver src/lib/push.ts) y la página de
+ * «no conseguimos conectar» (/sw-offline.js, ver packages/ui/src/lib/offline.ts). No guarda nada en caché,
+ * así que cada despliegue se ve al momento.
  *
  * - `push`: enseña la notificación que manda el auth ({ title, body, url, tag, icon, kind }).
  * - `notificationclick`: abre (o enfoca, si ya está abierta) la página de la notificación.
@@ -10,6 +11,8 @@
  */
 
 const AUTH_URL = new URL(self.location.href).searchParams.get("auth") || "https://auth.casemuro.stream"
+
+importScripts("/sw-offline.js")
 
 self.addEventListener("install", () => self.skipWaiting())
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))

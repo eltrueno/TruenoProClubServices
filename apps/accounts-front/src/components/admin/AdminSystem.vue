@@ -338,6 +338,8 @@ const ACTION_TEXT: Record<string, string> = {
     "member.photo.upload": "subió una foto de",
     "linkRequest.approve": "aprobó la solicitud de",
     "linkRequest.reject": "rechazó la solicitud de",
+    "player.hide": "ocultó en las webs a",
+    "player.show": "volvió a mostrar a",
     "match.void": "marcó como nulo",
     "match.unvoid": "quitó el nulo a",
     "match.voidAuto": "devolvió al automático",
@@ -358,7 +360,7 @@ const ACTION_TEXT: Record<string, string> = {
 }
 type Kind = "all" | "players" | "matches" | "accounts" | "market" | "system"
 const KIND_OF = (a: string): Kind =>
-    a.startsWith("member") || a.startsWith("linkRequest") ? "players"
+    a.startsWith("member") || a.startsWith("linkRequest") || a.startsWith("player") ? "players"
         : a.startsWith("match") ? "matches"
             : a.startsWith("user") || a.startsWith("token") ? "accounts"
                 : a.startsWith("market") ? "market" : "system"
@@ -380,7 +382,8 @@ const visibleAudit = computed(() => audit.value.filter((e) => inShownClub(e) && 
 function extra(e: IAdminAuditEntry): string {
     const d = (e.details ?? {}) as Record<string, unknown>
     if (e.action === "user.role") return `${roleLabel(String(d.from))} → ${roleLabel(String(d.to))}`
-    if (e.action === "linkRequest.approve" || e.action === "linkRequest.reject") return d.userName ? `(cuenta ${d.userName})` : ""
+    if (e.action === "linkRequest.reject" && d.kind === "hide") return `(ocultarse${d.userName ? `, cuenta ${d.userName}` : ""})`
+    if (["linkRequest.approve", "linkRequest.reject", "player.hide"].includes(e.action)) return d.userName ? `(cuenta ${d.userName})` : ""
     if (e.action === "member.photo" || e.action === "member.photo.upload") return d.scope === "club" ? "(solo en este club)" : ""
     if (e.action.startsWith("events.")) return `(${d.count})`
     if (e.action === "settings.update" && Array.isArray(d.changed)) return `(${settingGroups(d.changed)})`

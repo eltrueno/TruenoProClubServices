@@ -1,0 +1,32 @@
+---
+/**
+ * Aviso de la página de estado («No se puede iniciar sesión», «Movistar está bloqueando…»): una barra fija
+ * abajo, encima del menú del móvil. Solo sale si hay algo, y se puede cerrar. Deja su alto en `--notice-h`.
+ */
+import { STATUS_URL, type StatusSite } from "@trueno-proclub-services/ui/lib/siteStatus";
+
+/** En qué web está (también la usa el mercado) */
+const { site } = Astro.props as { site: StatusSite };
+---
+
+<div id="status-bar" data-site={site} hidden role="status" class="fixed inset-x-0 bottom-(--nav-h) z-20 border-t border-warning-content/15 bg-warning text-warning-content">
+	<div class="mx-auto flex max-w-6xl items-center gap-3 py-1 pr-1.5 pl-4 text-sm font-semibold sm:justify-center">
+		<p class="min-w-0 flex-1 py-1.5 sm:flex-none"><span data-status-text></span> <a href={STATUS_URL} class="whitespace-nowrap underline underline-offset-2">Ver el estado</a></p>
+		<button type="button" data-status-close aria-label="Cerrar el aviso" class="btn btn-ghost btn-square size-11 shrink-0 text-warning-content! hover:bg-warning-content/10">
+			<svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+</div>
+
+<script>
+	import { loadStatusNotice, paintStatusBar, whenIdle, type StatusSite } from "@trueno-proclub-services/ui/lib/siteStatus";
+	const bar = document.getElementById("status-bar")!;
+	const root = document.documentElement;
+	whenIdle(async () => {
+		const notice = await loadStatusNotice(bar.dataset.site as StatusSite);
+		if (!notice) return;
+		const height = () => (bar.hidden ? root.style.removeProperty("--notice-h") : root.style.setProperty("--notice-h", `${bar.offsetHeight}px`));
+		paintStatusBar(bar, notice, height);
+		new ResizeObserver(height).observe(bar);
+	});
+</script>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Un anuncio del mercado (/mercado): quién, su línea de verificado (enlaza a su ficha), posiciones y días,
+ * Un anuncio del mercado: quién, su línea de verificado (enlaza a su ficha), posiciones y días,
  * un trozo de lo que cuenta, cuándo se publicó y se actualizó y, abajo, reputación, interesados y el botón
  * para hablarle en Discord (allí está el chat privado del bot). Pulsar la tarjeta lo abre entero
  * (MarketDetail).
  */
 import { computed, onBeforeUnmount, ref, useId } from "vue"
-import { SECTION_LABEL, isNew, listingTitle, type MarketListing } from "@/lib/market"
+import { SECTION_LABEL, isNew, listingTitle, type MarketListing } from "../lib/market"
 import MarketAvatar from "./MarketAvatar.vue"
 import MarketDates from "./MarketDates.vue"
 import MarketTags from "./MarketTags.vue"

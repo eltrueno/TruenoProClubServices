@@ -1,15 +1,16 @@
 ---
-import Layout from "../layouts/Layout.astro";
+/**
+ * Política de privacidad (RGPD, arts. 13 y 14). Tiene que contar lo que el código hace de verdad: al guardar
+ * un dato nuevo de alguien, cambiar un plazo o añadir un servicio externo, se cambia aquí, y la fecha.
+ */
+import LegalPage from "../layouts/LegalPage.astro";
 ---
 
-<Layout title="Política de privacidad · Casemuro" description="Política de privacidad de las webs de la comunidad Casemuro.">
-	<article class="rounded-box bg-base-200 shadow-md px-4 py-5 sm:p-8 prose dark:prose-invert prose-sm max-w-none">
-		<h1 class="text-brand">Política de privacidad</h1>
-		<p class="text-base-content/70">Última actualización: 27 de diciembre de 2026</p>
-
+<LegalPage title="Política de privacidad" description="Política de privacidad de las webs de la comunidad Casemuro." updated="29 de diciembre de 2026">
 		<p>
-			Se aplica a las webs de la comunidad de Mr Casemuro: las de cada club (city.casemuro.stream, united.casemuro.stream…),
-			la de la cuenta (accounts.casemuro.stream) y el bot de Discord de la comunidad.
+			Se aplica a las webs de la comunidad de Mr Casemuro: las de los clubes (city.casemuro.stream y united.casemuro.stream),
+			la de la cuenta (accounts.casemuro.stream), el mercado de fichajes (mercado.casemuro.stream), la página de estado
+			(status.casemuro.stream) y los bots de Discord de la comunidad.
 		</p>
 
 		<h2>1. Responsable del tratamiento</h2>
@@ -20,21 +21,43 @@ import Layout from "../layouts/Layout.astro";
 
 		<h2>2. Qué datos se tratan</h2>
 		<h3>Si creas una cuenta</h3>
-		<p>Se entra siempre con Twitch. Al hacerlo se guardan:</p>
+		<p>Se entra siempre con Twitch. Se guardan:</p>
 		<ul>
 			<li><strong>De Twitch:</strong> tu ID y nombre de usuario, tu imagen de perfil y tu dirección de correo electrónico.</li>
-			<li><strong>Permisos de Twitch:</strong> si sigues el canal de Mr Casemuro y si estás suscrito, para los logros y las funciones de la comunidad ligadas al canal. Los tokens de acceso se guardan cifrados.</li>
-			<li><strong>De Discord (solo si lo conectas):</strong> tu ID y nombre de usuario de Discord, para que el bot pueda mencionarte. No se pide tu correo de Discord.</li>
-			<li><strong>Tu jugador de EA (si lo vinculas):</strong> qué jugador de Clubes Pro eres, para mostrar tu ficha, tus estadísticas y tus logros. Si además tienes Discord conectado y publicas en el mercado de fichajes del Discord, tu anuncio sale como «jugador verificado», con tu club, tus partidos y tu nota (lo mismo que ya es público en la web del club).</li>
+			<li><strong>Permisos de Twitch:</strong> si sigues el canal de Mr Casemuro y si estás suscrito, y en qué nivel. Los tokens de acceso se guardan cifrados.</li>
+			<li><strong>De Discord (solo si lo conectas):</strong> tu ID y nombre de usuario de Discord. No se pide tu correo de Discord.</li>
+			<li><strong>Tu jugador de EA (si lo vinculas):</strong> qué jugador de Clubes Pro eres, y las solicitudes que haces para vincularlo u ocultarlo, con tu nombre y tu imagen de entonces.</li>
+			<li><strong>Tu perfil:</strong> el marco, el fondo y el título que eliges para tu carta, y desde cuándo estás suscrito al canal, para los que dependen de eso.</li>
 			<li><strong>Tu voto a jugador del mes (si votas):</strong> a quién has votado, para contarlo y que puedas cambiarlo. Es secreto: en la web solo se ve cuánta gente ha votado y, al terminar, el ganador y sus votos.</li>
-			<li><strong>Tus ajustes:</strong> si quieres mostrar tu nombre y tu imagen en las webs de los clubes.</li>
+			<li><strong>Tus notificaciones:</strong> las de tus logros, partidos, rachas, anuncios y cuenta, y si las has leído.</li>
+			<li><strong>Tus dispositivos (si activas las notificaciones push):</strong> la dirección que da tu navegador para enviártelas y su nombre (por ejemplo, «Chrome · Android»).</li>
+			<li><strong>Tus sesiones:</strong> la dirección IP y el navegador con los que has entrado.</li>
+			<li><strong>Tus ajustes:</strong> qué notificaciones quieres y si se ven tu nombre y tu imagen en las webs de los clubes.</li>
 		</ul>
+		<p>
+			Los datos de Twitch hacen falta para tener cuenta: sin ellos no se puede crear. Todo lo demás es opcional, y las webs se pueden
+			ver sin cuenta.
+		</p>
+
+		<h3>Si usas el mercado de fichajes</h3>
+		<p>El mercado es el del Discord de la comunidad, y lo que publicas sale en los dos sitios:</p>
+		<ul>
+			<li><strong>Tu anuncio:</strong> tu ID, nombre e imagen de Discord, y lo que escribes en él (tu nombre en EA o el de tu club, posiciones, días y textos).</li>
+			<li><strong>Las opiniones y los interesados:</strong> quién ha votado a quién y quién ha mostrado interés en un anuncio. En la web solo se ve cuántos son.</li>
+			<li><strong>«Verificado»:</strong> si tienes tu jugador vinculado y Discord conectado, tu anuncio lo indica, con tu club, tus partidos y tu nota, que ya son públicos en la web del club.</li>
+		</ul>
+		<p>
+			En la web no sale tu imagen de Discord, y se intentan tapar los números de teléfono que haya en los textos. Aun así, no pongas en
+			un anuncio datos que no quieras hacer públicos, ni datos de otras personas.
+		</p>
 
 		<h3>Aunque no tengas cuenta: datos de juego de EA</h3>
 		<p>
-			Las webs muestran los datos públicos que da EA de los partidos de Clubes Pro de cada club: el nombre de jugador (gamertag),
-			la posición, las estadísticas de cada partido y los datos de tu jugador virtual. Con ellos se calculan las estadísticas, los
-			logros y el equipo de la semana. Un administrador puede añadir una foto a la ficha de un jugador.
+			Si has jugado un partido con uno de los clubes, o contra él, las webs muestran datos tuyos que <strong>no has dado tú</strong>: vienen de
+			los servicios de EA para Clubes Pro. Son tu nombre de jugador (gamertag), tu posición, las estadísticas de cada partido y
+			los datos de tu jugador virtual. Con ellos se calculan las estadísticas, los logros, los niveles, los rankings y el equipo de la
+			semana. Un administrador puede añadir una foto a la ficha de un jugador de los clubes. Si no quieres aparecer, mira el
+			apartado <a href="#tu-derecho-a-oponerte">«Tu derecho a oponerte»</a>.
 		</p>
 
 		<h3>Datos técnicos</h3>
@@ -43,84 +66,147 @@ import Layout from "../layouts/Layout.astro";
 			y pueden guardarlos un tiempo en sus registros por seguridad. No se usan herramientas de analítica ni de publicidad.
 		</p>
 		<p>
+			Para avisarte si tu operador de internet está bloqueando estas webs, la página de estado mira de qué operador es tu conexión.
+			Solo sirve para responderte en ese momento: no se guarda.
+		</p>
+		<p>
 			Mientras tienes abierta la web de un club, los administradores pueden ver esa conexión en el panel: tu cuenta (si has iniciado
 			sesión), tu dirección IP, el navegador y el sistema que usas, desde cuándo estás conectado y la ficha de partido, de jugador o el
 			equipo de la semana que estás viendo. Sirve para saber cuánta gente hay en directo, separar a los robots y detectar abusos o
 			fallos. El panel no guarda estos datos: desaparecen al cerrarse la conexión.
 		</p>
 
-		<h2>3. Para qué se usan</h2>
+		<h2>3. Para qué se usan y con qué base legal</h2>
 		<ul>
-			<li>Crear y gestionar tu cuenta y tu sesión, común a todas las webs de la comunidad.</li>
-			<li>Vincular tu cuenta con tu jugador de EA y con Discord.</li>
-			<li>Mostrar las estadísticas, fichas, logros y rankings de los clubes.</li>
-			<li>Mantener las webs seguras y funcionando, y saber cuánta gente hay conectada en cada momento.</li>
+			<li><strong>Tu cuenta, tu sesión, tu jugador, tu perfil, tus votos y las notificaciones de la web:</strong> para darte el servicio que pides al registrarte (artículo 6.1.b del RGPD).</li>
+			<li><strong>Tus anuncios del mercado:</strong> para publicarlos y gestionarlos, que es lo que pides al crearlos (artículo 6.1.b).</li>
+			<li><strong>Conectar Discord y recibir notificaciones push:</strong> con tu consentimiento (artículo 6.1.a). Puedes retirarlo cuando quieras desde <a href="/">Mi cuenta</a>, sin que afecte a lo hecho hasta entonces. El acceso a Twitch también se puede quitar desde los ajustes de Twitch.</li>
+			<li><strong>Los datos de juego de EA:</strong> por el interés legítimo en contar la actividad de los clubes y conservar su historial (artículo 6.1.f). Son datos de un juego, sin nombres reales ni datos sensibles.</li>
+			<li><strong>Las opiniones del mercado:</strong> por el interés legítimo en que se sepa con quién se habla (artículo 6.1.f).</li>
+			<li><strong>Los datos técnicos, las sesiones, las conexiones en directo y el registro de lo que hacen los administradores:</strong> por el interés legítimo en que las webs funcionen y sean seguras (artículo 6.1.f).</li>
 		</ul>
+		<p>
+			Los logros, los niveles y los rankings se calculan solos, pero no se toman decisiones automatizadas que tengan efectos legales
+			para ti o te afecten de forma parecida.
+		</p>
 
-		<h2>4. Base legal</h2>
+		<h2 id="tu-derecho-a-oponerte">4. Tu derecho a oponerte</h2>
+		<p>
+			<strong>Puedes oponerte en cualquier momento a lo que se hace por interés legítimo, tengas cuenta o no.</strong> Por ejemplo, a que
+			salgan tus datos de juego de EA:
+		</p>
 		<ul>
-			<li><strong>Tu cuenta:</strong> la ejecución del servicio que pides al registrarte y tu consentimiento al conectar Twitch, Discord o tu jugador.</li>
-			<li><strong>Datos de juego de EA y datos técnicos:</strong> el interés legítimo en mostrar la actividad de los clubes de la comunidad y en mantener las webs seguras. Puedes oponerte escribiendo al email de contacto.</li>
+			<li><strong>Con tu jugador vinculado:</strong> pídelo en el apartado Privacidad de <a href="/">Mi cuenta</a>. Lo aprueba un administrador, y puedes volver a salir cuando quieras.</li>
+			<li><strong>Sin cuenta, o si solo has jugado contra un club:</strong> escribe a truenodeveloper@gmail.com diciendo cuál es tu nombre de jugador.</li>
 		</ul>
+		<p>
+			Al ocultarte desaparecen tu ficha, tu nombre y tu foto de las webs, y sales de la plantilla y de los rankings. En los partidos y en los equipos
+			de la semana quedan los números, para que cuadren los resultados, pero con el texto «Jugador oculto» y el número interno que EA da a cada jugador. Los textos para buscadores se actualizan con la siguiente publicación de la web. Los mensajes ya
+			publicados en Discord y las imágenes ya compartidas pueden seguir ahí: si quieres que se borre alguno, dilo. Si hubiera un motivo de peso
+			para no hacerlo, se te explicaría.
+		</p>
 
 		<h2>5. Qué se ve públicamente</h2>
-		<p>
-			Los datos de juego de EA de los jugadores de cada club son públicos en su web. Si vinculas tu cuenta a tu jugador, en su ficha
-			pueden aparecer también tu nombre y tu imagen de Twitch; puedes ocultarlos desde la sección de privacidad de <a href="/">Mi cuenta</a>.
-			Tu correo electrónico nunca se muestra.
-		</p>
-
-		<h2>6. Cookies y almacenamiento local</h2>
 		<ul>
-			<li><strong>Cookie de sesión</strong> (en .casemuro.stream): necesaria para que sigas con la sesión iniciada en todas las webs de la comunidad.</li>
-			<li><strong>Cookie de efectos</strong> (en .casemuro.stream): solo si eliges unos efectos visuales distintos de los automáticos; guarda esa elección (ligeros o completos) durante un año, para que valga en todas las webs.</li>
-			<li><strong>Almacenamiento local del navegador:</strong> el tema (claro u oscuro) que eliges y cuándo se sincronizó tu cuenta de Twitch por última vez.</li>
-		</ul>
-		<p>No se usan cookies de analítica ni de publicidad, ni propias ni de terceros.</p>
-
-		<h2>7. Con quién se comparten</h2>
-		<p>Solo con los proveedores necesarios para que funcione el servicio, que los tratan por cuenta del responsable:</p>
-		<ul>
-			<li><strong>Twitch y Discord:</strong> para iniciar sesión y conectar tu cuenta.</li>
-			<li><strong>Twitch, mientras hay directo:</strong> la portada de los clubes carga de Twitch la miniatura del directo y, solo si pulsas para verlo ahí, su reproductor, que puede usar sus propias cookies.</li>
-			<li><strong>Servidor propio (VPS) en Madrid, España:</strong> donde están las bases de datos, la cuenta y el cálculo de las estadísticas.</li>
-			<li><strong>Cloudflare:</strong> red y protección de los dominios, la web de la cuenta y el almacenamiento de las fotos de los jugadores.</li>
-			<li><strong>GitHub Pages:</strong> alojamiento de las webs de los clubes.</li>
+			<li><strong>Los datos de juego de EA</strong> de los jugadores de cada club, sus logros, su nivel y su puesto en los rankings. También salen en las imágenes que se generan al compartir un enlace.</li>
+			<li><strong>Si vinculas tu cuenta a tu jugador:</strong> en su ficha salen además tu nombre y tu imagen de Twitch, y el marco, el fondo y el título que elijas. Tu nombre y tu imagen se ven salvo que los ocultes en el apartado Privacidad de <a href="/">Mi cuenta</a>.</li>
+			<li><strong>Tus anuncios del mercado,</strong> con tu nombre y tu ID de Discord.</li>
 		</ul>
 		<p>
-			Las bases de datos están en la Unión Europea. Algunos de los demás proveedores (Twitch, Discord, Cloudflare, GitHub) pueden
-			tratar datos fuera del Espacio Económico Europeo; lo hacen con las garantías que exige la normativa europea (por ejemplo,
-			cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
+			A los buscadores como Google se les pide que no guarden las fichas de los jugadores ni los anuncios del mercado. Tu correo
+			electrónico nunca se muestra.
 		</p>
-		<p><em>No se venden, alquilan ni ceden datos personales a terceros con fines comerciales o publicitarios.</em></p>
+
+		<h2>6. Cookies y almacenamiento del navegador</h2>
+		<p>
+			Las cookies y el almacenamiento del navegador guardan información en tu dispositivo para usarla después. Aquí solo se usan las
+			propias y para lo siguiente:
+		</p>
+		<ul>
+			<li><strong>Cookie de sesión:</strong> para que sigas con la sesión iniciada en todas las webs de la comunidad. Dura 7 días, que se renuevan mientras las uses, y se borra al cerrar sesión.</li>
+			<li><strong>Cookie de efectos</strong> (<code>efectos</code>): solo si eliges unos efectos visuales distintos de los automáticos. Guarda esa elección durante un año, o hasta que vuelvas a los automáticos.</li>
+			<li><strong>Almacenamiento del navegador:</strong> el tema (claro u oscuro) que eliges; qué avisos y tarjetas has cerrado o visto; qué dispositivo es este, si activas las notificaciones push; y copias temporales de algunos datos, como si hay directo, el estado de las webs o las estrellas del proyecto en GitHub. También una página que sale cuando no se consigue abrir la web. Se queda en tu navegador hasta que lo borras.</li>
+		</ul>
+		<p>
+			No hay cookies de analítica ni de publicidad. Como las que hay son necesarias o guardan algo que eliges tú, no se pide permiso
+			para usarlas. Puedes borrarlas o bloquearlas en los ajustes de tu navegador, pero sin la de sesión no podrás entrar en tu cuenta.
+		</p>
+		<p>
+			<strong>Cookies de Twitch:</strong> si pulsas para ver el directo dentro de la web de un club, se carga el reproductor de Twitch, que puede
+			usar las suyas. Lo explica su <a href="https://www.twitch.tv/p/legal/cookie-policy/">política de cookies</a>. Si no quieres, puedes ver el directo en Twitch.
+		</p>
+
+		<h2>7. Quién recibe los datos</h2>
+		<p><strong>Proveedores que los tratan por cuenta del responsable:</strong></p>
+		<ul>
+			<li><strong>Un servidor (VPS) en Madrid, España:</strong> donde están las bases de datos, la cuenta y el cálculo de las estadísticas.</li>
+			<li><strong>Cloudflare:</strong> red y protección de los dominios, la web de la cuenta, la del mercado, la página de estado, las imágenes al compartir enlaces y el almacenamiento de las fotos de los jugadores.</li>
+			<li><strong>GitHub:</strong> alojamiento de las webs de los clubes.</li>
+		</ul>
+		<p><strong>Servicios que los tratan por su cuenta, con sus propias políticas:</strong></p>
+		<ul>
+			<li><strong>Twitch:</strong> al iniciar sesión, y al cargar desde sus servidores las imágenes de perfil y, cuando hay directo, su miniatura y su reproductor.</li>
+			<li><strong>Discord:</strong> al conectar tu cuenta y al publicar en el mercado. Los anuncios los ven los miembros del servidor de la comunidad.</li>
+			<li><strong>GitHub:</strong> tu navegador le pide directamente el número de estrellas del proyecto.</li>
+			<li><strong>El servicio de notificaciones de tu navegador</strong> (de Google, Apple, Mozilla o Microsoft), si activas las push: entrega los avisos, que van cifrados.</li>
+		</ul>
+		<p><strong>Dentro de la comunidad:</strong></p>
+		<ul>
+			<li><strong>Los administradores y moderadores,</strong> solo para gestionar las webs, los vínculos y el mercado.</li>
+			<li><strong>Otros servicios de la comunidad</strong> autorizados por el responsable, como los bots del canal: pueden consultar tu nombre, tu imagen y tu ID de Twitch, si sigues el canal o estás suscrito, y tu jugador vinculado. Nunca tu correo.</li>
+		</ul>
+		<p>No se venden, alquilan ni ceden datos personales con fines comerciales o publicitarios.</p>
+		<p>
+			Las bases de datos están en la Unión Europea. Twitch, Discord, Cloudflare, GitHub y algunos servicios de notificaciones pueden tratar datos
+			en Estados Unidos y otros países de fuera del Espacio Económico Europeo. Lo hacen con las garantías del RGPD: según el
+			proveedor, el Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo de la Comisión Europea. Puedes pedir más
+			información en el email de contacto.
+		</p>
 
 		<h2>8. Cuánto tiempo se guardan</h2>
 		<ul>
-			<li><strong>Tu cuenta:</strong> mientras esté activa. Si la eliminas, se borra, y lo que quede en copias de seguridad desaparece en un máximo de 30 días.</li>
-			<li><strong>Tu voto a jugador del mes:</strong> 60 días como mucho, o hasta que desvincules tu jugador o elimines la cuenta.</li>
-			<li><strong>Datos de juego de EA:</strong> mientras el club exista, porque forman parte de su historial. Si quieres que se retiren los tuyos, escribe al email de contacto.</li>
-			<li><strong>Datos de tu conexión en directo:</strong> solo mientras dura la conexión.</li>
+			<li><strong>Tu cuenta:</strong> mientras la tengas. Si la eliminas, se borran al momento tus datos de Twitch y de Discord, tus sesiones, tus ajustes, tus dispositivos y tus votos, y tu jugador queda sin cuenta. Tus notificaciones, tus solicitudes, tus logros de cuenta y el aspecto de tu carta se borran en unos días.</li>
+			<li><strong>Tus sesiones:</strong> dejan de valer a los 7 días sin entrar, y entonces se borran, con su dirección IP. También al cerrar sesión o eliminar la cuenta.</li>
+			<li><strong>Tus notificaciones:</strong> 90 días.</li>
+			<li><strong>Tu voto a jugador del mes:</strong> 60 días como mucho.</li>
+			<li><strong>Las solicitudes para vincular u ocultar un jugador:</strong> mientras tengas la cuenta, para saber quién aprobó cada una y resolver disputas.</li>
+			<li><strong>El registro de lo que hacen los administradores</strong> (vínculos, fotos, permisos…): 180 días.</li>
+			<li><strong>Tus anuncios del mercado:</strong> hasta que los borras. Cada cierto tiempo se te pregunta si sigues buscando y, si no respondes, se borran solos unos días después. Las opiniones se conservan aunque el anuncio ya no esté.</li>
+			<li><strong>Los datos de juego de EA:</strong> mientras el club exista, porque forman parte de su historial, salvo que te opongas. Si pides que te oculten, se guarda tu nombre de jugador para poder cumplirlo.</li>
+			<li><strong>Los datos de tu conexión en directo:</strong> solo mientras dura la conexión.</li>
 		</ul>
 
 		<h2>9. Tus derechos</h2>
 		<p>
-			Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte a su tratamiento, limitarlo o pedir su portabilidad escribiendo
-			a truenodeveloper@gmail.com. Puedes eliminar tu cuenta en cualquier momento desde <a href="/">Mi cuenta</a>.
-			Si crees que no se han atendido bien tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos
+			Además de oponerte, puedes pedir acceso a tus datos, que se corrijan, que se borren, que se limite su uso o que se te den en un
+			formato que puedas llevarte a otro sitio. Escribe a truenodeveloper@gmail.com: es gratis y se responde en un mes como
+			máximo, salvo casos complejos. Puede que se te pida demostrar que la cuenta o el jugador son tuyos.
+		</p>
+		<p>
+			También puedes hacerlo tú: tu cuenta se elimina desde <a href="/">Mi cuenta</a>, y tus anuncios, desde el <a href="https://mercado.casemuro.stream">mercado</a> o
+			en Discord. Eliminar la cuenta no borra tus anuncios ni las opiniones: si quieres que se borren, pídelo.
+		</p>
+		<p>
+			Si crees que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos
 			(<a href="https://www.aepd.es">aepd.es</a>).
 		</p>
 
-		<h2>10. Seguridad</h2>
+		<h2>10. Menores</h2>
 		<p>
-			Se aplican medidas técnicas para proteger los datos y evitar accesos no autorizados: conexiones cifradas (HTTPS), tokens de acceso
-			de Twitch guardados cifrados y acceso al panel de administración restringido.
+			Para crear una cuenta o publicar en el mercado hay que tener al menos 14 años. Si eres padre, madre o tutor y crees que un
+			menor de esa edad ha dado sus datos, escribe al email de contacto y se borrarán.
 		</p>
 
-		<h2>11. Cambios en esta política</h2>
+		<h2>11. Seguridad</h2>
 		<p>
-			Esta política puede actualizarse; la fecha de arriba indica la última versión. Si el cambio es importante, se avisará en las webs.
+			Se aplican medidas para proteger los datos y evitar accesos no autorizados: conexiones cifradas (HTTPS), tokens de Twitch y de Discord
+			guardados cifrados, y un panel de administración restringido que deja constancia de los cambios.
 		</p>
 
-		<p>Consulta también el <a href="/aviso-legal">aviso legal</a> y los <a href="/licencias">créditos y licencias</a>.</p>
-	</article>
-</Layout>
+		<h2>12. Cambios en esta política</h2>
+		<p>
+			La fecha de arriba indica la última versión. Si el cambio es importante, se avisará en las webs antes de aplicarlo.
+		</p>
+
+		<p>Consulta también el <a href="/aviso-legal">aviso legal y las condiciones de uso</a> y los <a href="/licencias">créditos y licencias</a>.</p>
+</LegalPage>
