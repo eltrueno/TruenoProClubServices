@@ -4,9 +4,9 @@
  * de Discord. Al anunciarte como jugador, el EA ID sale puesto si tu cuenta tiene jugador. Al guardar, el bot publica o actualiza la tarjeta en el canal que toca.
  */
 import { computed, ref } from "vue"
-import { ANY, DAYS, LINE_DOT, POSITIONS, positionLine, type MarketKind, type MarketListing } from "@/lib/market"
+import { ANY, DAYS, LINE_DOT, POSITIONS, positionLine, type MarketKind, type MarketListing } from "../lib/market"
 import { linkedPlayerName } from "@/lib/api"
-import { MARKET_LIMITS, MarketApiError, marketApi, type MarketInput } from "@/lib/marketApi"
+import { MARKET_LIMITS, MarketApiError, marketApi, type MarketInput } from "../lib/marketApi"
 
 const emit = defineEmits<{ saved: [listing: MarketListing, created: boolean] }>()
 

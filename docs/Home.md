@@ -11,6 +11,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | **[API](API)** | Endpoints de la REST API y del servicio de auth, formato de respuesta y códigos de error |
 | **[RabbitMQ](RABBITMQ)** | Cómo hablan los servicios: eventos, RPC (api ↔ ingest, worker y bot), trabajos del panel, ajustes del club y el notifier (directo en las webs) |
 | **[Webs](WEB)** | Qué hay en cada página de la web del club y de accounts (panel admin y mercado de fichajes incluidos) y cómo se despliegan |
+| **[Estado](STATUS)** | La página de estado: qué se mira, los bloqueos por el fútbol, los avisos y cómo publicarla |
 | **[AUTH](AUTH)** | Guía para usar las cuentas desde otra web: login compartido y sesión dentro de `casemuro.stream`, y tokens de API para servicios de fuera |
 | **[README](https://github.com/eltrueno/TruenoProClubServices#readme)** | Arquitectura, instalación, scripts, variables de entorno, estructura de carpetas y base de datos |
 
@@ -27,7 +28,9 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | Renderizado de imágenes | — | `apps/imagerenderer` |
 | Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
 | Cuenta y panel admin (Cloudflare, estática) | https://accounts.casemuro.stream | `apps/accounts-front` |
+| [Mercado de fichajes](WEB#mercado-de-fichajes) (Cloudflare, estática) | https://mercado.casemuro.stream | `apps/market-front` |
 | Vistas previas de fichas (y su química, comparador y logros) partidos y ranking (Cloudflare Worker) | `/jugador*`, `/partido*` y `/ranking*` de cada web | `apps/share-preview` |
+| [Página de estado](STATUS) (Cloudflare Worker) | https://status.casemuro.stream | `apps/status` |
 
 Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definiciones de logros, ajustes del club), `packages/eafcapi` (cliente de EA + parseo de partidos), `packages/mq` (RabbitMQ: conexión, eventos y RPC), `packages/auth` (Better Auth), `packages/ui` (componentes de Vue e iconos comunes a las webs y a accounts), `packages/image-renderer-client`.
 

@@ -16,7 +16,7 @@ import LevelAvatar from "@trueno-proclub-services/ui/levels/LevelAvatar.vue"
 import PlayerPhoto from "../admin/PlayerPhoto.vue"
 
 const props = defineProps<{ link: ReturnType<typeof usePlayerLink> }>()
-const { state, mine, linked, request, busy, errorText, cancelRequest } = props.link
+const { state, mine, linked, request, visibility, busy, errorText, cancelRequest } = props.link
 
 const monthYear = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" })
 const gamesText = (n: number) => `${n} ${n === 1 ? "partido" : "partidos"}`
@@ -31,7 +31,8 @@ const look = computed(() => {
 
 /** Su ficha en cada club (partidos y posición); si una no se ha podido cargar, ese club sale sin números */
 const profiles = ref<Record<string, IPlayerProfile>>({})
-watch(mine, async (list) => {
+const isHidden = computed(() => !!visibility.value?.hidden)
+watch([mine, isHidden], async ([list]) => {
     const results = await Promise.allSettled(list.map(({ club, member }) => clubApi(club).profile(member.playerId)))
     profiles.value = Object.fromEntries(results.flatMap((r, i) => (r.status === "fulfilled" ? [[list[i]!.club.id, r.value]] : [])))
 }, { immediate: true })
@@ -79,6 +80,7 @@ const playerUrl = (club: ClubLink, playerId: string) => `${club.webUrl}/jugador?
                     <p class="font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="truncate">{{ linked.playerName }}</span>
                         <span class="badge badge-xs badge-success badge-soft">Vinculado</span>
+                        <span v-if="isHidden" class="badge badge-xs badge-warning badge-soft">Oculto en las webs</span>
                     </p>
                     <p v-if="look?.title" class="text-sm font-bold">{{ look.title.name }}</p>
                     <p v-if="summary" class="text-xs text-base-content/75 mt-0.5">{{ summary }}</p>
@@ -87,7 +89,8 @@ const playerUrl = (club: ClubLink, playerId: string) => `${club.webUrl}/jugador?
             </div>
             <a href="/perfil" class="btn btn-primary btn-block font-bold mt-4 sm:hidden">Editar perfil</a>
 
-            <ul class="mt-4 divide-y divide-base-content/10 rounded-box border border-base-content/10 bg-base-100 overflow-hidden">
+            <!-- Oculto no tiene ficha a la que ir -->
+            <ul v-if="!isHidden" class="mt-4 divide-y divide-base-content/10 rounded-box border border-base-content/10 bg-base-100 overflow-hidden">
                 <li v-for="m in memberships" :key="m.club.id">
                     <a :href="playerUrl(m.club, m.member.playerId)" class="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-primary/5">
                         <ClubCrest :club="m.club" class="size-6 shrink-0" />

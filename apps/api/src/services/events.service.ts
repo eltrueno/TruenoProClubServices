@@ -56,17 +56,18 @@ export function publishAccountEvent(kind: AccountEventKind, userId: string | nul
     void mq.publish(EVENT_KEYS.accountUpdate, payload).catch(() => {})
 }
 
-/** Entre un aviso a los admins y el siguiente de la misma cuenta, como poco: pedir, cancelar y volver a pedir no los llena */
+/** Entre un aviso a los admins y el siguiente de la misma cuenta y tipo, como poco: pedir, cancelar y volver a pedir no los llena */
 const LINK_REQUEST_GAP_MS = 10 * 60_000
 const linkRequestAt = new Map<string, number>()
 
-/** Alguien ha pedido vincular su cuenta: a los admins (campana y push). Devuelve si se ha avisado */
-export function publishLinkRequest(req: Pick<ILinkRequestEvent, "userId" | "userName" | "playerId" | "playerName">, now = Date.now()): boolean {
+/** Alguien ha pedido vincular su cuenta u ocultar su jugador: a los admins (campana y push). Devuelve si se ha avisado */
+export function publishLinkRequest(req: Pick<ILinkRequestEvent, "kind" | "userId" | "userName" | "playerId" | "playerName">, now = Date.now()): boolean {
     if (!mq.enabled) return false
-    if (now - (linkRequestAt.get(req.userId) ?? -Infinity) < LINK_REQUEST_GAP_MS) return false
+    const from = req.kind === "hide" ? `hide:${req.userId}` : req.userId
+    if (now - (linkRequestAt.get(from) ?? -Infinity) < LINK_REQUEST_GAP_MS) return false
     for (const [id, at] of linkRequestAt) if (now - at >= LINK_REQUEST_GAP_MS) linkRequestAt.delete(id)
-    linkRequestAt.set(req.userId, now)
-    const payload: ILinkRequestEvent = { userId: req.userId, userName: req.userName, playerId: req.playerId, playerName: req.playerName, at: new Date(now).toISOString() }
+    linkRequestAt.set(from, now)
+    const payload: ILinkRequestEvent = { ...(req.kind === "hide" ? { kind: req.kind } : {}), userId: req.userId, userName: req.userName, playerId: req.playerId, playerName: req.playerName, at: new Date(now).toISOString() }
     void mq.publish(EVENT_KEYS.linkRequest, payload).catch(() => {})
     return true
 }

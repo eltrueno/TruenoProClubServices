@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from "vue"
-import type { IClubMember, ILinkRequest } from "@trueno-proclub-services/shared"
+import type { IClubMember, ILinkRequest, IMyVisibility } from "@trueno-proclub-services/shared"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { ApiError, clubApi } from "@/lib/api"
 
@@ -32,6 +32,8 @@ export function usePlayerLink() {
     const mine = shallowRef<{ club: ClubLink; member: IClubMember }[]>([])
     const linked = computed(() => mine.value[0]?.member ?? null)
     const request = ref<ILinkRequest | null>(null)
+    /** Si no sale en las webs, o lo ha pedido (null: aún no se sabe). Lo carga y lo cambia HidePlayerRow */
+    const visibility = ref<IMyVisibility | null>(null)
     const busy = ref(false)
     const errorText = ref("")
 
@@ -82,5 +84,5 @@ export function usePlayerLink() {
     const cancelRequest = () =>
         run(async () => { await firstAvailable((c) => clubApi(c).cancelLinkRequest()); request.value = null }, "No se ha podido cancelar la solicitud")
 
-    return { state, mine, linked, request, busy, errorText, load, roster, requestLink, cancelRequest }
+    return { state, mine, linked, request, visibility, busy, errorText, load, roster, requestLink, cancelRequest }
 }

@@ -1,3 +1,4 @@
+import { hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import * as ClubMemberService from "../services/clubMember.service.js"
 import * as PlayerStatsService from "../services/playerStats.service.js"
 import * as PlayerIdentityService from "../services/playerIdentity.service.js"
@@ -58,6 +59,8 @@ async function getMemberProfileById(req: Request, res: Response, next: NextFunct
     try {
         const playerId = String(req.params.playerId)
         if (!playerId) return next(new Error("ERROR_BAD_REQUEST"))
+        // Quien no quiere salir no tiene ficha
+        if ((await hiddenPlayerIds()).has(playerId)) return next(new Error("ERROR_NOT_FOUND"))
         const response = await ClubMemberService.getProfileById(playerId)
         if (!response) return next(new Error("ERROR_NOT_FOUND"))
         res.json({

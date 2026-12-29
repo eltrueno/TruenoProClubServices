@@ -25,6 +25,8 @@ const IGNORE = new Set(["fs"])
 const AREA = {
     web: "webs",
     "accounts-front": "webs",
+    "market-front": "webs",
+    ui: "webs",
     api: "servidores",
     worker: "servidores",
     auth: "servidores",

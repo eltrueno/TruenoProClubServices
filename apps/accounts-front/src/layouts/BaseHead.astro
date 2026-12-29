@@ -1,0 +1,30 @@
+---
+/**
+ * Lo del <head> que va antes de pintar, común a accounts y al mercado (apps/market-front): el nivel de efectos,
+ * el tema y sus colores.
+ */
+import { EFFECTS_BOOT } from "@trueno-proclub-services/shared";
+import { BRAND } from "../config/site";
+---
+
+<meta name="theme-color" content={BRAND.from} />
+<meta name="color-scheme" content="dark light" />
+<!-- Nivel de efectos (<html data-fx>), el mismo que en las webs de los clubes: ver shared/effects.ts -->
+<script is:inline set:html={EFFECTS_BOOT}></script>
+<!-- Tema antes de pintar, para que no parpadee -->
+<script is:inline>
+	(() => {
+		const apply = () => {
+			let theme = "system";
+			try { theme = localStorage.getItem("theme") || "system"; } catch {}
+			const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+			document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+		};
+		apply();
+		window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+			let theme = null;
+			try { theme = localStorage.getItem("theme"); } catch {}
+			if (!theme || theme === "system") apply();
+		});
+	})();
+</script>

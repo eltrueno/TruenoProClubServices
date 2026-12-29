@@ -33,6 +33,8 @@ export interface IPlayerIdentity {
     notifiedLevel?: LevelKey | null
     /** si es sub del canal y desde cuándo */
     sub?: ISubSpan | null
+    /** no quiere salir en las webs (hiddenPlayers.ts). `by`: el admin que lo aprobó; `name`: para reconocerlo en el panel */
+    hidden?: { at: Date | string; by: string | null; name: string } | null
     createdAt?: Date | string
     updatedAt?: Date | string
 }

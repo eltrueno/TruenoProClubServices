@@ -2,6 +2,7 @@ import { Router } from "express"
 import { getAllMembers, getMemberProfileById, getAllPlayerStats, getAllPlayerStatsByType, getMyMember, getMyIdentity, unlinkMyIdentity, getPlayersByUsers, getMyAchievements } from "../controllers/clubMember.controller.js"
 import { getMyStyle, setMyStyle } from "../controllers/playerStyle.controller.js"
 import { getMySteps, markMyStep } from "../controllers/firstSteps.controller.js"
+import { getMyVisibility, setMyVisibility } from "../controllers/hiddenPlayers.controller.js"
 import { requireAuth } from "../middleware/requireAdmin.js"
 import { getMyLinkRequest, createMyLinkRequest, cancelMyLinkRequest } from "../controllers/linkRequest.controller.js"
 
@@ -31,6 +32,9 @@ router.post("/me/steps", requireAuth, markMyStep)
 router.get("/me/link-request", requireAuth, getMyLinkRequest)
 router.post("/me/link-request", requireAuth, createMyLinkRequest)
 router.delete("/me/link-request", requireAuth, cancelMyLinkRequest)
+// Que mi jugador no salga en las webs: se pide (lo aprueba un admin); volver a salir es inmediato
+router.get("/me/visibility", requireAuth, getMyVisibility)
+router.put("/me/visibility", requireAuth, setMyVisibility)
 
 router.get("/:playerId", getMemberProfileById)
 

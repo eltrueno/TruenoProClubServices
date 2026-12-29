@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, monthAwardPath, monthOf, raceBySlug, titleRace, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, maskHidden, monthAwardPath, monthOf, raceBySlug, titleRace, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import { publicBase } from "../services/publicBase.js"
 import { getRanking } from "../services/ranking.service.js"
 import * as ClubMemberService from "../services/clubMember.service.js"
@@ -138,9 +139,14 @@ const standingOf = (playerId: string): Promise<NonNullable<Share.Standing> | nul
     .then((row) => (row ? { points: row.total, style: row.style ?? null } : null))
     .catch(() => null)
 
+/** Quien no quiere salir en las webs no tiene nada que compartir, y en lo de los demás va sin nombre (middleware/hidePlayers) */
+const isHidden = async (...ids: string[]) => { const hidden = await hiddenPlayerIds(); return ids.some((id) => hidden.has(id)) }
+const masked = async <T>(value: T): Promise<T> => maskHidden(value, await hiddenPlayerIds())
+
 // ── Jugador ──
 
 const loadPlayer = async (playerId: string) => {
+    if (await isHidden(playerId)) return null
     const [member, stats, row] = await Promise.all([
         ClubMemberService.getMerged(playerId),
         PlayerStatsService.getByPlayerId(playerId),
@@ -206,8 +212,8 @@ router.get("/og/jugador/:file", async (req: Request, res: Response, next: NextFu
  * no existe o no han coincidido.
  */
 const loadChemistry = async (playerId: string, mateId: string | null, scope: Scope) => {
-    if (!/^\d+$/.test(playerId) || (mateId !== null && !/^\d+$/.test(mateId))) return null
-    const [member, all] = await Promise.all([ClubMemberService.getMerged(playerId), getForChemistry(playerId)])
+    if (!/^\d+$/.test(playerId) || (mateId !== null && !/^\d+$/.test(mateId)) || await isHidden(playerId)) return null
+    const [member, all] = await Promise.all([ClubMemberService.getMerged(playerId), getForChemistry(playerId).then(masked)])
     if (!member) return null
     const matches = toChemistryMatches(all.filter((m) => scope === "all" || (m.matchType === "friendly") === (scope === "friendly")))
     const ranking = chemistry(matches, playerId)
@@ -216,7 +222,8 @@ const loadChemistry = async (playerId: string, mateId: string | null, scope: Sco
         ? everyone.find((m) => m.playerId === mateId)
         : ranking.best[0] ?? [...everyone].sort((a, b) => b.games - a.games)[0]
     if (!mate) return null
-    const [other, standing, mateStanding] = await Promise.all([ClubMemberService.getMerged(mate.playerId), standingOf(playerId), standingOf(mate.playerId)])
+    const mateHidden = await isHidden(mate.playerId)
+    const [other, standing, mateStanding] = await Promise.all([mateHidden ? null : ClubMemberService.getMerged(mate.playerId), standingOf(playerId), mateHidden ? null : standingOf(mate.playerId)])
     const rank = ranking.best[0]?.playerId === mate.playerId ? "best" : ranking.worst[0]?.playerId === mate.playerId ? "worst" : null
     const pair: Share.ChemistryPair = { member, mate, mateImage: other?.imageUrl ?? null, standing, mateStanding, rank, scope }
     // Todo lo que cambia la imagen: los partidos de uno con y sin el otro, el puesto y sus niveles (las fotos y los nombres, en la clave)
@@ -273,7 +280,7 @@ router.get("/og/quimica/:playerId/:file", async (req: Request, res: Response, ne
 
 /** Los dos jugadores con sus stats; null si alguno no existe o son el mismo */
 const loadCompare = async (playerId: string, otherId: string, scope: Scope) => {
-    if (!/^\d+$/.test(playerId) || !/^\d+$/.test(otherId) || playerId === otherId) return null
+    if (!/^\d+$/.test(playerId) || !/^\d+$/.test(otherId) || playerId === otherId || await isHidden(playerId, otherId)) return null
     const load = async (id: string) => {
         const [member, stats, standing] = await Promise.all([ClubMemberService.getMerged(id), PlayerStatsService.getByPlayerId(id), standingOf(id)])
         return member && { member, standing, stats: stats as unknown as ShareCompare.StatGroups }
@@ -334,7 +341,7 @@ router.get("/og/comparar/:playerId/:file", async (req: Request, res: Response, n
  * null si no existe el jugador o el logro, o si es de cuenta y el jugador no la tiene vinculada.
  */
 const loadAchievement = async (playerId: string, achievementId: string) => {
-    if (!/^\d+$/.test(playerId) || !/^\w+$/.test(achievementId)) return null
+    if (!/^\d+$/.test(playerId) || !/^\w+$/.test(achievementId) || await isHidden(playerId)) return null
     const member = await ClubMemberService.getMerged(playerId)
     if (!member) return null
     const ofAccount = ACCOUNT_ACHIEVEMENT_DEFINITIONS.some((d) => d._id === achievementId)
@@ -417,7 +424,7 @@ const loadRankingShare = async (when: string, slug?: string) => {
     // El que solo es de la temporada, siempre con ella
     const period = race && titleRace(race.key).seasonOnly ? SEASON.key : when === "mes" ? monthOf(Date.now()) : when === "temporada" ? SEASON.key : when
     const [found, players] = await Promise.all([
-        isMonth(period) || period === SEASON.key ? getClubPeriod(Number(process.env.CLUBID), period) : null,
+        isMonth(period) || period === SEASON.key ? getClubPeriod(Number(process.env.CLUBID), period).then(masked) : null,
         getRanking().then((r) => r.players).catch(() => []),
     ])
     // El mes de ahora y la temporada existen aunque no se haya jugado nada
@@ -429,7 +436,7 @@ const loadRankingShare = async (when: string, slug?: string) => {
 
 /** El jugador de un mes (YYYY-MM), o el vigente (`mes`); null si no hay */
 const loadMonthWinner = async (when: string) => {
-    const { current, winners } = await getMonthAward()
+    const { current, winners } = await getMonthAward().then(masked)
     const winner = when === "mes" ? current : winners.find((w) => w.period === when)
     return winner ? { winner, version: versionOf(winner) } : null
 }
@@ -495,10 +502,11 @@ const loadMatch = async (raw: string) => {
     if (!Number.isInteger(id) || id <= 0) return null
     const doc = await getMatchById(id)
     if (!doc) return null
-    const match = doc.toObject() as IMatch & { updatedAt?: Date }
+    const original = doc.toObject() as IMatch & { updatedAt?: Date }
+    const match = await masked(original)
     // Las fotos de los que salen en el campo: si alguien estrena la suya, la imagen también cambia
     const photos = await ClubMemberService.getImages([...match.localClub.players, ...match.awayClub.players].map((p) => p.playerId))
-    return { match, photos, version: versionOf(match.updatedAt, match.voided, [...photos]) }
+    return { match, photos, version: versionOf(match.updatedAt, match.voided, [...photos], ...(match === original ? [] : [[...match.localClub.players, ...match.awayClub.players].map((p) => p.playerName)])) }
 }
 
 router.get("/share/partido/:matchId", async (req: Request, res: Response, next: NextFunction) => {

@@ -14,6 +14,7 @@ Guía para integrar una web con el servicio de cuentas (`auth.casemuro.stream` +
 - Las cuentas son de **Twitch**: no hay registro ni contraseña propios. El login vive en `https://accounts.casemuro.stream/login` y es común a todas las webs.
 - Al entrar, el auth service (`https://auth.casemuro.stream`, Better Auth) deja una **cookie de sesión con dominio `.casemuro.stream`**. El navegador la envía a cualquier subdominio, así que una sesión iniciada en una web vale en todas.
 - La cookie es `HttpOnly`: tu JavaScript no la lee. Lo que haces es pedir la sesión al auth service (`get-session`) y el navegador adjunta la cookie.
+- La sesión dura 7 días sin entrar. Caducada, se borra sola con su IP y su navegador (índice TTL en `session.expiresAt`, `apps/auth/src/db/indexes.ts`).
 - Una cuenta puede estar **vinculada a un jugador** de EA (lo aprueba un admin). El vínculo es global: la misma cuenta es el mismo jugador en todos los clubes.
 
 ---

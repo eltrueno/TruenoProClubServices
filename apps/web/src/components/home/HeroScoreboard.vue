@@ -8,7 +8,7 @@
  */
 import { computed, onBeforeMount } from "vue"
 import { useMatches } from "@/composables/useMatches"
-import { routes } from "@/lib/query"
+import { hasProfile, routes } from "@/lib/query"
 import { translateMatchType } from "@/i18n/translations"
 import { CLUB, OTHER_CLUBS, type ClubData } from "@/config/club"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
@@ -114,7 +114,7 @@ const when = computed(() => {
                     <ul class="flex flex-col min-w-0">
                         <li v-for="p in ourScorers" :key="p.playerId || p.playerName" class="flex min-h-7 items-center gap-1.5 min-w-0">
                             <GoalIcon class="size-3.5 shrink-0 text-base-content/65" />
-                            <a v-if="p.playerId" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
+                            <a v-if="hasProfile(p.playerId, p.playerName)" :href="routes.player(p.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ p.playerName }}</a>
                             <span v-else class="font-bold truncate">{{ p.playerName }}</span>
                             <span v-if="p.goals > 1" class="text-base-content/65 shrink-0">×{{ p.goals }}</span>
                         </li>
@@ -135,7 +135,7 @@ const when = computed(() => {
                     <span v-if="mvp" class="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
                         <MvpIcon class="size-4 shrink-0 text-warning" />
                         <span class="uppercase tracking-widest text-[0.6875rem] font-black text-base-content/65">MVP</span>
-                        <a v-if="mvp.playerId" :href="routes.player(mvp.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ mvp.name }}</a>
+                        <a v-if="hasProfile(mvp.playerId, mvp.name)" :href="routes.player(mvp.playerId)" class="font-bold truncate hover:text-primary transition-colors">{{ mvp.name }}</a>
                         <span v-else class="font-bold truncate text-base-content/70">{{ mvp.name }}</span>
                     </span>
                     <span v-if="form.length" class="flex items-center gap-1.5" aria-label="Forma: últimos cinco partidos, el más reciente primero">

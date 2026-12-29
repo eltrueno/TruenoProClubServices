@@ -133,7 +133,7 @@ const highlights = computed(() => {
             <ul v-else-if="moments.length" class="flex flex-wrap gap-2">
                 <li v-for="(m, i) in moments" :key="m.text" class="moment-chip inline-flex items-center gap-2 rounded-full pl-2 pr-3.5 py-1.5 text-sm font-bold ring-1" :class="TONE[m.tone]" :style="{ '--k': i }">
                     <span class="grid place-items-center size-6 rounded-full bg-current/15"><svg class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" :d="MOMENT_ICON[m.kind]" /></svg></span>
-                    <a v-if="m.playerId" :href="routes.player(m.playerId)" class="hover:underline">{{ m.text }}</a>
+                    <a v-if="m.playerId && isMember(m.playerId)" :href="routes.player(m.playerId)" class="hover:underline">{{ m.text }}</a>
                     <span v-else>{{ m.text }}</span>
                 </li>
             </ul>

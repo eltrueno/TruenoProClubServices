@@ -6,6 +6,7 @@
  *   api city  http://localhost:3010   api del club (lee la base del club de apps/api/.env)
  *   web city  http://localhost:4321   web del club
  *   accounts  http://localhost:4323   login y cuenta
+ *   market    http://localhost:4324   mercado de fichajes
  *
  * Todo en localhost, así que no hay líos de CORS ni de cookies: la cookie de sesión de
  * localhost:3001 la reciben todos los puertos. En el login de accounts aparecen botones
@@ -21,7 +22,7 @@
  *
  * Opciones:
  *   --real-shared     usar la base compartida real (la de apps/api/.env)
- *   --only=auth,api   arrancar solo algunos (auth, api, web, accounts)
+ *   --only=auth,api   arrancar solo algunos (auth, api, web, accounts, market)
  *
  * Saca la conexión a Mongo de apps/api/.env (MONGO_URL) y las credenciales de Twitch de
  * apps/auth/.env; no hay que configurar nada más. Si ahí no está TWITCH_CHANNEL_ID, busca el
@@ -40,7 +41,7 @@ const args = process.argv.slice(2)
 const realShared = args.includes("--real-shared")
 const only = (args.find((a) => a.startsWith("--only="))?.split("=")[1] ?? "").split(",").filter(Boolean)
 
-const PORTS = { auth: 3001, api: 3010, web: 4321, accounts: 4323 }
+const PORTS = { auth: 3001, api: 3010, web: 4321, accounts: 4323, market: 4324 }
 const URL = Object.fromEntries(Object.entries(PORTS).map(([k, p]) => [k, `http://localhost:${p}`]))
 const DEV_AUTH_DB = process.env.DEV_AUTH_DB || "tpcs_auth_dev"
 const DEV_SHARED_DB = process.env.DEV_SHARED_DB || "tpcs27_shared_dev"
@@ -112,7 +113,7 @@ if (!twitchChannelId) {
   console.warn("\x1b[33m⚠ Sin TWITCH_CHANNEL_ID: el login con Twitch funciona, pero follow/sub no se pueden comprobar.\x1b[0m")
 }
 const sharedDb = realShared ? (apiEnv.SHARED_DB_NAME || "tpcs27_shared") : DEV_SHARED_DB
-const LOCAL_ORIGINS = [URL.accounts, URL.web].join(",")
+const LOCAL_ORIGINS = [URL.accounts, URL.web, URL.market].join(",")
 
 // ── Procesos ───────────────────────────────────────────────────────────────
 const SERVICES = [
@@ -166,6 +167,7 @@ const SERVICES = [
       PUBLIC_API_URL: URL.api,
       PUBLIC_AUTH_URL: URL.auth,
       PUBLIC_ACCOUNTS_URL: URL.accounts,
+      PUBLIC_MARKET_URL: URL.market,
     },
   },
   {
@@ -173,6 +175,20 @@ const SERVICES = [
     cmd: `exec astro dev --port ${PORTS.accounts}`,
     env: {
       PUBLIC_SITE_URL: URL.accounts,
+      PUBLIC_AUTH_URL: URL.auth,
+      PUBLIC_API_URL_CITY: URL.api,
+      PUBLIC_WEB_URL_CITY: URL.web,
+      PUBLIC_MARKET_URL: URL.market,
+      PUBLIC_CLUBS: "city",
+    },
+  },
+  {
+    // Los anuncios, con PUBLIC_MARKET_API_URL (en apps/market-front/.env): sin ella dice que no está disponible
+    id: "market", color: 32, pkg: "@trueno-proclub-services/market-front",
+    cmd: `exec astro dev --port ${PORTS.market}`,
+    env: {
+      PUBLIC_SITE_URL: URL.market,
+      PUBLIC_ACCOUNTS_URL: URL.accounts,
       PUBLIC_AUTH_URL: URL.auth,
       PUBLIC_API_URL_CITY: URL.api,
       PUBLIC_WEB_URL_CITY: URL.web,
@@ -216,6 +232,7 @@ for (const s of SERVICES) {
 console.log(`
 \x1b[1mTodo en local:\x1b[0m
   \x1b[31maccounts\x1b[0m  ${URL.accounts}/login   ← entra con un usuario de prueba
+  \x1b[32mmercado\x1b[0m   ${URL.market}
   \x1b[33mweb city\x1b[0m  ${URL.web}
   \x1b[36mapi city\x1b[0m  ${URL.api}
   \x1b[35mauth\x1b[0m      ${URL.auth}   (base ${DEV_AUTH_DB})

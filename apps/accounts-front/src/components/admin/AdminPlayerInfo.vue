@@ -18,6 +18,8 @@ const props = defineProps<{
     clubs: ClubLink[]
     /** cuenta vinculada (la guardada, no la del borrador) */
     user?: IAdminUser
+    /** No sale en las webs: su ficha no existe, así que sus logros no se pueden leer */
+    hidden?: boolean
     usersById: Map<string, IAdminUser>
 }>()
 const emit = defineEmits<{ openAccount: [userId: string] }>()
@@ -38,7 +40,7 @@ async function load() {
     history.value = hist
     loading.value = false
 }
-watch(() => props.member.playerId, load, { immediate: true })
+watch(() => [props.member.playerId, props.hidden], load, { immediate: true })
 
 type Row = { key: string; name: string; rarity: AchievementRarity; points: number; at: string; reached?: number; club?: ClubLink; account?: boolean }
 const achievements = computed<Row[]>(() => {
@@ -90,14 +92,14 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
 
         <!-- Cómo se vinculó -->
         <section>
-            <p class="text-xs font-black uppercase tracking-wider text-base-content/75 mb-2">Solicitudes de vinculación</p>
+            <p class="text-xs font-black uppercase tracking-wider text-base-content/75 mb-2">Solicitudes</p>
             <p v-if="loading" class="skeleton on-page h-10 w-full"></p>
             <ul v-else-if="history.length" class="flex flex-col gap-1.5 text-sm">
                 <li v-for="h in history" :key="h.id" class="flex flex-wrap items-center gap-x-2">
                     <span class="badge badge-xs" :class="h.status === 'approved' ? 'badge-success' : h.status === 'rejected' ? 'badge-error' : 'badge-ghost'">
                         {{ h.status === "approved" ? "Aprobada" : h.status === "rejected" ? "Rechazada" : h.status }}
                     </span>
-                    <span><b>{{ h.userName }}</b> la pidió el {{ fmtDate(h.createdAt) }}</span>
+                    <span><b>{{ h.userName }}</b> {{ h.kind === "hide" ? "pidió ocultarlo" : "pidió vincularlo" }} el {{ fmtDate(h.createdAt) }}</span>
                     <span v-if="h.resolvedAt" class="text-base-content/70">· la resolvió {{ adminName(h.resolvedBy) }} el {{ fmtDate(h.resolvedAt) }}</span>
                 </li>
             </ul>
@@ -109,10 +111,10 @@ const adminName = (id?: string | null) => (id ? props.usersById.get(id)?.name ??
         <!-- Historial de logros -->
         <section>
             <p class="text-xs font-black uppercase tracking-wider text-base-content/75 mb-2">
-                Logros <span v-if="!loading" class="font-bold normal-case tracking-normal text-base-content/65">({{ achievements.length }})</span>
+                Logros <span v-if="!loading && !hidden" class="font-bold normal-case tracking-normal text-base-content/65">({{ achievements.length }})</span>
             </p>
             <div v-if="loading" class="flex flex-col gap-1.5"><div v-for="n in 4" :key="n" class="skeleton on-page h-7 w-full"></div></div>
-            <p v-else-if="!achievements.length" class="text-sm text-base-content/70">Todavía ninguno.</p>
+            <p v-else-if="!achievements.length" class="text-sm text-base-content/70">{{ hidden ? "Está oculto: no se pueden ver hasta que vuelva a salir. No se pierden." : "Todavía ninguno." }}</p>
             <template v-else>
                 <ol class="flex flex-col divide-y divide-base-content/8 text-sm">
                     <li v-for="a in achievements.slice(0, shown)" :key="a.key" class="flex items-center gap-2 py-1.5">

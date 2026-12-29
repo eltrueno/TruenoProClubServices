@@ -1,0 +1,59 @@
+---
+/**
+ * Las páginas de texto (privacidad, aviso legal, créditos): al ancho de las demás, con el índice al
+ * lado en escritorio y plegado arriba en móvil, para que las líneas no se hagan eternas.
+ * El índice sale solo de los <h2>; los que no traen id, lo reciben.
+ */
+import Layout from "./Layout.astro";
+
+interface Props {
+	/** el título de la página (h1) */
+	title: string;
+	description: string;
+	/** «29 de diciembre de 2026»: cámbiala al tocar el texto */
+	updated?: string;
+}
+const { title, description, updated } = Astro.props;
+
+const toc: { id: string; text: string }[] = [];
+const html = (await Astro.slots.render("default")).replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (_m, attrs: string, inner: string) => {
+	const text = inner.replace(/<span[\s\S]*?<\/span>/g, "").replace(/<[^>]+>/g, "").trim();
+	const own = /\bid="([^"]+)"/.exec(attrs)?.[1];
+	const id = own ?? text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^\d+\.\s*/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+	toc.push({ id, text });
+	return `<h2${own ? attrs : `${attrs} id="${id}"`}>${inner}</h2>`;
+});
+const pages = [
+	{ href: "/privacidad", label: "Política de privacidad" },
+	{ href: "/aviso-legal", label: "Aviso legal" },
+	{ href: "/licencias", label: "Créditos y licencias" },
+];
+const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/+$/, "");
+---
+
+<Layout title={`${title} · Casemuro`} description={description} wide>
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+		<aside class="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+			<nav class="flex flex-wrap gap-2 lg:flex-col lg:gap-1" aria-label="Páginas legales">
+				{pages.map((p) => (
+					<a href={p.href} aria-current={p.href === here ? "page" : undefined}
+						class:list={["inline-flex items-center min-h-11 lg:min-h-9 rounded-full lg:rounded-field px-4 lg:px-3 text-sm font-semibold transition-colors", p.href === here ? "bg-primary text-primary-content" : "bg-base-200 lg:bg-transparent text-base-content/75 hover:text-base-content hover:bg-base-200"]}>{p.label}</a>
+				))}
+			</nav>
+			<nav class="mt-5 hidden border-l border-base-content/15 lg:block" aria-label="En esta página">
+				{toc.map((t) => <a href={`#${t.id}`} class="block py-1.5 pl-4 text-sm leading-snug text-base-content/70 hover:text-base-content">{t.text}</a>)}
+			</nav>
+		</aside>
+		<article class="rounded-box bg-base-200 shadow-md px-4 py-5 sm:p-8 lg:px-10 prose dark:prose-invert max-lg:prose-sm max-w-none [&_h2]:scroll-mt-6">
+			<h1 class="text-brand">{title}</h1>
+			{updated && <p class="text-base-content/70">Última actualización: {updated}</p>}
+			<details class="not-prose mb-4 rounded-xl bg-base-100 px-4 lg:hidden">
+				<summary class="cursor-pointer py-3 text-sm font-semibold">En esta página</summary>
+				<ul class="pb-2">
+					{toc.map((t) => <li><a href={`#${t.id}`} class="flex min-h-11 items-center text-sm text-base-content/75">{t.text}</a></li>)}
+				</ul>
+			</details>
+			<Fragment set:html={html} />
+		</article>
+	</div>
+</Layout>

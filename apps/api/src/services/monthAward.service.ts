@@ -2,7 +2,7 @@ import {
     lastVotedPeriod, lookOf, monthCandidates, monthOf, voteWindow, votingPeriod,
     type IMonthAward, type IMonthWinner, type IMyMonthVote, type MonthFace
 } from "@trueno-proclub-services/shared"
-import { ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import { ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel, hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import * as ClubMemberService from "./clubMember.service.js"
 import { markStep } from "./firstSteps.service.js"
 import { getAppearances } from "./styleCatalog.service.js"
@@ -14,8 +14,11 @@ import { getAppearances } from "./styleCatalog.service.js"
  * El voto es secreto: de aquí solo sale cuántos hay y, a cada cuenta, el suyo.
  */
 
-const candidatesOf = async (period: string) =>
-    monthCandidates(await ClubTitlesModel.find({ period }, { _id: 0, clubId: 1, clubName: 1, players: 1 }).lean())
+/** Sin los ocultos: a quien no quiere salir en las webs no se le vota */
+const candidatesOf = async (period: string) => {
+    const [clubs, hidden] = await Promise.all([ClubTitlesModel.find({ period }, { _id: 0, clubId: 1, clubName: 1, players: 1 }).lean(), hiddenPlayerIds()])
+    return monthCandidates(clubs).filter((c) => !hidden.has(c.playerId))
+}
 const countVoters = (period: string) => MonthVoteModel.countDocuments({ period })
 const iso = (ms: number) => new Date(ms).toISOString()
 
@@ -58,6 +61,7 @@ export async function computeMonthAward(now = new Date()): Promise<IMonthAward> 
 
 const TTL = 30_000
 let cached: { at: number; award: Promise<IMonthAward> } | null = null
+export const clearMonthAwardCache = () => { cached = null }
 /** Recalculado como mucho cada medio minuto: mientras se vota lo piden las dos webs */
 export function getMonthAward(): Promise<IMonthAward> {
     if (!cached || Date.now() - cached.at > TTL) {

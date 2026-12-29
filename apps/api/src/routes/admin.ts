@@ -2,6 +2,7 @@ import { Router, json } from "express"
 import { requireAdmin, requireAuth } from "../middleware/requireAdmin.js"
 import { patchMember, uploadMemberImage, imageProxy, setMatchVoided } from "../controllers/admin.controller.js"
 import { getPendingLinkRequests, approveLinkRequest, rejectLinkRequest } from "../controllers/linkRequest.controller.js"
+import { getHiddenPlayers, searchPlayers, setPlayerHidden } from "../controllers/hiddenPlayers.controller.js"
 import { getSettings, putSettings, getBot, testBotChannel } from "../controllers/adminSettings.controller.js"
 import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
 
@@ -19,7 +20,12 @@ router.post("/image-proxy", imageProxy)
 // Partido nulo a mano (true / false) o vuelta al automático (null); el worker recalcula
 router.put("/matches/:matchId/voided", setMatchVoided)
 
-// Solicitudes de vinculacion pendientes
+// Jugadores que no quieren salir en las webs, también los rivales
+router.get("/hidden-players", getHiddenPlayers)
+router.get("/players/search", searchPlayers)
+router.put("/players/:playerId/hidden", setPlayerHidden)
+
+// Solicitudes pendientes: de vincular un jugador y de ocultarlo
 router.get("/link-requests", getPendingLinkRequests)
 // Ya resueltas de un jugador (quién las aprobó o rechazó)
 router.get("/link-requests/history", getLinkRequestHistory)

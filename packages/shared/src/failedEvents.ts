@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = {
     [EVENT_KEYS.achievementOneTime]: "Aviso de logro",
     [EVENT_KEYS.achievementMilestone]: "Aviso de hito",
     [EVENT_KEYS.accountUpdate]: "Aviso de cuenta",
-    [EVENT_KEYS.linkRequest]: "Aviso de solicitud de vínculo",
+    [EVENT_KEYS.linkRequest]: "Aviso de solicitud (vincular u ocultar)",
 }
 
 const list = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ") || null
@@ -63,7 +63,7 @@ function detailOf(key: string, content: unknown): string | null {
         case EVENT_KEYS.accountUpdate: return (content as Partial<IAccountEventPayload>).playerName || null
         case EVENT_KEYS.linkRequest: {
             const e = content as Partial<ILinkRequestEvent>
-            return list(e.userName, e.playerName && `quiere ser ${e.playerName}`)
+            return list(e.userName, e.playerName && (e.kind === "hide" ? `quiere ocultar a ${e.playerName}` : `quiere ser ${e.playerName}`))
         }
         default: return null
     }

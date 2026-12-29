@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_DEFINITIONS, type IAchievementDefinition, type IAchievementUnlocked, type IMatch } from "@trueno-proclub-services/shared"
-import { AchievementDefinitionModel, AchievementUnlockedModel, MemberTotwAppearancesModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
+import { AchievementDefinitionModel, AchievementUnlockedModel, MemberTotwAppearancesModel, PlayerIdentityModel, hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import { getMilestoneProducer, getAchievementProducer } from "../events/index.js"
 import type { Metrics } from "./achievementMetrics.js"
 
@@ -82,6 +82,9 @@ async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
         )
         // Solo se anuncia si es nuevo de verdad (rehacer un TOTW o reintentar no lo repite)
         if (silent || !r.upsertedCount) continue
+
+        // Los de quien no quiere salir en las webs se guardan, pero no se anuncian
+        if ((await hiddenPlayerIds()).has(unlock.playerId)) continue
 
         const { _id, ...definition } = def
         if (!userIds.has(unlock.playerId)) userIds.set(unlock.playerId, await linkedUserId(unlock.playerId))

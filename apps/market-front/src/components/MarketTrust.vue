@@ -4,7 +4,7 @@
  * EA: su club, partidos y nota, con enlace a su ficha) o solo el Discord vinculado. Sin nada, no sale.
  */
 import { computed } from "vue"
-import { verifiedSummary, type MarketListing } from "@/lib/market"
+import { verifiedSummary, type MarketListing } from "../lib/market"
 
 const props = defineProps<{ listing: MarketListing }>()
 const verified = computed(() => (props.listing.verified ? verifiedSummary(props.listing.verified) : null))

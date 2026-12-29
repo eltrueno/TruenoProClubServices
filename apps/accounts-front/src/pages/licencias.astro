@@ -4,7 +4,7 @@
  * La lista de librerías sale de src/data/licenses.json, que genera scripts/generate-licenses.mjs
  * (hay que volver a ejecutarlo al cambiar dependencias).
  */
-import Layout from "../layouts/Layout.astro";
+import LegalPage from "../layouts/LegalPage.astro";
 import libraries from "../data/licenses.json";
 
 interface Library {
@@ -19,8 +19,8 @@ interface Library {
 
 const all = libraries as Library[];
 const groups = [
-	{ id: "webs", title: "En las webs", text: "Lo que llega a tu navegador: las webs de los clubes y la de la cuenta.", items: all.filter((l) => l.areas.includes("webs")) },
-	{ id: "servidores", title: "En los servidores y bots", text: "La API de cada club, el cálculo de estadísticas, la cuenta, el bot de Discord y el generador de imágenes.", items: all.filter((l) => !l.dev && l.areas.includes("servidores")) },
+	{ id: "webs", title: "En las webs", text: "Lo que llega a tu navegador: las webs de los clubes, la de la cuenta y la del mercado.", items: all.filter((l) => l.areas.includes("webs")) },
+	{ id: "servidores", title: "En los servidores y bots", text: "La API de cada club, el cálculo de estadísticas, la cuenta, las notificaciones, el bot de Discord y el generador de imágenes.", items: all.filter((l) => !l.dev && l.areas.includes("servidores")) },
 	{ id: "desarrollo", title: "Herramientas de desarrollo", text: "Se usan para construir y probar el proyecto, no llegan a las webs.", items: all.filter((l) => l.dev) },
 ];
 
@@ -33,9 +33,7 @@ const assets = [
 ];
 ---
 
-<Layout title="Créditos y licencias · Casemuro" description="Librerías y recursos de terceros que usan las webs de la comunidad Casemuro, con sus licencias.">
-	<article class="rounded-box bg-base-200 shadow-md px-4 py-5 sm:p-8 prose dark:prose-invert prose-sm max-w-none">
-		<h1 class="text-brand">Créditos y licencias</h1>
+<LegalPage title="Créditos y licencias" description="Librerías y recursos de terceros que usan las webs de la comunidad Casemuro, con sus licencias.">
 		<p>
 			Las webs, la cuenta y los servicios de la comunidad se apoyan en software libre y en recursos de terceros.
 			Gracias a sus autores. Aquí están todos, con su licencia y un enlace a su web, donde está el texto completo de cada licencia.
@@ -43,6 +41,12 @@ const assets = [
 		<p>
 			Los datos de los partidos son de EA SPORTS FC (Electronic Arts); el inicio de sesión usa Twitch y la conexión con Discord, Discord.
 			No hay relación con ninguno de ellos: lo explica el <a href="/aviso-legal">aviso legal</a>.
+		</p>
+
+		<p>
+			Los bloqueos de los días de partido salen de las mediciones de <a href="https://hayahora.futbol">hayahora.futbol</a>. El código de
+			este proyecto también es público: está en <a href="https://github.com/eltrueno/TruenoProClubServices">GitHub</a>, con la licencia
+			PolyForm Noncommercial 1.0.0.
 		</p>
 
 		<h2>Iconos e ilustraciones</h2>
@@ -85,5 +89,4 @@ const assets = [
 		<p class="text-base-content/65">
 			¿Falta algo o ves un error en una licencia? Escribe a truenodeveloper@gmail.com.
 		</p>
-	</article>
-</Layout>
+</LegalPage>
