@@ -1,0 +1,112 @@
+name: Checks
+
+# Pruebas, tipos y compilación de todo, en cada PR y en cada push a dev. No publica nada ni usa secrets.
+# En la protección de main basta con exigir «Todo bien», el último job: así se pueden añadir o renombrar
+# los demás sin tocar los ajustes del repo.
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Aquí nadie abre un navegador: sin esto, instalar eafcapi e imagerenderer descarga Chrome
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+  # El Mongo en memoria de las pruebas (~100 MB), en un sitio fijo para guardarlo entre ejecuciones
+  MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+
+jobs:
+  tests:
+    name: Pruebas (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Entre todos cubren lo mismo que `pnpm test`: si creas una app con pruebas, añádela aquí
+        include:
+          - { name: api y auth, dirs: apps/api apps/auth }
+          - { name: worker y notifier, dirs: apps/worker apps/notifier }
+          - { name: webs y packages, dirs: apps/web apps/accounts-front apps/share-preview packages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: mongo-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" build
+      - run: pnpm exec vitest run ${{ matrix.dirs }}
+
+  services:
+    name: Compilar servicios
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" build
+      - run: pnpm --filter "./apps/{api,auth,ingest,worker,notifier,imagerenderer}" build
+
+  webs:
+    name: Web (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: City, app: web, club: city, site: "https://city.casemuro.stream" }
+          - { name: United, app: web, club: united, site: "https://united.casemuro.stream" }
+          - { name: accounts, app: accounts-front, site: "https://accounts.casemuro.stream" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" build
+      # Los tipos de la web son los mismos para los dos clubes: con mirarlos una vez vale
+      - if: matrix.club != 'united'
+        run: pnpm --filter "./apps/${{ matrix.app }}" check
+      - run: pnpm --filter "./apps/${{ matrix.app }}" build
+        env:
+          PUBLIC_CLUB: ${{ matrix.club }}
+          PUBLIC_SITE_URL: ${{ matrix.site }}
+
+  ok:
+    name: Todo bien
+    needs: [tests, services, webs]
+    # Siempre: un job saltado cuenta como bueno en la protección de la rama
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: exit 1
+      - run: echo "Todo bien"
