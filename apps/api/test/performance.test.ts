@@ -74,6 +74,28 @@ describe("datos del club", () => {
         expect(ea.info).toHaveBeenCalledTimes(1)
     })
 
+    it("una lectura que se cruza con el refresco no vuelve a pedirlo", async () => {
+        await old("Viejo")
+        let answer!: (v: unknown) => void, arrive!: () => void
+        const arrived = new Promise<void>((r) => { arrive = r })
+        ea.info.mockReset().mockReturnValue(new Promise((r) => { answer = r }))
+        ea.stats.mockReset().mockResolvedValue([{ gamesPlayed: 3 }])
+        await getClubDataCache("common-gen5", 1)
+
+        // Lee el viejo, pero le llega cuando el refresco ya ha guardado el nuevo
+        const stale = await ClubModel.findOne({ clubId: 1 })
+        const read = vi.spyOn(ClubModel, "findOne").mockImplementationOnce((() => arrived.then(() => stale)) as any)
+        const crossed = getClubDataCache("common-gen5", 1)
+        answer({ clubId: 1, name: "Nuevo", regionId: 5 })
+        await vi.waitFor(async () => expect((await ClubModel.findOne({ clubId: 1 }))!.name).toBe("Nuevo"))
+        await new Promise((r) => setTimeout(r, 50))
+        arrive()
+
+        expect(((await crossed) as any).name).toBe("Nuevo")
+        expect(ea.info).toHaveBeenCalledTimes(1)
+        read.mockRestore()
+    })
+
     it("sin nada guardado espera a EA", async () => {
         ea.info.mockReset().mockResolvedValue({ clubId: 1, name: "Primero" })
         ea.stats.mockReset().mockResolvedValue([{ gamesPlayed: 1 }])
