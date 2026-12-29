@@ -5,6 +5,7 @@ Cómo hablan entre sí los servicios de un club (api, worker, bot) y cómo llega
 - [El mapa](#el-mapa)
 - [La conexión común: `packages/mq`](#la-conexión-común-packagesmq)
 - [Eventos](#eventos)
+  - [Si algo falla: reintentos y fallidos](#si-algo-falla-reintentos-y-fallidos)
 - [RPC](#rpc)
 - [Trabajos del panel](#trabajos-del-panel)
 - [Ajustes del club](#ajustes-del-club)
@@ -66,7 +67,8 @@ Antes el api y el worker tenían cada uno su conexión, casi iguales. Ahora todo
 |---|---|
 | `start()` | Primer intento de conexión. No lanza: si falla, lo dice en el log y reintenta cada 5 s |
 | `publish(key, payload)` | Publica en el exchange `events` y **espera la confirmación** del broker. `true` = está en RabbitMQ |
-| `consume(cola, key, handler)` | Cola **durable** propia, de uno en uno. Si el handler falla, el mensaje se descarta (sin bucles) y queda en el log |
+| `consume(cola, key, handler)` | Cola **durable** propia, de uno en uno. Si el handler falla, se [reintenta](#si-algo-falla-reintentos-y-fallidos) y, si no hay manera, se guarda en los fallidos |
+| `withChannel(fn)` | Un canal para una cosa suelta, que se cierra al acabar |
 | `subscribe(keys, handler)` | Cola **temporal** (nombre de RabbitMQ, exclusiva, se borra al desconectar): para quien solo reenvía lo que pasa en ese momento (el notifier) |
 | `onReady(fn)` / `onDown(fn)` | Lo que hay que volver a montar en cada reconexión / soltar al perderla |
 
@@ -105,7 +107,8 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 - **El worker** procesa **todos los pendientes por orden de fecha** (`services/processor.service.ts`): socios, stats, logros, `match.new`, los avisos de las cuentas (`player.match`, `team.streak`: `services/notifyEvents.ts`), medias y logros de cuenta. Los marca con `processedAt`.
   - El aviso solo despierta: el orden lo da la base. Da igual que se pierda, se repita o llegue desordenado. Además mira los pendientes al arrancar y cada `WORKER_INTERVAL`.
   - Las rachas dependen del orden, así que **el worker es uno por club** (un solo consumidor). Se calculan con `streaks.ts` de shared sobre los últimos 200 partidos que cuentan.
-  - Un recálculo da por procesado lo pendiente (lo cuenta él). Calcula todo en memoria y luego sustituye lo guardado, así que las stats no se quedan vacías mientras tanto. Si el worker se cae justo entre sumar y marcar, ese partido se sumaría otra vez: para eso está «Recalcular».
+  - Un recálculo da por procesado lo pendiente (lo cuenta él). Calcula todo en memoria y luego sustituye lo guardado, así que las stats no se quedan vacías mientras tanto.
+  - Antes de sumar un partido se apunta que ha empezado (`processingAt`). Si se queda a medias (un error, el worker se cae), la próxima vez **se rehacen las stats enteras** en vez de sumarlo encima. Sus logros salen igual, pero sin anunciarse.
   - Al arrancar, los partidos de antes del ingest (sin el campo) se marcan como procesados, una vez.
 
 ### Los momentos del partido
@@ -130,11 +133,43 @@ Los calcula el worker al procesar el partido (`services/matchAnnouncement.ts`, c
 | `worker.stats-recalculate` | worker | Durable |
 | *(sin nombre)* | notifier, una por club y réplica | Temporal: solo lo que pasa mientras está conectado (también `notifier.user` / `notifier.read`) |
 | `notifier.inbox` | notifier, una por club | Durable y **compartida por las réplicas**: cada evento de las cuentas lo trata una sola (se guarda y se manda el push una vez) |
+| `<cola>.retry.30s` / `.300s` / `.1800s` | de cada cola durable (menos `discordbot`) | Durable, sin nadie que la escuche: al caducar, el mensaje vuelve a su cola |
+| `<cola>.failed` | de cada cola durable (menos `discordbot`) | Durable: lo que ha fallado todas las veces. Como mucho 1.000 y 30 días |
 | `worker.rpc` / `bot.rpc` | worker / bot | RPC, exclusiva y no durable: desaparece con él |
 | `api.rpc` / `ingest.rpc` | api / ingest | RPC, compartida por sus réplicas; se borra cuando no queda ninguna |
 | `ingest.rpc.<réplica>` | cada réplica del ingest | RPC, exclusiva: solo `ingest.job` de sus trabajos (desaparece con ella) |
 
 > La cola vieja `worker.sync-now` ya no la usa nadie («Sincronizar ahora» va por RPC). Se puede borrar desde la consola de RabbitMQ.
+
+### Si algo falla: reintentos y fallidos
+
+Vale para `worker.match-ingested`, `worker.stats-recalculate` y `notifier.inbox` (`EVENT_QUEUES` en shared, `retry.ts` en `packages/mq`). El bot sigue como estaba: lo devuelve a su cola.
+
+```mermaid
+flowchart LR
+    q["cola"] -- falla --> r["espera<br/>30 s · 5 min · 30 min"]
+    r -- "caduca" --> q
+    q -- "falla la 4ª vez" --> f["cola.failed"]
+    f -- "Reintentar (panel)" --> q
+    f -- "Descartar (panel)" --> x(("fuera"))
+```
+
+- Mientras uno espera, **los demás siguen pasando**.
+- Lo que no se puede ni leer (no es JSON) va directo a los fallidos.
+- Los fallidos se ven en el panel → Sistema, en la tarjeta de su club ([`/admin/events/failed`](API.md)).
+
+**Que repetir no duplique nada.** Un handler tiene que poder ejecutarse dos veces con el mismo evento. Recibe un `ctx` con:
+
+| Campo | Para qué |
+|---|---|
+| `id` | El mismo en todos los intentos |
+| `attempt`, `firstFailedAt`, `publishedAt` | Qué intento es, cuándo falló la primera vez y cuándo se publicó |
+| `done` | Partes ya hechas: lo que el handler apunte aquí le llega en el siguiente intento |
+| `manual` | Lo ha vuelto a mandar un admin |
+
+- **Partidos y recálculo**: se rehacen desde los partidos, así que repetirlos da lo mismo.
+- **Notificaciones**: cada una se guarda con el evento del que viene (`eventKey`, único), y las que ya estaban se saltan. Si entretanto ha llegado otra más nueva del mismo grupo, no la pisa.
+- **Push**: sale una sola vez por evento, y no sale si es un reintento de más de 3 h. Si es el auth el que está parado, el notifier lo vuelve a intentar a los 30 s, 2 min y 10 min (en memoria).
 
 ---
 
@@ -448,6 +483,7 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | «El worker es de una versión anterior» | El api es más nuevo que el worker: falta reconstruir el worker |
 | El panel dice «el ingest no está escuchando» / no entran partidos | Ingest parado, sin RabbitMQ o en otro vhost. Los partidos de EA no se pierden: los coge en cuanto vuelva (EA da los últimos) |
 | Entran partidos pero no salen stats ni avisos | El worker está parado o sin RabbitMQ: los partidos esperan en `worker.match-ingested` y en la base (`processedAt: null`); los procesa al volver |
+| El panel dice «tareas sin hacer» | Algo ha fallado las cuatro veces: el motivo sale en la lista. Arreglado eso, «Reintentar» |
 | El bot no da canales en el panel | Bot parado, sin `RABBITMQ_URL`, o en otro vhost |
 | Los ajustes no llegan al bot | `notified: false` al guardar (RabbitMQ no contestó): los cogerá al reiniciar |
 | La web no recibe nada en directo | Falta `PUBLIC_NOTIFIER_URL` en el build, o su origen no está en `ALLOWED_ORIGINS` del notifier |

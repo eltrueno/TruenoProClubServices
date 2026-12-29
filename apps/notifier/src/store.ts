@@ -25,20 +25,35 @@ export const toItem = (d: INotificationDoc): INotification => ({
     readAt: d.readAt ? d.readAt.toISOString() : null,
 } as unknown as INotification)
 
+export interface Saved { item: INotification; replaces: string | null }
+
 /**
  * Guarda una; si es de un grupo, quita la anterior de ese grupo si sigue sin leer (devuelve su id:
  * `replaces`). Las leídas se quedan: son el historial
  */
-export async function save(club: string, d: Draft, now = new Date()): Promise<{ item: INotification; replaces: string | null }> {
-    let replaces: string | null = null
-    if (d.group) {
-        const old = await NotificationModel.findOneAndDelete({ userId: d.userId, club, group: d.group, readAt: null }, { projection: { _id: 1 } }).lean()
-        replaces = old ? old._id.toString() : null
-    }
+export async function save(club: string, d: Draft, now = new Date(), eventKey?: string): Promise<Saved> {
     const doc = await NotificationModel.create({
         userId: d.userId, club, kind: d.notification.kind, group: d.group, data: d.notification.data, createdAt: now, readAt: null,
+        ...(eventKey ? { eventKey } : {}),
     })
-    return { item: toItem(doc.toObject()), replaces }
+    const old = d.group
+        ? await NotificationModel.findOneAndDelete({ userId: d.userId, club, group: d.group, readAt: null, _id: { $ne: doc._id } }, { projection: { _id: 1 } }).lean()
+        : null
+    return { item: toItem(doc.toObject()), replaces: old ? old._id.toString() : null }
+}
+
+/**
+ * Como `save`, para algo que puede repetirse (un evento que se reintenta): null si ya estaba guardada
+ * (`eventKey`) o si, desde que falló (`since`), ha llegado otra más nueva del mismo grupo.
+ */
+export async function saveOnce(club: string, d: Draft, eventKey: string, since: Date | null, now = new Date()): Promise<Saved | null> {
+    if (since && d.group && (await NotificationModel.exists({ userId: d.userId, club, group: d.group, createdAt: { $gt: since }, eventKey: { $ne: eventKey } }))) return null
+    try {
+        return await save(club, d, now, eventKey)
+    } catch (err) {
+        if ((err as { code?: number }).code === 11000) return null
+        throw err
+    }
 }
 
 /**

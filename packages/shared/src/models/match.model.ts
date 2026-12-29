@@ -55,8 +55,10 @@ const matchClubSchema = new Schema<IMatchClub>(
 /**
  * `processedAt`: cuándo lo procesó el worker (stats, logros, aviso). El ingest lo guarda con `null`
  * y el worker coge los pendientes por orden de fecha. No es parte de IMatch (no sale en el api).
+ * `processingAt`: el worker ha empezado a sumar sus stats. Si sigue ahí con el partido pendiente, se quedó
+ * a medias (un error, un reinicio): no se puede volver a sumar encima, hay que recalcular.
  */
-export type MatchDocument = IMatch & { _id: number; processedAt?: Date | null }
+export type MatchDocument = IMatch & { _id: number; processedAt?: Date | null; processingAt?: Date | null }
 
 // _id === matchId (lo fija el worker al insertar); matchId se mantiene como campo consultable.
 const matchSchema = new Schema<MatchDocument>(
@@ -74,7 +76,8 @@ const matchSchema = new Schema<MatchDocument>(
         // Nulo: se guarda y se ve, pero no cuenta para nada (ver IMatch.voided)
         voided: { type: Boolean, default: false },
         voidedBy: { type: String, enum: [...MATCH_VOIDED_BY, null], default: null },
-        processedAt: { type: Date, select: false }
+        processedAt: { type: Date, select: false },
+        processingAt: { type: Date, select: false }
     },
     { timestamps: true, versionKey: false, collection: "matches" }
 )

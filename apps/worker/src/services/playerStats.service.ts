@@ -190,9 +190,11 @@ const recalculateAllPlayerStats = async (clubId: number) => {
         }
     }
 
-    // Lo que quedara pendiente (ver processor.service) entra aquí: deja de estarlo, o se sumaría dos veces.
+    // Lo que quedara pendiente (ver processor.service) entra aquí. Hasta escribirlo todo se queda como «a
+    // medias»: si esto se corta, la próxima vez se vuelve a recalcular en vez de sumarlo encima.
     // Solo lo que se ha leído: lo que guarde el ingest mientras tanto sigue pendiente
-    await MatchModel.updateMany({ processedAt: null, _id: { $in: allMatches.map((m) => m.matchId) } }, { $set: { processedAt: new Date() } })
+    const included = { processedAt: null, _id: { $in: allMatches.map((m) => m.matchId) } }
+    await MatchModel.updateMany(included, { $set: { processingAt: new Date() } })
 
     await Promise.all([
         replaceStats(PlayerStatsOfficialModel, [...stats.official.values()]),
@@ -200,6 +202,7 @@ const recalculateAllPlayerStats = async (clubId: number) => {
         replaceProgress(progress),
     ])
     await replaceUnlocks([...unlocked.values()].flat(), [...await totwUnlocks()])
+    await MatchModel.updateMany(included, { $set: { processedAt: new Date() }, $unset: { processingAt: 1 } })
 
     await setWorkerStatus({ lastRecalcAt: new Date() })
     console.info(`[Stats] Full recalculation done (${allMatches.length} partidos en ${((Date.now() - startedAt) / 1000).toFixed(1)} s).`)

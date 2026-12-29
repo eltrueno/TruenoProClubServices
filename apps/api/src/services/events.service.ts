@@ -1,5 +1,5 @@
-import { MqConnection, RpcClient, RpcServer } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IngestRpc, type IClubSettings, type ILinkRequestEvent, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
+import { FailedEvents, MqConnection, RpcClient, RpcServer } from "@trueno-proclub-services/mq"
+import { EVENT_KEYS, EVENT_QUEUES, STATS_RECALCULATE_ROUTING_KEY, describeEvent, type AccountEventKind, type IAccountEventPayload, type ApiRpc, type BotRpc, type IngestRpc, type IClubSettings, type IFailedEvent, type ILinkRequestEvent, type IStatsRecalculatePayload, type WorkerRpc } from "@trueno-proclub-services/shared"
 import { loadClubSettings } from "@trueno-proclub-services/shared/models"
 import dotenv from "dotenv"
 import { INGEST_RPC_QUEUE } from "@trueno-proclub-services/shared/jobs"
@@ -29,6 +29,14 @@ export const botRpc = new RpcClient<BotRpc>(mq, { queue: "bot.rpc" })
 /** El api también contesta (cola `api.rpc`, compartida si hay varias réplicas): el bot le pide los ajustes al arrancar */
 const apiRpc = new RpcServer<ApiRpc>(mq, { queue: "api.rpc", exclusive: false })
 apiRpc.handle("settings.get", () => loadClubSettings())
+
+/** Los eventos que han fallado todas las veces (cola `.failed` de cada una), para el panel */
+export const failedEvents = new FailedEvents(mq, Object.values(EVENT_QUEUES))
+
+/** Los fallidos, ya explicados y sin su contenido (puede llevar datos de cuentas), del último al primero */
+export const listFailedEvents = async (): Promise<IFailedEvent[]> =>
+    (await failedEvents.list()).slice(0, 100).map(({ id, queue, key, error, tries, publishedAt, failedAt, content }) =>
+        ({ id, service: queue === EVENT_QUEUES.inbox ? "notifier" : "worker", key, ...describeEvent(key, content), error, tries, publishedAt, failedAt }))
 
 /** Avisa al bot y al worker de que han cambiado los ajustes (los aplican sin reiniciar) */
 export const publishSettingsChanged = (settings: IClubSettings) => mq.publish(EVENT_KEYS.settingsChanged, settings)

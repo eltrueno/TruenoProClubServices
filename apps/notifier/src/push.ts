@@ -54,9 +54,16 @@ export function mergeJobs(jobs: PushJob[]): PushJob {
 
 type Sender = (req: IPushSendRequest) => Promise<void>
 
+/** El auth no ha llegado a mandarlo (parado, reiniciándose): se puede volver a intentar sin que salga dos veces */
+export class PushNotSent extends Error { }
+
+/** Cuánto se espera para volver a intentar un push que no ha salido */
+export const PUSH_RETRY_MS = [30_000, 2 * 60_000, 10 * 60_000]
+
 /**
  * Cola de envío: lo que se puede juntar (`merge`) espera `windowMs` por si llega más de la misma cuenta
- * y club (lo de un partido llega seguido) y se manda junto; lo demás (la cuenta) sale al momento.
+ * y club (lo de un partido llega seguido) y se manda junto; lo demás (la cuenta) sale al momento. Si el auth
+ * no lo ha podido mandar, se reintenta (PUSH_RETRY_MS).
  */
 export class PushQueue {
     private readonly pending = new Map<string, PushJob[]>()
@@ -82,12 +89,14 @@ export class PushQueue {
         }, this.windowMs)
     }
 
-    private async flushOne(jobs: PushJob[]) {
+    private async flushOne(jobs: PushJob[], attempt = 0) {
         for (const j of jobs) {
             try {
                 await this.sender({ userIds: [j.userId], kind: j.kind, title: j.title, body: j.body, url: j.url, tag: j.tag })
             } catch (err) {
-                console.warn(`[Notifier] push (${j.kind}) no enviado:`, err instanceof Error ? err.message : err)
+                const wait = err instanceof PushNotSent ? PUSH_RETRY_MS[attempt] : undefined
+                console.warn(`[Notifier] push (${j.kind}) no enviado${wait ? `, se reintenta en ${wait / 1000} s` : ""}:`, err instanceof Error ? err.message : err)
+                if (wait) this.schedule(() => void this.flushOne([j], attempt + 1), wait)
             }
         }
     }
@@ -101,7 +110,12 @@ export function authSender(authUrl: string, token: string): Sender {
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify(req),
             signal: AbortSignal.timeout(15_000),
+        }).catch((err: unknown) => {
+            // Si se ha pasado de tiempo puede que haya salido: ese no se repite
+            if (err instanceof Error && err.name === "TimeoutError") throw err
+            throw new PushNotSent(err instanceof Error ? err.message : String(err))
         })
+        if (r.status === 502 || r.status === 521 || r.status === 522 || r.status === 523 || r.status === 530) throw new PushNotSent(`auth respondió ${r.status}`)
         if (!r.ok) throw new Error(`auth respondió ${r.status}`)
         const data = (await r.json().catch(() => null)) as { data?: { sent?: number } } | null
         console.info(`[Notifier] push ${req.kind} → ${data?.data?.sent ?? 0} dispositivo(s)`)

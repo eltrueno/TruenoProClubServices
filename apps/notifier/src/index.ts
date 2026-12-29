@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto"
 import express, { type Request, type Response, type NextFunction } from "express"
 import mongoose from "mongoose"
-import { MqConnection } from "@trueno-proclub-services/mq"
-import { EVENT_KEYS, NOTIFY_COMMUNITY, NOTIFY_PREFS_DEFAULTS, UserRole, type IAuthUser, type INotification, type IStreamInfo, type LiveEvent } from "@trueno-proclub-services/shared"
+import { MqConnection, type EventContext } from "@trueno-proclub-services/mq"
+import { EVENT_KEYS, EVENT_QUEUES, NOTIFY_COMMUNITY, UserRole, type IAuthUser, type INotification, type IStreamInfo, type LiveEvent } from "@trueno-proclub-services/shared"
 import dotenv from "dotenv"
 import { parseClubs, parseList } from "./config.js"
 import { Hub, type Client } from "./hub.js"
@@ -13,6 +13,7 @@ import { authSender, PushQueue } from "./push.js"
 import { draftsFor, INBOX_KEYS, linkRequestDrafts, marketDraft, parseMarketRequest, type Draft, type PushUrls } from "./notifications.js"
 import { authAdmins, authDiscordAccounts } from "./accounts.js"
 import { authPrefs } from "./prefs.js"
+import { sendDrafts as sendToAccounts, type InboxDeps } from "./inbox.js"
 import { authStream, claimStream, isFresh, streamDraft, streamPush, StreamWatch, STREAM_POLL_MS, touchStream } from "./stream.js"
 import * as store from "./store.js"
 dotenv.config()
@@ -100,36 +101,24 @@ async function fanOut(club: string | null, key: string, payload: unknown) {
 }
 
 /** Un evento para las cuentas (cola durable): se guarda, se manda a sus pestañas y por push */
-async function handleInbox(club: string, key: string, content: unknown) {
+async function handleInbox(club: string, key: string, content: unknown, ctx: EventContext) {
     const drafts = key === EVENT_KEYS.linkRequest
         ? linkRequestDrafts(await readAdmins(), content, PUSH_URLS)
         : draftsFor(club, key, content, PUSH_URLS)
-    await sendDrafts(club, key, drafts)
+    await sendDrafts(club, key, drafts, ctx)
 }
 
-/** A cada cuenta, según lo que tenga encendido: se guarda (y a sus pestañas) y por push */
-async function sendDrafts(from: string, label: string, drafts: Draft[]) {
+const inbox: InboxDeps = {
+    readPrefs,
+    ...(inboxOn ? { save: (club, d, once) => (once ? store.saveOnce(club, d, once.eventKey, once.since) : store.save(club, d)) } : {}),
+    deliver: (club, userId, { item, replaces }) => fanOut(club, EVENT_KEYS.notifierUser, { userId, item, replaces }),
+    ...(push ? { push: (job) => push.add(job) } : {}),
+}
+
+/** A cada cuenta, según lo que tenga encendido: se guarda (y a sus pestañas) y por push (inbox.ts) */
+async function sendDrafts(from: string, label: string, drafts: Draft[], ctx?: EventContext) {
     if (!drafts.length) return
-    const prefs = await readPrefs(drafts.map((d) => d.userId))
-    let saved = 0, pushed = 0
-    for (const d of drafts) {
-        const club = d.community ? NOTIFY_COMMUNITY : from
-        const p = prefs.get(d.userId) ?? NOTIFY_PREFS_DEFAULTS
-        const kind = d.notification.kind
-        if (inboxOn && p.web[kind]) {
-            try {
-                const { item, replaces } = await store.save(club, d)
-                await fanOut(club, EVENT_KEYS.notifierUser, { userId: d.userId, item, replaces })
-                saved++
-            } catch (err) {
-                console.error(`[Notifier] no se ha podido guardar una notificación (${kind}):`, err instanceof Error ? err.message : err)
-            }
-        }
-        if (push && d.push && p.push[kind]) {
-            push.add({ userId: d.userId, kind, ...d.push })
-            pushed++
-        }
-    }
+    const { saved, pushed } = await sendToAccounts(inbox, from, drafts, ctx)
     console.info(`[Notifier] ${from} · ${label} → ${saved} guardada(s), ${pushed} push`)
 }
 
@@ -144,8 +133,8 @@ for (const club of CLUBS) {
         const n = hub.publish(mapped.event, mapped.audience)
         console.info(`[Notifier] ${club.id} · ${mapped.event.type} → ${n} cliente(s)`)
     })
-    // Lo de las cuentas: cola durable compartida por las réplicas (cada evento, una sola vez)
-    if (inboxOn || push) void mq.consumeKeys("notifier.inbox", INBOX_KEYS, (key, content) => handleInbox(club.id, key, content))
+    // Lo de las cuentas: cola durable compartida por las réplicas (cada evento, una sola vez; si falla, se reintenta)
+    if (inboxOn || push) void mq.consumeKeys(EVENT_QUEUES.inbox, INBOX_KEYS, (key, content, ctx) => handleInbox(club.id, key, content, ctx))
     void mq.start()
 }
 if (!CLUBS.length) console.warn("[Notifier] Sin clubes (CLUBS vacío): no hay nada que reenviar")

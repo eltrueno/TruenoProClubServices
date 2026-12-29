@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import type { LiveEvent } from "@trueno-proclub-services/shared"
 import AdminLiveNow from "./AdminLiveNow.vue"
+import AdminFailedEvents from "./AdminFailedEvents.vue"
 import type { IAdminAuditEntry, IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
 import { CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
@@ -344,6 +345,8 @@ const ACTION_TEXT: Record<string, string> = {
     "worker.recalculate": "pidió recalcular stats",
     "worker.maintenance": "aplicó el mantenimiento",
     "worker.totw": "rehízo el",
+    "events.retry": "reintentó tareas fallidas",
+    "events.discard": "descartó tareas fallidas",
     "user.role": "cambió el rol de",
     "token.create": "creó el token",
     "token.revoke": "revocó un token",
@@ -379,6 +382,7 @@ function extra(e: IAdminAuditEntry): string {
     if (e.action === "user.role") return `${roleLabel(String(d.from))} → ${roleLabel(String(d.to))}`
     if (e.action === "linkRequest.approve" || e.action === "linkRequest.reject") return d.userName ? `(cuenta ${d.userName})` : ""
     if (e.action === "member.photo" || e.action === "member.photo.upload") return d.scope === "club" ? "(solo en este club)" : ""
+    if (e.action.startsWith("events.")) return `(${d.count})`
     if (e.action === "settings.update" && Array.isArray(d.changed)) return `(${settingGroups(d.changed)})`
     const via = d.via === "discord" ? "desde Discord" : d.via === "web" ? "desde la web" : ""
     if (e.action === "market.move") return [d.author ? `de ${d.author}` : "", `a ${d.to === "competitive" ? "Competitivo" : "No competitivo"}`, via].filter(Boolean).join(" · ")
@@ -535,6 +539,8 @@ onMounted(() => {
                             <dd class="text-xs" :class="statuses[c.id]!.events ? 'text-base-content/70' : 'text-warning'">{{ statuses[c.id]!.events ? "RabbitMQ conectado" : "Sin RabbitMQ: los botones no llegan al ingest ni al worker" }}</dd>
                         </div>
                     </dl>
+
+                    <AdminFailedEvents v-if="!statusError[c.id] && statuses[c.id]?.failedEvents" :club="c" :count="statuses[c.id]!.failedEvents!" @changed="loadStatus(); refreshAuditSoon()" />
 
                     <div class="flex flex-wrap gap-2 mt-auto">
                         <button type="button" class="btn btn-sm btn-primary" :disabled="!!statusError[c.id] || busy[`${c.id}-sync`] || isLive(trackedFor(c, 'sync', JOB_LABEL.sync))" @click="run(c, 'sync')">

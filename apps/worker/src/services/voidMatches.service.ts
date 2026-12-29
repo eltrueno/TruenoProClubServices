@@ -90,16 +90,17 @@ export const migrateVoidMatches = async (clubId: number): Promise<boolean> => {
     return true
 }
 
-/** Cuándo empezó el último recálculo completo: los avisos anteriores ya están cubiertos */
+/** Cuándo empezó el último recálculo completo que acabó bien: los avisos anteriores ya están cubiertos */
 let lastRecalcStartedAt = 0
 
 export const recalculateEverything = async (clubId: number) => {
-    lastRecalcStartedAt = Date.now()
+    const startedAt = Date.now()
     // Antes, lo que haya dejado el ingest sin procesar (socios y aviso del partido; las stats se rehacen)
     await drainPending(clubId)
     await recalculateAllPlayerStats(clubId)
     await computePlayerStatsAverages()
     await syncTitles(clubId)
+    lastRecalcStartedAt = startedAt
 }
 
 /**
