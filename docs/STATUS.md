@@ -72,10 +72,10 @@ Los días de partido, algunos operadores cortan direcciones de Cloudflare para f
 
 Desde la raíz del repo, con la cuenta de Cloudflare iniciada (`npx wrangler login`):
 
-1. `npx wrangler deploy --config apps/status/wrangler.jsonc`. La primera vez crea el KV donde guarda el historial y apunta su id en `wrangler.jsonc`: hay que subir ese cambio.
+1. `npx wrangler deploy --config apps/status/wrangler.jsonc`. El historial se guarda en el KV `casemuro-status-state` (su id está en `wrangler.jsonc`; en otra cuenta de Cloudflare, quítalo y se crea uno nuevo al publicar).
 2. En Discord, en un canal privado: Editar canal → Integraciones → Webhooks → Nuevo webhook → Copiar URL.
 3. `npx wrangler secret put DISCORD_WEBHOOK --config apps/status/wrangler.jsonc` y pegar la URL. Sin él todo va igual, pero no avisa.
-4. Poner la dirección `https://casemuro-status.<cuenta>.workers.dev` en `STATUS_BACKUP_URL` (`packages/ui/src/lib/siteStatus.ts`).
+4. La segunda dirección, `https://casemuro-status.el-trueno.workers.dev`, está en `STATUS_BACKUP_URL` (`packages/ui/src/lib/siteStatus.ts`). Si cambia, hay que cambiarla ahí.
 
 Cabe en el plan gratis: 288 escrituras al día de 1.000, y una tarea programada de las 5 de la cuenta.
 

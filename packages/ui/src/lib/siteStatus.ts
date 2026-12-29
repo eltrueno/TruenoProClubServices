@@ -8,9 +8,9 @@
 export const STATUS_URL: string = (import.meta.env.PUBLIC_STATUS_URL || "https://status.casemuro.stream").replace(/\/+$/, "")
 /**
  * Su segunda dirección, la de workers.dev: va por otras IPs, así que contesta aunque un operador corte las
- * del dominio. La usa la página de «no conseguimos conectar» (offline.ts). Vacía: sin ella
+ * del dominio. La usa la página de «no conseguimos conectar» (offline.ts)
  */
-export const STATUS_BACKUP_URL: string = (import.meta.env.PUBLIC_STATUS_BACKUP_URL || "").replace(/\/+$/, "")
+export const STATUS_BACKUP_URL: string = (import.meta.env.PUBLIC_STATUS_BACKUP_URL || "https://casemuro-status.el-trueno.workers.dev").replace(/\/+$/, "")
 
 export type StatusSite = "city" | "united" | "accounts" | "market"
 export interface StatusNotice { id: string; text: string }
