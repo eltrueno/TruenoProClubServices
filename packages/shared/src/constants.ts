@@ -164,6 +164,16 @@ export const EVENT_KEYS = {
 } as const
 export type EventKey = typeof EVENT_KEYS[keyof typeof EVENT_KEYS]
 
+/**
+ * Las colas durables que reintentan lo que falla (packages/mq): cada una tiene sus colas de espera y su
+ * `.failed`, que se ve en el panel.
+ */
+export const EVENT_QUEUES = {
+    matchIngested: "worker.match-ingested",
+    statsRecalculate: "worker.stats-recalculate",
+    inbox: "notifier.inbox",
+} as const
+
 /** Los clubes de la comunidad: un partido entre dos de ellos es un derbi */
 export const COMMUNITY_CLUB_NAMES = ["Casemuro City", "Casemuro United"] as const
 export const isCommunityClub = (name?: string | null) => !!name && COMMUNITY_CLUB_NAMES.some((n) => n.toLowerCase() === name.trim().toLowerCase())

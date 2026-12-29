@@ -32,6 +32,8 @@ export interface IAdminStatus {
     lastMatch: { matchId: number; timestamp: number } | null
     /** el api tiene RabbitMQ configurado (sin él, ni sincronizar ahora ni recalcular llegan al worker) */
     events: boolean
+    /** eventos que han fallado todas las veces y esperan a un admin (null: no se ha podido mirar) */
+    failedEvents?: number | null
     serverTime: string
 }
 
@@ -193,6 +195,7 @@ export type AdminAction =
     | "linkRequest.approve" | "linkRequest.reject"
     | "match.void" | "match.unvoid" | "match.voidAuto"
     | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
+    | "events.retry" | "events.discard"
     | "settings.update" | "bot.test"
     | "user.role" | "token.create" | "token.revoke"
     | "market.move" | "market.delete" | "notice.broadcast"

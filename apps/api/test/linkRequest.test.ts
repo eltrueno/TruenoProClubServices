@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const published: { key: string; payload: Record<string, unknown> }[] = []
 vi.mock("@trueno-proclub-services/mq", () => ({
     MqConnection: class { enabled = true; publish = async (key: string, payload: Record<string, unknown>) => { published.push({ key, payload }); return true } },
-    RpcClient: class {}, RpcServer: class { handle() {} },
+    RpcClient: class {}, RpcServer: class { handle() {} }, FailedEvents: class {},
 }))
 const { publishLinkRequest } = await import("../src/services/events.service.js")
 

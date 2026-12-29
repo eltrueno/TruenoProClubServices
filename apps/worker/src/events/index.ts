@@ -5,7 +5,7 @@ import { NewMatchEvent } from "./newMatchEvent.producer.js";
 import { MilestoneEvent } from "./milestoneEvent.producer.js";
 import { UniqueAchievementEvent } from "./achievementEvent.producer.js";
 import { TOTWEvent } from "./totwEvent.producer.js";
-import { EVENT_KEYS, STATS_RECALCULATE_ROUTING_KEY, type IStatsRecalculatePayload } from "@trueno-proclub-services/shared";
+import { EVENT_KEYS, EVENT_QUEUES, STATS_RECALCULATE_ROUTING_KEY, type IStatsRecalculatePayload } from "@trueno-proclub-services/shared";
 import { onJobChange } from "../utils/jobs.js";
 import { handleStatsRecalculate } from "../services/voidMatches.service.js";
 import { runExclusive } from "../utils/exclusive.js";
@@ -33,14 +33,15 @@ export async function setupRabbitmqProducers() {
  * Avisos que el worker escucha, cada uno en su cola durable (si el worker está parado, esperan):
  * - `match.ingested` (del ingest): procesar los partidos pendientes;
  * - `stats.recalculate` (del api): recalcular, por la misma cola de runExclusive.
+ * Los dos se pueden repetir sin contar nada dos veces: si fallan, se reintentan (packages/mq).
  */
 export async function setupRabbitmqConsumers(clubId: number) {
     if (!mqManager) throw new Error('RabbitMQ not initialized');
     // RPC con el api (ping, sincronizar / recalcular desde el panel, mantenimientos): cola propia, aparte de los avisos
     await setupRpc(mqManager, clubId)
     // El aviso solo despierta: se procesa todo lo pendiente por orden de fecha (da igual cuál llegue)
-    await mqManager.consume('worker.match-ingested', EVENT_KEYS.matchIngested, async () => { await processPending(clubId) })
-    await mqManager.consume('worker.stats-recalculate', STATS_RECALCULATE_ROUTING_KEY, (content) =>
+    await mqManager.consume(EVENT_QUEUES.matchIngested, EVENT_KEYS.matchIngested, async () => { await processPending(clubId) })
+    await mqManager.consume(EVENT_QUEUES.statsRecalculate, STATS_RECALCULATE_ROUTING_KEY, (content) =>
         runExclusive(() => handleStatsRecalculate(clubId, content as IStatsRecalculatePayload), "recalculate"))
 }
 

@@ -56,7 +56,10 @@ const clean = (doc: any) => {
  * - Si EA falla se sirve la caché aunque esté caducada y no se reintenta hasta RETRY_AFTER_FAILURE_MS.
  */
 export const getClubDataCache = async (platform: TPlatformType, clubId: number) => {
-    const cached = await ClubModel.findOne({ clubId })
+    const before = refreshes
+    let cached = await ClubModel.findOne({ clubId })
+    // Un refresco ha terminado mientras se leía: puede ser lo de antes, y se pediría a EA otra vez
+    if (refreshes !== before) cached = await ClubModel.findOne({ clubId })
     const updatedAt = (cached as any)?.updatedAt?.getTime?.() ?? 0
     const isExpired = !cached || Date.now() - updatedAt > CACHE_TTL_MS
     const inFailureCooldown = Date.now() - lastFailedFetchAt < RETRY_AFTER_FAILURE_MS
@@ -68,13 +71,15 @@ export const getClubDataCache = async (platform: TPlatformType, clubId: number) 
     }
 
     console.log(`[Club] Cache ${cached ? "EXPIRED" : "MISS"}, fetching from EA...`)
-    refreshing ??= refreshFromEA(platform, clubId, cached).finally(() => { refreshing = null })
+    refreshing ??= refreshFromEA(platform, clubId, cached).finally(() => { refreshing = null; refreshes++ })
     if (!cached) return refreshing
     refreshing.catch((e) => console.error("[Club] Refresco por detrás:", e instanceof Error ? e.message : e))
     return clean(cached)
 }
 
 let refreshing: Promise<Record<string, unknown> | undefined> | null = null
+/** Cuántos refrescos han terminado */
+let refreshes = 0
 
 /** Pide info y stats a EA y guarda lo válido. Sin nada válido, lo que hubiera en la caché */
 const refreshFromEA = async (platform: TPlatformType, clubId: number, cached: any) => {

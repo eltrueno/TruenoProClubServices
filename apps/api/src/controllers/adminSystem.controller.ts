@@ -3,7 +3,7 @@ import type { IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IWorkerJob, 
 import { RpcError } from "@trueno-proclub-services/mq"
 import { ClubMemberModel, LinkRequestModel, MatchModel, WorkerStatusModel, WORKER_STATUS_ID } from "@trueno-proclub-services/shared/models"
 import { ingestReplicaQueue, jobReplica } from "@trueno-proclub-services/shared/jobs"
-import { eventsEnabled, ingestRpc, rpc } from "../services/events.service.js"
+import { eventsEnabled, failedEvents, ingestRpc, listFailedEvents, rpc } from "../services/events.service.js"
 import { listAdminActions, logAdminAction } from "../services/adminAudit.service.js"
 
 const ok = (res: Response, response: unknown) => res.json({ status: { code: 200, message: "Ok" }, response })
@@ -12,11 +12,13 @@ const CLUB_ID = Number(process.env.CLUBID) || 0
 /** GET /admin/status: cómo está el club (worker, partidos, miembros, RabbitMQ) */
 async function getStatus(_req: Request, res: Response, next: NextFunction) {
     try {
-        const [worker, matches, members, last] = await Promise.all([
+        const [worker, matches, members, last, failed] = await Promise.all([
             WorkerStatusModel.findById(WORKER_STATUS_ID).lean<IWorkerStatus & { _id?: string }>(),
             MatchModel.countDocuments(),
             ClubMemberModel.countDocuments(),
             MatchModel.findOne({}, { matchId: 1, timestamp: 1 }).sort({ timestamp: -1 }).lean<{ matchId: number; timestamp: number }>(),
+            // Sin RabbitMQ no se sabe; el resto del estado sale igual
+            failedEvents.count().catch(() => null),
         ])
         if (worker) delete worker._id
         const status: IAdminStatus = {
@@ -26,6 +28,7 @@ async function getStatus(_req: Request, res: Response, next: NextFunction) {
             members,
             lastMatch: last ? { matchId: last.matchId, timestamp: last.timestamp } : null,
             events: eventsEnabled(),
+            failedEvents: failed,
             serverTime: new Date().toISOString(),
         }
         ok(res, status)
@@ -75,7 +78,7 @@ async function getIngestHealth(_req: Request, res: Response, next: NextFunction)
  * petición ya no vale (p. ej. la vista previa de un mantenimiento ha cambiado), 500 si su handler ha
  * fallado. Va con `message` legible para el panel.
  */
-function sendRpcError(res: Response, err: unknown, who: "WORKER" | "INGEST" = "WORKER"): boolean {
+function sendRpcError(res: Response, err: unknown, who: "WORKER" | "INGEST" | "EVENTS" = "WORKER"): boolean {
     if (!(err instanceof RpcError)) return false
     const [http, code] = err.code === "unavailable" ? [503, `${who}_UNAVAILABLE`]
         : err.code === "timeout" ? [503, `${who}_TIMEOUT`]
@@ -147,6 +150,41 @@ async function getJob(req: Request, res: Response, next: NextFunction) {
         if (!sendRpcError(res, err)) next(err)
     }
 }
+
+/** GET /admin/events/failed: los eventos que han fallado todas las veces, del último al primero (100 como mucho) */
+async function getFailedEvents(_req: Request, res: Response, next: NextFunction) {
+    try {
+        ok(res, await listFailedEvents())
+    } catch (err) {
+        if (!sendRpcError(res, err, "EVENTS")) next(err)
+    }
+}
+
+/** `{ ids: [...] }`, o `{ all: true }` para todos. null si no vale */
+function failedTarget(body: unknown): { ids: string[] | null } | null {
+    const b = (body ?? {}) as { ids?: unknown; all?: unknown }
+    if (b.all === true) return { ids: null }
+    if (!Array.isArray(b.ids) || !b.ids.length || b.ids.length > 100 || !b.ids.every((id) => typeof id === "string" && id.length <= 100)) return null
+    return { ids: b.ids as string[] }
+}
+
+/**
+ * POST /admin/events/failed/retry y /discard: los vuelve a mandar a quien falló, o los borra. Devuelve
+ * cuántos (`count`): menos de los pedidos si otro admin se ha adelantado.
+ */
+const failedAction = (what: "retry" | "discard") => async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const target = failedTarget(req.body)
+        if (!target) return next(new Error("ERROR_BAD_REQUEST"))
+        const count = await failedEvents[what](target.ids)
+        if (count) await logAdminAction(req, `events.${what}`, { details: { count } })
+        ok(res, { count })
+    } catch (err) {
+        if (!sendRpcError(res, err, "EVENTS")) next(err)
+    }
+}
+const retryFailedEvents = failedAction("retry")
+const discardFailedEvents = failedAction("discard")
 
 /** GET /admin/maintenance: los mantenimientos que se pueden lanzar */
 async function listMaintenance(_req: Request, res: Response, next: NextFunction) {
@@ -231,4 +269,4 @@ async function getLinkRequestHistory(req: Request, res: Response, next: NextFunc
     }
 }
 
-export { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }
+export { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }

@@ -1,4 +1,6 @@
 import { connect, type Channel, type ChannelModel, type ConfirmChannel, type ConsumeMessage } from "amqplib"
+import { RpcError } from "./rpc.js"
+import { UnreadableEvent, afterFailure, assertRetryQueues, contextOf, eventProperties, type EventContext } from "./retry.js"
 
 /**
  * Conexión a RabbitMQ compartida por el api y el worker (antes cada uno tenía la suya, casi igual).
@@ -6,7 +8,8 @@ import { connect, type Channel, type ChannelModel, type ConfirmChannel, type Con
  * - Se reconecta sola (cada 5 s) y, en cada conexión, vuelve a montar lo que se haya registrado con
  *   `onReady` (consumidores, el canal del RPC…).
  * - `publish` va por un canal con confirmaciones: true = el mensaje está en RabbitMQ.
- * - `consume` ata una cola durable al exchange `events` y procesa de uno en uno.
+ * - `consume` ata una cola durable al exchange `events` y procesa de uno en uno. Lo que falla se
+ *   reintenta más tarde y, si no hay manera, se guarda en los fallidos (retry.ts).
  * - Sin URL no se conecta: `publish` devuelve false y el RPC dice que no está disponible.
  */
 
@@ -20,6 +23,8 @@ export interface MqConnectionOptions {
     name: string
     /** espera entre reintentos de conexión (ms) */
     retryMs?: number
+    /** cuánto se espera para reintentar un evento que falla (por defecto, RETRY_DELAYS_MS) */
+    eventRetryDelaysMs?: readonly number[]
 }
 
 export class MqConnection {
@@ -112,7 +117,7 @@ export class MqConnection {
         const ch = this.pubChannel
         if (!ch) return false
         try {
-            ch.publish(EXCHANGE_NAME, routingKey, Buffer.from(JSON.stringify(payload)), { persistent: true, contentType: "application/json" })
+            ch.publish(EXCHANGE_NAME, routingKey, Buffer.from(JSON.stringify(payload)), eventProperties())
             await ch.waitForConfirms()
             return true
         } catch (err) {
@@ -121,35 +126,58 @@ export class MqConnection {
         }
     }
 
+    /** Un canal para una cosa suelta (se cierra al acabar). Sin conexión, RpcError `unavailable` */
+    async withChannel<T>(fn: (ch: ConfirmChannel) => Promise<T>): Promise<T> {
+        if (!this.conn) throw new RpcError("unavailable", "Sin conexión con RabbitMQ")
+        const ch = await this.conn.createConfirmChannel()
+        ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error`, err))
+        try {
+            return await fn(ch)
+        } finally {
+            await ch.close().catch(() => undefined)
+        }
+    }
+
     /**
-     * Cola durable atada a `routingKey`, en un canal propio y de uno en uno. El mensaje se confirma
-     * al terminar el handler; si falla, se descarta (sin reintentos en bucle) y queda en el log.
+     * Cola durable atada a `routingKey`, en un canal propio y de uno en uno. El mensaje se confirma al
+     * terminar el handler; si falla, se reintenta (ver retry.ts), así que el handler tiene que poder
+     * repetirse: `ctx.id` es el mismo en todos los intentos.
      */
-    async consume(queue: string, routingKey: string, handler: (content: unknown) => Promise<void>): Promise<void> {
-        await this.consumeKeys(queue, [routingKey], (_key, content) => handler(content))
+    async consume(queue: string, routingKey: string, handler: (content: unknown, ctx: EventContext) => Promise<void>): Promise<void> {
+        await this.consumeKeys(queue, [routingKey], (_key, content, ctx) => handler(content, ctx))
     }
 
     /**
      * Como `consume`, pero una sola cola durable para varias routing keys (el handler recibe cuál).
      * Con varias réplicas consumiendo la misma cola, cada mensaje lo trata solo una.
      */
-    async consumeKeys(queue: string, routingKeys: string[], handler: (routingKey: string, content: unknown) => Promise<void>): Promise<void> {
+    async consumeKeys(queue: string, routingKeys: string[], handler: (routingKey: string, content: unknown, ctx: EventContext) => Promise<void>): Promise<void> {
         const what = routingKeys.join(", ")
         await this.onReady(this.keepAlive(`'${what}' on '${queue}'`, async (conn) => {
-            const ch: Channel = await conn.createChannel()
+            const ch: ConfirmChannel = await conn.createConfirmChannel()
             ch.on("error", (err) => console.error(`[RabbitMQ:${this.opts.name}] Channel error (${queue})`, err))
             await ch.assertQueue(queue, { durable: true })
+            await assertRetryQueues(ch, queue, this.opts.eventRetryDelaysMs)
             for (const key of routingKeys) await ch.bindQueue(queue, EXCHANGE_NAME, key)
             await ch.prefetch(1)
             await ch.consume(queue, async (msg: ConsumeMessage | null) => {
                 // null: RabbitMQ ha cancelado el consumidor. Se cierra el canal y keepAlive lo monta otra vez
                 if (!msg) return void ch.close().catch(() => undefined)
+                const ctx = contextOf(msg)
                 try {
-                    await handler(msg.fields.routingKey, JSON.parse(msg.content.toString()))
+                    try {
+                        await handler(ctx.key, readJson(msg), ctx)
+                    } catch (err) {
+                        const next = afterFailure(queue, ctx, err, new Date(), this.opts.eventRetryDelaysMs)
+                        console.error(`[RabbitMQ:${this.opts.name}] Error handling ${ctx.key} (attempt ${ctx.attempt}, ${next.delayMs === null ? "moved to failed" : `retry in ${next.delayMs / 1000} s`}):`, err)
+                        ch.sendToQueue(next.queue, msg.content, next.options)
+                        await ch.waitForConfirms()
+                    }
                     ch.ack(msg)
                 } catch (err) {
-                    console.error(`[RabbitMQ:${this.opts.name}] Error handling ${msg.fields.routingKey}:`, err)
-                    ch.nack(msg, false, false)
+                    // Ni confirmar ni apartarlo (se ha caído el canal…): sin confirmar, RabbitMQ lo vuelve a dar
+                    console.error(`[RabbitMQ:${this.opts.name}] ${ctx.key} could not be settled, it will be redelivered:`, err instanceof Error ? err.message : err)
+                    await ch.close().catch(() => undefined)
                 }
             })
             console.info(`[RabbitMQ:${this.opts.name}] Consuming '${what}' on queue '${queue}'`)
@@ -213,5 +241,13 @@ export class MqConnection {
         this.conn = null
         this.pubChannel = null
         await conn?.close().catch(() => undefined)
+    }
+}
+
+function readJson(msg: ConsumeMessage): unknown {
+    try {
+        return JSON.parse(msg.content.toString())
+    } catch {
+        throw new UnreadableEvent("El contenido del evento no es JSON")
     }
 }

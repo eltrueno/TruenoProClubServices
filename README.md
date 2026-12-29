@@ -57,7 +57,7 @@ Puedes ver el sistema en funcionamiento en el despliegue oficial de **Casemuro C
 |---|---|
 | **shared** | Fuente de verdad del dominio: tipos, constantes (`EVENT_KEYS`, `UserRole`…), helpers puros, modelos mongoose (`shared/models`), ajustes del club y definiciones de logros |
 | **eafcapi** | Cliente de la API de EA (puppeteer, necesita Chrome) y `parse.ts`: id de jugador, eventos, DNF, penaltis y marcador real |
-| **mq** | RabbitMQ común: conexión con reconexión, eventos y **RPC** entre api, worker y bot ([wiki](docs/RABBITMQ.md)) |
+| **mq** | RabbitMQ común: conexión con reconexión, eventos (con reintentos) y **RPC** entre api, worker y bot ([wiki](docs/RABBITMQ.md)) |
 | **auth** | Instancia compartida de Better Auth (Twitch, cookies entre subdominios, campos extra) |
 | **imagerenderer-client** | Cliente tipado del servicio de imágenes |
 
@@ -515,7 +515,7 @@ This project is an **evolution** of [Caracantosmeaos](https://github.com/Caracan
 |---|---|
 | **shared** | Domain source of truth: types, constants (`EVENT_KEYS`, `UserRole`…), pure helpers, mongoose models (`shared/models`), club settings and achievement definitions |
 | **eafcapi** | EA API client (puppeteer, needs Chrome) and `parse.ts`: player id, events, DNF, penalties and real score |
-| **mq** | Shared RabbitMQ: auto-reconnecting connection, events and **RPC** between api, worker and bot ([wiki](docs/RABBITMQ.md)) |
+| **mq** | Shared RabbitMQ: auto-reconnecting connection, events (with retries) and **RPC** between api, worker and bot ([wiki](docs/RABBITMQ.md)) |
 | **auth** | Shared Better Auth instance (Twitch, cross-subdomain cookies, extra fields) |
 | **imagerenderer-client** | Typed client for the image renderer |
 
