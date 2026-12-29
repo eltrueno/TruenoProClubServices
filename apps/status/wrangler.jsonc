@@ -14,7 +14,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "triggers": { "crons": ["*/5 * * * *"] },
-  // Sin id: wrangler lo crea la primera vez que se publica y lo apunta aquí
-  "kv_namespaces": [{ "binding": "STATE" }],
+  // Donde guarda el estado y el historial
+  "kv_namespaces": [{ "binding": "STATE", "id": "f49f75c37dd445bdba4246f55cc311c8" }],
   "observability": { "enabled": true }
 }
