@@ -18,7 +18,11 @@ const crumbs = [{ name: "Plantilla", path: "/plantilla" }, { name: "Ranking", pa
 	ogImageAlt={`Ranking de ${CLUB.name}`}
 >
 	<div class="w-full max-w-6xl mx-auto px-2 sm:px-4 lg:px-8 py-8 lg:py-12 flex flex-col gap-6">
-		<PageHeader title="Ranking" crumbs={crumbs} />
+		<PageHeader
+			title="Ranking"
+			crumbs={crumbs}
+			intro={`Los mejores de ${CLUB.name}, mes a mes y en la temporada.`}
+		/>
 		<TitlesPage client:only="vue">
 			<div slot="fallback" class="flex flex-col gap-5" aria-busy="true">
 				<div class="skeleton h-28 xl:h-17 rounded-t-3xl rounded-b-none"></div>
