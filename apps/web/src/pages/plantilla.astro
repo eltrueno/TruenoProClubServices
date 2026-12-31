@@ -22,7 +22,11 @@ const crumbs = [{ name: "Plantilla", path: "/plantilla" }];
 	ogImageAlt={`Plantilla de ${CLUB.name}`}
 >
 	<div class="w-full max-w-[90rem] mx-auto px-2 sm:px-4 lg:px-8 py-8 lg:py-12 flex flex-col gap-6">
-		<PageHeader title="Plantilla" crumbs={crumbs} />
+		<PageHeader
+			title="Plantilla"
+			crumbs={crumbs}
+			intro={`Los jugadores de ${CLUB.name} en Clubes Pro: partidos, goles, asistencias y media.`}
+		/>
 
 		<div id="squad-app">
 			<SquadContainer client:only="vue">
