@@ -3,7 +3,8 @@
  * Cabecera común de las páginas interiores: las migas (Inicio › … › la página), el nombre del club
  * pequeño encima y el título. Las migas son las mismas que van en el JSON-LD (prop `breadcrumb` del
  * Layout), así lo que se ve y lo que lee Google no se separan. El último tramo es la página actual
- * (sin enlace, con aria-current). El slot por defecto va debajo del título (una frase, botones…).
+ * (sin enlace, con aria-current). El nombre del club va dentro del h1 («Casemuro City Plantilla»): es lo que
+ * distingue la página para un buscador. El slot por defecto va debajo del título (botones…).
  */
 import { CLUB } from "@/config/club";
 
@@ -13,10 +14,12 @@ interface Props {
 	crumbs: Crumb[];
 	/** Encima del título; por defecto, el nombre del club */
 	eyebrow?: string;
+	/** Una frase debajo del título: qué hay en la página, para quien llega de fuera (y para Google) */
+	intro?: string;
 	/** Centrado (páginas tipo anuncio, como el TOTW) */
 	center?: boolean;
 }
-const { title, crumbs, eyebrow = CLUB.name, center = false } = Astro.props;
+const { title, crumbs, eyebrow = CLUB.name, intro, center = false } = Astro.props;
 ---
 
 <header class:list={["flex flex-col gap-3", center && "items-center text-center"]}>
@@ -28,9 +31,10 @@ const { title, crumbs, eyebrow = CLUB.name, center = false } = Astro.props;
 				: <li><a href={c.path} class="hover:text-primary">{c.name}</a></li>)}
 		</ul>
 	</nav>
-	<div class="reveal-stagger">
-		<p class="text-xs uppercase tracking-[0.3em] font-black text-primary">{eyebrow}</p>
-		<h1 class="text-4xl lg:text-5xl font-black tracking-tighter">{title}</h1>
-	</div>
+	<h1 class="reveal-stagger">
+		<span class="block text-xs uppercase tracking-[0.3em] font-black text-primary">{eyebrow}</span>
+		{" "}<span class="block text-4xl lg:text-5xl font-black tracking-tighter">{title}</span>
+	</h1>
+	{intro && <p class="max-w-prose text-pretty text-sm sm:text-base text-base-content/70">{intro}</p>}
 	<slot />
 </header>

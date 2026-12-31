@@ -49,6 +49,7 @@ Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com
 - **Resumen sin JS**: el build lee el api del club ([`src/lib/buildData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/buildData.ts)) y mete en el HTML, dentro de `<noscript>`, un resumen con datos reales (balance y últimos partidos en la portada, partidos y plantilla). Solo lo ve quien no ejecuta JS.
 - **Si el api no responde al compilar**, la web sale sin esos datos: el build nunca falla por esto. En GitHub Actions antes lo reintenta algo más de un minuto, porque suele estar reiniciándose por un despliegue. Si aun así sale sin ellos, *Re-run all jobs*.
 - **Texto propio de cada club** al final de Plantilla (quién juega) y de Partidos (el balance y los goleadores): sin él, las dos webs eran casi iguales para un buscador.
+- **Título y entradilla** de Plantilla, Partidos y Ranking (`PageHeader.astro`): el nombre del club va dentro del `h1` y debajo hay una frase (`intro`) que dice qué hay en la página. Ayuda a que Google las guarde y las enseñe como enlaces debajo de la portada; decidirlo es cosa suya.
 - **JSON-LD** en cada página: `SportsTeam` y `WebSite` en la portada, `BreadcrumbList` en las interiores ([`src/lib/structuredData.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/structuredData.ts)).
 - **`<head>`**: todo en `SeoHead.astro` (props `breadcrumb`, `jsonLd`, `ogImage` y `ogImageAlt` del `Layout`), con título y descripción propios por página.
 - **Imágenes para compartir**, generadas en el build ([`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)), al estilo de la web: banda oscura con luces del color del club, el escudo con halo a la izquierda y el texto a la derecha, con el dominio abajo.
@@ -61,7 +62,7 @@ Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com
     - **pestañas con imagen propia**: Química (`&tab=chemistry&con=…`), Comparador (`&tab=compare&vs=…`) y cada logro (`&logro=…`), con su propio Compartir.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
 - **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
-- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod`. Las fichas de jugador y de partido van en `noindex` **a propósito**: los jugadores no tienen que salir en Google.
+- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod` (portada, Plantilla, Partidos y Ranking; el TOTW, cuando deje de ser un «Próximamente»). Las fichas de jugador y de partido van en `noindex` **a propósito**: los jugadores no tienen que salir en Google.
 
 ### Rutas
 
