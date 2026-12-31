@@ -6,6 +6,7 @@
  */
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
 import { headToHead, playerMoments, teamMoments, type Moment } from "@/lib/matchInsights"
@@ -16,7 +17,7 @@ import MatchYou from "./MatchYou.vue"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 import { shownWinner } from "@trueno-proclub-services/shared"
 
-const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchEntity[] | null; myId: string | null }>()
+const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchListEntity[] | null; myId: string | null }>()
 const emit = defineEmits<{ see: [playerId: string] }>()
 const { memberFor } = useMembers()
 /** Es de nuestra plantilla (puede haber jugado ese día con el rival): foto y enlace a su perfil */

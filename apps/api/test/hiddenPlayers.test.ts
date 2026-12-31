@@ -68,7 +68,7 @@ beforeEach(async () => {
     clearHiddenPlayers()
     clearRankingCache()
 })
-const PUBLIC = ["/members", "/members/11", "/members/by-user?ids=u1", "/matches/ordered", "/matches/5", "/matches/player/11", "/totw/latest", "/ranking", "/share/jugador/11", "/share/partido/5", "/share/comparar/22/11"]
+const PUBLIC = ["/members", "/members/11", "/members/by-user?ids=u1", "/matches/ordered", "/matches?view=list", "/matches/ordered?view=list&limit=5", "/matches/5", "/matches/player/11", "/totw/latest", "/ranking", "/share/jugador/11", "/share/partido/5", "/share/comparar/22/11"]
 const leaks = async () => (await Promise.all(PUBLIC.map(async (p) => [p, (await call(p)).text] as const))).filter(([, t]) => /Escondido|Scondido|Viejo_9|foto\.webp|global\.webp|"u1"/.test(t)).map(([p]) => p)
 const askAndApprove = async () => {
     const { data } = await call("/members/me/visibility", { as: "u1", method: "PUT", body: { hidden: true } })

@@ -6,12 +6,13 @@
  */
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import { playerForm, playerMoments } from "@/lib/matchInsights"
 import { useMembers } from "@/composables/useMembers"
 import MvpIcon from "@/components/ui/MvpIcon.vue"
 
-const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchEntity[] | null; myId: string }>()
+const props = defineProps<{ match: ClubMatchEntity; history: ClubMatchListEntity[] | null; myId: string }>()
 const emit = defineEmits<{ see: [playerId: string] }>()
 const { imageFor } = useMembers()
 

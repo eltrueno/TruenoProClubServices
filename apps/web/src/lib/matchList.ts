@@ -1,12 +1,12 @@
 import type { MatchResult, MatchType } from "@trueno-proclub-services/shared"
-import type ClubMatchEntity from "../model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "../model/match/ClubMatchEntity"
 
 /**
  * Página de partidos (/partidos): filtros, resumen de lo filtrado y agrupado por mes. Sin Vue ni DOM
  * (test/matchList.test.ts).
  */
 
-type Match = Pick<ClubMatchEntity, "matchId" | "matchType" | "timestamp" | "result" | "ourClub" | "opponentClub" | "counts"> & { winnerByPen?: boolean }
+type Match = Pick<ClubMatchListEntity, "matchId" | "matchType" | "timestamp" | "result" | "ourClub" | "opponentClub" | "counts"> & { winnerByPen?: boolean; extraTime?: boolean }
 
 export interface MatchFilters {
     /** texto: nombre del rival o id del partido */
@@ -28,9 +28,9 @@ export interface MatchFilters {
     penalties?: boolean
 }
 
-/** Alguien pasó de ~117 min: hubo prórroga (el mismo umbral que el worker, EXTRA_TIME_SECONDS = 7000 s) */
-export const hasExtraTime = (m: Pick<Match, "ourClub" | "opponentClub">) =>
-    [...(m.ourClub.players ?? []), ...(m.opponentClub.players ?? [])].some((p) => (p.minutesPlayed ?? 0) * 60 >= 7000)
+/** Alguien pasó de ~117 min: hubo prórroga. En las listas ya viene resuelto (no traen a todos los rivales) */
+export const hasExtraTime = (m: Pick<Match, "ourClub" | "opponentClub" | "extraTime">) =>
+    m.extraTime ?? [...(m.ourClub.players ?? []), ...(m.opponentClub.players ?? [])].some((p) => (p.minutesPlayed ?? 0) * 60 >= 7000)
 
 /** dd/mm/aaaa → fecha (al principio del día, o al final con `end`) */
 export function parseDay(value: string, end = false): Date | null {

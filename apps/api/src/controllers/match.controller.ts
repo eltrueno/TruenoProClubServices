@@ -2,13 +2,16 @@ import {
     getById,
     getLatestByMatchTypeLimit,
     getLatestByPlayer,
-    getLatestLimit, getAll
+    getLatestLimit, getAll, getLight
 } from "../services/match.service.js"
 import { NextFunction, Request, Response } from "express"
 
+/** `?view=list`: cada partido con lo justo para una lista */
+const isLight = (req: Request) => req.query.view === "list"
+
 async function getAllMatches(req: Request, res: Response, next: NextFunction) {
     try {
-        const response = await getAll()
+        const response = isLight(req) ? await getLight(1) : await getAll()
         res.json({
             status: {
                 code: 200,
@@ -25,7 +28,7 @@ async function getAllMatches(req: Request, res: Response, next: NextFunction) {
 async function getAllMatchesOrdered(req: Request, res: Response, next: NextFunction) {
     try {
         const limitFilter: number = Number(req.query.limit)
-        const response = await getLatestLimit(limitFilter)
+        const response = isLight(req) ? await getLight(-1, limitFilter) : await getLatestLimit(limitFilter)
         res.json({
             status: {
                 code: 200,

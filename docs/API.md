@@ -81,13 +81,19 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/matches` | Todos los partidos (`IMatch[]`), del más antiguo al más reciente. |
-| `GET` | `/matches/ordered?limit=N` | Más recientes primero. |
+| `GET` | `/matches?view=list` | Todos los partidos (`IMatch[]`), del más antiguo al más reciente. Con `view=list`, aligerados (ver abajo). |
+| `GET` | `/matches/ordered?limit=N&view=list` | Más recientes primero. También admite `view=list`. |
 | `GET` | `/matches/ordered/:type?limit=N` | `type` = `league` \| `playoff` \| `friendly`. |
 | `GET` | `/matches/player/:playerId?limit=N` | Partidos en los que aparece el jugador (incluye los de menos de 15' y los nulos). Lista vacía si no ha jugado ninguno. |
 | `GET` | `/matches/:id` | Un partido por `matchId` de EA (objeto, 404 si no existe). El único que lleva los eventos de cada jugador. |
 
 Las **listas** van sin `matchEvents` ni `matchEventsRaw` de los jugadores: eran dos tercios de lo que se bajaba y solo hacen falta en un partido concreto.
+
+**`view=list`** (`IMatchListItem[]`): lo justo para enseñar una lista; pesa como un tercio. Es lo que usan la portada y `/partidos`.
+
+- De los nuestros van todos, sin los campos que una lista no usa (posición, tipos de parada, rojas…; los que van, en `MATCH_LIST_PLAYER_FIELDS`).
+- Del rival, solo quienes marcaron y el MVP. Sus totales están en `matchStats`.
+- `extraTime`: si hubo prórroga, ya resuelto con los minutos de los dos equipos.
 
 Cada `IMatch` lleva `localClub`/`awayClub` con `matchStats`, `players[]` (`IMatchPlayer`: `playerId`, `playerName`, `secondsPlayed`, `rating`…; y en `/matches/:id`, `matchEvents`), `penaltiesScore` si hubo tanda, y a nivel de partido `result`, `winnerByDnf`, `winnerByPen`, `localTeam`, `voided` y `voidedBy`.
 
