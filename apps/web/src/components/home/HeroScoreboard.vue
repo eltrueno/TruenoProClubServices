@@ -11,7 +11,7 @@ import { useMatches } from "@/composables/useMatches"
 import { hasProfile, routes } from "@/lib/query"
 import { translateMatchType } from "@/i18n/translations"
 import { CLUB, OTHER_CLUBS, type ClubData } from "@/config/club"
-import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import ScoreDigits from "@/components/ui/ScoreDigits.vue"
 import ClubCrest from "@/components/ui/ClubCrest.vue"
 import { flyMatchOnClick } from "@/lib/matchTransition"
@@ -23,7 +23,7 @@ import GoalIcon from "@/components/ui/GoalIcon.vue"
 const { recent: latest, recentLoading: loading, recentHasError: hasError, loadRecent } = useMatches()
 onBeforeMount(loadRecent)
 
-const match = computed<ClubMatchEntity | undefined>(() => latest.value[0])
+const match = computed<ClubMatchListEntity | undefined>(() => latest.value[0])
 // La forma solo con los que cuentan (los nulos no)
 const form = computed(() => latest.value.filter((m) => m.counts).slice(0, 5))
 

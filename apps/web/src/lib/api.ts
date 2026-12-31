@@ -1,6 +1,6 @@
 import type {
     ApiResponse, IAchievementDefinitionWithStats, IAverageStats, IClub, IClubMember, ILinkRequest,
-    IMatch, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITOTW, IMemberTotwAppearances, IFirstSteps, VisitStep
+    IMatch, IMatchListItem, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITOTW, IMemberTotwAppearances, IFirstSteps, VisitStep
 } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
@@ -83,8 +83,9 @@ export const tpcsApi = {
     },
 
     matches: {
-        getAll: () => api<IMatch[]>("/matches"),
-        getLatest: (limit?: number) => api<IMatch[]>(`/matches/ordered${limit ? `?limit=${limit}` : ""}`),
+        /** Con lo justo para una lista (`view=list`): de los rivales, solo goleadores y MVP */
+        getList: () => api<IMatchListItem[]>("/matches?view=list"),
+        getLatest: (limit: number) => api<IMatchListItem[]>(`/matches/ordered?view=list&limit=${limit}`),
         getLatestByType: (type: string, limit?: number) => api<IMatch[]>(`/matches/ordered/${type}${limit ? `?limit=${limit}` : ""}`),
         getByPlayer: (playerId: string, limit?: number) => api<IMatch[]>(`/matches/player/${encodeURIComponent(playerId)}${limit ? `?limit=${limit}` : ""}`),
         getById: (matchId: number | string) => api<IMatch>(`/matches/${matchId}`),

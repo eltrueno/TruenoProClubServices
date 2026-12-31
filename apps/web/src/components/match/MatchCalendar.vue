@@ -6,14 +6,14 @@
  * sus partidos debajo. Con muchas semanas se desplaza en horizontal y arranca en la más reciente.
  */
 import { computed, nextTick, onMounted, ref, watch } from "vue"
-import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import { buildCalendar, type CalendarDay } from "@/lib/matchCalendar"
 import MatchRow from "./MatchRow.vue"
 
-const props = defineProps<{ matches: ClubMatchEntity[]; myId?: string | null }>()
+const props = defineProps<{ matches: ClubMatchListEntity[]; myId?: string | null }>()
 
 const cal = computed(() => buildCalendar(props.matches, new Date()))
-type Day = CalendarDay<ClubMatchEntity>
+type Day = CalendarDay<ClubMatchListEntity>
 
 // ── Día elegido: por defecto el último con partidos; si los filtros lo quitan, vuelve al último ──
 const selectedKey = ref<string | null>(null)

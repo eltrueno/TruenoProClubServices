@@ -35,11 +35,19 @@ export function flyMatchOnClick(event: MouseEvent, matchId: string | number) {
     ])
 }
 
+const isMatchPath = (to: URL) => to.pathname.replace(/\.html$/, "").replace(/\/+$/, "") === "/partido"
+
 let enabled = false
 export function enableMatchTransition() {
     if (enabled) return
     enabled = true
     const idOf = (to: URL) => to.searchParams.get("id")
+
+    // El partido se pide ya al pulsar, a la vez que la página: las listas no lo traen entero
+    document.addEventListener("astro:before-preparation", (event) => {
+        const id = isMatchPath(event.to) ? idOf(event.to) : null
+        if (id) void import("@/composables/useMatches").then(({ useMatches }) => useMatches().match(id).load())
+    })
 
     registerHandoff({
         path: "/partido",

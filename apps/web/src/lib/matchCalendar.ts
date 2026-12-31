@@ -1,4 +1,4 @@
-import type ClubMatchEntity from "../model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "../model/match/ClubMatchEntity"
 
 /**
  * Vista calendario de /partidos: una rejilla de días al estilo de la de contribuciones de GitHub
@@ -7,7 +7,7 @@ import type ClubMatchEntity from "../model/match/ClubMatchEntity"
  * partidos hubo. Sin Vue ni DOM (test/matchCalendar.test.ts).
  */
 
-type Match = Pick<ClubMatchEntity, "matchId" | "timestamp" | "result" | "counts">
+type Match = Pick<ClubMatchListEntity, "matchId" | "timestamp" | "result" | "counts">
 
 /** Cómo fue el día: ganó más que perdió, al revés, igualado, o solo nulos */
 export type DayTone = "win" | "loss" | "even" | "void"

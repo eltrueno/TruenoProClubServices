@@ -101,9 +101,9 @@ app.get("/", async function (req, res) {
             },
             {
                 "/matches": [
-                    { "/": "List of all matches" },
+                    { "/?view=list": "List of all matches (view=list: only what a list needs)" },
                     { "/{id}": "Get match by ID" },
-                    { "/ordered?limit": "Ordered list of all matches (newer before)" },
+                    { "/ordered?limit&view=list": "Ordered list of all matches (newer before)" },
                     { "/ordered/{type}?limit": "Ordered list of specific type of matches (newer before)" },
                     { "/player/{playerId}?limit": "Ordered list of matches by EA player id (newer before)" }
                 ]

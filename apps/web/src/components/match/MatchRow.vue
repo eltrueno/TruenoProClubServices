@@ -8,7 +8,7 @@
  */
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { computed } from "vue"
-import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import { routes } from "@/lib/query"
 import { hasExtraTime } from "@/lib/matchList"
 import { useMembers } from "@/composables/useMembers"
@@ -18,7 +18,7 @@ import MvpIcon from "@/components/ui/MvpIcon.vue"
 import GoalIcon from "@/components/ui/GoalIcon.vue"
 import AssistIcon from "@/components/ui/AssistIcon.vue"
 
-const props = defineProps<{ match: ClubMatchEntity; myId?: string | null }>()
+const props = defineProps<{ match: ClubMatchListEntity; myId?: string | null }>()
 const { memberFor } = useMembers()
 
 const m = computed(() => props.match)
