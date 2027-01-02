@@ -4,7 +4,7 @@ import * as PlayerIdentityService from "./playerIdentity.service.js"
 import * as PlayerStatsService from "./playerStats.service.js"
 import * as AchievementsService from "./achievements.service.js"
 import * as AccountAchievementsService from "./accountAchievements.service.js"
-import * as TOTWService from "./totw.service.js"
+import * as TotmService from "./totm.service.js"
 
 /** Miembro de este club con su vínculo y su foto ya resueltos (identidad global + foto del club) */
 const getMerged = async (playerId: string) => {
@@ -33,11 +33,11 @@ const getImages = async (ids: string[]): Promise<Map<string, string>> => {
 }
 
 const getProfileById = async (playerId: string) => {
-    const [member, playerStats, playerAchievements, totwAppearances] = await Promise.all([
+    const [member, playerStats, playerAchievements, totm] = await Promise.all([
         getMerged(playerId),
         PlayerStatsService.getByPlayerId(playerId),
         AchievementsService.getUnlockedByPlayerId(playerId),
-        TOTWService.getAppearancesByPlayer(playerId)
+        TotmService.getAppearances(playerId)
     ])
     if (!member) return null
     return {
@@ -47,7 +47,7 @@ const getProfileById = async (playerId: string) => {
         "progress": await AchievementsService.getProgressFor(playerId, playerAchievements),
         // Los de cuenta son solo para quien tiene la cuenta vinculada
         "account": member.userId ? await AccountAchievementsService.getFor(member.userId, playerId) : null,
-        "totw": totwAppearances
+        "totm": totm
     }
 }
 

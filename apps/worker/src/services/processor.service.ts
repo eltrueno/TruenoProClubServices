@@ -8,6 +8,7 @@ import { buildMatchAnnouncement, isRecent } from "./matchAnnouncement.js"
 import { getMatchProducer } from "../events/index.js"
 import { publishMatchNotifications } from "./notifyEvents.js"
 import { syncTitles } from "./titles.service.js"
+import { syncTotm } from "./totm.service.js"
 import { runExclusive } from "../utils/exclusive.js"
 
 /**
@@ -75,6 +76,7 @@ export async function drainPending(clubId: number): Promise<number> {
     // Resumen del club a la base compartida y logros de cuenta (no falla: avisa y sigue)
     await syncAccountAchievements(clubId)
     await syncTitles(clubId)
+    await syncTotm(clubId)
     console.info(`[Processor] ${pending.length} partido(s) procesado(s)`)
     return pending.length
 }

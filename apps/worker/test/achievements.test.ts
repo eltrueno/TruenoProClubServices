@@ -8,7 +8,7 @@ import { MongoMemoryServer } from "mongodb-memory-server"
 import mongoose from "mongoose"
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_METRICS, COMMUNITY_CLUB_NAMES, rarityFromPoints, type IMatch } from "@trueno-proclub-services/shared"
 import {
-    AchievementDefinitionModel, AchievementProgressModel, AchievementUnlockedModel, MatchModel, MemberTotwAppearancesModel,
+    AchievementDefinitionModel, AchievementProgressModel, AchievementUnlockedModel, MatchModel,
     PlayerStatsFriendlyModel, PlayerStatsOfficialModel
 } from "@trueno-proclub-services/shared/models"
 
@@ -66,7 +66,7 @@ beforeAll(async () => {
 beforeEach(async () => {
     await Promise.all([
         AchievementDefinitionModel.deleteMany({}), AchievementUnlockedModel.deleteMany({}), AchievementProgressModel.deleteMany({}), MatchModel.deleteMany({}),
-        PlayerStatsOfficialModel.deleteMany({}), PlayerStatsFriendlyModel.deleteMany({}), MemberTotwAppearancesModel.deleteMany({}),
+        PlayerStatsOfficialModel.deleteMany({}), PlayerStatsFriendlyModel.deleteMany({}),
     ])
 })
 afterAll(async () => {
@@ -441,26 +441,5 @@ describe("recálculo completo", () => {
         await run
         expect(Math.min(...counts)).toBe(1)
         expect(await MatchModel.countDocuments({ processedAt: null })).toBe(0)
-    })
-})
-
-describe("equipo de la semana", () => {
-    it("un hito por cada escalón, no solo el último", async () => {
-        // Hoy no hay logros de equipo de la semana en el repo: se prueban con unos de mentira
-        const fake = { name: "x", scope: "cumulative", type: "club", category: "milestones", rarity: "common", points: 1 }
-        await AchievementDefinitionModel.insertMany([
-            { ...fake, _id: "totwBest_milestone", metric: "totwBest", mode: "infinite", step: 5 },
-            { ...fake, _id: "1totwBest_achievement", metric: "totwBest", mode: "unique", threshold: 1 },
-            { ...fake, _id: "1totwWorst_achievement", metric: "totwWorst", mode: "unique", threshold: 1 },
-        ])
-        await MemberTotwAppearancesModel.insertMany([
-            ...Array.from({ length: 11 }, (_, i) => ({ playerId: "p1", playerName: "Uno", type: "best", position: "forward", rating: 8, isoWeek: `2026-W${10 + i}` })),
-            { playerId: "p1", playerName: "Uno", type: "worst", position: "forward", rating: 4, isoWeek: "2026-W40" },
-        ])
-
-        await recalculateAllPlayerStats(CLUB)
-        await recalculateAllPlayerStats(CLUB) // repetirlo no duplica nada
-
-        expect(await unlocked()).toEqual(["1totwBest_achievement", "1totwWorst_achievement", "totwBest_milestone@10", "totwBest_milestone@5"])
     })
 })

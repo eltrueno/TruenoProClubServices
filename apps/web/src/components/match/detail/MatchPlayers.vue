@@ -16,6 +16,7 @@ import { playerForm, playerStreaks } from "@/lib/matchInsights"
 import { playerPhrase } from "@/lib/matchPhrases"
 import { translatePosition } from "@/i18n/translations"
 import { useMembers } from "@/composables/useMembers"
+import { ratingTone } from "@/lib/pitch"
 import { routes } from "@/lib/query"
 import LevelBadge from "@trueno-proclub-services/ui/levels/LevelBadge.vue"
 import { useRanking } from "@/composables/useRanking"
@@ -216,7 +217,6 @@ function diffText(r: Row) {
 }
 const refLabel = computed(() => REFS.value.find((r) => r.key === reference.value)?.label.toLowerCase() ?? "")
 
-const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" : r >= 7 ? "bg-lime-500 text-black" : r >= 6 ? "bg-warning text-warning-content" : "bg-error text-error-content")
 </script>
 
 <template>
@@ -254,7 +254,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                             <a v-if="isMember(player.playerId)" :href="routes.player(player.playerId)" class="link link-hover inline-block py-1.5 text-xs sm:text-sm font-bold text-primary">Ver su perfil →</a>
                         </div>
                         <div class="shrink-0 flex flex-col items-center gap-1">
-                            <span class="rating-pop rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-xl sm:text-4xl font-black tabular-nums leading-none shadow" :class="RATING_TONE(player.rating)">{{ fmt(player.rating, 1) }}</span>
+                            <span class="rating-pop rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-xl sm:text-4xl font-black tabular-nums leading-none shadow" :class="ratingTone(player.rating)">{{ fmt(player.rating, 1) }}</span>
                             <span v-if="ratingDelta !== null" class="text-[0.6875rem] sm:text-xs font-bold tabular-nums whitespace-nowrap" :class="ratingDelta === 0 ? 'text-base-content/65' : ratingDelta > 0 ? 'text-success' : 'text-error'" :title="`${signed(ratingDelta)} sobre su media`">{{ signed(ratingDelta) }}</span>
                         </div>
                     </header>
@@ -322,7 +322,7 @@ const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" :
                             <li v-for="(g, i) in lastGames" :key="g.matchId" class="flex-1 h-full flex flex-col justify-end items-center gap-1">
                                 <span class="text-[0.7rem] font-black tabular-nums" :class="g.current ? 'text-base-content' : 'text-base-content/65'">{{ fmt(g.rating, 1) }}</span>
                                 <span class="relative w-full flex-1 min-h-0">
-                                    <span class="form-bar absolute inset-x-0 bottom-0 rounded-md" :class="[RATING_TONE(g.rating), !g.current && 'opacity-55']" :style="{ height: `${Math.max(10, ((g.rating - 4) / 6) * 100)}%`, '--k': i }"></span>
+                                    <span class="form-bar absolute inset-x-0 bottom-0 rounded-md" :class="[ratingTone(g.rating), !g.current && 'opacity-55']" :style="{ height: `${Math.max(10, ((g.rating - 4) / 6) * 100)}%`, '--k': i }"></span>
                                 </span>
                                 <span class="text-[0.6875rem] uppercase font-black tracking-wider" :class="g.current ? 'text-primary' : 'text-transparent'" :aria-hidden="!g.current">Hoy</span>
                             </li>

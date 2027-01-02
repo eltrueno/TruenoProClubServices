@@ -24,7 +24,7 @@ const web = createServer((req, res) => {
 const WEB = process.env.WEB_URL = await listen(web)
 
 process.env.CLUBID = "1"
-const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, MatchModel, MonthAwardModel, PlayerStatsOfficialModel } = await import("@trueno-proclub-services/shared/models")
+const { AchievementDefinitionModel, AchievementUnlockedModel, ClubMemberModel, ClubTitlesModel, MatchModel, MonthAwardModel, PlayerStatsOfficialModel, TotmModel } = await import("@trueno-proclub-services/shared/models")
 const { clearRankingCache } = await import("../src/services/ranking.service.js")
 const { default: shareRouter } = await import("../src/routes/share.js")
 
@@ -58,6 +58,10 @@ beforeAll(async () => {
             defending: { holder: { playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6, since: "2026-11-09T00:00:00.000Z" }, table: [{ playerId: "1", playerName: "jugador_1", value: 8.3, gamesPlayed: 6 }] },
             assists: { holder: null, table: [] }, passes: { holder: null, table: [] }, cleanSheets: { holder: null, table: [] }, keeping: { holder: null, table: [] }, motm: { holder: null, table: [] },
         } }),
+        TotmModel.create({
+            period: "2027-01", star: "11", draws: 0, minGames: 2, jokes: [], matches: [], closedAt: new Date(), score: [{ clubId: 1, name: "CASEMURO CITY", wins: 3, goals: 7 }, { clubId: 2, name: "CASEMURO UNITED", wins: 1, goals: 4 }],
+            eleven: eleven(1).map((p) => ({ playerId: p.playerId, playerName: p.playerName, position: p.position, edge: 0.5, otherGames: 0, clubs: [{ clubId: 1, games: 4 }], stats: { games: 4, rating: 8.1, goals: 1, assists: 0 } })),
+        } as any),
         MonthAwardModel.create({ period: "2026-12", voters: 9, closedAt: new Date(), winner: { playerId: "1", playerName: "jugador_1", games: 12, goals: 9, assists: 1, rating: 7.85, motm: 3, clubs: [], votes: 5 } }),
         AchievementUnlockedModel.collection.insertMany([{ playerId: "1", playerName: "jugador_1", achievementId: "secreto_achievement", unlockedAt: new Date("2026-12-01") }] as any[]),
     ])
@@ -81,6 +85,19 @@ const imageOf = async (url: string | undefined) => {
     expect(await sharp(file).metadata()).toMatchObject({ format: "jpeg", width: 1200, height: 630 })
     return file
 }
+
+describe("TOTM del derbi", () => {
+    it("página e imagen del último y de un mes; sin once, a la página", async () => {
+        const last = await page("/share/totm")
+        expect(last).toMatchObject({ status: 200, target: `${WEB}/totm` })
+        expect(last.title).toContain("TOTM del derbi de enero")
+        expect(last.description).toContain("Estrella: jugador_11 (8,1)")
+        await imageOf(last.image)
+        expect((await page("/share/totm/2027-01")).target).toBe(`${WEB}/totm?mes=2027-01`)
+        expect((await page("/share/totm/2026-12")).status).toBe(302)
+        expect((await fetch(`${API}/og/totm/2026-12.jpg`)).status).toBe(404)
+    })
+})
 
 describe("partido", () => {
     it("página e imagen, también sin rivales", async () => {

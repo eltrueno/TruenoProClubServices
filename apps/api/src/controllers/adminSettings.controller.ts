@@ -7,7 +7,7 @@ import { logAdminAction } from "../services/adminAudit.service.js"
 
 /**
  * Pestaña «Bot y avisos» del panel: los ajustes del club (qué anuncia el bot y dónde, sincronizar
- * solo, TOTW del domingo, aviso en la web), el bot en directo (sus canales) y mensajes de prueba.
+ * solo, aviso en la web), el bot en directo (sus canales) y mensajes de prueba.
  * Y, sin sesión, lo público de los ajustes (el aviso de la web).
  */
 

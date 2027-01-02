@@ -57,7 +57,7 @@ async function loadSettings(api) {
     try {
         settings.set(await api.call("settings.get", undefined, { timeoutMs: 8000 }))
     } catch (e) {
-        console.warn(`[Settings] No se han podido pedir al api (${e && e.message}); se reintenta en 30 s. Mientras, los de siempre (solo el TOTW)`)
+        console.warn(`[Settings] No se han podido pedir al api (${e && e.message}); se reintenta en 30 s. Mientras, los de siempre (solo el TOTM del derbi)`)
         setTimeout(() => loadSettings(api), 30_000)
     }
 }

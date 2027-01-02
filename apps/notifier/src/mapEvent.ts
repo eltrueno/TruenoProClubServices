@@ -1,8 +1,8 @@
-import { EVENT_KEYS, normalizeSettings, type IAchievementEventPayload, type IMatchAnnouncement, type ITOTW, type IWorkerJob, type IWorkerSyncEvent, type LiveEvent } from "@trueno-proclub-services/shared"
+import { EVENT_KEYS, isTotmPeriod, normalizeSettings, type IAchievementEventPayload, type IMatchAnnouncement, type ITotmEvent, type IWorkerJob, type IWorkerSyncEvent, type LiveEvent } from "@trueno-proclub-services/shared"
 
 /**
  * De un evento de RabbitMQ de un club a lo que se manda al navegador (o nada). Público: lo que ya se
- * ve en la web (partidos, TOTW, logros —los ocultos sin nombre—, el aviso de la web). Admin: lo del
+ * ve en la web (partidos, el TOTM del derbi, logros —los ocultos sin nombre—, el aviso de la web). Admin: lo del
  * worker (trabajos del panel, sincronizaciones). Puro: tiene tests.
  */
 export type Audience = "public" | "admin"
@@ -10,7 +10,7 @@ export interface Mapped { event: LiveEvent; audience: Audience }
 
 export const SUBSCRIBED_KEYS = [
     EVENT_KEYS.matchNew,
-    EVENT_KEYS.totwNew,
+    EVENT_KEYS.totmNew,
     "player.achievement.unlock.*",
     EVENT_KEYS.settingsChanged,
     EVENT_KEYS.workerJob,
@@ -25,15 +25,14 @@ export function mapEvent(club: string, routingKey: string, content: unknown): Ma
             if (typeof match.matchId !== "number") return null
             return { audience: "public", event: { type: "match.new", club, match } }
         }
-        case EVENT_KEYS.totwNew: {
-            const t = content as ITOTW
-            const best = [...(t.bestPlayers ?? [])].sort((a, b) => b.avgRating - a.avgRating)[0]
+        case EVENT_KEYS.totmNew: {
+            const t = content as ITotmEvent
+            // Sin once (pocos derbis ese mes) no hay nada que anunciar
+            if (!isTotmPeriod(t.period) || !t.eleven?.length) return null
+            const star = t.eleven.find((p) => p.playerId === t.star)
             return {
                 audience: "public",
-                event: {
-                    type: "totw.new", club, weekIso: t.weekIso, weekNumber: t.weekNumber,
-                    best: best ? { playerId: best.playerId, playerName: best.playerName, avgRating: best.avgRating } : null,
-                },
+                event: { type: "totm.new", club, period: t.period, star: star ? { playerId: star.playerId, playerName: star.playerName, rating: star.stats.rating } : null },
             }
         }
         case EVENT_KEYS.achievementOneTime:

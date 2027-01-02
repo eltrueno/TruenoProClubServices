@@ -3,9 +3,9 @@
  * Bot y avisos: los ajustes de cada club, que se aplican sin reiniciar nada (el api los guarda y
  * avisa al bot y al worker):
  * - el bot de Discord: interruptor general, menciones y cada tipo de aviso (partidos, momentos,
- *   TOTW mejor y peor, logros) con sus opciones y sus canales, elegidos de los del bot en directo,
+ *   TOTM del derbi, logros) con sus opciones y sus canales, elegidos de los del bot en directo,
  *   con mensaje de prueba;
- * - el ingest y el worker: pausar la sincronización con EA (la lee el ingest en cada vuelta) y el TOTW del domingo;
+ * - el ingest y el worker: pausar la sincronización con EA (la lee el ingest en cada vuelta);
  * - un aviso arriba en la web del club.
  * Se edita un borrador y se guarda todo junto (barra abajo cuando hay cambios).
  */
@@ -107,12 +107,11 @@ async function test(channelId: string) {
 }
 
 // ── Textos ──
-type TargetKey = "matches" | "moments" | "totwBest" | "totwWorst" | "achievements"
+type TargetKey = "matches" | "moments" | "totm" | "achievements"
 const TARGETS: { key: TargetKey; title: string; text: string; emptyHint?: string }[] = [
     { key: "matches", title: "Partidos", text: "Cada partido nuevo: marcador, goles, asistencias, MVP y la imagen del resumen." },
     { key: "moments", title: "Momentos del partido", text: "Debuts, partido 10, 50, 100…, primer gol con el club, hat-tricks y rachas (victorias, derrotas, invictos)." },
-    { key: "totwBest", title: "TOTW · los mejores", text: "El mejor XI de la semana, el domingo.", emptyHint: "Sin canales: usa los del config.js del bot." },
-    { key: "totwWorst", title: "TOTW · los peores", text: "Los más cojos de la semana, el domingo.", emptyHint: "Sin canales: usa los del config.js del bot." },
+    { key: "totm", title: "TOTM del derbi", text: "El once del mes, en cuanto se publica. Es el mismo en todos los clubes. Cuándo sale se cambia en Sistema, en Herramientas.", emptyHint: "Sin canales: usa los del config.js del bot." },
     { key: "achievements", title: "Logros", text: "Los que consiguen los jugadores. Los ocultos no se destripan." },
 ]
 const SCOPES = [
@@ -206,7 +205,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
             <!-- ═══ Worker ═══ -->
             <section class="flex flex-col gap-3" aria-labelledby="worker-title">
                 <h2 id="worker-title" class="text-lg font-black">Worker</h2>
-                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4">
                     <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer">
                         <div class="flex-1">
                             <p class="font-black">Pausar la sincronización con EA</p>
@@ -214,13 +213,6 @@ const RARITIES = ACHIEVEMENT_RARITIES
                             <p v-if="draft.worker.syncPaused" class="text-sm text-warning mt-1">En pausa: no entran partidos solos.</p>
                         </div>
                         <input v-model="draft.worker.syncPaused" type="checkbox" class="toggle toggle-warning mt-1" />
-                    </label>
-                    <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer">
-                        <div class="flex-1">
-                            <p class="font-black">TOTW automático</p>
-                            <p class="text-sm text-base-content/70">El cálculo del equipo de la semana el domingo. Apagado, se puede hacer a mano desde Sistema › Herramientas.</p>
-                        </div>
-                        <input v-model="draft.worker.totwAuto" type="checkbox" class="toggle toggle-primary mt-1" />
                     </label>
                 </div>
             </section>
@@ -266,7 +258,7 @@ const RARITIES = ACHIEVEMENT_RARITIES
                     <label class="rounded-box bg-base-200 p-4 sm:p-5 flex items-start gap-3 cursor-pointer" :class="{ 'opacity-60': !draft.web.live.enabled }">
                         <div class="flex-1">
                             <p class="font-black">«N viendo ahora»</p>
-                            <p class="text-sm text-base-content/70">En la ficha de un partido, de un jugador y en el TOTW, cuando hay alguien más mirando. Apagado, «En directo ahora» (Sistema) sigue sabiendo qué se mira.</p>
+                            <p class="text-sm text-base-content/70">En la ficha de un partido, de un jugador y en el TOTM, cuando hay alguien más mirando. Apagado, «En directo ahora» (Sistema) sigue sabiendo qué se mira.</p>
                         </div>
                         <input v-model="draft.web.live.viewers" type="checkbox" class="toggle toggle-primary mt-1" :disabled="!draft.web.live.enabled" />
                     </label>

@@ -11,7 +11,7 @@ const { NotificationModel } = await import("@trueno-proclub-services/shared/mode
 const store = await import("../src/store.js")
 
 const account = { kind: "account", data: { event: "linked", playerId: "p", playerName: "P" } } as NotificationBody
-const totw = { kind: "totw", data: { playerId: "p", playerName: "P", weekIso: "2026-W50", weekNumber: 50, position: "forward", avgRating: 8 } } as NotificationBody
+const totm = { kind: "totm", data: { playerId: "p", playerName: "P", period: "2027-01", position: "forward", rating: 8, star: false } } as NotificationBody
 const market = { kind: "market", data: { event: "match", listingId: "l", listingKind: "team", title: "T", who: null, section: null, url: null } } as NotificationBody
 const draft = (notification: NotificationBody, group: string | null = null, userId = "u1"): Draft => ({ userId, group, notification, push: null })
 const at = (min: number) => new Date(Date.UTC(2026, 11, 20, 12, min))
@@ -22,11 +22,11 @@ beforeEach(async () => { await NotificationModel.deleteMany({}) })
 
 describe("guardar", () => {
     it("las de un grupo se pisan solo mientras no se leen: las leídas se quedan en el historial", async () => {
-        const a = await store.save("city", draft(totw, "match"), at(0))
-        const b = await store.save("city", draft(totw, "match"), at(1))
+        const a = await store.save("city", draft(totm, "match"), at(0))
+        const b = await store.save("city", draft(totm, "match"), at(1))
         expect(b.replaces).toBe(a.item.id)
         await store.markRead("u1", { ids: [b.item.id] })
-        const c = await store.save("city", draft(totw, "match"), at(2))
+        const c = await store.save("city", draft(totm, "match"), at(2))
         expect(c.replaces).toBeNull()
         expect((await store.history("u1")).items.map((i) => i.id)).toEqual([c.item.id, b.item.id])
     })
@@ -35,7 +35,7 @@ describe("guardar", () => {
 describe("historial", () => {
     it("leídas y sin leer mezcladas por fecha, por páginas y sin perder las del mismo instante", async () => {
         const ids: string[] = []
-        for (const min of [0, 1, 1, 1, 2]) ids.unshift((await store.save("city", draft(totw), at(min))).item.id)
+        for (const min of [0, 1, 1, 1, 2]) ids.unshift((await store.save("city", draft(totm), at(min))).item.id)
         await store.markRead("u1", { ids: [ids[1]!, ids[4]!] })
         const seen: string[] = []
         let cursor: string | null = null
@@ -50,14 +50,14 @@ describe("historial", () => {
     })
 
     it("filtros: un club, el mercado y la cuenta; y solo las de esa cuenta", async () => {
-        await store.save("city", draft(totw), at(0))
-        await store.save("united", draft(totw), at(1))
+        await store.save("city", draft(totm), at(0))
+        await store.save("united", draft(totm), at(1))
         await store.save("community", draft(market), at(2))
         await store.save("city", draft(account), at(3))
-        await store.save("city", draft(totw, null, "u2"), at(4))
+        await store.save("city", draft(totm, null, "u2"), at(4))
         const kinds = async (of?: string) => (await store.history("u1", { of })).items.map((i) => `${i.club}:${i.kind}`)
-        expect(await kinds()).toEqual(["city:account", "community:market", "united:totw", "city:totw"])
-        expect(await kinds("city")).toEqual(["city:totw"])
+        expect(await kinds()).toEqual(["city:account", "community:market", "united:totm", "city:totm"])
+        expect(await kinds("city")).toEqual(["city:totm"])
         expect(await kinds("market")).toEqual(["community:market"])
         expect(await kinds("account")).toEqual(["city:account"])
     })

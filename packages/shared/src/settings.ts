@@ -2,7 +2,7 @@ import { ACHIEVEMENT_RARITIES, type AchievementRarity } from "./constants.js"
 
 /**
  * Ajustes de un club que se cambian desde el panel admin (pestaña «Bot y avisos»), sin reiniciar
- * nada: qué anuncia el bot y en qué canales, si el worker sincroniza solo y calcula el TOTW, y un
+ * nada: qué anuncia el bot y en qué canales, si el ingest sincroniza solo, y un
  * aviso que sale arriba en la web. Un documento por club (`club_settings`); el api lo guarda y
  * publica `settings.changed` para que el bot y el worker lo apliquen al momento.
  */
@@ -29,8 +29,8 @@ export interface IClubSettings {
         matches: IAnnounceTarget & { scope: MatchAnnounceScope }
         /** momentos del partido: debuts, partido 100, primer gol, hat-tricks, rachas… */
         moments: IAnnounceTarget
-        totwBest: IAnnounceTarget
-        totwWorst: IAnnounceTarget
+        /** el once del mes del derbi: es el mismo en todos los clubes */
+        totm: IAnnounceTarget
         achievements: IAnnounceTarget & {
             /** de esta rareza para arriba */
             minRarity: AchievementRarity
@@ -43,8 +43,6 @@ export interface IClubSettings {
     worker: {
         /** no sincroniza solo con EA (EA caído, parón de temporada…). «Sincronizar ahora» sigue funcionando */
         syncPaused: boolean
-        /** cálculo del TOTW del domingo */
-        totwAuto: boolean
     }
     web: {
         /** aviso de la web (barra fija abajo) */
@@ -65,24 +63,23 @@ export interface IClubSettings {
 export interface IWebLiveSettings {
     /** interruptor general: sin él, nada en directo (ni avisos, ni recargas, ni «viendo») */
     enabled: boolean
-    /** «· N viendo ahora» en fichas y TOTW */
+    /** «· N viendo ahora» en fichas y TOTM */
     viewers: boolean
     /** el aviso emergente de partido nuevo (la página se pone al día igual) */
     matchToasts: boolean
 }
 
-/** Lo que había antes de los ajustes: solo el TOTW se anunciaba (los canales, en el config del bot) */
+/** Lo que había antes de los ajustes: solo se anunciaba el once (los canales, en el config del bot) */
 export const DEFAULT_CLUB_SETTINGS: IClubSettings = {
     bot: {
         enabled: true,
         mentions: true,
         matches: { enabled: false, channels: [], scope: "official" },
         moments: { enabled: false, channels: [] },
-        totwBest: { enabled: true, channels: [] },
-        totwWorst: { enabled: true, channels: [] },
+        totm: { enabled: true, channels: [] },
         achievements: { enabled: false, channels: [], minRarity: "epic", unique: true, milestones: false },
     },
-    worker: { syncPaused: false, totwAuto: true },
+    worker: { syncPaused: false },
     web: { notice: { enabled: false, text: "", tone: "info" }, live: { enabled: true, viewers: true, matchToasts: true } },
     updatedAt: null,
     updatedBy: null,
@@ -123,8 +120,8 @@ export function normalizeSettings(input: unknown): IClubSettings {
             mentions: bool(bot.mentions, D.bot.mentions),
             matches: { ...target(bot.matches, D.bot.matches), scope: oneOf(matches.scope, MATCH_ANNOUNCE_SCOPES, D.bot.matches.scope) },
             moments: target(bot.moments, D.bot.moments),
-            totwBest: target(bot.totwBest, D.bot.totwBest),
-            totwWorst: target(bot.totwWorst, D.bot.totwWorst),
+            // Sin tocar aún: lo que hubiera en el de la semana, que es al que sustituye
+            totm: target(bot.totm ?? bot.totwBest, D.bot.totm),
             achievements: {
                 ...target(bot.achievements, D.bot.achievements),
                 minRarity: oneOf(ach.minRarity, ACHIEVEMENT_RARITIES, D.bot.achievements.minRarity),
@@ -134,7 +131,6 @@ export function normalizeSettings(input: unknown): IClubSettings {
         },
         worker: {
             syncPaused: bool(worker.syncPaused, D.worker.syncPaused),
-            totwAuto: bool(worker.totwAuto, D.worker.totwAuto),
         },
         web: {
             notice: {

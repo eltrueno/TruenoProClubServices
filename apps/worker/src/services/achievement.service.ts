@@ -1,16 +1,12 @@
 import { ACHIEVEMENT_DEFINITIONS, type IAchievementDefinition, type IAchievementUnlocked, type IMatch } from "@trueno-proclub-services/shared"
-import { AchievementDefinitionModel, AchievementUnlockedModel, MemberTotwAppearancesModel, PlayerIdentityModel, hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
+import { AchievementDefinitionModel, AchievementUnlockedModel, PlayerIdentityModel, hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import { getMilestoneProducer, getAchievementProducer } from "../events/index.js"
 import type { Metrics } from "./achievementMetrics.js"
 
 /**
  * Logros de club: qué se desbloquea con unas métricas dadas. Las métricas las calculan
- * playerStats.service (totales), achievementMetrics.ts (partido, rachas, calendario) y, para
- * el equipo de la semana, este mismo fichero.
+ * playerStats.service (totales) y achievementMetrics.ts (partido, rachas, calendario).
  */
-
-/** Métricas que se evalúan con las apariciones en el equipo de la semana, no con los partidos */
-const TOTW_METRICS = ["totwBest", "totwWorst"]
 
 type NewUnlock = { unlock: IAchievementUnlocked, def: IAchievementDefinition }
 
@@ -80,7 +76,7 @@ async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
             { $setOnInsert: unlock },
             { upsert: true }
         )
-        // Solo se anuncia si es nuevo de verdad (rehacer un TOTW o reintentar no lo repite)
+        // Solo se anuncia si es nuevo de verdad (reintentar no lo repite)
         if (silent || !r.upsertedCount) continue
 
         // Los de quien no quiere salir en las webs se guardan, pero no se anuncian
@@ -100,11 +96,8 @@ async function saveAndAnnounce(newUnlocks: NewUnlock[], silent: boolean) {
     }
 }
 
-const clubDefinitions = (filter: Record<string, unknown>) =>
-    AchievementDefinitionModel.find({ type: "club", ...filter }).lean<IAchievementDefinition[]>()
-
-/** Los que se miran con cada partido (todos menos los del equipo de la semana) */
-export const matchDefinitions = () => clubDefinitions({ metric: { $nin: TOTW_METRICS } })
+/** Los que se miran con cada partido */
+export const matchDefinitions = () => AchievementDefinitionModel.find({ type: "club" }).lean<IAchievementDefinition[]>()
 
 /** De quién es un desbloqueo y cuándo se consigue: en el partido, si lo hay */
 export const unlockBase = (player: { playerId: string, playerName: string }, match?: IMatch) => ({
@@ -134,65 +127,21 @@ const processAchievements = async (
 }
 
 /**
- * Logros del equipo de la semana para una lista de jugadores: cuenta sus apariciones en el
- * mejor y el peor XI y evalúa las definiciones con esas métricas (hoy no hay ninguna).
- */
-const processTOTWAchievements = async (players: { playerId: string, playerName: string }[], silent = false) => {
-    const definitions = await clubDefinitions({ metric: { $in: TOTW_METRICS } })
-    if (definitions.length === 0) return
-
-    for (const { playerId, playerName } of players) {
-        const [totwBest, totwWorst] = await Promise.all([
-            MemberTotwAppearancesModel.countDocuments({ playerId, type: "best" }),
-            MemberTotwAppearancesModel.countDocuments({ playerId, type: "worst" })
-        ])
-        const unlocked = await AchievementUnlockedModel.find({ playerId }, { achievementId: 1, reached: 1 }).lean()
-        const newUnlocks = evaluateAchievements(definitions, unlocked, { cumulative: { totwBest, totwWorst } }, {
-            playerId, playerName, unlockedAt: new Date()
-        })
-        await saveAndAnnounce(newUnlocks, silent)
-    }
-}
-
-/** Los logros del equipo de la semana de todos, desde sus apariciones (para el recálculo completo) */
-export async function totwUnlocks(): Promise<IAchievementUnlocked[]> {
-    const definitions = await clubDefinitions({ metric: { $in: TOTW_METRICS } })
-    if (definitions.length === 0) return []
-    const players = await MemberTotwAppearancesModel.aggregate<{ playerId: string, playerName: string, totwBest: number, totwWorst: number }>([
-        { $sort: { createdAt: 1 } },
-        {
-            $group: {
-                _id: "$playerId", playerName: { $last: "$playerName" },
-                totwBest: { $sum: { $cond: [{ $eq: ["$type", "best"] }, 1, 0] } },
-                totwWorst: { $sum: { $cond: [{ $eq: ["$type", "worst"] }, 1, 0] } },
-            }
-        },
-        { $project: { _id: 0, playerId: "$_id", playerName: 1, totwBest: 1, totwWorst: 1 } }
-    ])
-    return players.flatMap((p) => evaluateAchievements(definitions, [], { cumulative: { totwBest: p.totwBest, totwWorst: p.totwWorst } }, unlockBase(p)).map((u) => u.unlock))
-}
-
-/**
  * Deja guardados justo estos desbloqueos (recálculo completo), en silencio: pone al día los que ya
- * estaban, añade los que faltan y borra los que sobran. Los del equipo de la semana no tienen partido
- * del que sacar la fecha: si ya estaban, conservan la suya.
+ * estaban, añade los que faltan y borra los que sobran.
  */
-export async function replaceUnlocks(fromMatches: IAchievementUnlocked[], fromTotw: IAchievementUnlocked[]) {
+export async function replaceUnlocks(unlocks: IAchievementUnlocked[]) {
     const keyOf = (u: Pick<IAchievementUnlocked, "playerId" | "achievementId" | "reached">) => `${u.playerId}|${u.achievementId}|${u.reached ?? ""}`
-    const upsert = (keepDate: boolean) => (unlock: IAchievementUnlocked) => {
-        const { playerId, achievementId, reached, ...rest } = unlock
-        return { updateOne: { filter: { playerId, achievementId, reached }, update: keepDate ? { $setOnInsert: rest } : { $set: rest }, upsert: true } }
-    }
-    const ops = [...fromMatches.map(upsert(false)), ...fromTotw.map(upsert(true))]
+    const ops = unlocks.map(({ playerId, achievementId, reached, ...rest }) => ({ updateOne: { filter: { playerId, achievementId, reached }, update: { $set: rest }, upsert: true } }))
     if (ops.length) await AchievementUnlockedModel.bulkWrite(ops as Parameters<typeof AchievementUnlockedModel.bulkWrite>[0], { ordered: false })
 
-    const keep = new Set([...fromMatches, ...fromTotw].map(keyOf))
+    const keep = new Set(unlocks.map(keyOf))
     const saved = await AchievementUnlockedModel.find({}, { playerId: 1, achievementId: 1, reached: 1 }).lean()
     const stale = saved.filter((u) => !keep.has(keyOf(u))).map((u) => u._id)
     if (stale.length) await AchievementUnlockedModel.deleteMany({ _id: { $in: stale } })
 }
 
-export { processAchievements, processTOTWAchievements }
+export { processAchievements }
 
 /**
  * Deja en la DB exactamente las definiciones del repo (shared): upserta las que hay y borra

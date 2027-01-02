@@ -47,13 +47,13 @@ describe("datos del build si la api no responde", () => {
 
     it("en CI, si no vuelve, sale sin datos igualmente", async () => {
         const api = stubApi(Infinity)
-        const { buildClub, buildLatestTotw } = await load({ CI: "true" })
+        const { buildClub, buildLatestTotm } = await load({ CI: "true" })
         const club = buildClub()
         await vi.runAllTimersAsync()
         expect(await club).toBeNull()
         expect(api).toHaveBeenCalledTimes(5)
         // Lo siguiente ya no vuelve a esperar
-        expect(await buildLatestTotw()).toBeNull()
+        expect(await buildLatestTotm()).toBeNull()
         expect(api).toHaveBeenCalledTimes(6)
     })
 })

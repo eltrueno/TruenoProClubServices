@@ -1,6 +1,6 @@
 import type { INotificationHistory, INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
 import type { IFoundPlayer, IHiddenPlayer, IMyVisibility } from "@trueno-proclub-services/shared"
-import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMonthDetails, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
+import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, IAdminTotm, ITotmScheduleInfo, TotmSchedule, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMonthDetails, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
@@ -259,10 +259,12 @@ export const clubApi = (club: ClubLink) => {
             bot: () => api<IAdminBotHealth>("/admin/bot"),
             /** Mensaje de prueba a un canal (409 BOT_CANNOT_SEND si no puede escribir ahí) */
             testBotChannel: (channelId: string) => api<{ channelName: string }>("/admin/bot/test", { method: "POST", body: { channelId } }),
-            /** TOTW: las últimas semanas y rehacer una (`announce`: volver a anunciarla en Discord) */
-            totwWeeks: () => api<ITotwWeek[]>("/admin/totw/weeks"),
-            regenerateTotw: (week: string, announce: boolean) =>
-                api<IWorkerJob>(`/admin/totw/${encodeURIComponent(week)}/regenerate`, { method: "POST", body: { announce } }),
+            /** TOTM del derbi: los meses publicados y rehacer uno (`announce`: volver a anunciarlo en el Discord de este club) */
+            totms: () => api<IAdminTotm[]>("/admin/totm"),
+            /** Cuándo sale (es de todos los clubes). 409 TOTM_TOO_SOON si no da tiempo */
+            totmSchedule: () => api<ITotmScheduleInfo>("/admin/totm/schedule"),
+            saveTotmSchedule: (schedule: TotmSchedule) => api<ITotmScheduleInfo>("/admin/totm/schedule", { method: "PUT", body: schedule }),
+            redoTotm: (period: string, announce: boolean) => api<IWorkerJob>(`/admin/totm/${encodeURIComponent(period)}/redo`, { method: "POST", body: { announce } }),
             /** Acciones de admin de este club y las globales (vínculos, fotos) */
             audit: (limit = 100) => api<IAdminAuditEntry[]>(`/admin/audit?limit=${limit}`),
         },

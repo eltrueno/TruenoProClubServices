@@ -2,7 +2,7 @@ import { ACHIEVEMENT_DEFINITIONS } from "./achievements.definitions.js"
 import { ACCOUNT_ACHIEVEMENT_DEFINITIONS } from "./achievements.account.js"
 import { LEVELS, LEVEL_KEYS, casePoints, levelFor, type FrameKey, type LevelKey, type SpecialFrameKey } from "./levels.js"
 import type { AchievementRarity } from "./constants.js"
-import { isRaceTitle, raceTitleRarity, shownRaceTitle, titleRace, type HeldTitle, type TitleRaceKey } from "./titles.js"
+import { MONTH_AWARD, isRaceTitle, raceTitleRarity, shownRaceTitle, titleRace, type HeldTitle, type TitleRaceKey } from "./titles.js"
 import type { ISubSpan } from "./types/playerIdentity.js"
 
 /**
@@ -13,15 +13,15 @@ import type { ISubSpan } from "./types/playerIdentity.js"
 export const BACKGROUND_KEYS = [
     "stripes", "moustaches", "pitch", "balls", "burst", "lightning", "floodlights", "stainedGlass",
     "flames", "chains", "bus", "gloves", "redCards", "laurel", "snow", "pumpkins",
-    "galaxy", "cardTable", "brickWall", "mineirazo", "derby", "grapes", "year2026", "vault", "butcher", "mugshot", "wanted",
+    "galaxy", "cardTable", "brickWall", "mineirazo", "derby", "flares", "grapes", "year2026", "vault", "butcher", "mugshot", "wanted",
     "live", "photocall",
     "spain", "argentina", "brazil", "portugal", "france", "italy", "germany", "england",
     "teamMadrid", "teamBarcelona", "teamAtletico", "teamAthletic", "teamBetis", "teamSevilla", "teamValencia", "teamZaragoza", "teamRayo",
 ] as const
 export type BackgroundKey = (typeof BACKGROUND_KEYS)[number]
 
-/** Con qué se consigue: un nivel, un logro (en cualquiera de los clubes) o, solo mientras se es, ser sub, el jugador del mes o quien lleva un título en juego */
-export type Unlock = { level: LevelKey } | { achievement: string } | { sub: true } | { monthAward: true } | { race: TitleRaceKey }
+/** Con qué se consigue: un nivel, un logro (en cualquiera de los clubes) o, solo mientras se es, ser sub, el jugador del mes, salir en el último once del derbi o llevar un título en juego */
+export type Unlock = { level: LevelKey } | { achievement: string } | { sub: true } | { monthAward: true } | { totm: true } | { race: TitleRaceKey }
 
 export interface Background { key: BackgroundKey; name: string; unlock: Unlock; /** los que van juntos al elegir */ group?: "country" | "team" }
 const country = (key: BackgroundKey, name: string): Background => ({ key, name, unlock: { level: "bronze" }, group: "country" })
@@ -49,6 +49,7 @@ export const BACKGROUNDS: readonly Background[] = [
     { key: "brickWall", name: "El muro", unlock: { achievement: "50cleanSheet_achievement" } },
     { key: "mineirazo", name: "Mineirazo", unlock: { achievement: "lossBy7_achievement" } },
     { key: "derby", name: "Derbi", unlock: { achievement: "derbyWins5_achievement" } },
+    { key: "flares", name: "Bengalas", unlock: { achievement: "global_totm1" } },
     { key: "grapes", name: "Uvas", unlock: { achievement: "newYear_achievement" } },
     { key: "year2026", name: "2026", unlock: { achievement: "year2026_achievement" } },
     { key: "vault", name: "Cámara acorazada", unlock: { achievement: "robbery_achievement" } },
@@ -63,7 +64,7 @@ export const BACKGROUNDS: readonly Background[] = [
     team("teamBetis", "Bético"), team("teamSevilla", "Sevillista"), team("teamValencia", "Che"), team("teamZaragoza", "Maño"), team("teamRayo", "Franjirrojo"),
 ]
 
-/** Marcos que no dependen del nivel: de un logro o del jugador del mes. El nivel se sigue viendo en el escudo */
+/** Marcos que no dependen del nivel: de un logro, del jugador del mes o del once del derbi. El nivel se sigue viendo en el escudo */
 export interface SpecialFrame { key: SpecialFrameKey; name: string; unlock: Unlock }
 export const SPECIAL_FRAMES: readonly SpecialFrame[] = [
     { key: "wreath", name: "Laurel", unlock: { achievement: "unbeatenStreak30_achievement" } },
@@ -71,6 +72,7 @@ export const SPECIAL_FRAMES: readonly SpecialFrame[] = [
     { key: "barbedWire", name: "Alambrada", unlock: { achievement: "20redCard_achievement" } },
     { key: "year2026", name: "2026", unlock: { achievement: "year2026_achievement" } },
     { key: "monthPlayer", name: "Jugador del mes", unlock: { monthAward: true } },
+    { key: "derbyEleven", name: "Once del derbi", unlock: { totm: true } },
 ]
 export const specialFrameOf = (key: string | null | undefined): SpecialFrame | null => SPECIAL_FRAMES.find((f) => f.key === key) ?? null
 export const frameName = (key: FrameKey): string => specialFrameOf(key)?.name ?? LEVELS.find((l) => l.key === key)!.name
@@ -122,6 +124,8 @@ const TITLES: Record<string, string> = {
     "global_2clubs": "Doble agente",
     "global_500games": "Veterano",
     "global_1000games": "Inmortal",
+    "global_totm3": "Fijo en el derbi",
+    "global_totm6": "Leyenda del derbi",
     "collection_25": "Coleccionista",
     "collection_100": "Lo tiene todo",
 }
@@ -149,7 +153,7 @@ export interface IPlayerStyle {
 export interface ISavedStyle extends IPlayerStyle { prevTitle?: string | null }
 export const NO_STYLE: IPlayerStyle = { frame: null, background: null, title: null }
 
-/** Lo elegido, sin lo de sub si ya no lo es, el marco del jugador del mes si ya es otro ni el título que le hayan quitado. Es lo que da el api: ver shownStyle */
+/** Lo elegido, sin lo de sub si ya no lo es, el marco del jugador del mes o del once del derbi si ya son otros ni el título que le hayan quitado. Es lo que da el api: ver shownStyle */
 export interface IShownStyle extends IPlayerStyle {
     /** el nombre del título, si es uno de los que se disputan («Pichichi del City») */
     titleName?: string
@@ -187,10 +191,10 @@ export function subMonths(sub: ISubSpan | null | undefined, userId: string | nul
 /** De menos a más: 0, el primer nivel */
 export const levelRank = (key: LevelKey) => LEVEL_KEYS.indexOf(key)
 export const hasLevel = (points: number, key: LevelKey): boolean => levelRank(levelFor(points).key) >= levelRank(key)
-type HeldUnlock = Extract<Unlock, { monthAward: true } | { race: TitleRaceKey }>
+type HeldUnlock = Extract<Unlock, { monthAward: true } | { totm: true } | { race: TitleRaceKey }>
 /** Lo que va con un título que se puede perder: se quita solo al dejar de tenerlo */
-const isHeldUnlock = (unlock: Unlock): unlock is HeldUnlock => "monthAward" in unlock || "race" in unlock
-const holds = (unlock: HeldUnlock, held: readonly HeldTitle[]) => held.some((t) => ("race" in unlock ? t.live && t.race === unlock.race : t.current))
+const isHeldUnlock = (unlock: Unlock): unlock is HeldUnlock => "monthAward" in unlock || "totm" in unlock || "race" in unlock
+const holds = (unlock: HeldUnlock, held: readonly HeldTitle[]) => held.some((t) => ("race" in unlock ? t.live && t.race === unlock.race : t.current && t.race === ("totm" in unlock ? "totm" : MONTH_AWARD.key)))
 export const isUnlocked = (unlock: Unlock, points: number, unlocked: ReadonlySet<string>, isSub = false, held: readonly HeldTitle[] = []): boolean =>
     "level" in unlock ? hasLevel(points, unlock.level) : "sub" in unlock ? isSub : isHeldUnlock(unlock) ? holds(unlock, held) : unlocked.has(unlock.achievement)
 
@@ -205,6 +209,7 @@ export function unlockHint(unlock: Unlock, points: number): string {
     }
     if ("sub" in unlock) return "Para subs del canal, mientras lo seas"
     if ("monthAward" in unlock) return "Para el jugador del mes, hasta que se elija al siguiente"
+    if ("totm" in unlock) return "Para los once del último TOTM del derbi, hasta que salga el siguiente"
     if ("race" in unlock) return `Para «${titleRace(unlock.race).name}» de tu club (${titleRace(unlock.race).what.toLowerCase()} en la temporada), mientras lo seas`
     if (isSecretUnlock(unlock)) return "Se consigue con un logro oculto"
     const def = achievements.get(unlock.achievement)
@@ -271,7 +276,7 @@ export const cleanStyle = (s: Partial<Record<keyof ISavedStyle, unknown>> | null
 
 /**
  * Lo que se enseña de lo que tiene elegido. Lo de sub solo sale mientras lo es (`months`, de subMonths): lo
- * guardado no se toca, así que si vuelve a serlo, vuelve solo. Igual el marco del jugador del mes, el fondo de quien va primero en una carrera, y un título en juego (`held`, los que
+ * guardado no se toca, así que si vuelve a serlo, vuelve solo. Igual el marco del jugador del mes y el del once del derbi, el fondo de quien va primero en una carrera, y un título en juego (`held`, los que
  * tiene): si se lo quitan, sale el último mes que lo ganó o, si no, el título que llevaba antes.
  */
 export function shownStyle(style: ISavedStyle, months: number | null, held: readonly HeldTitle[] = []): IShownStyle {

@@ -1,4 +1,4 @@
-export type RenderType = 'player-achievement' | 'match-summary' | 'totw';
+export type RenderType = 'player-achievement' | 'match-summary';
 
 export interface RenderJob {
   type: RenderType;

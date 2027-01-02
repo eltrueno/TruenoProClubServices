@@ -1,4 +1,4 @@
-import type { IClub, IClubMember, IMatch, IMatchClub, IPlayerStats, ITOTW } from "@trueno-proclub-services/shared"
+import type { IClub, IClubMember, IMatch, IMatchClub, IPlayerStats, ITotm, ITotmOverview } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
 /**
@@ -58,7 +58,8 @@ export const buildClub = () => get<IClub>("/club")
 /** Los últimos `limit` partidos, del más nuevo al más viejo */
 export const buildLatestMatches = (limit: number) => get<IMatch[]>(`/matches/ordered?limit=${limit}`)
 
-export const buildLatestTotw = () => get<ITOTW>("/totw/latest")
+/** El último TOTM del derbi publicado */
+export const buildLatestTotm = async (): Promise<ITotm | null> => (await get<ITotmOverview>("/totm"))?.latest ?? null
 
 export interface RosterEntry {
     playerId: string

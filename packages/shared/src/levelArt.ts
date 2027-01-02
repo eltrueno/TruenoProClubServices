@@ -19,6 +19,7 @@ const METAL: Record<FrameKey, Metal> = {
     barbedWire: { light: "#f3f5f8", base: "#a9b2be", dark: "#4a1013", glint: "#d6dbe2", deep: "#1d0507" },
     year2026: { light: "#ffeebc", base: "#e2ab3d", dark: "#0f5358", glint: "#ffd77a", deep: "#04191e" },
     monthPlayer: { light: "#e6efff", base: "#2f74ff", dark: "#0a2a80", glint: "#8fb8ff", deep: "#070b16" },
+    derbyEleven: { light: "#fff2bf", base: "#dca02a", dark: "#6a4006", glint: "#ffd566", deep: "#0a090b" },
 }
 const TIER: Record<LevelKey, number> = { bronze: 0, silver: 1, gold: 2, elite: 3, legend: 4, myth: 5 }
 
@@ -209,6 +210,20 @@ const fan = (m: Metal) => {
 const year = (m: Metal, digits: (keyof typeof YEAR_DIGITS)[], cx: number, cy: number, k: number) =>
     `<g transform="translate(${cx - ((digits.length * 13 - 3) * k) / 2} ${cy - 8 * k}) scale(${k})" fill="none" stroke="${m.light}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${digits.map((d, i) => `<path transform="translate(${i * 13} 0)" d="${YEAR_DIGITS[d]}"/>`).join("")}</g>`
 
+/** «XI», de dos trazos */
+const eleven = (m: Metal, cx: number, cy: number, k: number) =>
+    `<g transform="translate(${cx} ${cy}) scale(${k})" fill="none" stroke-width="3.6" stroke-linecap="square"><path d="M-10.5 -7L-.5 7M-.5 -7L-10.5 7" stroke="${m.glint}"/><path d="M8 -7V7" stroke="${m.light}"/></g>`
+/** Esquina de oro tallado sobre una placa negra, con otro filo suelto por dentro */
+const facets = (m: Metal) =>
+    `<path d="M0 0H122L94 15H43L15 43V94L0 122Z" fill="${m.deep}" stroke="${m.base}" stroke-width="1.8" stroke-linejoin="round"/>` +
+    `<path d="M0 0H92L58 9H30Z" fill="${m.glint}"/><path d="M0 0V92L9 58V30Z" fill="${m.base}"/><path d="M0 0L30 9 9 30Z" fill="${m.light}"/><path d="M30 9H58L42 20 20 42 9 58V30Z" fill="${m.dark}"/><path d="M30 9L42 20 20 42 9 30Z" fill="${m.base}"/><path d="M30 9L42 20 31 31 20 20Z" fill="${m.glint}"/>` +
+    `<path d="M52 22H84L75 29H56L29 56V75L22 84V52Z" fill="url(#v)" stroke="${m.deep}" stroke-width="1.2"/>`
+/** Placa negra de arriba con el filo de oro y el «XI» */
+const crest = (m: Metal, cx: number, top: number, bottom: number, h: number, width: number) =>
+    `<path d="M${cx - top} 0H${cx + top}L${cx + bottom} ${h * 0.62} ${cx} ${h} ${cx - bottom} ${h * 0.62}Z" fill="${m.deep}" stroke="${m.base}" stroke-width="${width}" stroke-linejoin="round"/>`
+/** Tres cortes de oro en mitad del lateral, cada vez más finos */
+const cuts = (m: Metal) => [[0, 15, m.base], [22, 9, m.glint], [37, 4, m.light]].map(([y, h, c]) => `<path d="M1 ${170 + Number(y)}L11 ${178 + Number(y)}V${178 + Number(y) + Number(h)}L1 ${170 + Number(y) + Number(h)}Z" fill="${c}"/>`).join("")
+
 interface SpecialArt { frame(m: Metal): string; ring(m: Metal): string; edge(m: Metal): string; tile(m: Metal): string }
 /** En `edge`, los adornos solo en la esquina (90 de 220): lo del medio se estira */
 const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
@@ -256,6 +271,14 @@ const SPECIAL: Record<SpecialFrameKey, SpecialArt> = {
             `<path d="M33 0H67L59 17H41Z" fill="${m.deep}" stroke="${m.base}" stroke-width="1.8" stroke-linejoin="round"/>` + star(m, 50, 8.6, 7.4, 0)),
         edge: (m) => svg(220, 220, m, onyx(220, 220, 11, 18, m) + four(220, 220, `<g transform="scale(.82)">${slash(m)}</g>`)),
         tile: (m) => svg(100, 117, m, onyx(100, 117, 8, 13, m) + four(100, 117, `<path d="M0 0H42L33 9H20L9 20V33L0 42Z" fill="${m.base}" stroke="${m.deep}" stroke-width="1.2"/><path d="M0 0H42L39 3H16L3 16V39L0 42Z" fill="${m.glint}"/>`) + `<path d="M32 0H68L59 18H41Z" fill="${m.deep}" stroke="${m.base}" stroke-width="2" stroke-linejoin="round"/>` + star(m, 50, 9, 7.6, 0)),
+    },
+    derbyEleven: {
+        frame: (m) => svg(W, H, m, onyx(W, H, 13, 20, m) + four(W, H, `<g transform="scale(.78)">${facets(m)}</g>`) + sides(cuts(m)) + crest(m, 150, 46, 34, 38, 2.4) + eleven(m, 151, 15, 1.1)),
+        ring: (m) => svg(100, 100, m, `<circle cx="50" cy="50" r="43.4" fill="none" stroke="${m.deep}" stroke-width="11"/><circle cx="50" cy="50" r="38.4" fill="none" stroke="${m.glint}" stroke-width="1.8"/><circle cx="50" cy="50" r="48.4" fill="none" stroke="${m.base}" stroke-width="1.6"/>` +
+`<path fill="url(#v)" fill-rule="evenodd" d="M1.6 50A48.4 48.4 0 0 0 98.4 50 48.4 48.4 0 0 0 1.6 50ZM4.4 46.6A45.6 45.6 0 0 1 95.6 46.6 45.6 45.6 0 0 1 4.4 46.6Z"/>` +
+            `<path d="M43 88L40 100M50 88V100M57 88L60 100" stroke="${m.deep}" stroke-width="2.4"/>` + sides(`<path d="M10.6 79.6L20.4 69.8 18 84.5Z" fill="${m.light}"/>`, 100) + crest(m, 50, 20, 14, 23, 1.9) + eleven(m, 50.6, 9, 0.74)),
+        edge: (m) => svg(220, 220, m, onyx(220, 220, 13, 20, m) + four(220, 220, `<g transform="scale(.72)">${facets(m)}</g>`)),
+        tile: (m) => svg(100, 117, m, onyx(100, 117, 8, 13, m) + four(100, 117, `<g transform="scale(.36)">${facets(m)}</g>`) + crest(m, 50, 20, 14, 24, 2) + eleven(m, 50.6, 9.4, 0.76)),
     },
 }
 

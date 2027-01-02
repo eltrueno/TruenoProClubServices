@@ -1,5 +1,6 @@
 import { EVENT_KEYS } from "./constants.js"
-import type { IAccountEventPayload, IAchievementEventPayload, ILinkRequestEvent, IMatchIngestedEvent, IPlayerMatchEvent, IStatsRecalculatePayload, ITeamStreakEvent, ITotwPlayerEvent } from "./types/events.js"
+import { periodName } from "./titles.js"
+import type { IAccountEventPayload, IAchievementEventPayload, ILinkRequestEvent, IMatchIngestedEvent, IPlayerMatchEvent, IStatsRecalculatePayload, ITeamStreakEvent, ITotmPlayerEvent } from "./types/events.js"
 
 /** Un evento que ha fallado todas las veces y espera a que un admin lo reintente o lo descarte (`GET /admin/events/failed`) */
 export interface IFailedEvent {
@@ -23,7 +24,7 @@ const LABELS: Record<string, string> = {
     [EVENT_KEYS.statsRecalculate]: "Recalcular stats",
     [EVENT_KEYS.playerMatch]: "Aviso de partido",
     [EVENT_KEYS.teamStreak]: "Aviso de racha del equipo",
-    [EVENT_KEYS.totwPlayer]: "Aviso del equipo de la semana",
+    [EVENT_KEYS.totmPlayer]: "Aviso del TOTM del derbi",
     [EVENT_KEYS.achievementOneTime]: "Aviso de logro",
     [EVENT_KEYS.achievementMilestone]: "Aviso de hito",
     [EVENT_KEYS.accountUpdate]: "Aviso de cuenta",
@@ -51,9 +52,9 @@ function detailOf(key: string, content: unknown): string | null {
             const n = (content as Partial<ITeamStreakEvent>).userIds?.length
             return n ? `${n} ${n === 1 ? "cuenta" : "cuentas"}` : null
         }
-        case EVENT_KEYS.totwPlayer: {
-            const e = content as Partial<ITotwPlayerEvent>
-            return list(e.playerName, e.weekNumber ? `semana ${e.weekNumber}` : null)
+        case EVENT_KEYS.totmPlayer: {
+            const e = content as Partial<ITotmPlayerEvent>
+            return list(e.playerName, e.period ? periodName(e.period) : null)
         }
         case EVENT_KEYS.achievementOneTime:
         case EVENT_KEYS.achievementMilestone: {

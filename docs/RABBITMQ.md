@@ -32,7 +32,7 @@ flowchart LR
     accounts["accounts<br/>(panel admin)"]
 
     ingest -- "match.ingested,<br/>worker.job, worker.sync" --> ex
-    worker -- "match.new, logros, totw.new,<br/>worker.job" --> ex
+    worker -- "match.new, logros, totm.new,<br/>worker.job" --> ex
     api -- "settings.changed,<br/>stats.recalculate" --> ex
     ex -- "cola discordbot" --> bot
     ex -- "colas worker.match-ingested<br/>y worker.stats-recalculate" --> worker
@@ -86,9 +86,9 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 |---|---|---|---|
 | `match.ingested` | ingest → worker | `IMatchIngestedEvent` | Hay partidos guardados sin procesar (`matchIds`). **Solo despierta** al worker: procesa todos los pendientes por fecha ([ver abajo](#de-ea-al-aviso-ingest--worker)) |
 | `match.new` | worker → bot, notifier | `IMatchAnnouncement` | Partido nuevo, ya resumido (marcador, tanda, nuestros jugadores con `counts` si les cuenta, `isDerby`) y con sus **momentos**. Solo los no nulos y de las últimas 12 h: tras días sin sincronizar no sale el atasco entero. Amistosos incluidos (el bot decide con los ajustes) |
-| `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición + `userId` de la cuenta vinculada, para el push). Solo si es nuevo de verdad: ni en recálculos ni al rehacer un TOTW |
+| `player.achievement.unlock.onetime` | worker → bot, notifier | `IAchievementEventPayload` | Logro de una vez recién conseguido (desbloqueo + definición + `userId` de la cuenta vinculada, para el push). Solo si es nuevo de verdad: no en recálculos |
 | `player.achievement.unlock.milestone` | worker → bot, notifier | `IMilestoneEventPayload` | Hito recién alcanzado (cada 25 goles…), con `reached` |
-| `totw.new` | worker → bot, notifier | `ITOTW` | TOTW de la semana calculado (al rehacer uno, solo si se pide anunciarlo) |
+| `totm.new` | worker → bot, notifier | `ITotmEvent` | TOTM del derbi de un mes, recién publicado. Cada worker lo publica una vez en el RabbitMQ de su club (al rehacerlo, solo si se pide anunciarlo) |
 | `settings.changed` | api → bot, notifier | `IClubSettings` | Han cambiado los ajustes del club desde el panel ([ver abajo](#ajustes-del-club)) |
 | `stats.recalculate` | api → worker | `IStatsRecalculatePayload` | Un admin ha marcado o desmarcado un nulo: recalcular stats, logros y medias. Si llegan varios seguidos, basta con uno |
 | `worker.job` | worker, ingest → notifier | `IWorkerJob` | Un trabajo del panel ha cambiado de estado |
@@ -97,7 +97,7 @@ Exchange `events` (topic). Las routing keys están en `EVENT_KEYS` de shared.
 | `account.link.request` | api → notifier | `ILinkRequestEvent` | Una cuenta pide vincularse a un jugador u ocultar el suyo: `{ kind?: "hide", userId, userName, playerId, playerName, at }`. Como mucho uno cada 10 minutos por cuenta y tipo. Lleva el `userId`: nunca sale a las webs |
 | `player.match` | worker → notifier | `IPlayerMatchEvent` | Un jugador **vinculado** ha jugado un partido que le cuenta: el partido, sus números y sus rachas (en marcha y cortadas). Solo partidos recientes. Lleva el `userId`: nunca sale a las webs |
 | `team.streak` | worker → notifier | `ITeamStreakEvent` | Rachas del equipo (victorias, sin perder) tras un partido reciente, con las cuentas del club (`userIds`) |
-| `totw.player` | worker → notifier | `ITotwPlayerEvent` | Un jugador vinculado sale en el TOTW (con el anuncio del TOTW) |
+| `totm.player` | worker → notifier | `ITotmPlayerEvent` | Un jugador vinculado sale en el TOTM del derbi o se lleva un premio de la cara B (`joke`). Lo manda un solo worker, que el once es de todos los clubes |
 | `notifier.user` / `notifier.read` | notifier → notifier | — | Entre réplicas del notifier: una notificación nueva de una cuenta / lo que ha marcado como leído, para sus pestañas abiertas en cualquier réplica |
 
 ### De EA al aviso: ingest → worker
@@ -222,10 +222,10 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 | `worker.recalculate` | `{ requestedBy }` | Trabajo. Resultado `{ summary }` |
 | `worker.job` | `{ id }` | El trabajo, o `null` si no lo conoce (se ha reiniciado) |
 | `maintenance.list` | — | Mantenimientos disponibles |
-| `maintenance.preview` | `{ name }` | Cuántos partidos cambiarían y una muestra con el marcador antes y después |
+| `maintenance.preview` | `{ name }` | Cuántos partidos cambiarían y una muestra con el marcador antes y después; en un borrado (`deletes`), cuántos registros y qué son (`items`) |
 | `maintenance.apply` | `{ name, expected, requestedBy }` | Trabajo; `bad_request` si ya no son `expected` partidos |
-| `totw.weeks` | — | Las 8 últimas semanas acabadas, con su número de TOTW |
-| `totw.regenerate` | `{ week, announce, requestedBy }` | Trabajo; rehace el TOTW con el mismo número |
+| `totm.list` | — | Los meses que ya tocaba publicar, con cuántos derbis y su estrella |
+| `totm.redo` | `{ period, announce, requestedBy }` | Trabajo; rehace el TOTM del derbi de ese mes |
 
 **api → ingest** (`IngestRpc`, cola `ingest.rpc`; contesta una de sus réplicas):
 
@@ -261,7 +261,7 @@ Los métodos y sus tipos se declaran en shared como un mapa `{ método: { params
 
 ## Trabajos del panel
 
-Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTW) no deja la petición abierta: el worker (o el ingest, al sincronizar) contesta al momento con el trabajo **en cola** (`@trueno-proclub-services/shared/jobs`). El panel lo sigue con `GET /admin/jobs/:id`:
+Lo que tarda (sincronizar, recalcular, aplicar un mantenimiento, rehacer un TOTM) no deja la petición abierta: el worker (o el ingest, al sincronizar) contesta al momento con el trabajo **en cola** (`@trueno-proclub-services/shared/jobs`). El panel lo sigue con `GET /admin/jobs/:id`:
 
 - los del ingest (`réplica~uuid`): el api pregunta en la cola de esa réplica (`ingest.rpc.<réplica>`), porque el trabajo solo lo conoce ella;
 - los demás: al worker.
@@ -290,7 +290,7 @@ stateDiagram-v2
     running --> failed: con el error
 ```
 
-- En el worker, todo lo que toca stats va por la **cola de una en una** (`runExclusive`), con nombre (`process`, `periodic`, `recalculate`, `totw`, `maintenance`, `startup`): por eso un trabajo puede esperar «en cola» detrás de otro.
+- En el worker, todo lo que toca stats va por la **cola de una en una** (`runExclusive`), con nombre (`process`, `periodic`, `recalculate`, `totm`, `maintenance`, `startup`): por eso un trabajo puede esperar «en cola» detrás de otro.
 - **Pulsar dos veces no encola dos**: si ya hay uno igual esperando, se devuelve ese.
 - Se guardan en memoria los 30 últimos. Si el worker o el ingest se reinicia a mitad, se pierden y el panel lo dice («no se sabe cómo acabó»).
 - Cada cambio de estado se publica (`worker.job`). Con notifier, el panel lo ve al momento, también los de otro admin; sin él, lo consulta cada 2 s.
@@ -299,7 +299,7 @@ stateDiagram-v2
 
 ## Ajustes del club
 
-La pestaña «Bot y avisos» del panel guarda un documento por club (`club_settings`): qué anuncia el bot y dónde, si el ingest sincroniza solo, el TOTW automático y el aviso de la web. Endpoints en [API](API#admin).
+La pestaña «Bot y avisos» del panel guarda un documento por club (`club_settings`): qué anuncia el bot y dónde, si el ingest sincroniza solo y el aviso de la web. Endpoints en [API](API#admin).
 
 ```mermaid
 sequenceDiagram
@@ -314,11 +314,11 @@ sequenceDiagram
     A-)N: settings.changed
     N-)W: notice (solo el aviso de la web)
     Note over B: Al arrancar los pide por RPC (settings.get)
-    Note over A: El ingest (pausa) y el worker (TOTW) los leen de la base cuando les toca
+    Note over A: El ingest (pausa) los lee de la base cuando le toca
 ```
 
 - Se validan siempre con `normalizeSettings` (shared, con tests): lo que falta o no vale se queda por defecto. Un campo nuevo sale con su valor por defecto sin migraciones.
-- **Por defecto, todo como antes**: solo el TOTW, en los canales de `config.js` del bot. Partidos, momentos y logros salen apagados.
+- **Por defecto, todo como antes**: solo el TOTM, en los canales de `config.js` del bot. Partidos, momentos y logros salen apagados.
 - Mientras el bot no tiene los ajustes (api caído), usa los de por defecto.
 
 ---
@@ -331,7 +331,7 @@ sequenceDiagram
 |---|---|---|
 | `GET /events?clubs=city,united` | Cualquiera | Lo público de esos clubes (sin `clubs`, de todos). Con sesión (la cookie), además las notificaciones de la cuenta |
 | `GET /events/admin` | Admins (cookie de sesión validada contra el auth; 401 / 403 si no) | Todo, de todos los clubes, más lo del worker |
-| `POST /presence?client=<id>&topic=<tema>&label=<nombre>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totw`; sin `topic`, nada. `label` («City 4-1 Rival»), solo para el panel. Sin cuerpo: no hay preflight |
+| `POST /presence?client=<id>&topic=<tema>&label=<nombre>` | La web (con el `clientId` de su `ready`) | Qué se está viendo: `match:<id>`, `player:<id>` o `totm`; sin `topic`, nada. `label` («City 4-1 Rival»), solo para el panel. Sin cuerpo: no hay preflight |
 | `POST /leave?client=<id>` | La web, al cerrarse o al cambiar de conexión | Fuera esa conexión ya (sin esto, Cloudflare tarda unos 25 s en avisar, y salía repetida) |
 | `POST /alive?client=<id>&hidden=0\|1` | La web (si conectó con `alive=1`), cada minuto | Sigue ahí, y si está en segundo plano (`hidden`; también al cambiar): entonces sigue recibiendo todo, pero no cuenta como gente ni como mirando. Las conexiones con `alive=1` que pasan 3,5 min sin decirlo se cortan: son las que se quedan colgadas en Cloudflare cuando un móvil se duerme o cambia de red (si no, «En directo ahora» solo subía). `404`: esa conexión ya no existe, la web reconecta. La web solo lo manda si el `ready` trae `alive: true` (un notifier viejo no lo trae) |
 | `GET /clients` | Admins (cookie de sesión) | Las conexiones a las webs, una a una (`ILiveClient`): cuenta, IP (`CF-Connecting-IP`), navegador, sistema, qué mira y desde cuándo. En memoria: ni se guarda ni sale en los logs |
@@ -351,7 +351,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 |---|---|---|
 | `ready` | todos | Al conectar: `{ clubs, admin, clientId, missed, user }` (`clientId`, para `/presence`; nuevo en cada conexión. `user`: llegan las notificaciones de la cuenta. `alive`: hay que mandar `POST /alive`) |
 | `match.new` | público | El partido con sus momentos |
-| `totw.new` | público | La semana y el mejor de ella |
+| `totm.new` | público | El mes y su estrella |
 | `achievement` | público | Logro conseguido, con `category`, `icon` y `at` para pintarlo sin pedir nada. **Los ocultos van sin nombre** (`name: null`): no se destripan |
 | `notice` | público | Los ajustes públicos de la web han cambiado: el aviso (`null`: ya no hay) y el directo (`live`). De los ajustes solo sale esto: los canales del bot no |
 | `broadcast` | público | Aviso puntual del panel. Sin `id`: no se guarda ni le llega a quien conecte después |
@@ -361,7 +361,7 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 | `live.stats` | admin | «En directo ahora»: conectados por web (aparte, los de segundo plano en `background` y los robots en `bots`) y qué miran (con su nombre). Al conectar y cada vez que cambia (como mucho cada 5 s); sin `id` |
 | `notification` | esa cuenta | Una notificación nueva (`item`) y la que pisa (`replaces`). Sin `id`: la web pide la lista en cada conexión |
 | `notification.read` | esa cuenta | Ha marcado como leídas unas (`ids`) o todas (`ids: null`) de `club` (`"*"`: de todos) |
-| `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTW. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
+| `presence` | quien mira lo mismo | `{ topic, count }`: cuántos están en esa ficha o en el TOTM. Sin `id` (no se guarda ni se repite al reconectar) y agrupado cada medio segundo |
 
 ### Que no se corte y no se pierda nada
 
@@ -379,13 +379,13 @@ Cada evento lleva `id` (`<arranque>-<n>`), `event` (su tipo) y `data` (`LiveEven
 ### En las webs
 
 - **Web del club**: `useLiveEvents()` abre **una conexión por visita**, que sigue viva al cambiar de página.
-  - **La página se pone al día sola**: con un partido nuevo, todo lo ya cargado en la visita (portada, partidos, plantilla, stats, miembros) se vuelve a pedir en silencio, sin esqueleto (`refreshLiveData` en `cachedResource.ts`). La ficha de un jugador que ha jugado y la página del TOTW (con `totw.new`) recargan lo suyo. Si una recarga falla, se queda lo que había. **Repartido en el tiempo** (`spreadLoad`, hasta 15 s al azar): el evento llega a todos a la vez y así el api no se lleva el pico entero.
-  - **Avisos abajo a la derecha** (`LiveToasts`): partido nuevo, TOTW nuevo y tus logros.
+  - **La página se pone al día sola**: con un partido nuevo, todo lo ya cargado en la visita (portada, partidos, plantilla, stats, miembros) se vuelve a pedir en silencio, sin esqueleto (`refreshLiveData` en `cachedResource.ts`). La ficha de un jugador que ha jugado y la página del TOTM (con `totm.new`) recargan lo suyo. Si una recarga falla, se queda lo que había. **Repartido en el tiempo** (`spreadLoad`, hasta 15 s al azar): el evento llega a todos a la vez y así el api no se lleva el pico entero.
+  - **Avisos abajo a la derecha** (`LiveToasts`): partido nuevo, TOTM nuevo y tus logros.
   - **La campana** (`useNotifications`), dentro de la pastilla de la cuenta: tus notificaciones de este club, guardadas en el notifier ([ver abajo](#notificaciones-de-cada-cuenta-campana-y-push)). El navegador no calcula nada.
     - La lista se pide al entrar y en cada conexión del directo; lo nuevo llega con `notification`.
     - Marcar como leída (una o todas) va al notifier y desaparece al momento en tus otras pestañas y dispositivos.
     - Debajo, **«Leídas»**: las últimas 10 que has leído o descartado, en gris. El número, las que no has leído.
-  - **«· N viendo ahora»** (`LiveViewers`) en la línea de datos de la ficha de un partido, de un jugador y del TOTW, solo si hay alguien más.
+  - **«· N viendo ahora»** (`LiveViewers`) en la línea de datos de la ficha de un partido, de un jugador y del TOTM, solo si hay alguien más.
   - **El aviso de la web** es una barra fija abajo que se ve siempre que haya aviso, y cambia al momento.
   - **Los avisos puntuales** del panel (`broadcast`) salen como aviso emergente, con su enlace, 15 s.
   - **Interruptores** (ajustes del club › `web.live`, desde «Bot y avisos»): el directo entero (apagado, la web ni conecta y a quien esté se le corta), «N viendo» y el aviso de partido nuevo. La web los lee de `/settings/public` antes de conectar (`lib/publicSettings.ts`, una petición por visita compartida con el aviso) y le llegan en directo con `notice`.
@@ -411,7 +411,7 @@ worker / api ──RabbitMQ (notifier.inbox)──▶ notifier ──▶ notific
 | `match` | Tu partido: resultado, goles, nota, MVP | `player.match` | `match`: queda el último | No |
 | `streak` | Tus rachas: crecen o se cortan | `player.match` | `streak:<tipo>` | Sí (solo cuando crecen) |
 | `teamStreak` | Rachas del equipo | `team.streak` | `team-streak:<tipo>` | No |
-| `totw` | ⭐ Sales en el TOTW | `totw.player` | — | Sí |
+| `totm` | Sales en el TOTM del derbi o en su cara B (de todos los clubes, como el mercado) | `totm.player` | — | Sí |
 | `account` | Vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan, votación del jugador del mes | `account.update` | `account-link` / `account-photo` / `account-level` / `title-<carrera>-<periodo>` / `month-vote` | Sí |
 | `admin` | 🔗 Alguien pide vincular su cuenta, o 🙈 ocultar su jugador. Lleva a accounts › Admin › Solicitudes | `account.link.request` | `link-request:<cuenta>` / `hide-request:<cuenta>`: queda la última de cada uno | Sí, solo a los admins |
 | `stream` | 🔴 Empieza un directo en Twitch | El notifier, que pregunta al auth (ver abajo) | `stream`: queda el último | **No, y tampoco en la campana**: solo a quien lo enciende |

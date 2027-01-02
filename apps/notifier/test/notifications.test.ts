@@ -69,7 +69,7 @@ describe("tu partido", () => {
     })
 })
 
-describe("equipo, TOTW y cuenta", () => {
+describe("equipo, TOTM y cuenta", () => {
     it("rachas del equipo: a cada cuenta del club, sin repetir", () => {
         const drafts = draftsFor("united", "team.streak", { matchId: 1, timestamp: 1, userIds: ["u1", "u2", "u1"], active: [{ kind: "unbeaten", value: 10, since: 1, last: 9 }], ended: [] }, urls)
         expect(drafts.map((d) => d.userId)).toEqual(["u1", "u2"])
@@ -77,9 +77,16 @@ describe("equipo, TOTW y cuenta", () => {
         expect(drafts[0]!.push!.title).toBe("🔥 El United lleva 10 partidos sin perder")
     })
 
-    it("TOTW", () => {
-        const [d] = draftsFor("city", "totw.player", { userId: "u1", playerId: "p1", playerName: "F", weekIso: "2026-49", weekNumber: 12, position: "forward", avgRating: 8.25 }, urls)
-        expect(d).toMatchObject({ notification: { kind: "totw", data: { weekNumber: 12 } }, push: { url: "https://city.test/totw?semana=2026-49" } })
+    it("TOTM del derbi: de la comunidad, y distinto si es la estrella", () => {
+        const e = { userId: "u1", playerId: "p1", playerName: "F", period: "2027-01", position: "forward", rating: 8.25, star: false }
+        const [d] = draftsFor("city", "totm.player", e, urls)
+        expect(d).toMatchObject({ community: true, notification: { kind: "totm", data: { period: "2027-01", star: false } }, push: { title: "⭐ ¡Estás en el TOTM del derbi de enero!", url: "https://city.test/totm?mes=2027-01" } })
+        expect(d!.notification.data).not.toHaveProperty("userId")
+        expect(draftsFor("city", "totm.player", { ...e, star: true }, urls)[0]!.push!.title).toBe("⭐ ¡Eres la estrella del derbi!")
+        expect(draftsFor("city", "totm.player", { ...e, period: "x" }, urls)).toEqual([])
+        // La cara B
+        expect(draftsFor("city", "totm.player", { ...e, joke: "jinx" }, urls)[0]).toMatchObject({ notification: { kind: "totm", data: { joke: "jinx" } }, push: { title: "🃏 Te llevas «El gafe de enero»" } })
+        expect(draftsFor("city", "totm.player", { ...e, joke: "constructor" }, urls)).toEqual([])
     })
 
     it("cuenta: vinculada, rechazada y foto", () => {

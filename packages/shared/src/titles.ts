@@ -273,12 +273,21 @@ export const raceTitleKey = (race: TitleRaceKey, period: string, clubId: number,
     `${race}:${period === SEASON.key ? "season" : isClosed(period, now) ? period : "month"}:${clubId}`
 /** «Jugador del mes», que se vota (monthAward.ts): su título es `vote:<YYYY-MM>`, de un mes y de ningún club */
 export const MONTH_AWARD = { key: "vote", slug: "jugador-del-mes", name: "Jugador del mes" } as const
-const AWARD_KEY = /^vote:\d{4}-\d{2}$/
+/**
+ * Lo que se gana en el TOTM del derbi (totm.ts), con su mes: `totm:<YYYY-MM>` por salir en el once, `totmStar:…` por
+ * ser la estrella y los tres de la cara B
+ */
+export const TOTM_TITLE = { totm: "En el once", totmStar: "Estrella del derbi", sieve: "El colador", popgun: "Escopeta de feria", jinx: "El gafe" } as const
+export type TotmTitleKey = keyof typeof TOTM_TITLE
+export const isTotmTitle = (race: string): race is TotmTitleKey => Object.hasOwn(TOTM_TITLE, race)
+const AWARD_KEY = new RegExp(`^(${[MONTH_AWARD.key, ...Object.keys(TOTM_TITLE)].join("|")}):\\d{4}-\\d{2}$`)
+const AWARD_RARITY: Record<string, AchievementRarity> = { [MONTH_AWARD.key]: "legendary", totmStar: "legendary", totm: "epic" }
 /** Uno de los que se ganan compitiendo o por votación, y no con un logro */
 export const isRaceTitle = (key: unknown): key is string => typeof key === "string" && (TITLE_KEY.test(key) || AWARD_KEY.test(key))
 /** En juego: se puede perder */
 export const isLiveTitle = (key: unknown): boolean => isRaceTitle(key) && /:(month|season):/.test(key)
-export const raceTitleRarity = (key: string): AchievementRarity => (key.includes(":season:") || AWARD_KEY.test(key) ? "legendary" : "epic")
+export const raceTitleRarity = (key: string): AchievementRarity =>
+    key.includes(":season:") ? "legendary" : AWARD_KEY.test(key) ? AWARD_RARITY[key.split(":")[0]!] ?? "rare" : "epic"
 
 /** «Pichichi de diciembre · City», en juego o ya ganado. El de la temporada: «Pichichi del City» */
 export function raceTitleName(race: TitleRaceKey, period: string, clubName: string): string {
@@ -293,17 +302,17 @@ export interface HeldTitle {
     key: string
     name: string
     rarity: AchievementRarity
-    /** `vote`: jugador del mes */
-    race: TitleRaceKey | typeof MONTH_AWARD.key
+    /** `vote`: jugador del mes; los de `TOTM_TITLE`: el once del mes del derbi, su estrella y la cara B */
+    race: TitleRaceKey | typeof MONTH_AWARD.key | TotmTitleKey
     period: string
     /** en juego; si no, ganado para siempre */
     live: boolean
-    /** null en el jugador del mes, que es de todos los clubes */
+    /** null en el jugador del mes y en los del derbi, que son de todos los clubes */
     clubId: number | null
-    /** los goles, asistencias… o los votos */
+    /** los goles, asistencias…, los votos o, en los del derbi, la nota media */
     value: number
     since: string
-    /** el jugador del mes vigente: mientras lo sea, puede llevar su marco */
+    /** el jugador del mes o el once del derbi vigente: mientras lo sea, puede llevar su marco */
     current?: boolean
 }
 const heldPeriod = (t: HeldTitle) => (t.period === SEASON.key ? "9999" : t.period)

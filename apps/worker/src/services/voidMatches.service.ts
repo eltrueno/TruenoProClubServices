@@ -5,6 +5,7 @@ import { MatchModel, WorkerTaskModel } from "@trueno-proclub-services/shared/mod
 import { recalculateAllPlayerStats } from "./playerStats.service.js"
 import { computePlayerStatsAverages } from "./averageStats.service.js"
 import { syncTitles } from "./titles.service.js"
+import { syncTotm } from "./totm.service.js"
 
 /**
  * Partidos nulos y abandonos en amistosos sobre lo ya guardado, más el recálculo que pide el
@@ -100,6 +101,7 @@ export const recalculateEverything = async (clubId: number) => {
     await recalculateAllPlayerStats(clubId)
     await computePlayerStatsAverages()
     await syncTitles(clubId)
+    await syncTotm(clubId)
     lastRecalcStartedAt = startedAt
 }
 

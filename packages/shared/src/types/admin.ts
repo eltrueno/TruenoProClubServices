@@ -46,14 +46,14 @@ export interface IWorkerPing {
     /** cuándo arrancó y cuánto lleva (s) */
     startedAt: string
     uptimeSec: number
-    /** la cola de lo que toca stats (sincronizar, recalcular, TOTW): lo que corre ahora y cuántas esperan */
+    /** la cola de lo que toca stats (sincronizar, recalcular, TOTM): lo que corre ahora y cuántas esperan */
     queue: { running: string | null; runningSince: string | null; waiting: number }
     /** los últimos trabajos pedidos desde el panel (el más reciente primero) */
     jobs: IWorkerJob[]
 }
 
 /** Trabajo largo pedido desde el panel (sincronizar, recalcular, aplicar un mantenimiento) */
-export type WorkerJobKind = "sync" | "recalculate" | "maintenance" | "totw"
+export type WorkerJobKind = "sync" | "recalculate" | "maintenance" | "totm"
 export type WorkerJobState = "queued" | "running" | "done" | "failed"
 export interface IWorkerJob {
     id: string
@@ -70,21 +70,27 @@ export interface IWorkerJob {
     error?: string | null
 }
 
-/** Una semana para el TOTW: aaaa-ss, de cuándo a cuándo y su número (null si aún no tiene TOTW) */
-export interface ITotwWeek {
-    week: string
-    start: string
-    end: string
-    weekNumber: number | null
+/** Un mes que ya tocaba publicar, para el panel */
+export interface IAdminTotm {
+    /** YYYY-MM */
+    period: string
+    /** ISO; null: aún no se ha calculado */
+    closedAt: string | null
+    /** derbis que cuentan y cuántos salen en el once */
+    matches: number
+    players: number
+    star: string | null
 }
 
-/** Arreglo de datos ya guardados que se puede lanzar desde el panel (con vista previa antes) */
+/** Arreglo (o borrado) de datos ya guardados que se puede lanzar desde el panel (con vista previa antes) */
 export interface IMaintenanceTask {
     name: string
     title: string
     description: string
     /** al aplicarlo se recalculan stats, logros y medias */
     recalculates: boolean
+    /** borra lo que ya no se usa, en vez de arreglar partidos: la vista previa trae `items` y no `changes` */
+    deletes?: boolean
 }
 /** Un partido que cambiaría: el marcador y el resultado antes y después */
 export interface IMaintenanceChange {
@@ -102,6 +108,8 @@ export interface IMaintenancePreview {
     affected: number
     /** los primeros (como mucho 50), del más reciente al más antiguo */
     changes: IMaintenanceChange[]
+    /** lo que se borraría, dicho con palabras («112 apariciones de 34 jugadores») */
+    items?: string[]
 }
 
 /** Lo que devuelve el api en GET /admin/worker: el ping, o por qué no hay respuesta */
@@ -152,10 +160,10 @@ export type WorkerRpc = {
     "maintenance.preview": { params: { name: string }; result: IMaintenancePreview }
     /** `expected`: los afectados de la vista previa; si ya no son esos, no se aplica */
     "maintenance.apply": { params: { name: string; expected: number; requestedBy: string | null }; result: IWorkerJob }
-    /** Las últimas semanas acabadas (la más reciente primero) */
-    "totw.weeks": { params: void; result: ITotwWeek[] }
-    /** Rehace el TOTW de una semana (mismo número); `announce`: volver a anunciarlo en Discord */
-    "totw.regenerate": { params: { week: string; announce: boolean; requestedBy: string | null }; result: IWorkerJob }
+    /** Los meses que ya tocaba publicar (el último primero) */
+    "totm.list": { params: void; result: IAdminTotm[] }
+    /** Rehace el TOTM de un mes y avisa a quien entra nuevo; `announce`: volver a anunciarlo en el Discord de este club */
+    "totm.redo": { params: { period: string; announce: boolean; requestedBy: string | null }; result: IWorkerJob }
 }
 
 /** Respuesta del ingest a `ingest.ping` (RPC api → ingest): está vivo y qué está haciendo */
@@ -195,7 +203,9 @@ export type AdminAction =
     | "linkRequest.approve" | "linkRequest.reject"
     | "player.hide" | "player.show"
     | "match.void" | "match.unvoid" | "match.voidAuto"
-    | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totw"
+    | "worker.sync" | "worker.recalculate" | "worker.maintenance" | "worker.totm" | "totm.schedule"
+    /** ya no se hace, pero sigue en el registro */
+    | "worker.totw"
     | "events.retry" | "events.discard"
     | "settings.update" | "bot.test"
     | "user.role" | "token.create" | "token.revoke"

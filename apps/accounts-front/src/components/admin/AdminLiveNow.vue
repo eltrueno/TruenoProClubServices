@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Sistema › «En directo ahora» (notifier): cuánta gente hay ahora mismo en la web de cada club y
- * qué está mirando (fichas de partido, de jugador y el TOTW, con su nombre), y un **aviso puntual**:
+ * qué está mirando (fichas de partido, de jugador y el TOTM, con su nombre), y un **aviso puntual**:
  * un mensaje que sale una vez como aviso emergente a quien esté en la web en ese momento.
  *
  * **Conexiones**: una a una, con su cuenta, IP, navegador y sistema. Oculto por defecto: solo se piden al
@@ -38,9 +38,9 @@ function topicLink(webUrl: string, topic: string): string {
     const [kind, id] = topic.split(":")
     if (kind === "match") return `${webUrl}/partido?id=${encodeURIComponent(id)}`
     if (kind === "player") return `${webUrl}/jugador?id=${encodeURIComponent(id)}`
-    return `${webUrl}/totw`
+    return `${webUrl}/totm`
 }
-const TOPIC_KIND: Record<string, string> = { match: "Partido", player: "Jugador", totw: "TOTW" }
+const TOPIC_KIND: Record<string, string> = { match: "Partido", player: "Jugador", totm: "TOTM" }
 const topicKind = (topic: string) => TOPIC_KIND[topic.split(":")[0]] ?? "Página"
 
 // ── Conexiones (oculto por defecto) ──
@@ -129,7 +129,7 @@ async function send() {
                     <ClubCrest :club="r.club" class="size-8" />
                     <div class="flex-1 min-w-0">
                         <p class="font-black truncate">{{ r.club.name }}</p>
-                        <p class="text-xs text-base-content/65">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTW<template v-if="r.background"> · {{ r.background }} en segundo plano</template><template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
+                        <p class="text-xs text-base-content/65">{{ r.watching.reduce((n, w) => n + w.count, 0) }} mirando una ficha o el TOTM<template v-if="r.background"> · {{ r.background }} en segundo plano</template><template v-if="r.bots"> · {{ r.bots }} {{ r.bots === 1 ? "robot" : "robots" }} aparte</template></p>
                     </div>
                     <span class="text-3xl font-black tabular-nums" :class="r.clients ? 'text-success' : 'text-base-content/65'">{{ r.clients }}</span>
                 </header>

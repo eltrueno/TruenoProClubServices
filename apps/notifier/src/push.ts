@@ -25,7 +25,7 @@ export interface PushJob {
 }
 
 /** Qué manda en el título cuando se juntan varias cosas */
-const PRIORITY: NotifyKind[] = ["match", "totw", "achievement", "streak", "teamStreak", "account", "admin"]
+const PRIORITY: NotifyKind[] = ["match", "totm", "achievement", "streak", "teamStreak", "account", "admin"]
 const clubLabel = (club: string) => club.charAt(0).toUpperCase() + club.slice(1)
 
 /** Lo de una cuenta y club que ha llegado a la vez, en uno solo */

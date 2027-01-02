@@ -1,0 +1,42 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/layout/PageHeader.astro";
+import TotmPage from "@components/totm/TotmPage.vue";
+import TotmSummary from "@components/seo/TotmSummary.astro";
+import { ALL_CLUBS } from "@/config/club";
+import { buildLatestTotm } from "@/lib/buildData";
+
+// /totm?mes=2027-01 (sin nada, el último publicado o el adelanto del de ahora): lo lee TotmPage. La imagen con el once la da
+// el api (Worker share-preview); la de aquí es la de por si acaso
+const crumbs = [{ name: "TOTM del derbi", path: "/totm" }];
+const clubs = ALL_CLUBS.map((c) => c.name);
+const latest = await buildLatestTotm();
+---
+
+<Layout
+	title={`TOTM del derbi · ${clubs.join(" contra ")}`}
+	isindex={false}
+	description={`El once del mes de los derbis entre ${clubs.join(" y ")}: los mejores de los dos clubes de Clubes Pro en un solo equipo, la estrella del mes y cuántos derbis ha ganado cada uno.`}
+	breadcrumb={crumbs}
+	ogImage="/og/totm.png"
+	ogImageAlt="TOTM del derbi"
+>
+	<div class="w-full max-w-6xl mx-auto px-2 sm:px-4 lg:px-8 py-8 lg:py-12 flex flex-col gap-6">
+		<PageHeader
+			title="TOTM del derbi"
+			eyebrow="Solo derbis"
+			crumbs={crumbs}
+			intro={`El once del mes contando solo los derbis: lo mejor de ${clubs.join(" y ")}, en el mismo equipo.`}
+		/>
+		<TotmPage client:only="vue">
+			<div slot="fallback" class="flex flex-col gap-5" aria-busy="true">
+				<div class="skeleton h-14 max-w-sm rounded-xl"></div>
+				<div class="grid lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+					<div class="skeleton h-52 rounded-box lg:col-start-2"></div>
+					<div class="skeleton aspect-[68/80] rounded-3xl lg:row-start-1"></div>
+				</div>
+			</div>
+		</TotmPage>
+		<noscript><TotmSummary totm={latest} /></noscript>
+	</div>
+</Layout>

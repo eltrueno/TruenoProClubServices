@@ -1,8 +1,8 @@
 import {
-    ADMIN_REQUESTS_PATH, EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, lastVoteDay, levelRewardsLabel, FIRST_STEPS_ACHIEVEMENT, marketNotificationPath, monthAwardName, raceValue, rewardsLabel, streakText, titleRankingPath,
+    ADMIN_REQUESTS_PATH, EVENT_KEYS, LEVELS, MARKET_NOTIFY_EVENTS, achievementPath, casePoints, decimal, isTotmPeriod, isTotmTitle, lastVoteDay, levelRewardsLabel, FIRST_STEPS_ACHIEVEMENT, marketNotificationPath, monthAwardName, raceValue, rewardsLabel, totmName, totmPath, totmTitleName, streakText, titleRankingPath,
     type IMarketNotifyRequest, type INotificationMarket,
     type EndedStreak, type IAccountEventPayload, type IAchievementEventPayload, type ILinkRequestEvent, type IPlayerMatchEvent, type ITeamStreakEvent,
-    type ITotwPlayerEvent, type NotificationBody, type Streak,
+    type ITotmPlayerEvent, type NotificationBody, type Streak,
 } from "@trueno-proclub-services/shared"
 import type { PushJob } from "./push.js"
 
@@ -14,7 +14,7 @@ import type { PushJob } from "./push.js"
  * - Logros e hitos (`player.achievement.unlock.*`, con el userId del dueño).
  * - Tu partido (`player.match`): el partido y tus rachas (en marcha y cortadas).
  * - Rachas del equipo (`team.streak`), a las cuentas del club.
- * - TOTW (`totw.player`): sales en el equipo de la semana.
+ * - TOTM del derbi (`totm.player`): sales en el once del mes o te llevas un premio de la cara B. De la comunidad: sale uno para los dos clubes.
  * - Tu cuenta (`account.update`): vínculo, solicitud rechazada, foto, nivel nuevo, títulos que ganas o te quitan,
  *   y la votación del jugador del mes (de la comunidad: `community`).
  * - Una solicitud de vinculación (`account.link.request`, `linkRequestDrafts`): a los admins, que los sabe el auth.
@@ -36,7 +36,8 @@ export interface PushUrls {
 /** Una notificación para una cuenta, antes de guardarla */
 export interface Draft {
     userId: string
-    notification: NotificationBody
+    /** las de antes del equipo de la semana (`totw`) se siguen leyendo, pero ya no salen */
+    notification: Exclude<NotificationBody, { kind: "totw" }>
     group: string | null
     /** null: no va por push (las rachas cortadas) */
     push: Omit<PushJob, "userId" | "kind"> | null
@@ -48,7 +49,7 @@ export const INBOX_KEYS = [
     "player.achievement.unlock.*",
     EVENT_KEYS.playerMatch,
     EVENT_KEYS.teamStreak,
-    EVENT_KEYS.totwPlayer,
+    EVENT_KEYS.totmPlayer,
     EVENT_KEYS.accountUpdate,
     EVENT_KEYS.linkRequest,
 ]
@@ -160,21 +161,22 @@ export function draftsFor(club: string, routingKey: string, content: unknown, ur
             const userIds = [...new Set((e.userIds ?? []).filter((id) => typeof id === "string" && id))]
             return streakDrafts(userIds, club, true, e.active ?? [], e.ended ?? [], null, `${web}/partidos`)
         }
-        case EVENT_KEYS.totwPlayer: {
-            const e = content as ITotwPlayerEvent
-            if (!e.userId || !e.playerId || !e.weekIso) return []
+        case EVENT_KEYS.totmPlayer: {
+            const { userId, ...data } = content as ITotmPlayerEvent
+            if (!userId || !data.playerId || !isTotmPeriod(data.period) || (data.joke && !isTotmTitle(data.joke))) return []
+            const url = `${web}${totmPath(data.period)}`, tag = `totm-${data.period}`
+            if (data.joke) return [{
+                userId, group: null, community: true,
+                notification: { kind: "totm", data },
+                push: { title: `🃏 Te llevas «${totmTitleName(data.joke, data.period)}»`, body: "Premio de la cara B del TOTM del derbi. El título ya es tuyo, si te atreves a llevarlo.", url, tag },
+            }]
             return [{
-                userId: e.userId, group: null,
-                notification: {
-                    kind: "totw",
-                    data: { playerId: e.playerId, playerName: e.playerName, weekIso: e.weekIso, weekNumber: e.weekNumber, position: e.position, avgRating: e.avgRating },
-                },
+                userId, group: null, community: true,
+                notification: { kind: "totm", data },
                 push: {
-                    title: "⭐ ¡Estás en el equipo de la semana!",
-                    body: `Semana ${e.weekNumber} en el ${clubLabel(club)} · media ${decimal(e.avgRating)}`,
-                    url: `${web}/totw?semana=${encodeURIComponent(e.weekIso)}`,
-                    tag: `totw-${club}-${e.weekIso}`,
-                    merge: { club, label: "⭐ Equipo de la semana" },
+                    title: data.star ? "⭐ ¡Eres la estrella del derbi!" : `⭐ ¡Estás en el ${totmName(data.period)}!`,
+                    body: `${data.star ? `${totmName(data.period)} · media` : "Media"} ${decimal(data.rating)} en los derbis del mes. Ponte su marco y su título.`,
+                    url, tag,
                 },
             }]
         }

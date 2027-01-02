@@ -14,10 +14,10 @@ const { NotificationModel } = await import("@trueno-proclub-services/shared/mode
 const store = await import("../src/store.js")
 const { sendDrafts } = await import("../src/inbox.js")
 
-const totw = (weekNumber: number) => ({ kind: "totw", data: { playerId: "p", playerName: "P", weekIso: "2026-W50", weekNumber, position: "forward", avgRating: 8 } }) as NotificationBody
-const draft = (userId: string, group: string | null = null, week = 50): Draft => ({ userId, group, notification: totw(week), push: { title: "t", body: "b", url: "/", tag: "x" } })
-const event = (over: Partial<EventContext> = {}): EventContext => ({ id: "ev1", key: "totw.player", attempt: 1, publishedAt: new Date(), firstFailedAt: null, manual: false, done: new Set(), ...over })
-const weeks = async (userId: string) => (await store.history(userId)).items.map((i) => (i.data as { weekNumber: number }).weekNumber)
+const totm = (week: number) => ({ kind: "totm", data: { playerId: "p", playerName: "P", period: `20${week}-01`, position: "forward", rating: 8, star: false } }) as NotificationBody
+const draft = (userId: string, group: string | null = null, week = 50): Draft => ({ userId, group, notification: totm(week), push: { title: "t", body: "b", url: "/", tag: "x" } })
+const event = (over: Partial<EventContext> = {}): EventContext => ({ id: "ev1", key: "totm.player", attempt: 1, publishedAt: new Date(), firstFailedAt: null, manual: false, done: new Set(), ...over })
+const weeks = async (userId: string) => (await store.history(userId)).items.map((i) => Number((i.data as { period: string }).period.slice(2, 4)))
 
 let pushes: PushJob[], delivered: string[], broken: Set<string>
 const deps: InboxDeps = {

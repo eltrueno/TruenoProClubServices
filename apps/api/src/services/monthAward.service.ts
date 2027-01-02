@@ -47,7 +47,7 @@ async function getSplit(period: string, candidates: ReturnType<typeof visible>, 
 }
 
 /** La foto y el aspecto de cada uno, jueguen o no en este club */
-async function getFaces(playerIds: string[]): Promise<(playerId: string) => MonthFace> {
+export async function getFaces(playerIds: string[]): Promise<(playerId: string) => MonthFace> {
     if (!playerIds.length) return () => ({ imageUrl: null, points: 0, look: lookOf(0) })
     const [images, appearances] = await Promise.all([ClubMemberService.getImages(playerIds), getAppearances({ playerIds }, "")])
     const byId = new Map(appearances.map((a) => [a.playerId, a]))

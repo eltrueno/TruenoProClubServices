@@ -1,7 +1,6 @@
 import { Router, Request, Response } from "express";
 import { getMatchImage } from "../services/match.service";
 import { getAchievementImage } from "../services/playerAchievement.service";
-import { getTotwByWeekImage, getLatestTotwImage } from "../services/totw.service";
 
 const router = Router();
 
@@ -23,14 +22,6 @@ router.post("/", async (req: Request, res: Response) => {
           throw new Error("playerId, type, and reached are required for player-achievement");
         }
         imageBuffer = await getAchievementImage(data.playerId, data.type as string, Number(data.reached));
-        break;
-
-      case 'totw':
-        if (data.week) {
-          imageBuffer = await getTotwByWeekImage(data.week, data.type as "best" | "worst");
-        } else {
-          imageBuffer = await getLatestTotwImage(data.type ? data.type as "best" | "worst" : "best");
-        }
         break;
 
       default:

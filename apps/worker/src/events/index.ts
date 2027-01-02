@@ -4,7 +4,6 @@ import { setupRpc } from "./rpc.js";
 import { NewMatchEvent } from "./newMatchEvent.producer.js";
 import { MilestoneEvent } from "./milestoneEvent.producer.js";
 import { UniqueAchievementEvent } from "./achievementEvent.producer.js";
-import { TOTWEvent } from "./totwEvent.producer.js";
 import { EVENT_KEYS, EVENT_QUEUES, STATS_RECALCULATE_ROUTING_KEY, type IStatsRecalculatePayload } from "@trueno-proclub-services/shared";
 import { onJobChange } from "../utils/jobs.js";
 import { handleStatsRecalculate } from "../services/voidMatches.service.js";
@@ -15,7 +14,6 @@ let mqManager: MqConnection
 let matchProducer: NewMatchEvent
 let milestoneProducer: MilestoneEvent
 let uniqueAchievementProducer: UniqueAchievementEvent
-let totwProducer: TOTWEvent
 
 export async function setupRabbitmqProducers() {
     mqManager = createMqConnection()
@@ -24,7 +22,6 @@ export async function setupRabbitmqProducers() {
     matchProducer = new NewMatchEvent(mqManager)
     milestoneProducer = new MilestoneEvent(mqManager)
     uniqueAchievementProducer = new UniqueAchievementEvent(mqManager)
-    totwProducer = new TOTWEvent(mqManager)
     // Para el notifier (panel admin en directo): cada cambio de estado de un trabajo del panel
     onJobChange((job) => { void mqManager.publish(EVENT_KEYS.workerJob, job) })
 }
@@ -66,7 +63,3 @@ export function getAchievementProducer() {
     return uniqueAchievementProducer;
 }
 
-export function getTOTWProducer() {
-    if (!totwProducer) throw new Error('TOTW Producer not initialized');
-    return totwProducer;
-}

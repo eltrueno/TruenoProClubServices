@@ -18,7 +18,7 @@ export type MatchResult = typeof MATCH_RESULTS[number]
 
 /**
  * Minutos de juego (en segundos, tiempo de partido) por debajo de los cuales algo no cuenta:
- * - un jugador que juega menos no suma ese partido a sus stats, medias, logros ni TOTW;
+ * - un jugador que juega menos no suma ese partido a sus stats, medias, logros ni TOTM;
  * - un partido en el que nadie (de ninguno de los dos equipos) llega es nulo: se guarda y se ve,
  *   pero no cuenta para nada. Ver `countsForPlayerStats` e `isShortMatch`.
  */
@@ -51,12 +51,10 @@ export const ACHIEVEMENT_METRICS = [
     "penaltyWin", "dnfWin", "fullSquadWin", "outnumberedWin", "playoffWin", "teamScorers", "oneNilSaves", "robbery",
     // --- de un partido: fechas señaladas ---
     "christmasMatch", "newYearMatch", "halloweenMatch", "leapDayMatch", "matchYear",
-    // --- equipo de la semana ---
-    "totwBest", "totwWorst",
     // --- de cuenta (los evalúa el worker con los datos del auth y los totales entre clubes) ---
     "playerLinked", "discordLinked", "twitchFollower", "twitchSub", "twitchSubHighTier", "fullPack", "accountAgeDays", "firstSteps",
     "clubsPlayed", "minGamesPerClub", "clubsScored", "minGoalsPerClub", "sameDayClubs",
-    "totalGamesPlayed", "totalGoalsScored", "totalAssists", "totalWins", "clubAchievements", "clubPoints"
+    "totalGamesPlayed", "totalGoalsScored", "totalAssists", "totalWins", "clubAchievements", "clubPoints", "totmAppearances"
 ] as const
 export type AchievementMetric = typeof ACHIEVEMENT_METRICS[number]
 
@@ -123,9 +121,6 @@ export const rarityFromPoints = (points: number): AchievementRarity =>
 export const ACHIEVEMENT_MODES = ["infinite", "unique"] as const
 export type AchievementMode = typeof ACHIEVEMENT_MODES[number]
 
-export const TOTW_TYPES = ["best", "worst"] as const
-export type TotwType = typeof TOTW_TYPES[number]
-
 /** Estados de una solicitud de vinculación cuenta ↔ jugador */
 export const LINK_REQUEST_STATUS = ["pending", "approved", "rejected"] as const
 export type LinkRequestStatus = typeof LINK_REQUEST_STATUS[number]
@@ -141,7 +136,8 @@ export const EVENT_KEYS = {
     matchNew: "match.new",
     achievementMilestone: "player.achievement.unlock.milestone",
     achievementOneTime: "player.achievement.unlock.onetime",
-    totwNew: "totw.new",
+    /** worker → bot y notifier: el TOTM del derbi de un mes, ya publicado (ITotmEvent). Cada worker lo publica en los suyos */
+    totmNew: "totm.new",
     /** api → bot y worker: han cambiado los ajustes del club (IClubSettings) */
     settingsChanged: "settings.changed",
     /** worker o ingest → notifier: un trabajo del panel ha cambiado de estado (IWorkerJob) */
@@ -158,8 +154,8 @@ export const EVENT_KEYS = {
     playerMatch: "player.match",
     /** worker → notifier: rachas del equipo tras un partido (ITeamStreakEvent) */
     teamStreak: "team.streak",
-    /** worker → notifier: un jugador vinculado sale en el TOTW (ITotwPlayerEvent) */
-    totwPlayer: "totw.player",
+    /** worker → notifier: un jugador vinculado sale en el TOTM del derbi (ITotmPlayerEvent) */
+    totmPlayer: "totm.player",
     /** notifier → notifier (todas las réplicas): una notificación nueva para una cuenta, a sus pestañas abiertas */
     notifierUser: "notifier.user",
     /** notifier → notifier (todas las réplicas): una cuenta ha marcado notificaciones como leídas */

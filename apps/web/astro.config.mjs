@@ -12,6 +12,8 @@ export default defineConfig({
   site: process.env.PUBLIC_SITE_URL,
   output: "static",
   trailingSlash: "never",
+  // El equipo de la semana ya no existe: los enlaces viejos llevan al del mes
+  redirects: { "/totw": "/totm" },
   build: {
     // /jugador.html en vez de /jugador/index.html: GitHub Pages sirve /jugador sin redirección con barra final
     format: "file",

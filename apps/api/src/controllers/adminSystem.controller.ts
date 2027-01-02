@@ -1,10 +1,12 @@
 import type { NextFunction, Request, Response } from "express"
+import { TOTM_NOTICE_MINUTES, parseTotmSchedule, totmName } from "@trueno-proclub-services/shared"
 import type { IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IWorkerJob, IWorkerStatus } from "@trueno-proclub-services/shared"
 import { RpcError } from "@trueno-proclub-services/mq"
 import { ClubMemberModel, LinkRequestModel, MatchModel, WorkerStatusModel, WORKER_STATUS_ID } from "@trueno-proclub-services/shared/models"
 import { ingestReplicaQueue, jobReplica } from "@trueno-proclub-services/shared/jobs"
 import { eventsEnabled, failedEvents, ingestRpc, listFailedEvents, rpc } from "../services/events.service.js"
 import { listAdminActions, logAdminAction } from "../services/adminAudit.service.js"
+import * as TotmService from "../services/totm.service.js"
 
 const ok = (res: Response, response: unknown) => res.json({ status: { code: 200, message: "Ok" }, response })
 const CLUB_ID = Number(process.env.CLUBID) || 0
@@ -221,25 +223,51 @@ async function applyMaintenance(req: Request, res: Response, next: NextFunction)
     }
 }
 
-/** GET /admin/totw/weeks: las últimas semanas acabadas, con su número de TOTW (null si no tiene) */
-async function getTotwWeeks(_req: Request, res: Response, next: NextFunction) {
+/** GET /admin/totm: los meses del TOTM del derbi que ya tocaba publicar */
+async function getTotms(_req: Request, res: Response, next: NextFunction) {
     try {
-        ok(res, await rpc.call("totw.weeks", undefined, { timeoutMs: 10_000 }))
+        ok(res, await rpc.call("totm.list", undefined, { timeoutMs: 10_000 }))
     } catch (err) {
         if (!sendRpcError(res, err)) next(err)
     }
 }
 
-/**
- * POST /admin/totw/:week/regenerate `{ announce? }`: rehace el TOTW de esa semana (aaaa-ss) con el
- * mismo número. `announce: true` lo vuelve a anunciar en Discord (por defecto no). Devuelve el trabajo.
- */
-async function regenerateTotw(req: Request, res: Response, next: NextFunction) {
+/** GET /admin/totm/schedule: cuándo sale el TOTM del derbi del mes en juego (`ITotmScheduleInfo`). Es de todos los clubes */
+async function getTotmSchedule(_req: Request, res: Response, next: NextFunction) {
     try {
-        const week = String(req.params.week)
+        ok(res, await TotmService.getSchedule())
+    } catch (err) {
+        next(err)
+    }
+}
+
+/** PUT /admin/totm/schedule `{ day, hour, minute }` (hora de Madrid): desde el mes en juego. 409 `TOTM_TOO_SOON` si faltan menos de 10 minutos para eso o ya ha pasado */
+async function putTotmSchedule(req: Request, res: Response, next: NextFunction) {
+    try {
+        const schedule = parseTotmSchedule(req.body)
+        if (!schedule) return next(new Error("ERROR_BAD_REQUEST"))
+        const saved = await TotmService.setSchedule(schedule, req.user?.id ?? null)
+        if (!saved) {
+            res.status(409).json({ status: { code: 409, message: "TOTM_TOO_SOON" }, message: `Tiene que ser dentro de ${TOTM_NOTICE_MINUTES} minutos o más` })
+            return
+        }
+        await logAdminAction(req, "totm.schedule", { target: saved.period, targetName: totmName(saved.period), details: { ...schedule, closesAt: saved.closesAt } })
+        ok(res, saved)
+    } catch (err) {
+        next(err)
+    }
+}
+
+/**
+ * POST /admin/totm/:period/redo `{ announce? }`: rehace el TOTM de ese mes (YYYY-MM, ya publicado). `announce: true`
+ * lo vuelve a anunciar en el Discord de este club (por defecto no). Devuelve el trabajo.
+ */
+async function redoTotm(req: Request, res: Response, next: NextFunction) {
+    try {
+        const period = String(req.params.period)
         const announce = req.body?.announce === true
-        const job = await rpc.call("totw.regenerate", { week, announce, requestedBy: req.user?.id ?? null })
-        await logAdminAction(req, "worker.totw", { target: week, targetName: job.label, details: { announce } })
+        const job = await rpc.call("totm.redo", { period, announce, requestedBy: req.user?.id ?? null })
+        await logAdminAction(req, "worker.totm", { target: period, targetName: job.label, details: { announce } })
         ok(res, job)
     } catch (err) {
         if (!sendRpcError(res, err)) next(err)
@@ -269,4 +297,4 @@ async function getLinkRequestHistory(req: Request, res: Response, next: NextFunc
     }
 }
 
-export { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory }
+export { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotms, getTotmSchedule, putTotmSchedule, redoTotm, getAudit, getLinkRequestHistory }

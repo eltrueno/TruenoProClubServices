@@ -29,7 +29,7 @@ export const finiteNumberOrUndefined = (value: unknown): number | undefined => {
 /**
  * Un jugador que juega menos de `MIN_SECONDS_PLAYED` (15') en un partido se guarda en el
  * partido para poder verlo, pero ese partido NO cuenta para sus stats, medias, logros ni
- * TOTW. Mismo criterio en worker y web.
+ * TOTM. Mismo criterio en worker y web.
  */
 export const countsForPlayerStats = (player: { secondsPlayed?: number | null }): boolean =>
     Number(player?.secondsPlayed) >= MIN_SECONDS_PLAYED
@@ -49,7 +49,7 @@ export const maxSecondsPlayed = (match: MatchLike): number => {
 /** Nadie de ninguno de los dos equipos llegó a `MIN_SECONDS_PLAYED`: el partido es nulo (si un admin no dice otra cosa) */
 export const isShortMatch = (match: MatchLike): boolean => maxSecondsPlayed(match) < MIN_SECONDS_PLAYED
 
-/** El partido cuenta para stats, logros, medias, TOTW y rachas (no es nulo) */
+/** El partido cuenta para stats, logros, medias, TOTM y rachas (no es nulo) */
 export const countsForStats = (match: { voided?: boolean | null }): boolean => !match?.voided
 
 /**

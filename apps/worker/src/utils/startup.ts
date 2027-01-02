@@ -6,6 +6,7 @@ import { migrateVoidMatches } from "../services/voidMatches.service.js";
 import { syncAccountAchievements } from "../services/accountAchievement.service.js";
 import { syncMonthVote } from "../services/monthAward.service.js";
 import { syncTitles, titlesDue } from "../services/titles.service.js";
+import { syncTotm, totmDelay } from "../services/totm.service.js";
 import { runExclusive } from "./exclusive.js";
 import { setWorkerStatus } from "../services/workerStatus.service.js";
 import { drainPending, markLegacyProcessed } from "../services/processor.service.js";
@@ -69,6 +70,7 @@ function startWorker() {
         if (!drained) await syncAccountAchievements(CLUBID)
         if (titlesDue()) await syncTitles(CLUBID)
         await syncMonthVote()
+        await syncTotm(CLUBID)
     }, "startup").catch((err: unknown) => {
         console.error("[Worker] Startup error:", err)
     })
@@ -81,7 +83,12 @@ function startWorker() {
             // Sin partidos nuevos, solo si ha cambiado el mes o hay un aviso esperando
             if (titlesDue()) await syncTitles(CLUBID)
             await syncMonthVote()
+            await syncTotm(CLUBID)
         }, "periodic").catch((err: unknown) => console.error("[Worker] Vuelta periódica:", err))
+        // El TOTM del derbi sale a su hora, no cuando toque la vuelta
+        void totmDelay(WORKER_INTERVAL * 1000).then((delay) => {
+            if (delay !== null) setTimeout(() => void runExclusive(() => syncTotm(CLUBID), "totm").catch((err: unknown) => console.error("[TOTM]", err)), delay)
+        }).catch((err: unknown) => console.error("[TOTM] No se sabe cuándo sale:", err))
     }, WORKER_INTERVAL * 1000)
 }
 

@@ -7,6 +7,7 @@ import HomeHero from "@components/home/HomeHero.astro";
 import ClubTicker from "@components/home/ClubTicker.vue";
 import ClubPulse from "@components/home/ClubPulse.vue";
 import PointsPodium from "@components/home/PointsPodium.vue";
+import TotmTeaser from "@components/home/TotmTeaser.vue";
 import TeamRecords from "@components/home/TeamRecords.vue";
 import ClubAwards from "@components/home/ClubAwards.vue";
 import SectionTitle from "@components/layout/SectionTitle.astro";
@@ -49,6 +50,7 @@ const [club, latestMatches, roster] = await Promise.all([buildClub(), buildLates
 			<SectionTitle num="02">Los mejores en cada cosa</SectionTitle>
 			<ClubAwards client:only="vue" />
 			<p class="mt-6 lg:mt-8 text-center"><a href="/ranking" class="btn btn-primary">Ver el ranking del mes</a></p>
+			<TotmTeaser client:visible={{ rootMargin: "600px" }} />
 		</section>
 
 		<!-- Podio de CasePuntos, con el nivel de cada uno; lleva al ranking de todos los clubes -->

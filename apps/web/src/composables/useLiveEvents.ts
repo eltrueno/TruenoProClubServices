@@ -37,7 +37,7 @@ import { loadPublicSettings, setPublicSettings } from "@/lib/publicSettings"
  */
 
 const NOTIFIER_URL = (import.meta.env.PUBLIC_NOTIFIER_URL || "").replace(/\/+$/, "")
-const TYPES: LiveEventType[] = ["match.new", "totw.new", "achievement", "notice", "presence", "broadcast", "notification", "notification.read", "stream"]
+const TYPES: LiveEventType[] = ["match.new", "totm.new", "achievement", "notice", "presence", "broadcast", "notification", "notification.read", "stream"]
 /** El notifier (también para pedir las notificaciones de la cuenta); vacío: no hay */
 export const notifierUrl = NOTIFIER_URL
 
@@ -65,7 +65,7 @@ const connectHandlers = new Set<(info: { user: boolean }) => void>()
 export const liveEnabled = !!NOTIFIER_URL
 
 // ── Presencia ──
-/** Lo que se está viendo ahora (`match:<id>`, `player:<id>`, `totw`) y cuántos lo ven (con uno mismo) */
+/** Lo que se está viendo ahora (`match:<id>`, `player:<id>`, `totm`) y cuántos lo ven (con uno mismo) */
 let topic: string | null = null
 let topicLabel: string | null = null
 let clientId: string | null = null
