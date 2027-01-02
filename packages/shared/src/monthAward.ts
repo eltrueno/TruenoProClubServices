@@ -4,7 +4,8 @@ import type { PlayerLook } from "./playerStyle.js"
 
 /**
  * «Jugador del mes»: uno solo entre todos los clubes, por votación de las cuentas con jugador vinculado. Los
- * primeros días de cada mes se vota el anterior; hasta que cierra solo se dice cuánta gente ha votado.
+ * primeros días de cada mes se vota el anterior; hasta que cierra se dice cuánta gente ha votado y cómo se
+ * reparten los votos, sin decir de quién es cada parte (`splitVotes`).
  *
  * Quien gana se queda para siempre el título de ese mes y, mientras no haya otro ganador, un marco que no se
  * consigue de otra forma. Las cifras salen de lo que deja el worker de cada club en `club_titles` (titles.ts).
@@ -16,6 +17,10 @@ export const MONTH_VOTE = {
     lastDay: 5,
     /** los avisos esperan a esta hora: abre y cierra a medianoche */
     noticeHour: 10,
+    /** votos para enseñar el reparto */
+    splitMin: 5,
+    /** votos nuevos para renovarlo, como mucho una vez al día */
+    splitNew: 3,
 } as const
 
 const HOUR = 3_600_000
@@ -39,6 +44,15 @@ export function voteWindow(period: string): { opensAt: number; closesAt: number 
 /** El mes que se está votando; null si no toca */
 export const votingPeriod = (now: Date | number = Date.now()): string | null =>
     localDay(Number(now) / 1000).day <= MONTH_VOTE.lastDay ? previousMonth(monthOf(now)) : null
+/**
+ * Para el <body>, antes de pintar: marca <html data-voting> los días en que se vota (lo mismo que `votingPeriod`, en
+ * texto porque va suelto en la página). Con las transiciones de Astro, otra vez en cada página
+ */
+export const VOTE_BOOT = `(() => {
+const mark = () => document.documentElement.toggleAttribute("data-voting", Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric" }).format(new Date())) <= ${MONTH_VOTE.lastDay});
+mark();
+document.addEventListener("astro:after-swap", mark);
+})()`
 /** El último mes cuya votación ya ha acabado */
 export const lastVotedPeriod = (now: Date | number = Date.now()): string => previousMonth(votingPeriod(now) ?? monthOf(now))
 /** «5 de enero»: el último día para votar */
@@ -88,11 +102,12 @@ export function monthCandidates(rows: readonly { clubId: number; clubName: strin
         .sort((a, b) => a.playerName.localeCompare(b.playerName, "es", { sensitivity: "base" }) || a.playerId.localeCompare(b.playerId))
 }
 
+type CastVote = { userId: string; candidateId: string }
 /**
- * El recuento. Solo valen los votos de cuentas que siguen teniendo jugador, y no a sí mismas: así, cambiar de
- * cuenta a mitad de votación no da dos votos. Empate: más veces MVP y, si no, mejor nota media.
+ * Los votos de cada candidato. Solo valen los de cuentas que siguen teniendo jugador, y no a sí mismas: así, cambiar
+ * de cuenta a mitad de votación no da dos votos
  */
-export function countMonthVotes(candidates: readonly MonthCandidate[], votes: readonly { userId: string; candidateId: string }[], playerOf: ReadonlyMap<string, string>): { winner: MonthWinner | null; voters: number } {
+function tally(candidates: readonly Pick<MonthCandidate, "playerId">[], votes: readonly CastVote[], playerOf: ReadonlyMap<string, string>) {
     const count = new Map(candidates.map((c) => [c.playerId, 0]))
     let voters = 0
     for (const { userId, candidateId } of votes) {
@@ -101,6 +116,29 @@ export function countMonthVotes(candidates: readonly MonthCandidate[], votes: re
         count.set(candidateId, count.get(candidateId)! + 1)
         voters += 1
     }
+    return { count, voters }
+}
+
+/** Cómo se reparten los votos, sin decir de quién es cada parte */
+export interface MonthVoteSplit {
+    /** qué parte de los votos tiene cada candidato con alguno (%), de más a menos */
+    shares: number[]
+    /** votos repartidos */
+    voters: number
+}
+/**
+ * El reparto, anónimo; null si aún hay pocos votos o van todos a uno. No se enseña en directo: bastaría con cambiar el
+ * voto y mirar qué parte se mueve. El api guarda uno y lo renueva de vez en cuando (MONTH_VOTE.splitNew)
+ */
+export function splitVotes(candidates: readonly Pick<MonthCandidate, "playerId">[], votes: readonly CastVote[], playerOf: ReadonlyMap<string, string>): MonthVoteSplit | null {
+    const { count, voters } = tally(candidates, votes, playerOf)
+    const counts = [...count.values()].filter(Boolean).sort((a, b) => b - a)
+    return voters < MONTH_VOTE.splitMin || counts.length < 2 ? null : { shares: counts.map((n) => Math.round((n / voters) * 1000) / 10), voters }
+}
+
+/** El recuento. Empate: más veces MVP y, si no, mejor nota media */
+export function countMonthVotes(candidates: readonly MonthCandidate[], votes: readonly CastVote[], playerOf: ReadonlyMap<string, string>): { winner: MonthWinner | null; voters: number } {
+    const { count, voters } = tally(candidates, votes, playerOf)
     const [first] = candidates.map((c) => ({ ...c, votes: count.get(c.playerId)! })).filter((c) => c.votes)
         .sort((a, b) => b.votes - a.votes || b.motm - a.motm || b.rating - a.rating || b.games - a.games || a.playerId.localeCompare(b.playerId))
     return { winner: first ?? null, voters }
@@ -145,7 +183,17 @@ export type IMonthWinner = MonthWinner & MonthFace & { period: string; /** votos
 /** `GET /player-of-the-month`: igual en el api de todos los clubes */
 export interface IMonthAward {
     /** la votación abierta ahora; null si no toca */
-    voting: { period: string; /** ISO */ opensAt: string; closesAt: string; /** cuánta gente ha votado */ voters: number; candidates: IMonthCandidate[] } | null
+    voting: {
+        period: string
+        /** ISO */
+        opensAt: string
+        closesAt: string
+        /** cuánta gente ha votado */
+        voters: number
+        /** el reparto anónimo y de cuándo es (ISO); null: aún hay pocos votos. Falta en un api sin actualizar */
+        split?: (MonthVoteSplit & { at: string }) | null
+        candidates: IMonthCandidate[]
+    } | null
     /** la siguiente en abrir */
     next: { period: string; opensAt: string }
     /** acaba de cerrar y se está contando; null si no */

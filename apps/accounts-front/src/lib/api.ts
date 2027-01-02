@@ -1,6 +1,6 @@
 import type { INotificationHistory, INotifyPrefs, INotifyPrefsPatch, IPushDevice, IPushSendResult, IPushState } from "@trueno-proclub-services/shared"
 import type { IFoundPlayer, IHiddenPlayer, IMyVisibility } from "@trueno-proclub-services/shared"
-import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
+import type { ApiResponse, IPlayerProfile, IAccountAchievements, IAchievementDefinitionWithStats, IAdminAuditEntry, IAdminStatus, IAdminBotHealth, IAdminIngestHealth, IAdminWorkerHealth, IClubMember, IClubSettings, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IFailedEvent, IWorkerJob, IClubMemberAdminPatch, ILinkRequest, IMatch, IMonthAward, IMonthDetails, IMyMonthVote, IFirstSteps, VisitStep, IMyPlayerStyle, IPlayerStyle, IPublicUser, IRanking, ImageScope, UserRole } from "@trueno-proclub-services/shared"
 import { AUTH_URL, CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 
 /** Error de cualquier llamada: `code` estable (TWITCH_TOKEN_EXPIRED, ALREADY_LINKED…) + `httpStatus` */
@@ -175,6 +175,8 @@ export const clubApi = (club: ClubLink) => {
         markStep: (step: VisitStep) => api<IFirstSteps>("/members/me/steps", { method: "POST", body: { step } }),
         /** Jugador del mes, por votación: la abierta y quién lo ha sido (público). Ver lib/monthAward */
         monthAward: () => api<IMonthAward>("/player-of-the-month"),
+        /** Los candidatos por puesto y por club */
+        monthDetails: () => api<IMonthDetails>("/player-of-the-month/candidates"),
         myVote: () => api<IMyMonthVote>("/player-of-the-month/vote"),
         vote: (playerId: string) => api<IMyMonthVote>("/player-of-the-month/vote", { method: "PUT", body: { playerId } }),
         myLinkRequest: () => api<ILinkRequest | null>("/members/me/link-request"),

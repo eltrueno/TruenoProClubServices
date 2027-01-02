@@ -454,7 +454,7 @@ watch(loading, (l) => {
 
     <div v-else class="w-full text-left lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
         <!-- ═══ Lateral: el club (vale para todas las secciones del club) y las secciones ═══ -->
-        <aside class="lg:sticky lg:top-4 lg:self-start flex flex-col gap-4 mb-4 lg:mb-0">
+        <aside class="lg:sticky lg:top-[calc(1rem+var(--vote-h,0px))] lg:self-start flex flex-col gap-4 mb-4 lg:mb-0">
             <div class="flex items-center justify-between gap-3">
                 <h1 class="text-2xl font-black tracking-tight">Panel admin</h1>
                 <button class="btn btn-sm btn-ghost btn-square" :disabled="loading" title="Recargar" aria-label="Recargar" @click="load">

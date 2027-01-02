@@ -13,7 +13,6 @@ import FirstStepsCard from "./account/FirstStepsCard.vue"
 import MyPlayerCard from "./account/MyPlayerCard.vue"
 import AchievementsCard from "./account/AchievementsCard.vue"
 import PrivacyCard from "./account/PrivacyCard.vue"
-import VoteNotice from "./VoteNotice.vue"
 import NotificationsCard from "./account/NotificationsCard.vue"
 import DangerZoneCard from "./account/DangerZoneCard.vue"
 import Toaster from "./ui/Toaster.vue"
@@ -93,7 +92,6 @@ watch(showSteps, (show) => { if (show && asked) scrollToHash() }, { once: true }
         <div v-if="showSteps && phase" id="primeros-pasos" tabindex="-1" class="scroll-mt-20 focus:outline-none">
             <FirstStepsCard :id="stage === 'none' ? 'mi-jugador' : undefined" tabindex="-1" class="scroll-mt-20 focus:outline-none" :phase="phase" :stage="stage" :steps="steps" :player="stepsPlayer" @close="closeSteps" />
         </div>
-        <VoteNotice />
         <!-- Solo en las primeras semanas de la cuenta, y se puede cerrar -->
         <SupportProjectCard />
         <ConnectionsCard id="conexiones-card" tabindex="-1" class="scroll-mt-20 focus:outline-none" />

@@ -8,8 +8,8 @@ import mongoose from "mongoose"
 
 const mongod = await MongoMemoryServer.create()
 process.env.CLUBID = "1"
-const { ClubMemberModel, ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel } = await import("@trueno-proclub-services/shared/models")
-const { castVote, computeMonthAward, getMyVote } = await import("../src/services/monthAward.service.js")
+const { ClubMemberModel, ClubTitlesModel, MonthAwardModel, MonthVoteModel, PlayerIdentityModel, clearHiddenPlayers } = await import("@trueno-proclub-services/shared/models")
+const { castVote, computeMonthAward, computeMonthDetails, getMyVote } = await import("../src/services/monthAward.service.js")
 const { getMine, setMine } = await import("../src/services/playerStyle.service.js")
 const { getClubPeriod } = await import("../src/services/titles.service.js")
 const { getAppearances } = await import("../src/services/styleCatalog.service.js")
@@ -45,6 +45,25 @@ describe("votación", () => {
         expect(Object.keys((await getClubPeriod(1, "2026-12"))!)).toEqual(["period", "games", "races"])
     })
 
+    it("el detalle de los candidatos, sin los ocultos ni quien tenga un club sin recalcular", async () => {
+        const detail = (games: number, position: string, o = {}) => {
+            const sums = { games, wins: games, ties: 0, losses: 0, minutes: games * 90, goals: 1, assists: 0, shots: 2, passesMade: 10, passesSuccess: 8, tacklesMade: 4, tacklesSuccess: 1, motm: 0, redCards: 0, cleanSheets: 2, goalsConceded: 3, saves: 5, ratingSum: games * 7, ...o }
+            return { total: sums, positions: { [position]: sums }, best: null }
+        }
+        await ClubTitlesModel.deleteMany({})
+        await ClubTitlesModel.collection.insertMany([
+            month(1, "Casemuro City", [p("1", 12, { detail: detail(12, "goalkeeper") }), p("3", 5, { detail: detail(5, "defender") }), p("4", 7, { detail: detail(7, "forward") }), p("5", 9, { detail: detail(9, "forward") })]),
+            month(2, "Casemuro United", [p("2", 9), p("3", 6, { detail: detail(6, "goalkeeper", { ratingSum: 54 }) })]),
+        ] as any[])
+        await PlayerIdentityModel.collection.insertOne({ playerId: "5", hidden: { at: new Date(), by: null, name: "j5" } } as any)
+        clearHiddenPlayers()
+        const { period, candidates } = await computeMonthDetails(OPEN)
+        expect([period, candidates.map((c) => c.playerId)]).toEqual(["2026-12", ["1", "3"]])
+        expect(candidates[1]).toMatchObject({ total: { games: 11, saves: 10, rating: 8.09 }, positions: [{ position: "goalkeeper", games: 6, rating: 9 }, { position: "defender", games: 5, rating: 7 }], clubs: [{ clubId: 2, name: "Casemuro United", games: 6 }, { clubId: 1, games: 5 }] })
+        expect(await computeMonthDetails(SHUT)).toEqual({ period: null, candidates: [] })
+        clearHiddenPlayers()
+    })
+
     it("un voto por cuenta, que se puede cambiar, y no a uno mismo, ni sin jugador, ni a quien no llega", async () => {
         expect(await castVote("u1", "2", OPEN)).toMatchObject({ candidateId: "2", voters: 1 })
         await Promise.all([castVote("u1", "3", OPEN), castVote("u1", "3", OPEN), castVote("u2", "3", OPEN), castVote("u2", "3", OPEN)])
@@ -57,6 +76,30 @@ describe("votación", () => {
         // Al soltar el jugador (o borrar la cuenta) se va su voto
         await unlinkUser("u1")
         expect(await MonthVoteModel.countDocuments()).toBe(1)
+    })
+
+    it("el reparto, sin nombres, y que no se mueve al cambiar un voto", async () => {
+        const at = (day: number, hour = 12) => new Date(Date.UTC(2027, 0, day, hour))
+        const voters = Array.from({ length: 9 }, (_, i) => `v${i}`)
+        await PlayerIdentityModel.collection.insertMany(voters.map((userId, i) => ({ playerId: `10${i}`, userId })) as any[])
+        const vote = (from: number, to: number, candidate: string, now: Date) => Promise.all(voters.slice(from, to).map((v) => castVote(v, candidate, now)))
+        const split = async (now: Date) => (await computeMonthAward(now)).voting!.split
+        await vote(0, 4, "1", at(1))
+        expect(await split(at(1))).toBeNull()
+        await vote(4, 5, "2", at(1))
+        // Los dos api a la vez: el mismo
+        const first = { shares: [80, 20], voters: 5, at: at(1).toISOString() }
+        expect(await Promise.all([split(at(1)), split(at(1))])).toEqual([first, first])
+        expect(JSON.stringify((await MonthAwardModel.findOne().lean())!.split)).not.toMatch(/playerId|v\d/)
+        // Cambiar el voto no lo mueve, ni ese día ni al siguiente con dos votos nuevos
+        await vote(0, 1, "3", at(1)); await vote(5, 7, "2", at(2))
+        expect([await split(at(1, 20)), await split(at(2))]).toEqual([first, first])
+        await vote(7, 8, "2", at(2))
+        expect(await split(at(2))).toEqual({ shares: [50, 37.5, 12.5], voters: 8, at: at(2).toISOString() })
+        // Ya no se guarda más ese día, y el worker la sigue viendo sin contar
+        await vote(8, 9, "2", at(2))
+        expect((await split(at(2, 20)))!.voters).toBe(8)
+        expect((await MonthAwardModel.findOne().lean())!.closedAt).toBeNull()
     })
 
     it("al cerrar, primero contando y luego el ganador", async () => {

@@ -1,9 +1,9 @@
 import {
     TITLE_RACES, isClosed, maskHidden, monthOf, raceTitleName, titlePeriods,
-    type AccountEventKind, type IAccountEventTitle, type IMatch, type ITitlePeriod, type TitleHolder, type TitleRaceKey,
+    type AccountEventKind, type IAccountEventTitle, type IMatch, type ITitlePeriod, type TitleHolder, type TitleRaceKey, type TitleSource,
 } from "@trueno-proclub-services/shared"
 import { ClubTitlesModel, MatchModel, hiddenPlayerIds, type TitleNoticeState } from "@trueno-proclub-services/shared/models"
-import { ourSide } from "./matchAnnouncement.js"
+import { ourSide, theirSide } from "./matchAnnouncement.js"
 import { publishTitleNotices } from "./notifyEvents.js"
 
 /**
@@ -65,16 +65,22 @@ export function titleNotices({ period, races }: Pick<ITitlePeriod, "period" | "r
 let due = { month: "", at: 0 }
 export const titlesDue = (now = new Date()) => monthOf(now) !== due.month || now.getTime() >= due.at
 
+/** Un partido como lo mira `titlePeriods`: los nuestros y contra quién */
+export function titleSource(m: IMatch): TitleSource {
+    const us = ourSide(m), them = theirSide(m)
+    return { matchId: m.matchId, timestamp: m.timestamp, result: m.result, rival: them.name, score: [us.matchStats?.goals ?? 0, them.matchStats?.goals ?? 0], players: us.players ?? [] }
+}
+
 /** Los calcula, los guarda y devuelve los avisos que tocan */
 export async function computeTitles(clubId: number, now = new Date()): Promise<TitleNotice[]> {
-    const player = Object.fromEntries(["playerId", "playerName", "position", "secondsPlayed", "rating", "passesSuccess", "goals", "assists", "cleanSheet", "manOfTheMatch", "redCards"]
+    const player = Object.fromEntries(["playerId", "playerName", "position", "secondsPlayed", "rating", "passesSuccess", "goals", "assists", "cleanSheet", "manOfTheMatch", "redCards", "shots", "passesMade", "tacklesMade", "tacklesSuccess", "goalsConceded", "saves"]
         .flatMap((f) => [[`localClub.players.${f}`, 1], [`awayClub.players.${f}`, 1]]))
     const [matches, saved] = await Promise.all([
-        MatchModel.find({ voided: { $ne: true } }, { _id: 0, timestamp: 1, localTeam: 1, "localClub.name": 1, "awayClub.name": 1, ...player }).sort({ timestamp: 1 }).lean<IMatch[]>(),
+        MatchModel.find({ voided: { $ne: true } }, { _id: 0, matchId: 1, timestamp: 1, result: 1, localTeam: 1, "localClub.name": 1, "awayClub.name": 1, "localClub.matchStats.goals": 1, "awayClub.matchStats.goals": 1, ...player }).sort({ timestamp: 1 }).lean<IMatch[]>(),
         ClubTitlesModel.find({ clubId }, { _id: 0, period: 1, notices: 1 }).lean(),
     ])
     const last = matches.at(-1)
-    const periods = titlePeriods(matches.map((m) => ({ timestamp: m.timestamp, players: ourSide(m).players ?? [] })))
+    const periods = titlePeriods(matches.map(titleSource))
     const clubName = last ? ourSide(last).name : ""
     const before = new Map(saved.map((s) => [s.period, s.notices ?? {}]))
 

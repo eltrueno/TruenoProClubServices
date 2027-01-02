@@ -44,7 +44,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
 
 <!-- Con nombre propio y sin animación en el cambio de página: se queda quieto (no parpadea con el
      fundido del resto) y solo cambia lo que cambie de una página a otra -->
-<nav class:list={["navbar min-w-full sticky top-0 rounded-b-md shadow-md z-50", navTheme]} data-scrolled="false" transition:name="site-nav" transition:animate="none">
+<nav class:list={["navbar min-w-full sticky top-[var(--vote-h,0px)] rounded-b-md shadow-md z-50", navTheme]} data-scrolled="false" transition:name="site-nav" transition:animate="none">
     <!-- Escudo sobre disco blanco (se despega de cualquier fondo de nav: rojo, marfil u oscuro) y, en su
          esquina, el del otro club enlazando a su web. La animación del index va en el conjunto -->
     <div class="club-logo shrink-0 relative" class:list={[{ "logo-anim": isindex }]}>
@@ -125,7 +125,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
 
 <script>
     import { watch } from "vue";
-    import { NAV_HIDE_MQ } from "../../lib/navOffset";
+    import { NAV_HIDE_MQ, navHeight } from "../../lib/navOffset";
     import { useStream } from "../../composables/useStream";
 
     // «En directo» bajo el escudo mientras hay directo (también tras cambiar de página: el menú es otro)
@@ -218,12 +218,12 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     }
     addEventListener("scroll", updateScrolled, { passive: true });
 
-    // Alto del menú en --nav-h, para las barras que van pegadas debajo (--nav-top en global.css)
+    // Alto del menú (y de la franja de la votación, si está) en --nav-h, para las barras que van pegadas debajo (--nav-top en global.css)
     let navObserver: ResizeObserver | null = null;
     function measureNav() {
         const nav = document.querySelector<HTMLElement>("nav.navbar");
         if (!nav) return;
-        const apply = () => document.documentElement.style.setProperty("--nav-h", `${nav.offsetHeight}px`);
+        const apply = () => document.documentElement.style.setProperty("--nav-h", `${navHeight()}px`);
         apply();
         navObserver?.disconnect();
         navObserver = new ResizeObserver(apply);
@@ -325,6 +325,8 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
         translate: 0 -0.25rem;
         transition: opacity 0.15s, translate 0.15s, visibility 0.15s;
     }
+    /* En el móvil, un poco a la izquierda: si no, se sale por el borde */
+    @media (width < 40rem) { .nav-menu { left: -0.75rem; } }
     .nav-drop[data-open] .nav-menu,
     .nav-drop:has(:focus-visible) .nav-menu { opacity: 1; visibility: visible; translate: 0 0; }
     @media (hover: hover) {
@@ -362,7 +364,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     /* Escondido al bajar (móvil y tablet; ver updateHidden): sube entero, sombra incluida */
     @media (max-width: 1023.98px) {
         :global([data-nav-hidden]) .navbar {
-            translate: 0 calc(-100% - 2.5rem);
+            translate: 0 calc(-100% - 2.5rem - var(--vote-h, 0px));
         }
     }
     @media (prefers-reduced-motion: reduce) {

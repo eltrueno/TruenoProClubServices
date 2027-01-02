@@ -471,11 +471,11 @@
 }
 
 /*
- * Lo que tapa el menú de arriba: su alto (--nav-h, lo mide Navbar.astro) o 0 cuando en móvil se
+ * Lo que tapa el menú de arriba: su alto (--nav-h, lo mide Navbar.astro, con la franja de la votación) o solo la franja cuando en móvil se
  * esconde al bajar (data-nav-hidden en <html>). Las barras pegadas bajo el menú usan --nav-top.
  */
 :root { --nav-top: var(--nav-h, 4rem); }
-:root[data-nav-hidden] { --nav-top: 0px; }
+:root[data-nav-hidden] { --nav-top: var(--vote-h, 0px); }
 
 /* ── Cabecera de la ficha de jugador (PlayerDetail y su esqueleto, iguales al píxel) ──
    Como el jugador del momento de la portada: banda del color del club oscura en los dos temas */
