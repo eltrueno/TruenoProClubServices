@@ -150,7 +150,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
 </script>
 
 <template>
-    <div class="max-w-5xl mx-auto">
+    <div>
         <header class="mb-5">
             <h1 class="text-3xl sm:text-4xl font-black tracking-tight">Editar perfil</h1>
             <p class="text-base-content/75 mt-1">Cómo se ve tu jugador en las webs de todos los clubes.</p>
@@ -173,7 +173,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", onLeave))
 
         <div v-else class="grid lg:grid-cols-[22rem_minmax(0,1fr)] gap-6 items-start">
             <!-- Vista previa: en móvil, la cabecera pegada arriba; en escritorio, además la carta y las fotos pequeñas -->
-            <section class="sticky top-2 lg:top-6 z-20" aria-label="Vista previa">
+            <section class="sticky top-[calc(0.5rem+var(--vote-h,0px))] lg:top-[calc(1.5rem+var(--vote-h,0px))] z-20" aria-label="Vista previa">
                 <div class="preview preview-banner relative isolate overflow-hidden rounded-2xl h-36 lg:h-44 text-white shadow-xl">
                     <img v-if="look.background" :src="backgroundUrl(look.background, 'panel')" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
                     <img :src="player.image || PLAYER_PLACEHOLDER" alt="" class="photo-shadow-lg preview-photo absolute left-0 bottom-0 -z-10 h-full w-1/2 object-cover object-top" @error="onPlayerImageError" />

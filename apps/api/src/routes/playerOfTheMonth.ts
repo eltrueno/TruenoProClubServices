@@ -16,6 +16,18 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
     }
 })
 
+/** Los candidatos con detalle: por puesto y por club */
+router.get("/candidates", async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+        const response = await MonthAwardService.getMonthDetails()
+        res.set("Cache-Control", "public, max-age=30")
+        res.json({ status: { code: 200, message: "Ok" }, response })
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_MONTH_AWARD"))
+    }
+})
+
 router.get("/vote", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
     try {
         res.set("Cache-Control", "private, no-store")

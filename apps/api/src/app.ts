@@ -134,7 +134,8 @@ app.get("/", async function (req, res) {
             },
             {
                 "/player-of-the-month": [
-                    { "/": "Community vote: open ballot with its candidates, current player of the month and past winners" }
+                    { "/": "Community vote: open ballot with its candidates, current player of the month and past winners" },
+                    { "/candidates": "Candidates of the open ballot in detail: totals, by position, by club and best match" }
                 ]
             },
             {

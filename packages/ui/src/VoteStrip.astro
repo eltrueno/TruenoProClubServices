@@ -1,0 +1,61 @@
+---
+/**
+ * Franja fija arriba del todo mientras se vota al jugador del mes, en todas las páginas de las webs de los clubes y de
+ * accounts. Entera lleva a votar. Las webs son estáticas: si toca o no lo dice el navegador antes de pintar
+ * (VOTE_BOOT pone `data-voting` en <html>), así que no mueve la página al cargar ni pide nada al api.
+ *
+ * Su alto está en `--vote-h` (solo mientras se ve): lo que se pega arriba se pone debajo con él.
+ */
+import { VOTE_BOOT } from "@trueno-proclub-services/shared";
+
+interface Props { href: string }
+const { href } = Astro.props;
+---
+
+<a id="vote-strip" href={href} class="vote-strip">
+	<svg class="star" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.4 5.6 6 .5-4.6 4 1.4 5.9-5.2-3.2-5.2 3.2 1.4-5.9-4.6-4 6-.5z" /></svg>
+	<span class="what">Vota al jugador del mes<span class="wide" data-vote-month></span></span>
+	<span class="when"><span data-vote-left></span><span class="wide" data-vote-midnight></span></span>
+	<span class="go wide" aria-hidden="true">Votar</span>
+</a>
+<script is:inline set:html={VOTE_BOOT}></script>
+
+<script>
+	import { monthWord, voteTimeLeft, votingPeriod } from "@trueno-proclub-services/shared";
+	/** El mes y lo que queda. En el móvil, lo justo */
+	function paint() {
+		const period = votingPeriod();
+		const strip = document.getElementById("vote-strip");
+		if (!period || !strip) return;
+		const [left, midnight] = voteTimeLeft().split(/(?= a medianoche)/);
+		strip.querySelector("[data-vote-month]")!.textContent = ` de ${monthWord(period)}`;
+		strip.querySelector("[data-vote-left]")!.textContent = left!;
+		strip.querySelector("[data-vote-midnight]")!.textContent = midnight ?? "";
+	}
+	paint();
+	// Con las transiciones de página (webs de los clubes), la franja es nueva en cada una
+	document.addEventListener("astro:after-swap", paint);
+</script>
+
+<style is:global>
+	:root[data-voting] { --vote-h: 2.25rem; }
+	.vote-strip { display: none; }
+	:root[data-voting] .vote-strip {
+		position: sticky; top: 0; z-index: 51; flex-shrink: 0;
+		display: flex; align-items: center; justify-content: center; gap: 0.625rem;
+		height: var(--vote-h); padding: 0 0.75rem;
+		background: linear-gradient(90deg, #0a0f1d, #123a9c 35% 65%, #0a0f1d); color: #fff;
+		font-size: 0.875rem; line-height: 1; white-space: nowrap;
+		view-transition-name: vote-strip;
+	}
+	.vote-strip .star { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+	.vote-strip .what { font-weight: 800; }
+	.vote-strip .when { color: rgb(255 255 255 / 0.85); font-weight: 600; }
+	.vote-strip .go { border-radius: 9999px; background: #fff; color: #0a0f1d; padding: 0.3125rem 0.75rem; font-size: 0.8125rem; font-weight: 800; }
+	.vote-strip:hover .what { text-decoration: underline; text-underline-offset: 3px; }
+	.vote-strip:focus-visible { outline: 2px solid #fff !important; outline-offset: -3px !important; }
+	@media (width < 40rem) { .vote-strip .wide { display: none; } }
+	/* Al cambiar de página se queda quieta, como el menú */
+	::view-transition-group(vote-strip), ::view-transition-new(vote-strip) { animation: none; }
+	::view-transition-old(vote-strip) { display: none; }
+</style>

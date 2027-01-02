@@ -231,7 +231,7 @@ import { reducedMotion } from "@/lib/fx"
     // Segunda barra pegada debajo (controles de Estadísticas, "vs" del Comparador): la de pestañas se une a ella
     import { subBarActive } from "@/composables/useStickySubBar";
     import PlayerDetailSkeleton from "./PlayerDetailSkeleton.vue";
-    import { navTop, navTopFor } from '@/lib/navOffset'
+    import { navHeight, navTop, navTopFor } from '@/lib/navOffset'
     import EmptyState from "@/components/ui/EmptyState.vue"
     import LevelBadge from "@trueno-proclub-services/ui/levels/LevelBadge.vue"
     import { useRanking } from "@/composables/useRanking"
@@ -299,7 +299,7 @@ import { reducedMotion } from "@/lib/fx"
     /** Alto del menú de arriba (también sticky): la barra se pega justo debajo */
     let navH = 64
     const measureNav = () => {
-        navH = document.querySelector<HTMLElement>('nav.navbar')?.offsetHeight ?? 64
+        navH = navHeight()
         document.documentElement.style.setProperty('--nav-h', `${navH}px`)
     }
     const smooth = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth')

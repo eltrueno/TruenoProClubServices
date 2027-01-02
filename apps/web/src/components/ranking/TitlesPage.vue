@@ -13,7 +13,6 @@ import MonthAwardSection from "./MonthAwardSection.vue"
 import MonthPicker from "./MonthPicker.vue"
 import TitleRaceCard from "./TitleRaceCard.vue"
 import TitlesHelp from "./TitlesHelp.vue"
-import VoteBanner from "./VoteBanner.vue"
 import { useAuth } from "@/composables/useAuth"
 import { useMembers } from "@/composables/useMembers"
 import { useMonthAward } from "@/composables/useMonthAward"
@@ -115,7 +114,6 @@ watch(race, showRace, { flush: "post" })
 
 <template>
     <div class="flex flex-col gap-10 lg:gap-14">
-        <VoteBanner class="-mb-4 lg:-mb-8" />
         <!-- Un bloque con su barra de filtros, como el de plantilla; en el móvil, hasta los bordes para no perder ancho -->
         <div id="titulos" class="scroll-mt-[var(--nav-h,4rem)] flex flex-col gap-5 rounded-3xl bg-(--block-bg) max-sm:-mx-2 px-2 sm:px-3 lg:px-5 pb-4 lg:pb-6
             [--block-bg:color-mix(in_oklab,var(--color-base-200)_50%,var(--color-base-100))]
