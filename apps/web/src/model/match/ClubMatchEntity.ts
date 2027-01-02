@@ -1,4 +1,4 @@
-import { countsForStats, type IMatch, type MatchResult, type MatchType, type MatchVoidedBy } from "@trueno-proclub-services/shared"
+import { countsForStats, type IMatch, type IMatchListItem, type IMatchListPlayer, type MatchResult, type MatchType, type MatchVoidedBy } from "@trueno-proclub-services/shared"
 import MatchPlayerEntity from "./MatchPlayerEntity"
 import { CLUB } from "@/config/club"
 
@@ -22,6 +22,18 @@ export interface ClubMatchSide {
     players: MatchPlayerEntity[]
 }
 
+/** Un partido de las listas: de cada jugador, solo lo que trae `view=list`, y del rival solo goleadores y MVP */
+export type ListPlayer = Pick<MatchPlayerEntity, keyof IMatchListPlayer | "minutesPlayed" | "played">
+export type ListSide = Omit<ClubMatchSide, "players"> & { players: ListPlayer[] }
+export type ClubMatchListEntity = Omit<ClubMatchEntity, "localClub" | "awayClub" | "ourClub" | "opponentClub"> & {
+    localClub: ListSide
+    awayClub: ListSide
+    readonly ourClub: ListSide
+    readonly opponentClub: ListSide
+}
+/** Es la misma clase: lo que falta de cada jugador lo vigilan los tipos */
+export const toListEntity = (m: IMatchListItem): ClubMatchListEntity => new ClubMatchEntity(m as unknown as IMatch)
+
 export default class ClubMatchEntity implements IMatch {
     matchId!: number
     matchType!: MatchType
@@ -35,6 +47,8 @@ export default class ClubMatchEntity implements IMatch {
     /** nulo: se enseña, pero no cuenta para rachas, récords ni stats (ver IMatch.voided) */
     voided?: boolean
     voidedBy?: MatchVoidedBy | null
+    /** hubo prórroga: solo viene en las listas (en un partido suelto sale de los minutos, `hasExtraTime`) */
+    extraTime?: boolean
 
     constructor(match: IMatch) {
         Object.assign(this, match)

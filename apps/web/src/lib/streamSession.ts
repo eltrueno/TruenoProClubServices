@@ -1,10 +1,10 @@
-import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 
 /** Lo que lleva el club en un directo (LiveNow). Sin red ni Vue: tiene tests */
 export interface StreamPlayer { playerId: string; name: string; matches: number; goals: number; assists: number }
 export interface StreamSession {
     /** del más nuevo al más viejo, también los nulos */
-    matches: ClubMatchEntity[]
+    matches: ClubMatchListEntity[]
     wins: number
     ties: number
     losses: number
@@ -15,7 +15,7 @@ export interface StreamSession {
 }
 
 /** Los partidos que han acabado desde que empezó el directo. Los nulos salen, pero no cuentan en el balance */
-export function streamSession(list: ClubMatchEntity[], startedAt: string): StreamSession {
+export function streamSession(list: ClubMatchListEntity[], startedAt: string): StreamSession {
     const since = new Date(startedAt).getTime() / 1000
     const matches = list.filter((m) => m.timestamp >= since).sort((a, b) => b.timestamp - a.timestamp)
     const s: StreamSession = { matches, wins: 0, ties: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, players: [] }

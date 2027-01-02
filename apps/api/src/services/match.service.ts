@@ -1,4 +1,4 @@
-import { isShortMatch, type IMatch } from "@trueno-proclub-services/shared"
+import { MATCH_LIST_PLAYER_FIELDS, isShortMatch, toMatchListItem, type IMatch, type IMatchListItem } from "@trueno-proclub-services/shared"
 import { MatchModel } from "@trueno-proclub-services/shared/models"
 import dotenv from 'dotenv'
 dotenv.config()
@@ -19,6 +19,15 @@ const withDefaults = (list: IMatch[]) => list.map((m) => ({ winnerByPen: false, 
 const listMatches = async (filter: Record<string, unknown>, limit?: number, order: 1 | -1 = -1) => {
     const query = MatchModel.find(filter).select(LIST_FIELDS).sort({ timestamp: order })
     return withDefaults(await (limit ? query.limit(limit) : query).lean<IMatch[]>())
+}
+
+/** Los campos de la lista ligera (`?view=list`): el resto ni se lee de la base */
+const LIGHT_FIELDS = ["matchId", "matchType", "timestamp", "result", "winnerByDnf", "winnerByPen", "localTeam", "voided", "voidedBy",
+    ...["localClub", "awayClub"].flatMap((c) => [`${c}.id`, `${c}.name`, `${c}.matchStats`, `${c}.penaltiesScore`, ...MATCH_LIST_PLAYER_FIELDS.map((f) => `${c}.players.${f}`)])]
+/** Los partidos con lo justo para una lista (ver matchList.ts en shared) */
+const getLight = async (order: 1 | -1, limit?: number): Promise<IMatchListItem[]> => {
+    const query = MatchModel.find({}).select(LIGHT_FIELDS).sort({ timestamp: order })
+    return (await (limit ? query.limit(limit) : query).lean<IMatch[]>()).map(toMatchListItem)
 }
 
 const getLatestByMatchTypeLimit = async (matchType: "league" | "playoff", limit: number) => {
@@ -71,4 +80,4 @@ const resetVoided = async (matchId: number) => {
     return match
 }
 
-export { getById, getLatestByMatchTypeLimit, getLatestByPlayer, getForChemistry, getLatestLimit, getAll, setVoided, resetVoided }
+export { getById, getLatestByMatchTypeLimit, getLatestByPlayer, getForChemistry, getLatestLimit, getAll, getLight, setVoided, resetVoided }

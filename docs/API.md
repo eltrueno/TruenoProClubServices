@@ -81,13 +81,19 @@ Excepción: `GET /club` devuelve `{ "status": 200, "response": … }` o `{ "stat
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/matches` | Todos los partidos (`IMatch[]`), del más antiguo al más reciente. |
-| `GET` | `/matches/ordered?limit=N` | Más recientes primero. |
+| `GET` | `/matches?view=list` | Todos los partidos (`IMatch[]`), del más antiguo al más reciente. Con `view=list`, aligerados (ver abajo). |
+| `GET` | `/matches/ordered?limit=N&view=list` | Más recientes primero. También admite `view=list`. |
 | `GET` | `/matches/ordered/:type?limit=N` | `type` = `league` \| `playoff` \| `friendly`. |
 | `GET` | `/matches/player/:playerId?limit=N` | Partidos en los que aparece el jugador (incluye los de menos de 15' y los nulos). Lista vacía si no ha jugado ninguno. |
 | `GET` | `/matches/:id` | Un partido por `matchId` de EA (objeto, 404 si no existe). El único que lleva los eventos de cada jugador. |
 
 Las **listas** van sin `matchEvents` ni `matchEventsRaw` de los jugadores: eran dos tercios de lo que se bajaba y solo hacen falta en un partido concreto.
+
+**`view=list`** (`IMatchListItem[]`): lo justo para enseñar una lista; pesa como un tercio. Es lo que usan la portada y `/partidos`.
+
+- De los nuestros van todos, sin los campos que una lista no usa (posición, tipos de parada, rojas…; los que van, en `MATCH_LIST_PLAYER_FIELDS`).
+- Del rival, solo quienes marcaron y el MVP. Sus totales están en `matchStats`.
+- `extraTime`: si hubo prórroga, ya resuelto con los minutos de los dos equipos.
 
 Cada `IMatch` lleva `localClub`/`awayClub` con `matchStats`, `players[]` (`IMatchPlayer`: `playerId`, `playerName`, `secondsPlayed`, `rating`…; y en `/matches/:id`, `matchEvents`), `penaltiesScore` si hubo tanda, y a nivel de partido `result`, `winnerByDnf`, `winnerByPen`, `localTeam`, `voided` y `voidedBy`.
 
@@ -175,20 +181,31 @@ Uno al mes entre todos los clubes, elegido por votación. Las reglas están en `
 - **Cuándo**: del 1 al 5 de cada mes (hora de Madrid) se vota el del mes anterior.
 - **Candidatos**: quien haya jugado 8 partidos ese mes, sumando los clubes: oficiales y amistosos, no nulos y con 15' o más.
 - **Quién vota**: las cuentas con jugador vinculado. Un voto por cuenta, que se puede cambiar hasta el cierre, y no a uno mismo.
-- **Secreto**: mientras se vota solo se sabe cuánta gente ha votado. Al cerrar, el ganador y sus votos.
+- **Secreto**: mientras se vota se sabe cuánta gente ha votado y cómo se reparten los votos, sin decir de quién es cada parte. Al cerrar, el ganador y sus votos.
 - **Empate**: más veces MVP ese mes y, si siguen igual, mejor nota media.
 - **Premio**: el título «Jugador del mes de diciembre», para siempre (clave `vote:2026-12`), y el marco `monthPlayer`, solo hasta que se cierra la votación siguiente.
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | `GET` | `/player-of-the-month` | — | `IMonthAward` (abajo). Caché de 30 s. |
+| `GET` | `/player-of-the-month/candidates` | — | `IMonthDetails` (abajo): los números de cada candidato por puesto y por club. Caché de 30 s. |
 | `GET` | `/player-of-the-month/vote` | sesión | Mi voto (`IMyMonthVote`): `period` (`null` si no se está votando), `playerId`, `candidateId` y `voters`. |
 | `PUT` | `/player-of-the-month/vote` | sesión | `{ "playerId": "…" }`: vota o cambia el voto. `409` con `VOTE_CLOSED`, `NOT_LINKED`, `SELF_VOTE` o `NOT_A_CANDIDATE`. |
 
 - `voting`: la votación abierta (`period`, `opensAt`, `closesAt`, `voters` y `candidates[]`), o `null`. Los candidatos van por orden alfabético, con sus números del mes, `clubs[]`, foto y aspecto (`look`).
+- `voting.split`: el reparto anónimo, `{ shares[], voters, at }`: el % de cada candidato con votos, de más a menos, cuántos votos son y de cuándo. `null` con menos de 5 votos o si van todos a uno.
+  - **No es en directo**: se guarda en `month_awards` y se renueva una vez al día como mucho, y solo con 3 votos nuevos o más. Si no, bastaría con cambiar el voto y mirar qué parte se mueve para saber de quién es.
 - `next`: qué mes se vota después y desde cuándo.
 - `counting`: el mes que ya ha cerrado y aún no tiene resultado (unos minutos), o `null`.
 - `current`: el vigente, o `null`. `winners[]`: todos, del último al primero, con `votes` y `voters`.
+
+**`/candidates`**: `{ period, candidates[] }`, los mismos que `voting.candidates` y en el mismo orden. Sin votación abierta, `period` es `null` y la lista va vacía. De cada uno:
+
+- `total`: partidos, victorias, empates, derrotas, minutos, goles, asistencias, tiros, pases, entradas, porterías a cero, encajados, paradas, rojas, veces MVP y nota media (`IMonthStats`). Además, `keeperGames` y `keeperConceded` (partidos y goles encajados de portero) y `backGames` (partidos de portero o defensa), para repartir bien las paradas y las porterías a cero.
+- `positions[]` y `clubs[]`: lo mismo en cada puesto y en cada club, primero donde más ha jugado.
+- `best`: su partido con mejor nota (`matchId`, `clubId`, rival, marcador, nota, goles y asistencias).
+- Las porterías a cero solo cuentan de portero y de defensa, como en EA.
+- Los guarda el worker de cada club en `club_titles` y se rehacen solos al arrancar. Quien tenga un club sin rehacer no sale: serían números a medias.
 
 Responde lo mismo el api de cualquier club: votos (`month_votes`, se borran a los 60 días) y ganadores (`month_awards`) están en la base compartida. Cuenta los votos el worker que llegue primero.
 

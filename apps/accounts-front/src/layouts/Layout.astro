@@ -4,6 +4,7 @@ import BaseHead from "./BaseHead.astro";
 import ThemeToggle from "../components/ThemeToggle.vue";
 import SiteNav from "../components/SiteNav.vue";
 import Footer from "../components/Footer.astro";
+import VoteStrip from "@trueno-proclub-services/ui/VoteStrip.astro";
 import StatusBar from "../components/StatusBar.astro";
 import { SITE_URL, AUTH_URL } from "../config/site";
 
@@ -51,6 +52,8 @@ const swUrl = `/sw.js?auth=${encodeURIComponent(AUTH_URL)}`;
 	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content flex flex-col page-glow pb-[calc(var(--nav-h)+var(--notice-h,0px))]">
 		<!-- Con el teclado, lo primero: saltarse el menú -->
 		<a href="#contenido" class="btn btn-neutral sr-only focus:not-sr-only focus:fixed! focus:top-2 focus:left-2 focus:px-4! focus:py-2.5! focus:z-[100]">Saltar al contenido</a>
+		<!-- Mientras se vota al jugador del mes. En la propia votación y al iniciar sesión, no -->
+		{!compact && pathname !== "/votar" && <VoteStrip href="/votar" />}
 		<!-- Barra de marca: rojo del City → granate del United -->
 		<div class="h-1.5 bg-brand"></div>
 

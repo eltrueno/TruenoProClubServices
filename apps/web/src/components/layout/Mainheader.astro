@@ -38,10 +38,11 @@ import { CLUB } from "@/config/club";
         const discCyInNav = d.top - n.top + d.height / 2;
         const crestCx = c.left + c.width / 2;
         const crestCy = c.top + scrollY + c.height / 2;
-        // Al final del tramo el escudo ha subido `end` px con la página; la nav está en top:0
+        // Al final del tramo el escudo ha subido `end` px con la página; la nav está pegada arriba (debajo de la franja de la votación, si está)
+        const navTop = parseFloat(getComputedStyle(nav).top) || 0;
         const root = document.documentElement.style;
         root.setProperty("--fly-x", `${discCx - crestCx}px`);
-        root.setProperty("--fly-y", `${discCyInNav + end - crestCy}px`);
+        root.setProperty("--fly-y", `${navTop + discCyInNav + end - crestCy}px`);
         // El escudo del disco mide 40px, y con la barra ya compacta (al bajar) el disco va al 90 %
         root.setProperty("--fly-scale", String((40 * 0.9) / c.height));
         root.setProperty("--logoheader-anim-end", `${end}px`);

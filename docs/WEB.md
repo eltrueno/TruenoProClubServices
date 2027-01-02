@@ -200,7 +200,6 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **Jugador del mes** (`MonthAwardSection`, [reglas](API#jugador-del-mes)): el vigente, con sus votos y sus números, y cuándo se vota el siguiente. Los de antes salen en el palmarés de su mes. Se comparte como un título más.
 - **Sin jugador del mes todavía** (`MonthAwardTeaser`): su marco con una silueta, cuánto falta para votar y cómo se gana.
 - **Cómo se gana un título** (`TitlesHelp`), al final: las reglas con ejemplos dibujados. «El más buscado» lleva además un «?» en su tarjeta y, en los meses, una corona en su botón (solo es de la temporada).
-- **Aviso de votación** (`VoteBanner`): del 1 al 5, aquí y en la portada; lleva a votar en accounts. El resto del mes no pide nada al api.
 - **En la ficha**, pestaña Logros: los títulos que lleva ese jugador, los meses que ha ganado en el club y los de jugador del mes.
 - **Datos**: `GET /player-of-the-month` (`useMonthAward`) y `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.
 
@@ -253,6 +252,10 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
   - zonas de toque de 24 px como mínimo.
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
 - **Accesibilidad**: con el teclado, lo primero es «Saltar al contenido»; cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
+- **Franja de la votación** (`VoteStrip.astro`, en `packages/ui`): del 1 al 5 de cada mes (hora de Madrid), fija arriba del todo en todas las páginas de los clubes y de accounts. Entera lleva a votar.
+  - Decide el navegador por la fecha, antes de pintar (`VOTE_BOOT` pone `data-voting` en `<html>`): no pide nada al api ni mueve la página.
+  - Su alto es `--vote-h` y ya va dentro de `--nav-h` y `--nav-top`. En accounts, lo que se pega arriba usa `top: var(--vote-h, 0px)`.
+  - No sale en `/votar`, al iniciar sesión, en la bienvenida ni en el mercado.
 - **Aviso de la web** (`SiteNotice.astro`): el que se pone desde el panel (pestaña «Bot y avisos»), en una barra fija abajo que se ve siempre que haya aviso (no se cierra). Deja su alto en `--notice-h` para no tapar el final de la página ni los avisos en directo.
 - **Barra de estado** (también en `SiteNotice.astro`; en accounts, `StatusBar.astro`): si algo no funciona o el operador del visitante nos bloquea por el fútbol, con enlace a la [página de estado](STATUS). Se pide con el navegador ya tranquilo y se puede cerrar.
 - **«No conseguimos conectar»** (`/sw.js`): la página que sale en vez del error del navegador cuando la web no abre. [Cómo va](STATUS#dónde-se-ve).
@@ -324,7 +327,9 @@ Reglas:
 - **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
 - **Cambio de página** sin desenfoque en táctil.
 - **Escudo pequeño** (`logoSmall` en `config/club.ts`, `smallLogo()`): navbar, footer, favicon, escudos de los marcadores y el escudo de fondo del hero en móvil. El de City baja de 111 KB a 19 KB.
-- **Marcador de la portada**: sale de `/matches/ordered?limit=10` (`useMatches().recent`), sin esperar a la lista completa (~1,3 MB, unos 75 KB comprimida: va sin los eventos de cada jugador). El resto de la portada sí la necesita.
+- **Marcador de la portada**: sale de `/matches/ordered?limit=10` (`useMatches().recent`), sin esperar a la lista completa. El resto de la portada sí la necesita.
+- **Lista de partidos aligerada**: la portada, `/partidos` y el historial de un partido piden `/matches?view=list` (`ClubMatchListEntity`: los tipos avisan si se usa un dato que no viene). En City, con 171 partidos, de 1,3 MB a 480 KB, y por la red la mitad.
+- **Partido suelto**: las listas no lo traen entero, así que se pide `/matches/:id` al pulsar el enlace, a la vez que la página (`astro:before-preparation`, en `lib/matchTransition.ts`).
 - **Ficha de jugador por partes**: Estadísticas va en la primera carga; Forma, Química, Logros y Comparador, cada una en su archivo, se bajan al abrirlas o cuando el navegador queda libre.
 - **Sin peticiones repetidas**: las medias (`useAverages`) y las definiciones de logros (`useAchievementDefinitions`) se piden una vez y se comparten.
 - **Datos**: `createCachedResource` guarda con `shallowRef` (se sustituyen enteros al cargar). Con `ref()` cada partido (~17 KB de stats) se volvía proxies anidados.
@@ -422,11 +427,17 @@ Reglas:
 
 `/votar` (pública), en `src/components/VotePage.vue`. Las reglas, en [API](API#jugador-del-mes).
 
-- **Mientras se vota**: arriba, el marco del premio con quien vas eligiendo dentro (`MonthAwardTeaser`, el mismo de `/ranking` en las webs). Debajo, los candidatos en cartas con foto, clubes y números del mes, por orden alfabético o por el número que se elija. Se ve cuánta gente ha votado, no cómo va.
-- **Para votar** hace falta sesión y jugador vinculado; si falta algo, lo dice y lleva a ello. Se puede cambiar el voto hasta el cierre.
+- **Mientras se vota**: arriba, el marco del premio con tu voto dentro (`MonthAwardTeaser`, el mismo de `/ranking` en las webs). Debajo, los candidatos, por orden alfabético o por el número que se elija. 
+- **El reparto** (`vote/VoteSplit`): barras con el % de cada candidato, sin decir de quién es cada una. Se renueva una vez al día como mucho ([por qué](API#jugador-del-mes)).
+- **Por puesto** (orientativo, casi todos juegan en varios): cada uno sale donde más ha jugado y donde haya jugado al menos uno de cada cuatro partidos (`POSITION_SHARE`). Cambia qué números se ven y por cuáles se ordena (`MONTH_POSITION_METRICS`, en shared), pero son siempre de todo el mes. En la carta, los partidos en cada puesto.
+- **Por partido o totales**: de inicio, por partido, para que quien más ha jugado no parezca siempre mejor (`MONTH_METRICS_PER_GAME`, en shared): goles y demás entre los partidos, y MVP y porterías a cero en %. También ordena por ello. En el detalle salen los dos números.
+- **Cartas o tabla**: en la tabla, cada columna ordena; en el móvil se desliza y el nombre se queda fijo.
+- **Detalle** (`vote/CandidateDetail`): al pulsar un candidato, su mes entero: en cada club, en cada puesto, en ataque, con y sin balón, y su mejor partido. Con las flechas se pasa al siguiente, y se vota desde ahí.
+- **Para votar** hace falta sesión y jugador vinculado; si falta algo, el botón lleva a ello. Se vota de una pulsación y se puede cambiar hasta el cierre.
+- **Sin el detalle** (un api o un worker sin actualizar) salen las cartas con los números de siempre, y se vota igual.
 - **El resto del mes**: el vigente, cuántos días faltan para la próxima y si ya tienes lo necesario para votar, y los de meses anteriores.
-- **Las reglas**, dibujadas, siempre abajo (`account/VoteRules.vue`).
-- **Se llega** desde el aviso (`VoteNotice`, en Mi cuenta y en el ranking, a quien no ha votado), las webs de los clubes y la notificación.
+- **Las reglas**, dibujadas, siempre abajo (`vote/VoteRules.vue`).
+- **Se llega** desde la franja de la votación (`VoteStrip`), las webs de los clubes y la notificación.
 - **Si el api de un club no responde**, se vota en el del otro (`src/lib/monthAward.ts`).
 
 ### Bienvenida (`/bienvenida`)

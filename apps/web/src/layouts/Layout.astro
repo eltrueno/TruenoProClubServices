@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Navbar from "../components/layout/Navbar.astro";
+import VoteStrip from "@trueno-proclub-services/ui/VoteStrip.astro";
 import SiteNotice from "../components/layout/SiteNotice.astro";
 import LiveToasts from "../components/layout/LiveToasts.vue";
 import Mainheader from "../components/layout/Mainheader.astro";
@@ -108,6 +109,8 @@ const clubThemeCss = `:root[data-theme="light"]{${themeVars("light")}}:root[data
 	<body class="min-h-screen bg-base-100 dark:bg-base-300 text-base-content transition-colors duration-300 flex flex-col">
 		<!-- Con el teclado, lo primero: saltarse el menú -->
 		<a href="#contenido" class="btn btn-neutral sr-only focus:not-sr-only focus:fixed! focus:top-2 focus:left-2 focus:px-4! focus:py-2.5! focus:z-[100]">Saltar al contenido</a>
+		<!-- Mientras se vota al jugador del mes: fija, también con el menú escondido -->
+		<VoteStrip href={`${CLUB.accountsUrl}/votar`} />
 		{isindex && <Mainheader />}
 		<Navbar isindex={isindex} />
 		<SiteNotice />

@@ -1,5 +1,5 @@
 import { Schema } from "mongoose"
-import type { MonthAwardResult } from "../monthAward.js"
+import type { MonthAwardResult, MonthVoteSplit } from "../monthAward.js"
 import { sharedDb } from "./sharedDb.js"
 
 /** Los votos se borran solos a los… (días): para contar solo hacen falta hasta que cierra */
@@ -30,6 +30,8 @@ export const MonthVoteModel = sharedDb.model<IMonthVoteDocument>("month_votes", 
 export interface IMonthAwardDocument extends MonthAwardResult {
     openNoticeAt?: Date | null
     wonNoticeAt?: Date | null
+    /** el último reparto enseñado mientras se vota y su día (hora local): lo guarda y lo renueva el api */
+    split?: (MonthVoteSplit & { at: Date; day: string }) | null
 }
 const monthAwardSchema = new Schema<IMonthAwardDocument>(
     {
@@ -38,7 +40,8 @@ const monthAwardSchema = new Schema<IMonthAwardDocument>(
         voters: { type: Number, default: 0 },
         closedAt: { type: Date, default: null },
         openNoticeAt: { type: Date, default: null },
-        wonNoticeAt: { type: Date, default: null }
+        wonNoticeAt: { type: Date, default: null },
+        split: { type: Schema.Types.Mixed, default: null }
     },
     { timestamps: true, versionKey: false, collection: "month_awards" }
 )

@@ -14,7 +14,7 @@ const ties = [{ icon: ACHIEVEMENT_ICONS.crown.solid, text: "Más veces MVP" }, {
                     <span class="font-black text-lg">?</span>
                 </div>
             </div>
-            <div><h3>El voto es secreto</h3><p>Se ve cuánta gente ha votado, pero no cómo va. El ganador sale al cerrar.</p></div>
+            <div><h3>El voto es secreto</h3><p>Se ve cómo se reparten los votos, pero no de quién es cada parte. El ganador sale al cerrar.</p></div>
         </li>
         <li class="rule">
             <div class="flex flex-col gap-1.5" aria-hidden="true">

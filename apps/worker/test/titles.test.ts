@@ -47,6 +47,16 @@ describe("títulos en juego", () => {
         expect(await computeTitles(1, new Date("2026-12-08T20:05:00Z"))).toEqual([])
     })
 
+    it("el detalle del mes de cada uno, para la votación", async () => {
+        const stats = { rating: 9, position: "goalkeeper", saves: 4, goalsConceded: 1, shots: 2, passesMade: 10, passesSuccess: 7, tacklesMade: 3, tacklesSuccess: 1, cleanSheet: false, manOfTheMatch: true, redCards: 0, assists: 1 }
+        const id = await play("2026-12-01", { a: 1 }, { result: "win" })
+        for (const side of ["localClub", "awayClub"]) await MatchModel.collection.updateOne({ matchId: id }, { $set: { [`${side}.matchStats.goals`]: 2, ...Object.fromEntries(Object.entries(stats).map(([k, v]) => [`${side}.players.0.${k}`, v])) } })
+        await computeTitles(1, new Date("2026-12-06T10:00:00Z"))
+        const row = await ClubTitlesModel.findOne({ clubId: 1, period: "2026-12" }).lean()
+        const sums = { games: 1, wins: 1, minutes: 90, goals: 1, assists: 1, shots: 2, passesMade: 10, passesSuccess: 7, tacklesMade: 3, tacklesSuccess: 1, motm: 1, goalsConceded: 1, saves: 4, ratingSum: 9 }
+        expect(row!.players).toMatchObject([{ playerId: "a", detail: { total: sums, positions: { goalkeeper: sums }, best: { matchId: id, rival: "Rival", result: "win", score: [2, 2], rating: 9 } } }])
+    })
+
     it("las rojas se guardan en la temporada", async () => {
         for (let d = 10; d < 30; d++) await play(`2026-11-${d}`, { a: 0 })
         await MatchModel.updateMany({}, { $set: { "localClub.players.0.redCards": 1, "awayClub.players.0.redCards": 1 } })

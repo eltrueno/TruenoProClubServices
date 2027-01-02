@@ -1,6 +1,7 @@
 import { localDay } from "./achievementMetrics.js"
 import { countsForPlayerStats } from "./helpers.js"
-import type { AchievementRarity } from "./constants.js"
+import { addMonthMatch, emptyMonthDetail, type MonthPlayerDetail } from "./monthStats.js"
+import type { AchievementRarity, MatchResult } from "./constants.js"
 
 /**
  * Títulos en juego de cada club (Pichichi, Mariscal, Zamora…, ver TITLE_RACES), del mes y de la temporada. Los lleva quien va
@@ -107,6 +108,8 @@ export interface MonthPlayer {
     assists: number
     ratingSum: number
     motm: number
+    /** por puesto y con todo lo demás (monthStats.ts). Falta hasta que el worker recalcula */
+    detail?: MonthPlayerDetail
 }
 /** Lo que calcula el worker: en los meses, además, lo de todos los que jugaron */
 export interface TitlePeriodData extends ITitlePeriod { players?: MonthPlayer[] }
@@ -127,6 +130,12 @@ export const emptyTitlePeriod = (period: string): ITitlePeriod => ({ period, gam
 export interface TitleSource {
     /** segundos */
     timestamp: number
+    /** para el mejor partido del mes de cada uno */
+    matchId?: number
+    rival?: string
+    result?: MatchResult
+    /** los nuestros y los suyos */
+    score?: [number, number]
     players: {
         playerId: string
         playerName: string
@@ -139,6 +148,12 @@ export interface TitleSource {
         rating?: number | null
         passesSuccess?: number | null
         redCards?: number | null
+        shots?: number | null
+        passesMade?: number | null
+        tacklesMade?: number | null
+        tacklesSuccess?: number | null
+        goalsConceded?: number | null
+        saves?: number | null
     }[]
 }
 
@@ -147,7 +162,7 @@ export interface TitleSource {
  * orden porque el empate se lo queda quien ya lo tenía: para quitarlo hay que pasarle.
  */
 export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[] {
-    interface Sum { playerId: string; playerName: string; month: MonthPlayer; games: Record<TitleRaceKey, number>; sums: Record<TitleRaceKey, number> }
+    interface Sum { playerId: string; playerName: string; month: MonthPlayer & { detail: MonthPlayerDetail }; games: Record<TitleRaceKey, number>; sums: Record<TitleRaceKey, number> }
     interface State { games: number; players: Map<string, Sum>; holders: Record<TitleRaceKey, { playerId: string; since: string } | null> }
     const states = new Map<string, State>()
     const valueOf = (p: Sum, key: TitleRaceKey) => (titleRace(key).average ? Math.round((p.sums[key] / Math.max(p.games[key], 1)) * 100) / 100 : p.sums[key])
@@ -160,7 +175,7 @@ export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[]
             state.games += 1
             for (const p of match.players) {
                 if (!p.playerId || !countsForPlayerStats(p)) continue
-                const sum = state.players.get(p.playerId) ?? { playerId: p.playerId, playerName: p.playerName, month: { playerId: p.playerId, playerName: p.playerName, games: 0, goals: 0, assists: 0, ratingSum: 0, motm: 0 }, games: racesOf(() => 0), sums: racesOf(() => 0) }
+                const sum = state.players.get(p.playerId) ?? { playerId: p.playerId, playerName: p.playerName, month: { playerId: p.playerId, playerName: p.playerName, games: 0, goals: 0, assists: 0, ratingSum: 0, motm: 0, detail: emptyMonthDetail() }, games: racesOf(() => 0), sums: racesOf(() => 0) }
                 state.players.set(p.playerId, sum)
                 sum.playerName = sum.month.playerName = p.playerName
                 sum.month.games += 1
@@ -168,6 +183,7 @@ export function titlePeriods(matches: readonly TitleSource[]): TitlePeriodData[]
                 sum.month.assists += Number(p.assists) || 0
                 sum.month.ratingSum += Number(p.rating) || 0
                 sum.month.motm += p.manOfTheMatch ? 1 : 0
+                if (period !== SEASON.key) addMonthMatch(sum.month.detail, match, p)
                 for (const { key } of TITLE_RACES) {
                     const { stat, position } = titleRace(key)
                     if (position && p.position !== position) continue

@@ -1,5 +1,5 @@
 import type { MatchResult } from "@trueno-proclub-services/shared"
-import type ClubMatchEntity from "../model/match/ClubMatchEntity"
+import type { ClubMatchListEntity, ListPlayer } from "../model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "../model/match/MatchPlayerEntity"
 
 /**
@@ -11,7 +11,7 @@ import type MatchPlayerEntity from "../model/match/MatchPlayerEntity"
  * (`played`). El historial que llega puede venir en cualquier orden.
  */
 
-type Match = Pick<ClubMatchEntity, "matchId" | "timestamp" | "result" | "ourClub" | "opponentClub" | "counts">
+type Match = Pick<ClubMatchListEntity, "matchId" | "timestamp" | "result" | "ourClub" | "opponentClub" | "counts">
 
 const byDate = <T extends { timestamp: number; matchId: number }>(a: T, b: T) => a.timestamp - b.timestamp || a.matchId - b.matchId
 
@@ -234,11 +234,11 @@ export function playerForm(matches: Match[], matchId: number, playerId: string, 
     const list = counted(matches)
     const rows = list
         .map((m) => ({ m, p: m.ourClub.players.find((x) => x.playerId === playerId) }))
-        .filter((r): r is { m: Match; p: MatchPlayerEntity } => !!r.p?.played)
+        .filter((r): r is { m: Match; p: ListPlayer } => !!r.p?.played)
     const upTo = rows.findIndex((r) => r.m.matchId === matchId)
     const window = (upTo >= 0 ? rows.slice(0, upTo + 1) : rows).slice(-size)
     const n = rows.length
-    const sum = (f: (p: MatchPlayerEntity) => number) => rows.reduce((s, r) => s + f(r.p), 0)
+    const sum = (f: (p: ListPlayer) => number) => rows.reduce((s, r) => s + f(r.p), 0)
     const rate = (ok: number, tot: number) => (tot ? (ok / tot) * 100 : 0)
     return {
         last: window.map((r) => ({ matchId: r.m.matchId, rating: r.p.rating, current: r.m.matchId === matchId })),

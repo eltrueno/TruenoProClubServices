@@ -32,7 +32,7 @@ import MatchSummary from "./MatchSummary.vue"
 import MatchTeam from "./MatchTeam.vue"
 import MatchPlayers from "./MatchPlayers.vue"
 import MatchDetailSkeleton from "./MatchDetailSkeleton.vue"
-import { navTop, navTopFor } from "@/lib/navOffset"
+import { navHeight, navTop, navTopFor } from "@/lib/navOffset"
 import EmptyState from "@/components/ui/EmptyState.vue"
 import LiveViewers from "@/components/ui/LiveViewers.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
@@ -182,7 +182,7 @@ const tabsStuck = ref(false)
 let navH = 64
 let fullBarH = 0
 const measureNav = () => {
-    navH = document.querySelector<HTMLElement>("nav.navbar")?.offsetHeight ?? 64
+    navH = navHeight()
     document.documentElement.style.setProperty("--nav-h", `${navH}px`)
 }
 const smooth = (): ScrollBehavior => (reducedMotion() ? "auto" : "smooth")

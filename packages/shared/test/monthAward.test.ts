@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
-    addMonthAwards, countMonthVotes, clubShortName, isRaceTitle, isUnlocked, lastVoteDay, lastVotedPeriod, lookOf, monthAwardName, monthCandidates, notificationView, shownStyle, titlePeriods, unlockLabel, voteWindow,
+    addMonthAwards, countMonthVotes, splitVotes, VOTE_BOOT, clubShortName, isRaceTitle, isUnlocked, lastVoteDay, lastVotedPeriod, lookOf, monthAwardName, monthCandidates, notificationView, shownStyle, titlePeriods, unlockLabel, voteWindow,
     votingPeriod, type HeldTitle, type INotification, type MonthCandidate
 } from "../src/index.js"
 
@@ -27,7 +27,7 @@ describe("candidatos y recuento", () => {
         const player = (o = {}) => ({ playerId: "a", playerName: "A", secondsPlayed: 5400, goals: 2, assists: 1, rating: 8, manOfTheMatch: true, ...o })
         const day = (d: number) => Date.parse(`2026-12-0${d}T18:00:00Z`) / 1000
         const [season, month] = titlePeriods([{ timestamp: day(1), players: [player()] }, { timestamp: day(2), players: [player({ rating: 7, goals: null, manOfTheMatch: false }), player({ playerId: "b", secondsPlayed: 60 })] }])
-        expect(month!.players).toEqual([{ playerId: "a", playerName: "A", games: 2, goals: 2, assists: 2, ratingSum: 15, motm: 1 }])
+        expect(month!.players).toMatchObject([{ playerId: "a", playerName: "A", games: 2, goals: 2, assists: 2, ratingSum: 15, motm: 1 }])
         expect(season!.players).toBeUndefined()
     })
     it("suma los clubes, pide 8 partidos y ordena por nombre", () => {
@@ -71,4 +71,28 @@ describe("premio", () => {
         expect(view("voteOpen")).toMatchObject({ title: "Vota al Jugador del mes de diciembre", sub: "Hasta el 5 de enero, incluido", href: "https://acc/votar" })
         expect(view("voteWon", 1)).toMatchObject({ title: "¡Eres el Jugador del mes de diciembre!", sub: "Con 1 voto. Ponte su marco y su título", href: "https://acc/perfil#marco" })
     })
+})
+
+describe("el reparto de los votos", () => {
+    const list = ["a", "b", "c"].map((playerId) => ({ playerId })), players = new Map(Array.from({ length: 8 }, (_, i) => [`u${i}`, i === 7 ? "a" : `p${i}`]))
+    const cast = (...to: string[]) => to.map((candidateId, i) => ({ userId: `u${i}`, candidateId }))
+    it("de más a menos, sin nombres y solo con los votos que valen", () => {
+        // Ni a quien no es candidato, ni a uno mismo (u7 es «a»)
+        expect(splitVotes(list, cast("b", "a", "b", "b", "a", "b", "z", "a"), players)).toEqual({ shares: [66.7, 33.3], voters: 6 })
+    })
+    it("con pocos votos, o todos al mismo, no se enseña", () => {
+        expect(splitVotes(list, cast("a", "b", "a", "b"), players)).toBeNull()
+        expect(splitVotes(list, cast("b", "b", "b", "b", "b", "b"), players)).toBeNull()
+    })
+})
+
+it("la franja de la votación sale los mismos días que se vota, en hora de Madrid", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    for (const at of ["2026-12-31T22:59:59Z", "2026-12-31T23:00:00Z", "2027-01-05T22:59:59Z", "2027-01-05T23:00:00Z", "2027-07-31T22:00:00Z", "2027-08-05T22:00:00Z"]) {
+        vi.setSystemTime(new Date(at))
+        let on: boolean | undefined
+        new Function("document", VOTE_BOOT)({ documentElement: { toggleAttribute: (_: string, v: boolean) => { on = v } }, addEventListener() {} })
+        expect([at, on]).toEqual([at, !!votingPeriod()])
+    }
+    vi.useRealTimers()
 })

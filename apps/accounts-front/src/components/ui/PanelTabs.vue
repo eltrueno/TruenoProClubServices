@@ -65,7 +65,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-    <div class="sticky top-0 z-20 -mx-3 sm:mx-0 bg-base-100/90 backdrop-blur border-b border-base-content/10 sm:rounded-box sm:border sm:bg-base-200/80">
+    <div class="sticky top-[var(--vote-h,0px)] z-20 -mx-3 sm:mx-0 bg-base-100/90 backdrop-blur border-b border-base-content/10 sm:rounded-box sm:border sm:bg-base-200/80">
     <div ref="bar" role="tablist" :aria-label="label" @keydown="onKey" @scroll.passive="measure"
         class="tab-bar px-3 sm:px-2 py-2 flex items-center justify-between sm:justify-start gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain"
         :class="{ 'fade-left': more.left, 'fade-right': more.right }">

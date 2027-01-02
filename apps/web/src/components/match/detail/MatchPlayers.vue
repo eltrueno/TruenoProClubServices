@@ -8,6 +8,7 @@
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
+import type { ClubMatchListEntity } from "@/model/match/ClubMatchEntity"
 import type ClubMatchEntity from "@/model/match/ClubMatchEntity"
 import type MatchPlayerEntity from "@/model/match/MatchPlayerEntity"
 import type AverageStatsEntity from "@/model/AverageStatsEntity"
@@ -31,7 +32,7 @@ import { useLinkedTooltip } from "@/composables/useLinkedTooltip"
 
 const props = defineProps<{
     match: ClubMatchEntity
-    history: ClubMatchEntity[] | null
+    history: ClubMatchListEntity[] | null
     averages: AverageStatsEntity[]
     initialPlayer: string | null
     myId?: string | null

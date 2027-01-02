@@ -1,4 +1,4 @@
-import type { IMonthAward, IMyMonthVote } from "@trueno-proclub-services/shared"
+import type { IMonthAward, IMonthDetails, IMyMonthVote } from "@trueno-proclub-services/shared"
 import { CLUBS, type ClubLink } from "@/config/site"
 import { ApiError, clubApi } from "./api"
 
@@ -17,5 +17,6 @@ export async function anyClub<T>(call: (api: ReturnType<typeof clubApi>) => Prom
 }
 
 export const getMonthAward = (): Promise<IMonthAward> => anyClub((api) => api.monthAward())
+export const getMonthDetails = (): Promise<IMonthDetails> => anyClub((api) => api.monthDetails())
 export const getMyVote = (): Promise<IMyMonthVote> => anyClub((api) => api.myVote())
 export const sendVote = (playerId: string): Promise<IMyMonthVote> => anyClub((api) => api.vote(playerId))
