@@ -13,7 +13,7 @@ registerLiveRefresh(async () => { if (loaded.value) await useMembers().load(true
 
 /**
  * Miembros del club indexados por playerId, para resolver foto / nombre actual
- * desde sitios que solo tienen el id (partidos, TOTW, logros).
+ * desde sitios que solo tienen el id (partidos, TOTM, logros).
  */
 export function useMembers() {
     const byId = computed(() => new Map(members.value.map((m) => [m.playerId, m])))

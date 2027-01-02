@@ -178,5 +178,7 @@ export const ALL_CLUBS: ClubData[] = Object.values(clubs);
 
 /** Los demás clubes de la comunidad, para que cada web enlace a las otras */
 export const OTHER_CLUBS: ClubData[] = ALL_CLUBS.filter((c) => c.id !== clubId);
+/** El de la comunidad que se llama así (EA lo da en mayúsculas); undefined si es un rival */
+export const clubNamed = (name: string): ClubData | undefined => ALL_CLUBS.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())
 /** El escudo en pequeño si lo hay (ver `logoSmall`) */
 export const smallLogo = (club: Pick<ClubData, "logo" | "logoSmall">) => club.logoSmall ?? club.logo

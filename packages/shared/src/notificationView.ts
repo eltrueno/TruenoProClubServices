@@ -6,7 +6,8 @@ import { achievementIcon } from "./achievementIcons.js"
 import { levelRewardsLabel, rewardsLabel } from "./playerStyle.js"
 import { endedText, streakText, type StreakKind } from "./streaks.js"
 import { lastVoteDay, monthAwardName } from "./monthAward.js"
-import { MONTH_AWARD, raceValue, titleRankingPath } from "./titles.js"
+import { MONTH_AWARD, periodName, raceValue, titleRankingPath } from "./titles.js"
+import { totmName, totmPath, totmTitleName } from "./totm.js"
 import type { AccountEventKind } from "./types/events.js"
 import type { INotification, MarketNotifyEvent } from "./types/notification.js"
 
@@ -180,6 +181,19 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 href: `${ctx.clubWeb}/partido?id=${m.matchId}&player=${encodeURIComponent(m.playerId)}`,
             }
         }
+        case "totm": {
+            const t = i.data
+            return {
+                ...base,
+                icon: { svg: null, path: PATH.star },
+                tone: "star",
+                tag: "TOTM del derbi",
+                title: t.joke ? `Te llevas «${totmTitleName(t.joke, t.period)}»` : t.star ? `¡Eres la estrella del derbi de ${periodName(t.period).split(" ")[0]}!` : `¡Estás en el ${totmName(t.period)}!`,
+                sub: [t.joke ? "Premio de la cara B. El título ya es tuyo, si te atreves a llevarlo" : `Nota media ${decimal(t.rating)}. Ponte su marco y su título`, ...when].join(" · "),
+                href: `${ctx.clubWeb}${totmPath(t.period)}`,
+            }
+        }
+        // De cuando era semanal: ya no hay página de cada semana
         case "totw": {
             const t = i.data
             return {
@@ -189,7 +203,7 @@ export function notificationView(i: INotification, ctx: NotificationViewContext)
                 tag: "Equipo de la semana",
                 title: "¡Estás en el TOTW!",
                 sub: `Semana ${t.weekNumber} · media ${decimal(t.avgRating)}`,
-                href: `${ctx.clubWeb}/totw?semana=${encodeURIComponent(t.weekIso)}`,
+                href: `${ctx.clubWeb}${totmPath()}`,
             }
         }
         case "account": {

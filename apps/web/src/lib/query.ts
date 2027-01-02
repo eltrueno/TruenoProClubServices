@@ -1,4 +1,4 @@
-import { HIDDEN_PLAYER_NAME, achievementPath, monthAwardPath, sameClub, titleRankingPath, type IMonthWinner, type TitleRaceKey } from "@trueno-proclub-services/shared"
+import { HIDDEN_PLAYER_NAME, achievementPath, monthAwardPath, sameClub, titleRankingPath, totmPath, type TitleRaceKey } from "@trueno-proclub-services/shared"
 import { CLUB, OTHER_CLUBS } from "@/config/club"
 
 /**
@@ -48,6 +48,8 @@ export const shareUrls = {
     ranking: (period: string, race?: TitleRaceKey | null) => `${window.location.origin}${titleRankingPath(period, race, { fixed: true })}`,
     /** El jugador de un mes */
     monthAward: (period: string) => `${window.location.origin}${monthAwardPath(period)}`,
+    /** El TOTM del derbi de un mes (con el mes puesto: el enlace no cambia cuando salga el siguiente) */
+    totm: (period: string) => `${window.location.origin}${totmPath(period)}`,
     /** Un logro en la ficha de un jugador: abre la pestaña de logros, baja hasta él y lo resalta */
     achievement: (playerId: string, achievementId: string) => `${window.location.origin}${achievementPath(playerId, achievementId)}`,
 }
@@ -57,20 +59,13 @@ export const routes = {
     player: (playerId: string, tab?: string) => `/jugador?id=${encodeURIComponent(playerId)}${tab ? `&tab=${tab}` : ""}`,
     match: (matchId: number | string, playerId?: string) => `/partido?id=${matchId}${playerId ? `&player=${encodeURIComponent(playerId)}` : ""}`,
     squad: (playerId?: string) => (playerId ? `/plantilla?id=${encodeURIComponent(playerId)}` : "/plantilla"),
-    totw: (week?: string, type?: string) => {
-        const q = new URLSearchParams()
-        if (week) q.set("semana", week)
-        if (type) q.set("tipo", type)
-        const s = q.toString()
-        return `/totw${s ? `?${s}` : ""}`
-    },
 }
 
 /** Si tiene ficha a la que enlazar: quien ha pedido no salir llega como «Jugador oculto» y no la tiene */
 export const hasProfile = (playerId: string | null | undefined, name: string) => !!playerId && name !== HIDDEN_PLAYER_NAME
 
-/** La ficha del jugador del mes: aquí si juega en este club; si no, en la web del suyo */
-export function monthWinnerUrl({ playerId, clubs }: Pick<IMonthWinner, "playerId" | "clubs">): string {
+/** La ficha de alguien de la comunidad: aquí si juega en este club; si no, en la web del suyo */
+export function communityPlayerUrl({ playerId, clubs }: { playerId: string; clubs: readonly { name: string }[] }): string {
     const other = clubs.some((c) => sameClub(c.name, CLUB.name)) ? undefined : OTHER_CLUBS.find((o) => clubs.some((c) => sameClub(c.name, o.name)))
     return `${other?.webUrl ?? ""}${routes.player(playerId)}`
 }

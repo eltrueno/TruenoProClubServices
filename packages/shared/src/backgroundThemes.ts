@@ -1,4 +1,4 @@
-import { YEAR_DIGITS, base, dice, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
+import { YEAR_DIGITS, base, dice, fill, glow, grad, n, scatter, type Art, type Box } from "./backgroundKit.js"
 import { halo } from "./backgroundTeams.js"
 import { CASE_POINTS_ICON } from "./levels.js"
 import type { BackgroundKey } from "./playerStyle.js"
@@ -120,6 +120,49 @@ const derby: Art = (b) => {
         `<path d="M${at(0, -z)}L${at(0.46, -z * 2.6)} ${at(0.43, z * 0.4)} ${at(1, -z)} ${at(0.54, z * 2.6)} ${at(0.57, -z * 0.4)} ${at(0, z * 1.6)}Z" fill="#ffd23c" stroke="#7a1b00" stroke-width="${n(u * 0.09)}" stroke-linejoin="round"/>`
 }
 
+/** La grada de un derbi: la gente a contraluz y bengalas de humo rojo y blanco, a los lados de la cabeza */
+const flares: Art = (b) => {
+    const { w, h } = b, { x, y, r } = halo(b), roll = dice(83), ratio = w / h
+    // La gente: tres filas distintas que se repiten, cada una tapando un poco a la de atrás
+    const size = r * (ratio === 1 ? 0.15 : 0.115), i1 = (v: number) => Math.round(v)
+    const rows = ["#2b0811", "#38101a", "#1f060d"].map((color, i) => {
+        let d = ""
+        for (let px = -size * 3; px < w + size * 3; px += size * 2.3) {
+            const cx = px + (roll() - 0.5) * size * 0.7, cy = (roll() - 0.5) * size * 0.5, a = n(size * 0.5), t = n(size * 0.58)
+            d += `M${i1(cx - size * 0.5)} ${n(cy)}a${a} ${t} 0 1 1 ${n(size)} 0a${a} ${t} 0 1 1 ${n(-size)} 0M${i1(cx - size)} ${n(cy + size * 1.9)}q0 ${n(-size * 1.2)} ${n(size)} ${n(-size * 1.2)}t${n(size)} ${n(size * 1.2)}Z`
+            if (roll() > 0.86) d += `M${n(cx + size * 0.55)} ${n(cy + size)}l${n(size * 0.3)} ${n(-size * 2)}h${n(size * 0.34)}l${n(-size * 0.1)} ${n(size * 2.1)}Z`
+        }
+        return `<path id="r${i}" d="${d}" fill="${color}"/>`
+    })
+    let people = ""
+    for (let row = 0, py = h * 0.1; py < h + size * 2; row++, py += size * 1.75) people += `<use href="#r${row % 3}" x="${n(((row % 2) * 1.15 - (row % 5) * 0.4) * size)}" y="${n(py)}"/>`
+    const puff = (cx: number, cy: number, s: number, id: string) => `<circle cx="${i1(cx)}" cy="${i1(cy)}" r="${i1(s)}" fill="url(#${id})"/>`
+    /** El humo sube, se abre y se va hacia fuera; la llama va aparte, para que ningún humo la tape */
+    const flare = (fx: number, fy: number, dir: number, red: boolean, f: number) => {
+        let smoke = ""
+        for (let i = 0; i < 12; i++) {
+            const t = i / 11, s = f * (0.16 + t * 0.62)
+            const sx = fx + dir * f * (t * t * 0.45 + (roll() - 0.5) * (0.12 + t * 0.6)), sy = fy - f * (0.16 + t * 1.7)
+            smoke += puff(sx, sy, s, red ? "a" : "c") + (i % 2 ? puff(sx + dir * s * 0.35, sy + s * 0.3, s * 0.7, red ? "d" : "e") : "")
+        }
+        // La llama: un chorro de puntas desiguales
+        let jet = ""
+        for (let i = 0; i <= 10; i++) {
+            const a = Math.PI * (1.02 + (i / 10) * 0.96), len = f * (i % 2 ? 0.17 + roll() * 0.13 : 0.06)
+            jet += `${i ? "L" : "M"}${n(fx + Math.cos(a) * len * 0.75)} ${n(fy + Math.sin(a) * len)}`
+        }
+        return { smoke, flame: puff(fx, fy - f * 0.06, f * 0.68, "k") + `<path d="M${n(fx - f * 0.03)} ${n(fy)}h${n(f * 0.06)}l${n(-dir * f * 0.05)} ${n(f * 0.34)}h${n(-f * 0.06)}Z" fill="#14040a"/><path d="${jet}Z" fill="#fff"/><circle cx="${n(fx)}" cy="${n(fy - f * 0.03)}" r="${n(f * 0.07)}" fill="#fff"/>` }
+    }
+    const spots: [dx: number, dy: number, dir: number, red: boolean, size: number][] = ratio > 1.2
+        ? [[-1.25, 0.34, -1, true, 1], [1.25, 0.3, 1, false, 1], [-2.6, 0.5, -1, true, 0.75], [2.55, 0.52, 1, false, 0.78], [-0.45, -0.1, 1, true, 0.5], [3.6, 0.2, 1, true, 0.6], [-3.55, 0.16, -1, false, 0.55]]
+        : [[-0.84, 0.42, -1, true, 1], [0.84, 0.34, 1, false, 1], [0.36, -0.42, 1, true, 0.5]]
+    const lit = spots.filter(([dx]) => x + dx * r > -r * 0.4 && x + dx * r < w + r * 0.4).map(([dx, dy, dir, red, k]) => flare(x + dx * r, y + dy * r, dir, red, k * r))
+    const cloud = (id: string, c: string, o: number) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset=".55" stop-color="${c}" stop-opacity="${n(o * 7) / 10}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`
+    return base(b, "#6a1020", "#1a060c") + `<defs>${rows.join("")}</defs>${people}` + cloud("a", "#e81f3a", 0.5) + cloud("d", "#8a0c1f", 0.4) + cloud("c", "#f6f1f3", 0.42) + cloud("e", "#a89aa2", 0.34) +
+        `<radialGradient id="k"><stop offset="0" stop-color="#fff"/><stop offset=".16" stop-color="#ffe9c4" stop-opacity=".95"/><stop offset=".42" stop-color="#ff7a4d" stop-opacity=".45"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></radialGradient>` +
+        lit.map((l) => l.smoke).join("") + lit.map((l) => l.flame).join("") + grad("v", [[0.55, "#0a0306", 0], [1, "#0a0306", 0.6]]) + fill(b, "url(#v)")
+}
+
 const grapes: Art = (b) => {
     const { w, h, u } = b
     const roll = dice(61)
@@ -180,4 +223,4 @@ const year2026: Art = (b) => {
         `<g transform="translate(${n(x)} ${n(y + r * 0.1)}) scale(${n(r / (wide ? 24 : 40))}) translate(-12 -12)">${stache("#ffd77a")}</g>`
 }
 
-export const THEME_ART = { live, photocall, galaxy, cardTable, brickWall, mineirazo, derby, grapes, year2026 } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>
+export const THEME_ART = { live, photocall, galaxy, cardTable, brickWall, mineirazo, derby, flares, grapes, year2026 } satisfies Partial<Record<BackgroundKey, (b: Box) => string>>

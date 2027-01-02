@@ -1,6 +1,6 @@
 import {
     EVENT_KEYS, MIN_SECONDS_PLAYED, activeStreaks, countsForStats, endedStreaks,
-    type EndedStreak, type IAccountEventPayload, type IMatch, type IPlayerMatchEvent, type ITeamStreakEvent, type ITOTW, type ITotwPlayerEvent, type Streak, type StreakMatch,
+    type EndedStreak, type IAccountEventPayload, type IMatch, type IPlayerMatchEvent, type ITeamStreakEvent, type ITotmEvent, type ITotmPlayerEvent, type Streak, type StreakMatch,
 } from "@trueno-proclub-services/shared"
 import { ClubMemberModel, MatchModel, PlayerIdentityModel } from "@trueno-proclub-services/shared/models"
 import { isRecent, ourSide, summarizeMatch } from "./matchAnnouncement.js"
@@ -13,7 +13,7 @@ import type { TitleNotice } from "./titles.service.js"
  * procesar cada partido, **en orden** (las rachas dependen de él):
  * - `player.match`: a cada jugador vinculado que ha jugado (y le cuenta), su partido y sus rachas;
  * - `team.streak`: las rachas del equipo (victorias y sin perder), para las cuentas del club;
- * - `totw.player`: a cada jugador vinculado del equipo de la semana;
+ * - `totm.player`: a cada jugador vinculado del TOTM del derbi (ver totm.service);
  * - `account.update` (`level`): a quien sube de nivel de CasePuntos (ver accountAchievement.service);
  * - `account.update` (`title`, `titleLost`, `titleWon`): los títulos en juego (ver titles.service);
  * - `account.update` (`voteOpen`, `voteWon`): el jugador del mes (ver monthAward.service).
@@ -143,21 +143,17 @@ export async function publishMonthVoteNotices(notices: MonthVoteNotice[]): Promi
     return sent
 }
 
-/** Tras guardar un TOTW: a cada jugador vinculado del equipo de la semana (no falla) */
-export async function publishTotwNotifications(totw: ITOTW): Promise<void> {
-    try {
-        const best = totw.bestPlayers ?? []
-        const accounts = await linkedAccounts(best.map((p) => p.playerId))
-        for (const p of best) {
-            const userId = accounts.get(p.playerId)
-            if (!userId) continue
-            const event: ITotwPlayerEvent = {
-                userId, playerId: p.playerId, playerName: p.playerName, weekIso: totw.weekIso, weekNumber: totw.weekNumber,
-                position: p.position, avgRating: p.avgRating,
-            }
-            await publish(EVENT_KEYS.totwPlayer, event)
-        }
-    } catch (err) {
-        console.error("[Notify] Avisos del TOTW", totw.weekIso, err)
+/** A los del once del derbi que tengan cuenta. false: había a quién avisar y no ha salido ninguno */
+export async function publishTotmNotices(picks: Omit<ITotmPlayerEvent, "userId">[]): Promise<boolean> {
+    const accounts = picks.length ? await linkedAccounts(picks.map((p) => p.playerId)) : new Map<string, string>()
+    let sent = !accounts.size
+    for (const pick of picks) {
+        const userId = accounts.get(pick.playerId)
+        const event: ITotmPlayerEvent | null = userId ? { ...pick, userId } : null
+        if (event && await publish(EVENT_KEYS.totmPlayer, event)) sent = true
     }
+    return sent
 }
+
+/** El once del mes, a las webs abiertas de este club y a su bot */
+export const publishTotm = (totm: ITotmEvent): Promise<boolean> => publish(EVENT_KEYS.totmNew, totm)

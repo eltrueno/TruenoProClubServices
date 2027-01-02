@@ -30,8 +30,8 @@ export interface IStreamInfo {
 export type LiveEvent =
     /** partido nuevo (con sus momentos) */
     | { type: "match.new"; club: string; match: IMatchAnnouncement }
-    /** TOTW nuevo, con el mejor de la semana */
-    | { type: "totw.new"; club: string; weekIso: string; weekNumber: number; best: { playerId: string; playerName: string; avgRating: number } | null }
+    /** el TOTM del derbi recién publicado, con su estrella */
+    | { type: "totm.new"; club: string; period: string; star: { playerId: string; playerName: string; rating: number } | null }
     /**
      * logro conseguido; `name` null si es oculto (no se destripa). `category`, `icon` y `at` (cuándo)
      * para pintarlo sin pedir nada (vacíos si el notifier es antiguo)
@@ -58,7 +58,7 @@ export type LiveEvent =
     /** admin: ha terminado una sincronización (la del intervalo o la del panel) */
     | { type: "worker.sync"; club: string; trigger: string; inserted: number; error: string | null; at: string }
     /**
-     * Cuántos están viendo lo mismo (la ficha de un partido o de un jugador, o el TOTW). Solo a los
+     * Cuántos están viendo lo mismo (la ficha de un partido o de un jugador, o el TOTM). Solo a los
      * que están en ese `topic`; no se guarda ni se repite al reconectar.
      */
     | { type: "presence"; club: string; topic: string; count: number }
@@ -111,10 +111,10 @@ export const MAX_BROADCAST_LENGTH = 140
 export const MAX_PRESENCE_LABEL = 80
 
 /**
- * Lo que se puede «estar viendo» (POST /presence del notifier): `match:<id>`, `player:<id>` o `totw`.
+ * Lo que se puede «estar viendo» (POST /presence del notifier): `match:<id>`, `player:<id>` o `totm`.
  * Sin club: va implícito en la conexión.
  */
-export const PRESENCE_TOPIC_RE = /^(?:(?:match|player):[A-Za-z0-9_-]{1,40}|totw)$/
+export const PRESENCE_TOPIC_RE = /^(?:(?:match|player):[A-Za-z0-9_-]{1,40}|totm)$/
 
 /** ingest → notifier (`worker.sync`): ha terminado una sincronización con EA */
 export interface IWorkerSyncEvent {

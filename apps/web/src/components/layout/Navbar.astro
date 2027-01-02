@@ -23,7 +23,7 @@ const links = [
         { href: "/ranking", label: "Ranking", hint: "Pichichi, Mariscal, Zamora…", icon: RankingIcon },
     ] },
     { href: "/partidos", label: "Partidos", icon: CalendarIcon, aria: `Ver partidos de ${CLUB.name}` },
-    { href: "/totw", label: "TOTW", icon: AwardIcon, aria: `TOTW del derbi de ${CLUB.name} (próximamente)` },
+    { href: "/totm", label: "TOTM", icon: AwardIcon, aria: "TOTM del derbi: el once del mes" },
 ];
 
 // En build estático con `format: "file"` la ruta llega como "/plantilla.html" (o "/index.html")
@@ -327,6 +327,7 @@ const navTheme = isBase ? "nav-base bg-base-300 dark:bg-base-100 text-base-conte
     }
     /* En el móvil, un poco a la izquierda: si no, se sale por el borde */
     @media (width < 40rem) { .nav-menu { left: -0.75rem; } }
+    @media (width < 22.5rem) { .nav-menu { left: -5rem; } }
     .nav-drop[data-open] .nav-menu,
     .nav-drop:has(:focus-visible) .nav-menu { opacity: 1; visibility: visible; translate: 0 0; }
     @media (hover: hover) {

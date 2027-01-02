@@ -20,7 +20,7 @@ const navigation = [
     { href: "/plantilla", label: "Plantilla" },
     { href: "/partidos", label: "Partidos" },
     { href: "/ranking", label: "Ranking" },
-    { href: "/totw", label: "TOTW del derbi" },
+    { href: "/totm", label: "TOTM del derbi" },
 ];
 
 /** Las otras webs de la comunidad, además de los demás clubes */
@@ -60,7 +60,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
                 </div>
                 <p class="mt-6 max-w-md text-sm leading-relaxed opacity-70">
                     Toda la información de {CLUB.name}, el club de Clubes Pro de EA SPORTS FC de la comunidad de Mr Casemuro:
-                    plantilla, partidos, estadísticas, logros y el equipo de la semana, actualizados automáticamente.
+                    plantilla, partidos, estadísticas, logros y el once del mes de los derbis, actualizados automáticamente.
                 </p>
                 <div class="mt-6 flex flex-col gap-2">
                     <span class="text-[11px] uppercase tracking-widest font-black text-base-content/65">También en la comunidad</span>
@@ -82,7 +82,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
             </section>
 
             <section>
-                <h3 class="footer-title text-primary">Navegación</h3>
+                <h3 class="footer-title text-primary opacity-100">Navegación</h3>
                 <ul class="space-y-2">
                     {navigation.map((item) => (
                         <li><a href={item.href} class="opacity-70 transition hover:text-primary hover:opacity-100">{item.label}</a></li>
@@ -91,7 +91,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
             </section>
 
             <section>
-                <h3 class="footer-title text-primary">El club</h3>
+                <h3 class="footer-title text-primary opacity-100">El club</h3>
                 <p class="font-semibold">Mr Casemuro</p>
                 <p class="mt-2 text-sm opacity-70 leading-relaxed">Creador de contenido y alma de {CLUB.name}. Cada directo, cada partido.</p>
                 <div class="mt-2 -ml-3 flex flex-wrap">
@@ -107,7 +107,7 @@ const technical = DEVELOPER.socials.map((s) => ({ href: s.href, label: s.label, 
             </section>
 
             <section>
-                <h3 class="footer-title text-primary">Partner técnico</h3>
+                <h3 class="footer-title text-primary opacity-100">Partner técnico</h3>
                 <p class="font-semibold">el_trueno</p>
                 <p class="mt-2 text-sm opacity-70 leading-relaxed">Desarrollo de la web, sincronización con EA, estadísticas y servicios del club.</p>
                 <!-- El código es abierto: estrella en GitHub (con el número) -->

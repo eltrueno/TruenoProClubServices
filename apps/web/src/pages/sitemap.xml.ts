@@ -1,12 +1,13 @@
 import type { APIRoute } from "astro";
 import { CLUB } from "../config/club";
 
-// Solo lo que queremos en Google. El TOTW no va mientras sea un «Próximamente»
+// Solo lo que queremos en Google
 const pages = [
     { path: "", priority: "1.00" },
     { path: "plantilla", priority: "0.80" },
     { path: "partidos", priority: "0.80" },
     { path: "ranking", priority: "0.80" },
+    { path: "totm", priority: "0.80" },
 ];
 
 export const GET: APIRoute = () => {

@@ -24,14 +24,14 @@ const auth = createServer((req, res) => {
 await new Promise<void>((done) => auth.listen(0, "127.0.0.1", done))
 process.env.AUTH_URL = `http://127.0.0.1:${(auth.address() as AddressInfo).port}`
 
-const { AdminAuditModel, ClubMemberModel, LinkRequestModel, MatchModel, PlayerIdentityModel, TOTWModel, clearHiddenPlayers } = await import("@trueno-proclub-services/shared/models")
+const { AdminAuditModel, ClubMemberModel, LinkRequestModel, MatchModel, PlayerIdentityModel, TotmModel, clearHiddenPlayers } = await import("@trueno-proclub-services/shared/models")
 const { hidePlayers } = await import("../src/middleware/hidePlayers.js")
 const { clearRankingCache } = await import("../src/services/ranking.service.js")
 const app = express().use(express.json()).use(hidePlayers)
 app.use("/members", (await import("../src/routes/members.js")).default)
 app.use("/admin", (await import("../src/routes/admin.js")).default)
 app.use("/matches", (await import("../src/routes/matches.js")).default)
-app.use("/totw", (await import("../src/routes/totw.js")).default)
+app.use("/totm", (await import("../src/routes/totm.js")).default)
 app.get("/ranking", (await import("../src/controllers/ranking.controller.js")).getClubRanking)
 app.use((await import("../src/routes/share.js")).default)
 app.use((await import("../src/middleware/errorHandler.js")).default)
@@ -58,7 +58,8 @@ beforeAll(async () => {
         _id: 5, matchId: 5, matchType: "league", timestamp: 1_790_000_000, result: "win", winnerByDnf: false, localTeam: true, voided: false,
         localClub: club(1, [player("11", "Escondido_9"), player("22", "Visible_7")]), awayClub: club(2, [player("99", "Rival.99")]),
     } as any)
-    await TOTWModel.collection.insertOne({ weekNumber: 1, weekIso: "2026-W50", bestPlayers: [player("11", "Escondido_9")], worstPlayers: [] } as any)
+    const pick = (playerId: string, playerName: string) => ({ playerId, playerName, position: "forward", edge: 1, otherGames: 0, clubs: [], stats: { games: 4, rating: 8, goals: 2, assists: 0 } })
+    await TotmModel.create({ period: "2027-01", star: "11", eleven: [pick("11", "Escondido_9")], jokes: [{ key: "jinx", ...pick("11", "Escondido_9") }], closedAt: new Date() })
 })
 afterAll(async () => { server.close(); auth.close(); await mongoose.disconnect(); await mongod.stop() })
 beforeEach(async () => {
@@ -68,7 +69,7 @@ beforeEach(async () => {
     clearHiddenPlayers()
     clearRankingCache()
 })
-const PUBLIC = ["/members", "/members/11", "/members/by-user?ids=u1", "/matches/ordered", "/matches?view=list", "/matches/ordered?view=list&limit=5", "/matches/5", "/matches/player/11", "/totw/latest", "/ranking", "/player-of-the-month", "/player-of-the-month/candidates", "/share/jugador/11", "/share/partido/5", "/share/comparar/22/11"]
+const PUBLIC = ["/members", "/members/11", "/members/by-user?ids=u1", "/matches/ordered", "/matches?view=list", "/matches/ordered?view=list&limit=5", "/matches/5", "/matches/player/11", "/totm", "/totm/2027-01", "/share/totm/2027-01", "/ranking", "/player-of-the-month", "/player-of-the-month/candidates", "/share/jugador/11", "/share/partido/5", "/share/comparar/22/11"]
 const leaks = async () => (await Promise.all(PUBLIC.map(async (p) => [p, (await call(p)).text] as const))).filter(([, t]) => /Escondido|Scondido|Viejo_9|foto\.webp|global\.webp|"u1"/.test(t)).map(([p]) => p)
 const askAndApprove = async () => {
     const { data } = await call("/members/me/visibility", { as: "u1", method: "PUT", body: { hidden: true } })

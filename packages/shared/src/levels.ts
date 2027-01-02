@@ -6,7 +6,7 @@ export const LEVEL_KEYS = ["bronze", "silver", "gold", "elite", "legend", "myth"
 export type LevelKey = (typeof LEVEL_KEYS)[number]
 
 /** Los marcos que no van con el nivel: se consiguen con un logro o siendo jugador del mes (ver SPECIAL_FRAMES) */
-export const SPECIAL_FRAME_KEYS = ["wreath", "ice", "barbedWire", "year2026", "monthPlayer"] as const
+export const SPECIAL_FRAME_KEYS = ["wreath", "ice", "barbedWire", "year2026", "monthPlayer", "derbyEleven"] as const
 export type SpecialFrameKey = (typeof SPECIAL_FRAME_KEYS)[number]
 export type FrameKey = LevelKey | SpecialFrameKey
 

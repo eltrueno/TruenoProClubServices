@@ -1,6 +1,6 @@
 import { countsForPlayerStats, countsForStats, type IAchievementProgress, type IAchievementUnlocked, type IMatch, type IMatchPlayer, type IPlayerStats } from "@trueno-proclub-services/shared"
 import { AchievementProgressModel, MatchModel, PlayerStatsOfficialModel, PlayerStatsFriendlyModel } from "@trueno-proclub-services/shared/models"
-import { evaluateAchievements, matchDefinitions, processAchievements, replaceUnlocks, totwUnlocks, unlockBase } from "./achievement.service.js"
+import { evaluateAchievements, matchDefinitions, processAchievements, replaceUnlocks, unlockBase } from "./achievement.service.js"
 import { advanceProgress, matchMetrics, progressMetrics } from "./achievementMetrics.js"
 import { Model } from "mongoose"
 import { setWorkerStatus } from "./workerStatus.service.js"
@@ -201,7 +201,7 @@ const recalculateAllPlayerStats = async (clubId: number) => {
         replaceStats(PlayerStatsFriendlyModel, [...stats.friendly.values()]),
         replaceProgress(progress),
     ])
-    await replaceUnlocks([...unlocked.values()].flat(), [...await totwUnlocks()])
+    await replaceUnlocks([...unlocked.values()].flat())
     await MatchModel.updateMany(included, { $set: { processedAt: new Date() }, $unset: { processingAt: 1 } })
 
     await setWorkerStatus({ lastRecalcAt: new Date() })

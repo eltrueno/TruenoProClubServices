@@ -1,6 +1,6 @@
 # Trueno Pro Club Services
 
-Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estadísticas, logros, equipo de la semana, cuentas vinculadas y anuncios en Discord. Multi-club: un mismo código se compila por club (`PUBLIC_CLUB`), hoy **Casemuro City** en [city.casemuro.stream](https://city.casemuro.stream).
+Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estadísticas, logros, equipo del mes de los derbis (TOTM), cuentas vinculadas y anuncios en Discord. Multi-club: un mismo código se compila por club (`PUBLIC_CLUB`), hoy **Casemuro City** en [city.casemuro.stream](https://city.casemuro.stream).
 
 > Esta wiki se genera desde la carpeta [`docs/`](https://github.com/eltrueno/TruenoProClubServices/tree/main/docs) del repositorio. Para cambiar algo, edita ahí y abre un PR; no edites la wiki a mano.
 
@@ -23,7 +23,7 @@ Sistema de gestión para clubes de Pro Clubs (EA FC): miembros, partidos, estad�
 | REST API (una por club) | https://api-city.casemuro.stream, https://api-united.casemuro.stream (y `/api` en cada web) | `apps/api` |
 | Auth | https://auth.casemuro.stream | `apps/auth` |
 | Ingest (pregunta a EA y guarda los partidos; replicable) | — | `apps/ingest` |
-| Worker (procesa los partidos: stats, logros, TOTW) | — | `apps/worker` |
+| Worker (procesa los partidos: stats, logros, TOTM) | — | `apps/worker` |
 | Bot de Discord | — | `apps/discordbot` |
 | Renderizado de imágenes | — | `apps/imagerenderer` |
 | Notifier (directo en las webs, SSE) | p. ej. https://events.casemuro.stream | `apps/notifier` |
@@ -37,7 +37,7 @@ Paquetes compartidos: `packages/shared` (tipos, constantes, modelos, definicione
 ## Conceptos clave
 
 - **`playerId`**: los jugadores se identifican por su id de EA, no por el nombre. Los miembros se crean a partir de los partidos (única fuente del id) y guardan su histórico de nombres.
-- **Minutos mínimos**: un jugador con menos de 15' en un partido se guarda, pero ese partido no cuenta para sus stats, medias, logros ni TOTW. Si nadie llega a 15', el partido es **nulo** y no cuenta para nada.
+- **Minutos mínimos**: un jugador con menos de 15' en un partido se guarda, pero ese partido no cuenta para sus stats, medias, logros ni TOTM. Si nadie llega a 15', el partido es **nulo** y no cuenta para nada.
 - **DNF / penaltis**: se detectan a partir del payload de EA (`packages/eafcapi/src/core/parse.ts`); se guarda el marcador real y los goles de la tanda.
 - **Logros**: de dos tipos, cada uno con CasePuntos, rareza y apartado. **De club** (`packages/shared/src/achievements.definitions.ts`): cuentan todos los partidos del jugador en el club, oficiales y amistosos juntos; el worker los evalúa con cada partido (totales, un partido, rachas y calendario). **De cuenta** (`achievements.account.ts`): comunes a todos los clubes, solo para cuentas vinculadas, y no se pierden; se guardan en la base compartida.
 - **CasePuntos y niveles**: la suma de los logros de un jugador en todos los clubes y en su cuenta. Da el nivel (con su marco) y el puesto en el [ranking](https://accounts.casemuro.stream/ranking). Ver [API](API#casepuntos-y-ranking) y, para usarlo desde otro servicio, [Aspecto para otros servicios](API#aspecto-para-otros-servicios).

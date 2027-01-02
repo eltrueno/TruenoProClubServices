@@ -3,7 +3,7 @@ import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, accountMetrics, levelFor, levelRank, t
 export { accountMetrics, type AccountInfo }
 import {
     AccountAchievementUnlockedModel, AchievementDefinitionModel, AchievementProgressModel, AchievementUnlockedModel,
-    PlayerClubTotalsModel, PlayerIdentityModel, PlayerStatsFriendlyModel, PlayerStatsOfficialModel
+    PlayerClubTotalsModel, PlayerIdentityModel, PlayerStatsFriendlyModel, PlayerStatsOfficialModel, TotmModel
 } from "@trueno-proclub-services/shared/models"
 import { evaluateAchievements } from "./achievement.service.js"
 import { publishLevelUps } from "./notifyEvents.js"
@@ -124,10 +124,11 @@ export async function evaluateAccountAchievements(getAccounts: typeof fetchAccou
         .flatMap((i) => (i.userId ? [{ ...i, userId: i.userId }] : []))
     if (identities.length === 0) return 0
 
-    const [accounts, totals, unlocked] = await Promise.all([
+    const [accounts, totals, unlocked, totms] = await Promise.all([
         getAccounts(identities.map((i) => i.userId)),
         PlayerClubTotalsModel.find({ playerId: { $in: identities.map((i) => i.playerId) } }).lean(),
         AccountAchievementUnlockedModel.find({ userId: { $in: identities.map((i) => i.userId) } }, { userId: 1, achievementId: 1, reached: 1, unlockedAt: 1 }).lean(),
+        TotmModel.find({ closedAt: { $ne: null } }, { _id: 0, "eleven.playerId": 1 }).lean(),
     ])
     if (accounts) await syncSubs(identities, accounts, unlocked, now)
 
@@ -137,7 +138,7 @@ export async function evaluateAccountAchievements(getAccounts: typeof fetchAccou
         // El auth ha respondido y la cuenta no existe (borrada): no se le da nada
         if (accounts && !accounts.has(userId)) continue
 
-        const metrics = accountMetrics(accounts?.get(userId) ?? null, totals.filter((t) => t.playerId === playerId), now, identity)
+        const metrics = accountMetrics(accounts?.get(userId) ?? null, totals.filter((t) => t.playerId === playerId), now, identity, totms.filter((t) => t.eleven.some((p) => p.playerId === playerId)).length)
         const mine = unlocked.filter((u) => u.userId === userId)
         for (const { unlock } of evaluateAchievements(ACCOUNT_ACHIEVEMENT_DEFINITIONS, mine, { cumulative: metrics }, { playerId, playerName: "", unlockedAt: now })) {
             newUnlocks.push({ userId, playerId, achievementId: unlock.achievementId, reached: unlock.reached, unlockedAt: now })

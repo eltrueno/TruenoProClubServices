@@ -47,6 +47,11 @@ export const ACCOUNT_ACHIEVEMENT_DEFINITIONS: IAchievementDefinition[] = [
     once("global")({ _id: "global_500games", name: "Veterano", description: "Juega 500 partidos entre todos los clubes", metric: "totalGamesPlayed", threshold: 500, points: 75 }),
     once("global")({ _id: "global_1000games", icon: "infinity", name: "Inmortal", description: "Juega 1000 partidos entre todos los clubes", metric: "totalGamesPlayed", threshold: 1000, points: 150 }),
 
+    // ---- TOTM del derbi ----
+    once("global")({ _id: "global_totm1", icon: "splitShield", name: "En el once", description: "Sal en el TOTM del derbi", metric: "totmAppearances", threshold: 1, points: 30 }),
+    once("global")({ _id: "global_totm3", icon: "laurel", name: "Fijo en el derbi", description: "Sal en tres TOTM del derbi", metric: "totmAppearances", threshold: 3, points: 75 }),
+    once("global")({ _id: "global_totm6", icon: "crown", name: "Leyenda del derbi", description: "Sal en seis TOTM del derbi", metric: "totmAppearances", threshold: 6, points: 150 }),
+
     // ---- Colección ----
     once("collection")({ _id: "collection_10", name: "Empezando la colección", description: "Desbloquea 10 logros de club", metric: "clubAchievements", threshold: 10, points: 10 }),
     once("collection")({ _id: "collection_25", name: "Coleccionista", description: "Desbloquea 25 logros de club", metric: "clubAchievements", threshold: 25, points: 30 }),

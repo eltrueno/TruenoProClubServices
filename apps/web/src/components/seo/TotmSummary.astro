@@ -1,0 +1,18 @@
+---
+/** El último TOTM del derbi dentro de <noscript>, para quien no ejecuta JS (ver lib/buildData.ts). Con JS se ve TotmPage */
+import { decimal, periodName, type ITotm } from "@trueno-proclub-services/shared";
+import { translatePosition } from "@/i18n/translations";
+
+interface Props { totm: ITotm | null }
+const { totm } = Astro.props;
+---
+
+{totm?.eleven.length ? (
+	<section>
+		<h2 class="text-xl font-black tracking-tight mb-3">El once de {periodName(totm.period)}</h2>
+		<p class="mb-3">{totm.score.map((s) => `${s.name}: ${s.wins}`).join(", ")} derbis ganados.</p>
+		<ul class="grid sm:grid-cols-2 gap-2">
+			{totm.eleven.map((p) => <li class="rounded-xl bg-base-200 px-4 py-3">{p.playerName}, {translatePosition(p.position).toLowerCase()}: {decimal(p.stats.rating)} de media en {p.stats.games} derbis</li>)}
+		</ul>
+	</section>
+) : null}

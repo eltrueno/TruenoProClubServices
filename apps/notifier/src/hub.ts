@@ -11,7 +11,7 @@ import type { Audience } from "./mapEvent.js"
  *   mucho): si un navegador se reconecta con `Last-Event-ID` del mismo arranque, recibe lo que se
  *   perdió mientras estaba desconectado. Tras reiniciar el notifier no hay nada que recuperar.
  * - **Quién está viendo** (`setTopic`): cada cliente puede decir qué está mirando (`match:<id>`,
- *   `player:<id>`, `totw`). Los que miran lo mismo reciben un `presence` con cuántos son; se agrupa
+ *   `player:<id>`, `totm`). Los que miran lo mismo reciben un `presence` con cuántos son; se agrupa
  *   (`schedule`) para no mandar uno por cada cliente que entra o sale. La web manda también cómo
  *   se llama lo que mira (`label`: «City 4-1 Rival», «AlbertoSG_97»), solo para el panel.
  * - **En directo ahora** (`stats`): cuántos hay en cada web y qué miran, para los admins.

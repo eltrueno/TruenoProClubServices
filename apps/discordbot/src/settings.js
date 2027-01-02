@@ -3,9 +3,9 @@
  * canales, y si se menciona a los jugadores. Los pide al api por RPC al arrancar (`settings.get`) y
  * se actualizan solos con el evento `settings.changed`.
  *
- * Mientras no han llegado (api caído, RabbitMQ sin conexión), se usan los de siempre: solo el TOTW,
+ * Mientras no han llegado (api caído, RabbitMQ sin conexión), se usan los de siempre: solo el TOTM del derbi,
  * en los canales de config.js. Un tipo de aviso sin canales elegidos en el panel también usa los de
- * config.js, si los tiene (los del TOTW).
+ * config.js, si los tiene (los del TOTM).
  */
 const config = require("../config")
 
@@ -16,16 +16,14 @@ const DEFAULTS = {
         mentions: true,
         matches: { enabled: false, channels: [], scope: "official" },
         moments: { enabled: false, channels: [] },
-        totwBest: { enabled: true, channels: [] },
-        totwWorst: { enabled: true, channels: [] },
+        totm: { enabled: true, channels: [] },
         achievements: { enabled: false, channels: [], minRarity: "epic", unique: true, milestones: false },
     },
 }
 
 /** Canales de config.js por tipo de aviso (lo de antes del panel) */
 const CONFIG_CHANNELS = {
-    totwBest: config.totwBestChannelsID || [],
-    totwWorst: config.totwWorstChannelsID || [],
+    totm: config.totmChannelsID || [],
 }
 
 let current = null
@@ -41,7 +39,7 @@ function set(settings) {
     const first = !current
     current = settings
     const b = settings.bot
-    const on = ["matches", "moments", "totwBest", "totwWorst", "achievements"].filter((k) => b[k] && b[k].enabled)
+    const on = ["matches", "moments", "totm", "achievements"].filter((k) => b[k] && b[k].enabled)
     console.info(`[Settings] ${first ? "Cargados" : "Actualizados"}: bot ${b.enabled ? "activo" : "SILENCIADO"} · avisos: ${on.join(", ") || "ninguno"}`)
 }
 

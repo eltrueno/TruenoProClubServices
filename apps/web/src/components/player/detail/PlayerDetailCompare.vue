@@ -196,11 +196,11 @@
                         <span class="flex items-center gap-3 justify-end col-span-2 sm:col-span-1">
                             <span class="flex items-center gap-1.5">
                                 <span class="text-[0.6875rem] text-base-content/65 tabular-nums">{{ m.a.line }}</span>
-                                <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[RATING_TONE(m.a.rating), m.win === 'a' ? 'font-black ring-2 ring-(--a)' : '']">{{ fmt(m.a.rating, 1) }}</span>
+                                <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[ratingTone(m.a.rating), m.win === 'a' ? 'font-black ring-2 ring-(--a)' : '']">{{ fmt(m.a.rating, 1) }}</span>
                             </span>
                             <span class="text-base-content/65 text-xs">vs</span>
                             <span class="flex items-center gap-1.5">
-                                <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[RATING_TONE(m.b.rating), m.win === 'b' ? 'font-black ring-2 ring-(--b)' : '']">{{ fmt(m.b.rating, 1) }}</span>
+                                <span class="rounded-md px-1.5 py-0.5 text-xs tabular-nums" :class="[ratingTone(m.b.rating), m.win === 'b' ? 'font-black ring-2 ring-(--b)' : '']">{{ fmt(m.b.rating, 1) }}</span>
                                 <span class="text-[0.6875rem] text-base-content/65 tabular-nums">{{ m.b.line }}</span>
                             </span>
                         </span>
@@ -234,6 +234,7 @@
  * Los dos con el mismo filtro de oficiales / amistosos que la ficha.
  */
 import { markFirstStep } from "@/composables/useFirstSteps"
+import { ratingTone } from "@/lib/pitch"
 import { useAuth } from "@/composables/useAuth"
 import PlayerFace from "@/components/player/PlayerFace.vue"
 import { reducedMotion } from "@/lib/fx"
@@ -287,9 +288,9 @@ async function loadOther(id: string) {
     loadingOther.value = true
     loadError.value = false
     try {
-        const { member, stats, achievements, totw, account, progress } = await tpcsApi.members.getProfile(id)
+        const { member, stats, achievements, totm, account, progress } = await tpcsApi.members.getProfile(id)
         if (vsId.value !== id) return
-        other.value = new PlayerProfileEntity(member, stats, achievements, totw, account, progress)
+        other.value = new PlayerProfileEntity(member, stats, achievements, totm, account, progress)
     } catch {
         other.value = null
         loadError.value = true
@@ -485,7 +486,6 @@ const together = computed(() => {
     return t
 })
 const shownGames = ref(10)
-const RATING_TONE = (r: number) => (r >= 8 ? "bg-success text-success-content" : r >= 7 ? "bg-lime-500 text-black" : r >= 6 ? "bg-warning text-warning-content" : "bg-error text-error-content")
 
 // ── Logros (de club, en este club) ──
 type Ach = { id: string; name: string; description: string; rarity: AchievementRarity; points: number }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 730" width="1320" height="730" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" role="img" aria-labelledby="t d">
   <title id="t">Arquitectura de Trueno Pro Club Services</title>
-  <desc id="d">EA → ingest → MongoDB ← api ← webs. El ingest guarda los partidos sin procesar y avisa por RabbitMQ; el worker los procesa en orden (stats, logros, TOTW) y publica los eventos; el bot de Discord y el notifier los escuchan; el notifier guarda las notificaciones de cada cuenta y manda el push por el auth. El api habla con el ingest, el worker y el bot por RPC. El auth gestiona el login con Twitch, la vinculación de Discord, el push y el registro de acciones.</desc>
+  <desc id="d">EA → ingest → MongoDB ← api ← webs. El ingest guarda los partidos sin procesar y avisa por RabbitMQ; el worker los procesa en orden (stats, logros, TOTM) y publica los eventos; el bot de Discord y el notifier los escuchan; el notifier guarda las notificaciones de cada cuenta y manda el push por el auth. El api habla con el ingest, el worker y el bot por RPC. El auth gestiona el login con Twitch, la vinculación de Discord, el push y el registro de acciones.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#1a1d24"/>
@@ -77,11 +77,11 @@
   <!-- RabbitMQ <-> worker -->
   <path class="mq" d="M400 322 V412" marker-start="url(#arrO)" marker-end="url(#arrO)"/>
   <text x="412" y="358" class="lbl">lo despierta ↑</text>
-  <text x="412" y="376" class="lbl">partidos, logros, TOTW ↓</text>
+  <text x="412" y="376" class="lbl">partidos, logros, TOTM ↓</text>
   <!-- api <-> RabbitMQ (RPC) -->
   <path class="rpc" d="M995 158 V456 H764" marker-start="url(#arrO)" marker-end="url(#arrO)"/>
   <text x="1007" y="372" class="lbl">RPC: ping, sincronizar,</text>
-  <text x="1007" y="388" class="lbl">recalcular, TOTW,</text>
+  <text x="1007" y="388" class="lbl">recalcular, TOTM,</text>
   <text x="1007" y="404" class="lbl">canales del bot…</text>
 
   <!-- RabbitMQ -> bot -->
@@ -134,7 +134,7 @@
   <g>
     <rect class="box svc" x="300" y="240" width="200" height="78" rx="14"/>
     <text x="320" y="273" class="t">worker</text>
-    <text x="320" y="296" class="s">en orden: stats · logros · TOTW</text>
+    <text x="320" y="296" class="s">en orden: stats · logros · TOTM</text>
   </g>
   <g>
     <rect class="box ext" x="560" y="250" width="200" height="78" rx="14"/>

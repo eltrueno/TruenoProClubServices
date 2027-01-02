@@ -119,7 +119,7 @@ interface TeamStyle {
  * Un equipo sobre el campo, repartido por líneas (EA solo da la posición general, así que en cada una van
  * repartidos a lo ancho). Devuelve las capas en orden: círculos, caras y, encima, notas y nombres.
  */
-async function team(players: IMatchPlayer[], photos: Map<string, string>, t: TeamStyle): Promise<{ under: string; faces: Overlay[]; over: string }> {
+export async function team(players: IMatchPlayer[], photos: Map<string, string>, t: TeamStyle): Promise<{ under: string; faces: Overlay[]; over: string; placed: { p: IMatchPlayer; x: number; y: number }[] }> {
     const lines = new Map<string, IMatchPlayer[]>()
     for (const p of players) lines.set(p.position, [...(lines.get(p.position) ?? []), p])
     const placed = [...lines.entries()].flatMap(([pos, list]) => list.map((p, i) => {
@@ -169,8 +169,20 @@ async function team(players: IMatchPlayer[], photos: Map<string, string>, t: Tea
     }).join("")
 
     const faces = placed.flatMap(({ x, y }, i): Overlay[] => (images[i] ? [{ input: images[i]!, left: Math.round(x - r), top: Math.round(y - r) }] : []))
-    return { under, faces, over }
+    return { under, faces, over, placed }
 }
+
+interface Rect { x: number; y: number; w: number; h: number }
+/** El campo en vertical, visto desde arriba */
+export const pitchLines = (F: Rect) => `
+    <defs><clipPath id="field"><rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18"/></clipPath></defs>
+    <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18" fill="#000" fill-opacity="0.32"/>
+    <g clip-path="url(#field)">${Array.from({ length: 5 }, (_, i) => `<rect x="${F.x}" y="${F.y + (F.h / 10) * (i * 2)}" width="${F.w}" height="${F.h / 10}" fill="#fff" fill-opacity="0.025"/>`).join("")}</g>
+    <g fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="2.5">
+        <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18"/>
+        <line x1="${F.x}" y1="${F.y + F.h / 2}" x2="${F.x + F.w}" y2="${F.y + F.h / 2}"/>
+        <circle cx="${F.x + F.w / 2}" cy="${F.y + F.h / 2}" r="66"/>
+        <path d="M${F.x + F.w * 0.27} ${F.y} v70 h${F.w * 0.46} v-70 M${F.x + F.w * 0.27} ${F.y + F.h} v-70 h${F.w * 0.46} v70"/></g>`
 
 export async function renderMatchImage(m: IMatch, photos: Map<string, string>): Promise<Buffer> {
     const c = await getClub()
@@ -204,17 +216,7 @@ async function renderNormal(m: IMatch, photos: Map<string, string>, c: ShareClub
     const goalLine = goals.slice(0, 3).map(scorerText).join(", ") + (goals.length > 3 ? ` y ${goals.length - 3} más` : "")
     const stats = summary(ours, rival)
 
-    const lines = `<g fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="2.5">
-        <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18"/>
-        <line x1="${F.x}" y1="${F.y + F.h / 2}" x2="${F.x + F.w}" y2="${F.y + F.h / 2}"/>
-        <circle cx="${F.x + F.w / 2}" cy="${F.y + F.h / 2}" r="66"/>
-        <path d="M${F.x + F.w * 0.27} ${F.y} v70 h${F.w * 0.46} v-70 M${F.x + F.w * 0.27} ${F.y + F.h} v-70 h${F.w * 0.46} v70"/></g>`
-    const grass = Array.from({ length: 5 }, (_, i) => `<rect x="${F.x}" y="${F.y + (F.h / 10) * (i * 2)}" width="${F.w}" height="${F.h / 10}" fill="#fff" fill-opacity="0.025"/>`).join("")
-
-    const under = svg(`
-        <defs><clipPath id="field"><rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18"/></clipPath></defs>
-        <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="18" fill="#000" fill-opacity="0.32"/>
-        <g clip-path="url(#field)">${grass}</g>${lines}${eleven.under}`)
+    const under = svg(`${pitchLines(F)}${eleven.under}`)
 
     const over = svg(`
         ${eleven.over}

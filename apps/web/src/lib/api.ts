@@ -1,6 +1,6 @@
 import type {
     ApiResponse, IAchievementDefinitionWithStats, IAverageStats, IClub, IClubMember, ILinkRequest,
-    IMatch, IMatchListItem, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITOTW, IMemberTotwAppearances, IFirstSteps, VisitStep
+    IMatch, IMatchListItem, IPlayerProfile, IPlayerStats, IRanking, IClubTitles, ITitlePeriod, IMonthAward, IPublicUser, ITotm, ITotmOverview, IFirstSteps, VisitStep
 } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 
@@ -98,12 +98,11 @@ export const tpcsApi = {
         getAccountDefinitions: () => api<IAchievementDefinitionWithStats[]>("/achievements/account"),
     },
 
-    totw: {
-        getAll: () => api<ITOTW[]>("/totw"),
-        getLatest: () => api<ITOTW>("/totw/latest"),
-        getByWeek: (week: string) => api<ITOTW>(`/totw/${encodeURIComponent(week)}`),
-        getSchedule: () => api<{ cron: string; timezone: string; nextDate: string | null }>("/totw/schedule"),
-        getAppearances: () => api<IMemberTotwAppearances[]>("/totw/appearances"),
+    /** TOTM del derbi (de todos los clubes) */
+    totm: {
+        get: () => api<ITotmOverview>("/totm"),
+        /** el de un mes (YYYY-MM) */
+        getPeriod: (period: string) => api<ITotm>(`/totm/${encodeURIComponent(period)}`),
     },
 
     /** CasePuntos de los jugadores del club (total, este mes y puesto) */

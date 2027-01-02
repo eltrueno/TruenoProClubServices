@@ -3,8 +3,7 @@ import { normalizeSettings, type IClubSettings } from "../settings.js"
 
 /**
  * Ajustes del club (un solo doc, `_id: "settings"`, en la base del club): los escribe el api desde
- * el panel y los leen el api (para el bot y la web) y el worker (sincronizar solo, TOTW del
- * domingo). Se guarda tal cual en `data` y se lee siempre a través de `normalizeSettings`, así un
+ * el panel y los leen el api (para el bot y la web) y el worker (sincronizar solo). Se guarda tal cual en `data` y se lee siempre a través de `normalizeSettings`, así un
  * campo nuevo sale con su valor por defecto sin migraciones.
  */
 const clubSettingsSchema = new Schema<{ _id: string; data: unknown; updatedAt: Date | null; updatedBy: string | null }>(

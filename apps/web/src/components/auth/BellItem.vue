@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Una notificación de la campana (useNotifications → BellItem): un logro tuyo, tu partido, una racha
- * que ha crecido o que se ha cortado (tuya o del equipo), el TOTW, algo de tu cuenta o de tus anuncios del
+ * que ha crecido o que se ha cortado (tuya o del equipo), el TOTM del derbi, algo de tu cuenta o de tus anuncios del
  * mercado de fichajes (de la comunidad: el chat o la tarjeta en Discord, o el mercado de la web). Pulsarla te
  * lleva a su sitio y la marca como leída; el ✓ la marca sin moverte. Las leídas, en gris. Las
  * animaciones (`bell-row`, `bell-ico`…) están en NavbarAccount.

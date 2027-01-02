@@ -21,7 +21,7 @@ dotenv.config()
 /**
  * Notifier: lo que pasa en cada club, en directo, a los navegadores (SSE). Escucha el RabbitMQ de
  * cada club (cola propia y temporal: no le quita nada al bot ni al worker) y reenvía:
- * - `GET /events?clubs=city,united`: lo público (partidos con sus momentos, TOTW, logros, el aviso
+ * - `GET /events?clubs=city,united`: lo público (partidos con sus momentos, el TOTM del derbi, logros, el aviso
  *   de la web). Sin sesión.
  * - `GET /events/admin`: además lo del worker (trabajos del panel, sincronizaciones) de todos los
  *   clubes, y «En directo ahora» (`live.stats`). Con sesión de admin (la cookie de .casemuro.stream,
@@ -38,7 +38,7 @@ dotenv.config()
  * - `GET /health`: clubes conectados y clientes.
  *
  * **Notificaciones de cada cuenta** (notifications.ts): de los eventos de cada club (logros, tu
- * partido y tus rachas, las del equipo, el TOTW, tu cuenta), según lo que tenga encendido cada una
+ * partido y tus rachas, las del equipo, el TOTM del derbi, tu cuenta), según lo que tenga encendido cada una
  * (prefs.ts, del auth): se guardan (store.ts, con `MONGO_URL`), se mandan en directo a sus pestañas y
  * por push (push.ts, por el auth con `AUTH_API_TOKEN`). Llegan por una cola durable compartida
  * (`notifier.inbox`): con varias réplicas, cada evento lo trata una sola. Lo que va a las pestañas de

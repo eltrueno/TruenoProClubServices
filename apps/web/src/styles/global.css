@@ -168,8 +168,7 @@
    defecto de Astro (250ms, muy corto para ver viajar la foto) y frenando suave al llegar */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(.player-photo),
-  ::view-transition-group(.match-score),
-  ::view-transition-group(totw-card) {
+  ::view-transition-group(.match-score) {
     animation-duration: 450ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }

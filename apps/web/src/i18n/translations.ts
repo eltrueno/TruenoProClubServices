@@ -66,8 +66,7 @@ export const translateAchievementCategory = (category: string): string => {
         minutesPlayed: "minutos jugados",
         pass_accuracy: "precisión de pase",
         shot_accuracy: "precisión de tiro",
-        totwBest: "equipos de la semana",
-        totwWorst: "equipos de la vergüenza"
+        totmAppearances: "veces en el TOTM del derbi"
     }
     return map[category] ?? category
 }

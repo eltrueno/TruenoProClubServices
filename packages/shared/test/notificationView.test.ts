@@ -22,7 +22,11 @@ describe("notificationView", () => {
     it("en la web del club los enlaces a ella son relativos y los de la cuenta, completos", () => {
         const ctx = { clubName: "Casemuro City", clubWeb: "", accounts: "https://accounts.test", now }
         expect(notificationView(item({ kind: "totw", data: { playerId: "p1", playerName: "F", weekIso: "2026-W50", weekNumber: 50, position: "forward", avgRating: 8.42 } }), ctx))
-            .toMatchObject({ href: "/totw?semana=2026-W50", sub: "Semana 50 · media 8,4", tone: "star" })
+            .toMatchObject({ href: "/totm", sub: "Semana 50 · media 8,4", tone: "star" })
+        expect(notificationView(item({ kind: "totm", data: { playerId: "p1", playerName: "F", period: "2027-01", position: "forward", rating: 8.12, star: true } }), ctx))
+            .toMatchObject({ href: "/totm?mes=2027-01", title: "¡Eres la estrella del derbi de enero!", tone: "star" })
+        expect(notificationView(item({ kind: "totm", data: { playerId: "p1", playerName: "F", period: "2027-01", rating: 5, star: false, joke: "sieve" } }), ctx))
+            .toMatchObject({ href: "/totm?mes=2027-01", title: "Te llevas «El colador de enero»" })
         expect(notificationView(item({ kind: "account", data: { event: "linked", playerId: "p1", playerName: "F" } }), ctx).href).toBe("https://accounts.test/bienvenida")
         expect(notificationView(item({ kind: "account", data: { event: "photo", playerId: "p1", playerName: "F" } }), ctx).href).toBe("/jugador?id=p1")
         const title = (event: "title" | "titleLost" | "titleWon", period: string, name: string, rival?: string) =>

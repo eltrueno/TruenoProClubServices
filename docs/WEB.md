@@ -20,7 +20,7 @@ Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com
   - [Ficha de jugador](#ficha-de-jugador)
   - [Ficha de partido](#ficha-de-partido)
   - [Ranking de títulos](#ranking-de-títulos)
-  - [TOTW](#totw)
+  - [TOTM del derbi](#totm-del-derbi)
   - [Navbar, piezas comunes y directo](#navbar-piezas-comunes-y-directo)
 - [Accounts](#accounts)
   - [La cuenta](#la-cuenta)
@@ -54,15 +54,15 @@ Lo que usan las dos está **una sola vez** en [`packages/ui`](https://github.com
 - **`<head>`**: todo en `SeoHead.astro` (props `breadcrumb`, `jsonLd`, `ogImage` y `ogImageAlt` del `Layout`), con título y descripción propios por página.
 - **Imágenes para compartir**, generadas en el build ([`src/lib/ogImage.ts`](https://github.com/eltrueno/TruenoProClubServices/blob/main/apps/web/src/lib/ogImage.ts)), al estilo de la web: banda oscura con luces del color del club, el escudo con halo a la izquierda y el texto a la derecha, con el dominio abajo.
   - `/og.png`: el nombre del club en grande. Un escudo de un solo color (`logoMono`, United) sale en blanco, que en su color se perdía.
-  - `/og/<página>.png` para plantilla, partidos, ranking y TOTW: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
-  - Las fichas, los partidos (`?id=`) y el ranking tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
-    - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*`, `/partido*` y `/ranking*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
+  - `/og/<página>.png` para plantilla, partidos, ranking y TOTM: el nombre de la página y qué hay en ella (`OG_PAGES` en `pages/og/[page].png.ts`).
+  - Las fichas, los partidos (`?id=`), el ranking y el TOTM tienen las suyas, generadas en el api (ver «Compartir» en [API](API)):
+    - **con la URL normal**: el Worker de Cloudflare [`apps/share-preview`](https://github.com/eltrueno/TruenoProClubServices/tree/main/apps/share-preview) va en `/jugador*`, `/partido*`, `/ranking*` y `/totm*`. A los bots de las vistas previas (WhatsApp, Discord, Twitter…) les da la página de compartir del api; a las personas (y a Google), la web tal cual. Si el api falla, la web normal. Se publica con `npx wrangler deploy --config apps/share-preview/wrangler.jsonc`; el api de cada web está en `API_BY_HOST`.
     - **la Química** (`&tab=chemistry`) tiene la suya: la de la pareja de `con` o, sin él, la de su mejor socio;
     - **el botón Compartir** (en la ficha, junto al nombre; en el partido, a la altura del resultado; en móvil solo el icono) comparte esa URL normal, limpia (sin pestaña ni filtros). En el móvil abre el menú de compartir; si no, copia el enlace. Los enlaces `/share/…` del api siguen valiendo, también sin el Worker.
     - **pestañas con imagen propia**: Química (`&tab=chemistry&con=…`), Comparador (`&tab=compare&vs=…`) y cada logro (`&logro=…`), con su propio Compartir.
   - `/club.json`: nombre, color y escudos del club (y de los demás), para el api.
 - **Iconos**: además del escudo pequeño, `/favicon.png` (96 px, el que enseña Google) y `/apple-touch-icon.png` (180 px, opaco, para iOS), generados en el build. `/jugador` y `/partido` van con `noindex, follow`.
-- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod` (portada, Plantilla, Partidos y Ranking; el TOTW, cuando deje de ser un «Próximamente»). Las fichas de jugador y de partido van en `noindex` **a propósito**: los jugadores no tienen que salir en Google.
+- URL canónica sin `.html` (la del sitemap), sitemap sin `lastmod` (portada, Plantilla, Partidos, Ranking y TOTM). Las fichas de jugador y de partido van en `noindex` **a propósito**: los jugadores no tienen que salir en Google.
 
 ### Rutas
 
@@ -75,7 +75,7 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 | `/plantilla` | `orden`, `dir`, `pos`, `tipo`, `todos`, `pagina` (el antiguo `id=` lleva a la ficha) |
 | `/partidos` | `q`, `orden` (`recent`, `oldest`, `goals`, `biggestWin`, `worstLoss`), `tipo` (`liga,playoff,amistoso`), `derbi=1`, `resultado` (`v,e,d`), `prorroga=1`, `penaltis=1`, `jugadores=<id>,<id>`, `desde`, `hasta`, `min`, `vista=calendario`, `pagina` (siguen valiendo `id`, `liga`, `playoff`, `amistoso`, `player`) |
 | `/ranking` | `ver=temporada` o `ver=2026-11` (sin nada, el mes de ahora), `titulo` (`pichichi`, `asistente`, `cerebro`, `mariscal`, `muro`, `zamora`, `mvp` y `mas-buscado`, siempre de la temporada; con `jugador-del-mes`, `ver` es el mes que ganó) |
-| `/totw` | `semana=<iso>`, `tipo=best\|worst` |
+| `/totm` | `mes=2027-01` (sin nada, el último publicado o, si no hay, el que está en juego). `/totw`, el de antes, lleva aquí |
 
 ### Portada
 
@@ -203,9 +203,18 @@ Las páginas «dinámicas» van por query string y se leen en el cliente:
 - **En la ficha**, pestaña Logros: los títulos que lleva ese jugador, los meses que ha ganado en el club y los de jugador del mes.
 - **Datos**: `GET /player-of-the-month` (`useMonthAward`) y `GET /titles` (`useTitles`); un mes anterior entero, con `GET /titles/:period` al elegirlo.
 
-### TOTW
+### TOTM del derbi
 
-El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamente» del **TOTW del derbi** (el once de la semana contando solo los partidos City vs United). El componente anterior (`components/totw/TotwContainer.vue`) sigue en el código para recuperarlo; al pulsar un jugador del campo, su carta crece hasta el modal (`lib/flyWithin.ts`).
+El once del mes contando solo los partidos City vs United ([reglas](API#totm-del-derbi)). Es el mismo en las webs de los dos clubes.
+
+- **Campo** (`TotmPitch`): cada jugador con su nota, sus goles y asistencias y el escudo del club con el que más jugó (los dos clubes son rojos: por color no se distinguen). El campo es el mismo que el de la ficha de partido (`PitchField`).
+- **Al tocar a alguien**, sus números en los derbis del mes al lado (`TotmPlayer`). Se abre con la estrella.
+- **Marcador del mes** (`TotmScoreboard`), con todos los derbis desplegables.
+- **La cara B** (`TotmJokes`): los tres premios que nadie quiere. Dan título, que se pone desde Editar perfil; en la ficha no sale si no lo lleva puesto.
+- **Cómo se entra** (`TotmHelp`), con lo que hace falta este mes y lo que se gana.
+- **Mes en juego**: «Así va enero» (`TotmTease`), un adelanto para no destripar el final: cuánto falta, el marcador y quien va primero en defensa, medio y ataque. El resto sale tapado. Qué puestos se ven lo decide `TOTM.reveal` en shared.
+- **En la portada** (`TotmTeaser`), el último publicado; **en la ficha**, pestaña Logros, los títulos de los meses en los que ha salido.
+- **Datos**: `GET /totm` (`useTotm`) y, al elegir otro mes, `GET /totm/:period` (`useTotmOf`).
 
 ### Navbar, piezas comunes y directo
 
@@ -248,7 +257,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Legibilidad** (también en accounts):
   - el texto secundario, como mínimo `text-base-content/65` (más tenue, solo adornos);
   - `text-primary` se aclara solo en el tema oscuro: el rojo de los botones no se lee como letra;
-  - nada por debajo de 11 px (`text-[0.6875rem]`), salvo el código apagado del TOTW;
+  - nada por debajo de 11 px (`text-[0.6875rem]`);
   - zonas de toque de 24 px como mínimo.
 - **Cabecera de las páginas interiores**: `components/layout/PageHeader.astro`, con migas (las mismas del JSON-LD) y título.
 - **Accesibilidad**: con el teclado, lo primero es «Saltar al contenido»; cualquier elemento enfocable con el teclado saca un anillo del color del club (`global.css`), y las animaciones respetan `prefers-reduced-motion`.
@@ -260,11 +269,11 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
 - **Barra de estado** (también en `SiteNotice.astro`; en accounts, `StatusBar.astro`): si algo no funciona o el operador del visitante nos bloquea por el fútbol, con enlace a la [página de estado](STATUS). Se pide con el navegador ya tranquilo y se puede cerrar.
 - **«No conseguimos conectar»** (`/sw.js`): la página que sale en vez del error del navegador cuando la web no abre. [Cómo va](STATUS#dónde-se-ve).
 - **Directo** (con notifier; ver [RabbitMQ: notifier](RABBITMQ#notifier-directo-en-las-webs)):
-  - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTW nuevo, la página del TOTW;
-  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTW nuevo, tus logros, los [primeros pasos](#primeros-pasos) y que empieza un directo en Twitch;
+  - con un partido nuevo, la página en la que se está se pone al día sola (portada, partidos, plantilla, la ficha de quien ha jugado); con un TOTM nuevo, la página del TOTM;
+  - avisos abajo a la derecha (`LiveToasts.vue`): partido nuevo, TOTM nuevo, tus logros, los [primeros pasos](#primeros-pasos) y que empieza un directo en Twitch;
   - **«En directo»** bajo el escudo del menú, en todas las páginas, mientras hay directo; lleva a Twitch;
   - **la campana** (`NavbarAccount.vue` + `useNotifications`): a la izquierda de la pastilla de la cuenta, separada por una raya y con su propio menú. **Sin sesión también sale**: al abrirla cuenta lo que te avisaría con cuenta y lleva a entrar con Twitch, para animar a crearla. Con sesión:
-    - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTW y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
+    - es la **lista de tus notificaciones de este club** (`BellItem.vue`), guardadas en el notifier: tus logros, tus partidos, tus rachas (crecen o se cortan: «Fin de 7 victorias seguidas»), las del equipo, el TOTM y tu cuenta; además, lo de **tus anuncios del mercado** (de la comunidad: sale en la campana de todos los clubes y lleva al chat o la tarjeta en Discord). Qué llega lo eliges en tu cuenta (accounts › Notificaciones);
     - **la web no calcula nada**: pide la lista al notifier (`GET /notifications?club=`) al entrar y en cada conexión del directo, y lo nuevo llega en directo (`notification`);
     - **las sin leer, con un punto**; se marcan con la ✓ al pasar por encima, con «Marcar todo como leído» o al pulsarla (te lleva a su sitio). Abrir la campana no marca nada;
     - **debajo, «Leídas»**: las últimas 10 que has leído o descartado (en gris). Al marcar una, pasa ahí;
@@ -274,7 +283,7 @@ El TOTW de siempre está desactivado en la web: `/totw` enseña un «Próximamen
     - **si otra cosa la pisa antes de leerla, se va sola**: la racha de 7 pasa a 8, la cortada sustituye a la que estaba en marcha, tu último partido al anterior; se enseñan las 20 sin leer más recientes;
     - un número con las sin leer y un balanceo mientras haya;
     - animaciones (en `NavbarAccount.vue`, quietas con movimiento reducido): la campana se balancea al pasar el ratón y, con novedades, cada pocos segundos; el número entra con un salto y un halo; al abrir, las filas suben en cascada; al pasar por una, su icono se mueve (la llama de las victorias parpadea, los legendarios brillan) y el punto de «sin leer» late;
-  - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTW, solo si hay alguien más.
+  - **«· N viendo ahora»** (`ui/LiveViewers.vue`) en la línea de datos de la ficha de partido, la de jugador y el TOTM, solo si hay alguien más.
 - **Footer**: enlaces a la cuenta, la política de privacidad, el aviso legal y los créditos de accounts, y los botones de estrella y fork del repositorio (API pública de GitHub, cacheada una hora; datos en `src/config/developer.ts`).
 
 ---
@@ -323,7 +332,7 @@ Reglas:
 - **Variables en `:root` que cambian** (como el bloqueo de scroll de daisyUI): si solo las usa `:root`, `@property … inherits: false`. Si se heredan, cada cambio recalcula los estilos de toda la página.
 - **Contadores (`AnimatedNumber`)**: en `balanced`, unos 12 pasos por segundo. Cada cambio de texto repinta la página.
 - **Barras, anillos y fichas en serie**: fuera de `full`, solo se animan los que se ven primero.
-- **Atropos** solo en `full` y con ratón. Las cartas del TOTW sí giran con el dedo.
+- **Atropos** solo en `full` y con ratón.
 - **Entradas (`.load-in`)** con `fill-mode: backwards`: al acabar no queda un `filter` puesto.
 - **Cambio de página** sin desenfoque en táctil.
 - **Escudo pequeño** (`logoSmall` en `config/club.ts`, `smallLogo()`): navbar, footer, favicon, escudos de los marcadores y el escudo de fondo del hero en móvil. El de City baja de 111 KB a 19 KB.
@@ -350,8 +359,8 @@ Reglas:
 - **La sesión** es la de Better Auth, con cookie de `.casemuro.stream`: una sesión iniciada aquí vale en todas las webs.
 - **Notificaciones** (Ajustes, `NotificationsCard.vue`): qué te avisa y dónde, todo en una tarjeta. Cada interruptor se guarda al pulsarlo y vale para todos los clubes.
   - **Una tabla**: cada tipo en una fila y dos columnas, **En la web** (la campana) y **Push** (notificación en el móvil u ordenador aunque no tengas la web abierta). Todo en el auth (`/api/notify/prefs`, [AUTH.md](AUTH#notificaciones-push-interno)).
-    - Filas: mis logros, mis partidos (push apagado de serie), mis rachas (por push, solo cuando crecen), equipo de la semana, rachas del equipo (push apagado de serie), directos (apagado de serie en los dos) y mi cuenta.
-  - **Tarjetas emergentes en la web** (`notifyToasts`): la de abajo con un partido nuevo, el TOTW o un logro tuyo.
+    - Filas: mis logros, mis partidos (push apagado de serie), mis rachas (por push, solo cuando crecen), TOTM del derbi, rachas del equipo (push apagado de serie), directos (apagado de serie en los dos) y mi cuenta.
+  - **Tarjetas emergentes en la web** (`notifyToasts`): la de abajo con un partido nuevo, el TOTM o un logro tuyo.
   - **Push en tus dispositivos** (`PushDevices.vue`): el push se activa **en cada dispositivo** («Activar aquí»: el permiso se pide al pulsar). Hay «Enviar prueba» y la lista de los otros dispositivos, para quitarlos.
   - **iPhone / iPad**: el push solo va con la web instalada («Añadir a pantalla de inicio», iOS 16.4+): la tarjeta lo explica paso a paso.
   - Cómo llegan: [RABBITMQ.md](RABBITMQ#notificaciones-de-cada-cuenta-campana-y-push).
@@ -395,21 +404,22 @@ Reglas:
 - cada aviso con su interruptor y sus canales, elegidos de los del bot en directo, con «Probar» para mandar un mensaje de prueba:
   - partidos (todos, solo oficiales o solo derbis);
   - momentos del partido;
-  - TOTW mejor y TOTW peor;
+  - TOTM del derbi;
   - logros (desde una rareza, de una vez y/o hitos);
-- pausar la sincronización con EA y el TOTW automático;
+- pausar la sincronización con EA;
 - un aviso que sale en una barra fija abajo en la web del club;
 - **directo en la web**: apagarlo entero (a quien esté se le corta al momento), y por separado «N viendo» y el aviso de partido nuevo.
 
 **Sistema**:
 - el **ingest** y el **worker** en directo (vivos, versión, qué réplica del ingest contesta, si está preguntando a EA y qué hace el worker), última sincronización, último partido, último recálculo y RabbitMQ;
 - **tareas sin hacer** (solo si hay alguna): lo que el worker o el notifier no han podido hacer ni reintentándolo, con el motivo; se reintenta o se descarta ([cómo va](RABBITMQ.md#si-algo-falla-reintentos-y-fallidos));
-- **En directo ahora** (con notifier): cuánta gente hay en cada web y qué está mirando (fichas de partido y de jugador, el TOTW), con enlace;
+- **En directo ahora** (con notifier): cuánta gente hay en cada web y qué está mirando (fichas de partido y de jugador, el TOTM), con enlace;
 - **mandar un aviso ahora**: un mensaje (y un enlace, si se quiere) que sale una vez como aviso emergente a quien esté en la web en ese momento, en los clubes elegidos;
 - «Sincronizar ahora» y «Recalcular stats», que se siguen hasta que acaban (en cola, en marcha, hecho con su resumen o fallido); con notifier, al momento;
 - **Herramientas** (desplegable al final):
-  - rehacer el TOTW de una semana, con el mismo número y sin volver a anunciarlo salvo que se pida;
-  - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después;
+  - cuándo sale el TOTM del derbi (`AdminTotmSchedule`): día y hora, desde el mes en juego;
+  - rehacer el TOTM del derbi de un mes, sin volver a anunciarlo salvo que se pida;
+  - mantenimientos: arreglos de partidos ya guardados (penaltis mal detectados, amistosos con abandono), con vista previa de los que cambiarían y su marcador antes y después, y el borrado de los TOTW antiguos;
 - el registro de acciones de admin de los clubes y del auth, que se refresca solo (al lanzar algo, con cada evento del notifier, al volver a la pestaña y cada 30 s):
   - filtros: Jugadores, Partidos, Cuentas, **Mercado** (anuncios movidos o borrados por un admin, desde la web o desde Discord) y Sistema (sincronizar, recalcular, ajustes, prueba del bot, avisos a las webs);
 - la conexión con el notifier se vigila como en las webs: si pasan 70 s sin su `ping` (pestaña en segundo plano, corte de Cloudflare), reconecta sola y vuelve a pedir el estado.

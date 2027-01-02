@@ -95,8 +95,8 @@ async function disconnectDiscord() {
                         </p>
                         <p class="text-xs text-base-content/75 mt-0.5">
                             {{ discordLinked
-                                ? "El bot de la comunidad te mencionará en los partidos, logros y equipo de la semana de tu jugador."
-                                : "Para que el bot de la comunidad sepa quién eres: menciones en el equipo de la semana, mercado de fichajes…" }}
+                                ? "El bot de la comunidad te mencionará en los partidos, logros y TOTM del derbi de tu jugador."
+                                : "Para que el bot de la comunidad sepa quién eres: menciones en el TOTM del derbi, mercado de fichajes…" }}
                         </p>
                         <p v-if="discordMessage" class="text-xs font-bold mt-1" :class="discordMessage.ok ? 'text-success' : 'text-error'" role="status">
                             {{ discordMessage.text }}

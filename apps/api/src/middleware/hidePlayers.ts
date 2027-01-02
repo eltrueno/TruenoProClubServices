@@ -4,7 +4,7 @@ import { hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 
 /** Donde salen tal cual: el panel y lo de la propia cuenta */
 const AS_IS = /^\/(admin|members\/me)(\/|$)/
-/** Listas de jugadores: ahí ni aparecen (en un partido o un equipo de la semana sí, sin nombre) */
+/** Listas de jugadores: ahí ni aparecen (en un partido o un once del mes sí, sin nombre) */
 const LISTS = /^\/(members|ranking|styles)(\/|$)/
 
 /**

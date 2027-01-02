@@ -6,7 +6,7 @@ import MonthAwardTeaser from "@trueno-proclub-services/ui/levels/MonthAwardTease
 import MonthWinnerCard from "@trueno-proclub-services/ui/levels/MonthWinnerCard.vue"
 import ShareButton from "@/components/ui/ShareButton.vue"
 import { voteUrl } from "@/lib/accounts"
-import { monthWinnerUrl, shareUrls } from "@/lib/query"
+import { communityPlayerUrl, shareUrls } from "@/lib/query"
 
 const props = defineProps<{ award: IMonthAward; period: string | null }>()
 const winner = computed(() => props.award.winners.find((w) => w.period === props.period) ?? props.award.current)
@@ -21,7 +21,7 @@ const nextVote = computed(() => new Date(props.award.next.opensAt).toLocaleDateS
         <h2 id="jugador-del-mes-titulo" class="text-2xl lg:text-3xl font-black tracking-tight">{{ MONTH_AWARD.name }}</h2>
         <p class="text-sm text-base-content/75 mt-1">Uno solo entre todos los clubes. Lo eligen por votación los jugadores con cuenta.</p>
         <p v-if="missing" class="mt-3 text-sm font-semibold">No hay jugador del mes de {{ periodName(period!) }}.</p>
-        <MonthWinnerCard v-if="winner" class="mt-4" :winner="winner" :href="monthWinnerUrl(winner)">
+        <MonthWinnerCard v-if="winner" class="mt-4" :winner="winner" :href="communityPlayerUrl(winner)">
             <template #actions><ShareButton variant="glass" :url="shareUrls.monthAward(winner.period)" :title="`${winner.playerName}, ${monthAwardName(winner.period)}`" /></template>
         </MonthWinnerCard>
         <MonthAwardTeaser v-else class="mt-4" :award="award">

@@ -1,19 +1,20 @@
 import { readFileSync } from "node:fs"
 import { RpcError, RpcServer, type MqConnection } from "@trueno-proclub-services/mq"
-import type { IWorkerPing, WorkerRpc } from "@trueno-proclub-services/shared"
+import { dueTotms, totmName, type IWorkerPing, type WorkerRpc } from "@trueno-proclub-services/shared"
 import { exclusiveState, runExclusive } from "../utils/exclusive.js"
+import { loadTotmSchedules } from "@trueno-proclub-services/shared/models"
 import { getJob, recentJobs, startJob } from "../utils/jobs.js"
 import { recalculateEverything } from "../services/voidMatches.service.js"
-import { applyMaintenance, listMaintenance, maintenanceRecalculates, maintenanceTitle, previewMaintenance } from "../services/maintenance.js"
-import { recentTOTWWeeks, regenerateTOTW } from "../jobs/totw.job.js"
+import { applyMaintenance, listMaintenance, maintenanceDeletes, maintenanceRecalculates, maintenanceTitle, previewMaintenance } from "../services/maintenance.js"
+import { listTotms, redoTotm } from "../services/totm.service.js"
 
 /**
  * Lo que el api puede pedir al worker por RPC (packages/mq, tipos en shared `WorkerRpc`):
  * - ping: vivo, versión, qué tiene en la cola y los últimos trabajos;
  * - recalcular: se acepta al momento como trabajo (utils/jobs.ts) y el panel lo sigue con
  *   `worker.job` (sincronizar con EA es del ingest, `ingest.sync`);
- * - mantenimientos (services/maintenance.ts): lista, vista previa y aplicar (también como trabajo);
- * - TOTW: las últimas semanas y rehacer una (como trabajo; sin volver a anunciarla, salvo que se pida).
+ * - mantenimientos y borrados (services/maintenance.ts): lista, vista previa y aplicar (también como trabajo);
+ * - TOTM del derbi: los meses publicados y rehacer uno (como trabajo; sin volver a anunciarlo, salvo que se pida).
  */
 
 const STARTED_AT = new Date()
@@ -60,12 +61,13 @@ export async function setupRpc(mq: MqConnection, clubId: number): Promise<void> 
     rpc.handle("maintenance.apply", async ({ name, expected, requestedBy }) => {
         // Antes de aceptarlo: si ya no son los de la vista previa, se dice ya (no tras la cola)
         const now = await previewMaintenance(name)
-        if (now.affected !== expected) throw new RpcError("bad_request", `Ha cambiado desde la vista previa (${expected} → ${now.affected} partidos): vuelve a mirarlo`)
+        if (now.affected !== expected) throw new RpcError("bad_request", `Ha cambiado desde la vista previa (${expected} → ${now.affected}): vuelve a mirarlo`)
         const title = maintenanceTitle(name)
         return startJob("maintenance", title, requestedBy, (started) => runExclusive(async () => {
             started()
             const { changed } = await applyMaintenance(name, expected)
             if (changed && maintenanceRecalculates(name)) await recalculateEverything(clubId)
+            if (maintenanceDeletes(name)) return { summary: changed ? `${plural(changed, "registro borrado", "registros borrados")}` : "Nada que borrar", changed }
             return {
                 summary: changed ? `${plural(changed, "partido arreglado", "partidos arreglados")}${maintenanceRecalculates(name) ? " y stats recalculadas" : ""}` : "Nada que arreglar",
                 changed,
@@ -73,19 +75,16 @@ export async function setupRpc(mq: MqConnection, clubId: number): Promise<void> 
         }, "maintenance"))
     })
 
-    rpc.handle("totw.weeks", () => recentTOTWWeeks(8))
-    rpc.handle("totw.regenerate", ({ week, announce, requestedBy }) => {
-        if (!/^\d{4}-\d{2}$/.test(week)) throw new RpcError("bad_request", `Semana no válida: ${week} (aaaa-ss)`)
-        return startJob("totw", `TOTW ${week}`, requestedBy, (started) => runExclusive(async () => {
+    rpc.handle("totm.list", () => listTotms())
+    rpc.handle("totm.redo", async ({ period, announce, requestedBy }) => {
+        if (!dueTotms(Date.now(), await loadTotmSchedules()).includes(period)) throw new RpcError("bad_request", `Mes no válido: ${period} (aaaa-mm, ya publicado)`)
+        return startJob("totm", totmName(period), requestedBy, (started) => runExclusive(async () => {
             started()
-            console.info(`[TOTW] Regenerar ${week} pedido desde el panel${requestedBy ? ` por ${requestedBy}` : ""}${announce ? " (se anuncia)" : ""}`)
-            const r = await regenerateTOTW(week, announce)
-            if (!r.saved) return { summary: "Sin partidos esa semana: no hay TOTW", saved: false }
-            return {
-                summary: `${r.existed ? "Rehecho" : "Calculado"} (semana ${r.weekNumber})${announce ? " y anunciado en Discord" : ""}`,
-                saved: true, weekNumber: r.weekNumber,
-            }
-        }, "totw"))
+            console.info(`[TOTM] Rehacer ${period} pedido desde el panel${requestedBy ? ` por ${requestedBy}` : ""}${announce ? " (se anuncia)" : ""}`)
+            const { players, joined, announced } = await redoTotm(clubId, period, announce)
+            if (!players) return { summary: "Pocos derbis ese mes: no hay once", players }
+            return { summary: `Rehecho: ${players} en el once, ${joined ? plural(joined, "nuevo", "nuevos") : "los mismos"}${announced ? ". Anunciado en Discord" : ""}`, players, joined }
+        }, "totm"))
     })
 
     await rpc.init()
