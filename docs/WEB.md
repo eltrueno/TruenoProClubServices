@@ -467,12 +467,16 @@ Una lista en la cuenta (`components/account/FirstStepsCard.vue`) que se marca so
 
 ### Editar perfil
 
-`/perfil` (con sesión y jugador vinculado), en `src/components/EditProfilePage.vue`: marco, fondo y título, comunes a todos los clubes.
+`/perfil` (con sesión y jugador vinculado), en `src/components/EditProfilePage.vue` y `src/components/profile/`: fondo, marco y título, comunes a todos los clubes.
 
 - **Se llega** desde «Editar perfil», en tu ficha de cualquier club y en Mi cuenta.
-- **Vista previa** que cambia al elegir: cabecera de la ficha, carta y fotos pequeñas (en móvil, solo la cabecera, pegada arriba).
-- **Por conseguir**: con lo que falta para cada cosa. Lo que da un logro oculto solo se cuenta, sin decir cuál.
-- **Países y equipos**: fondos aparte, plegados. Los de países, para todos; los de equipos, desde Plata.
+- **Vista previa** que cambia al elegir: cabecera de la ficha, carta y fotos pequeñas. En móvil, solo la cabecera, que se queda arriba con las pestañas.
+- **Una pestaña para cada cosa**, con lo que llevas puesto debajo del nombre. También en la URL: `#fondo`, `#marco` y `#titulo`.
+- **Cambios sin guardar**: un punto en la pestaña que ha cambiado y la barra de guardar abajo. Con algo de prueba puesto, la barra lo dice y `Esc` lo quita.
+- **Tuyos y por conseguir**, aparte en las tres (`src/lib/profileStyle.ts`, con tests). Los fondos, además, por grupos: de nivel, de logros, países y equipos.
+- **Por conseguir**: con lo que falta para cada cosa. Al pulsar una se ve puesta en la vista previa, sin guardarse. Lo que da un logro oculto solo se cuenta, sin decir cuál.
+- **Países y equipos**: los fondos de países, para todos; los de equipos, desde Plata.
+- **Marco del nivel**: el primero es automático (se guarda `null`) y cambia al subir. También se puede fijar uno de un nivel anterior.
 - **Subs**: el fondo «Directo» y el título «Sub · N meses», mientras lo sean ([API](API#casepuntos-y-ranking)).
 - **Títulos en juego**: aparte, los que llevas ahora y los meses que has ganado, de todos los clubes. Si te quitan el que llevas, vuelves al de antes ([API](API#títulos-en-juego)).
 - **Jugador del mes**: su título, para siempre; su marco, solo mientras lo seas.
