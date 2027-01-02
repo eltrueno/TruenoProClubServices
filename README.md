@@ -10,7 +10,7 @@ Un sistema integral de gestión para clubes de Pro Clubs (EA FC).
 
 ### 📋 Descripción General
 
-Trueno Pro Club Services es una plataforma completa que permite gestionar todos los aspectos de un club de Pro Clubs: miembros, partidos, estadísticas por jugador y posición, logros, equipo de la semana (HOF / HOS), cuentas de usuario vinculadas a jugadores y anuncios en Discord.
+Trueno Pro Club Services es una plataforma completa que permite gestionar todos los aspectos de un club de Pro Clubs: miembros, partidos, estadísticas por jugador y posición, logros, equipo del mes de los derbis (TOTM), cuentas de usuario vinculadas a jugadores y anuncios en Discord.
 
 Este proyecto es una **evolución** de [Caracantosmeaos](https://github.com/Caracantosmeaos).
 
@@ -75,7 +75,7 @@ Sobre los logros:
 #### `/apps`
 
 ##### **api** — REST API
-- Express + Mongoose: club, miembros, partidos, stats, logros, TOTW, medias por posición, vinculación cuenta ↔ jugador y el backend del panel admin.
+- Express + Mongoose: club, miembros, partidos, stats, logros, TOTM, medias por posición, vinculación cuenta ↔ jugador y el backend del panel admin.
 - Las rutas protegidas validan la sesión contra el auth.
 - También hace de puente con el ingest, el worker y el bot por RPC (ping, sincronizar, canales del bot…) y guarda los **ajustes del club**.
 - 📖 [Endpoints](docs/API.md)
@@ -87,11 +87,11 @@ Sobre los logros:
 
 ##### **worker** — Cálculo
 - Procesa lo que guarda el ingest **por orden de fecha**: da de alta a los miembros, acumula stats y evalúa logros.
-- Avisa por RabbitMQ: partidos nuevos (con sus momentos), logros y TOTW.
+- Avisa por RabbitMQ: partidos nuevos (con sus momentos), logros y TOTM.
 - **Títulos en juego**: quién va primero este mes y en la temporada, y avisa a quien gana o pierde uno.
 - **Logros de cuenta**: tras procesar y cada `WORKER_INTERVAL`, con los datos de cada cuenta que da el auth (`AUTH_API_TOKEN`).
-- **TOTW** el domingo (se puede apagar desde el panel).
-- Contesta al panel por RPC: recalcular, rehacer un TOTW y mantenimientos, como trabajos que se siguen hasta que acaban.
+- **TOTM del derbi**: el once del mes contando solo los City vs United, el último día a las 21:00 o cuando diga el panel.
+- Contesta al panel por RPC: recalcular, rehacer un TOTM y mantenimientos, como trabajos que se siguen hasta que acaban.
 - Lo que toca stats va en una cola de una en una, para no pisarse.
 
 ##### **auth** — Servicio de autenticación
@@ -102,9 +102,9 @@ Sobre los logros:
 ##### **web** — Web del club
 - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **estática**, en GitHub Pages.
 - **Un club por build** (`PUBLIC_CLUB`): los demás clubes tienen un repo satélite que la compila con su club.
-- Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, ranking de títulos y TOTW.
+- Portada, plantilla, partidos (lista y calendario), fichas de jugador (estadísticas, forma, logros, comparador) y de partido, ranking de títulos y TOTM.
 - **SEO**: resumen sin JS con datos reales, JSON-LD e imágenes para compartir generadas en el build.
-- **En directo** (con notifier): la página se pone al día sola con cada partido o TOTW, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTW) en la pastilla de la cuenta, «N viendo» en fichas y TOTW, y el aviso de la web en una barra abajo.
+- **En directo** (con notifier): la página se pone al día sola con cada partido o TOTM, avisos, una campana con tus notificaciones (logros, partidos, rachas, TOTM) en la pastilla de la cuenta, «N viendo» en fichas y TOTM, y el aviso de la web en una barra abajo.
 - **Con directo en Twitch**: arriba en la portada, con lo que lleva el club en ese directo, y «En directo» en el menú.
 - La cuenta no vive aquí: login y ajustes están en accounts.
 - 📖 [Qué hay en cada página](docs/WEB.md#web-del-club)
@@ -135,8 +135,8 @@ Sobre los logros:
 - 📖 [Cómo va y cómo se publica](docs/STATUS.md)
 
 ##### **discordbot** — Bot de Discord
-- Anuncia partidos (con sus momentos: debuts, partido 100, hat-tricks, rachas…), el TOTW (mejor y peor) y los logros.
-- Qué anuncia y en qué canales se decide en el panel (**Bot y avisos**) y se aplica sin reiniciar. Por defecto, solo el TOTW en los canales de `config.js`, como siempre.
+- Anuncia partidos (con sus momentos: debuts, partido 100, hat-tricks, rachas…), el TOTM del derbi y los logros.
+- Qué anuncia y en qué canales se decide en el panel (**Bot y avisos**) y se aplica sin reiniciar. Por defecto, solo el TOTM en los canales de `config.js`, como siempre.
 - **Menciones**: el Discord de cada jugador sale de las cuentas (api + auth con `AUTH_API_TOKEN`); sin token, pone el nombre.
 - Sin comandos: al arrancar quita los que hubiera (el antiguo `/stats`).
 
@@ -145,12 +145,12 @@ Sobre los logros:
 
 ##### **notifier** — Directo en las webs
 - Escucha el RabbitMQ de **cada club** y lo reenvía a los navegadores por **SSE**.
-- `/events`: público (partidos, TOTW, logros, aviso de la web).
+- `/events`: público (partidos, TOTM, logros, aviso de la web).
 - `/events/admin`: solo admins; trabajos y sincronizaciones del worker.
 - `/presence`: quién está viendo cada ficha.
 - `/alive`: la web sigue ahí; las conexiones colgadas se cortan.
 - `/stream`: el directo de Twitch de ahora; avisa al empezar a quien lo haya pedido.
-- **Notificaciones de cada cuenta**: logros, tu partido, tus rachas y las del equipo, el TOTW y tu cuenta.
+- **Notificaciones de cada cuenta**: logros, tu partido, tus rachas y las del equipo, el TOTM y tu cuenta.
   - Se guardan (`/notifications`, la campana) y van por **push** (por el auth), según lo que tenga encendido cada uno.
   - Lo leído se sincroniza al momento en todas tus pestañas y dispositivos.
 - 📖 [Cómo funciona](docs/RABBITMQ.md#notifier-directo-en-las-webs)
@@ -160,7 +160,7 @@ Sobre los logros:
 La clave de un jugador es su **`playerId`** (id de EA), no su nombre: así los datos siguen aunque cambie de gamertag. EA solo da el id en `clubs/matches`, por lo que **los miembros se crean a partir de los partidos**: quien juega, existe. `playerName` es el último nombre visto y cada miembro guarda su `nameHistory`.
 
 Reglas relacionadas:
-- **Minutos mínimos**: un jugador con menos de 15' se guarda en el partido, pero ese partido no le cuenta para stats, medias, logros ni TOTW (`MIN_SECONDS_PLAYED`).
+- **Minutos mínimos**: un jugador con menos de 15' se guarda en el partido, pero ese partido no le cuenta para stats, medias, logros ni TOTM (`MIN_SECONDS_PLAYED`).
 - **Partido nulo**: si nadie llega a 15', el partido se ve (etiqueta «Nulo») pero no cuenta para nada.
   - Un admin puede marcarlo o desmarcarlo a mano y el worker recalcula al momento.
 - **DNF**:
@@ -324,7 +324,6 @@ Las más importantes:
 | `INGEST_INTERVAL` | ingest | Segundos entre preguntas a EA (sin él, usa `WORKER_INTERVAL`; por defecto 300) |
 | `WORKER_INTERVAL` | worker | Segundos entre vueltas del worker: lo que quede por procesar y los logros de cuenta |
 | `FORCE_RECALCULATE` | worker | Recalcula todas las stats y logros desde el histórico al arrancar (también lo hace solo si cambian las condiciones de algún logro) |
-| `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | Cuándo se calcula el equipo de la semana |
 | `CLUB_CACHE_MS`, `CLUB_RETRY_MS` | api | TTL de la caché de `/club` y espera tras un fallo de EA |
 | `CLUB_API_URL` | auth | Api de un club cualquiera (por defecto `https://api.casemuro.stream`): de ahí saca el jugador vinculado a cada cuenta para `GET /api/v1/accounts` |
 | `API_TOKEN_RATE_LIMIT` | auth | Peticiones por minuto y token de API (120 por defecto) |
@@ -369,7 +368,7 @@ apps/
 │   ├── matches.ts  members.ts    # lo que se guarda de EA
 │   ├── sync.ts  rpc.ts  index.ts # intervalo, «Sincronizar ahora» y arranque
 ├── worker/src/
-│   ├── services/                 # processor, member, playerStats, achievement, totw, averageStats
+│   ├── services/                 # processor, member, playerStats, achievement, totm, averageStats
 │   ├── jobs/  events/  config/  utils/
 │   └── index.ts
 ├── auth/src/
@@ -415,7 +414,6 @@ Para usar las cuentas desde otra web (login compartido y sesión dentro de `case
 | `achievements_definitions` / `achievements_unlocked` | Definiciones y desbloqueos de los logros de club |
 | `achievements_progress` | Estado por jugador para los logros de rachas y calendario |
 | `player_club_totals` / `account_achievements_unlocked` (base compartida) | Resumen de cada jugador en cada club y desbloqueos de los logros de cuenta |
-| `totw` / `member_totw_appearances` | Equipo de la semana y apariciones |
 | `club_settings` | Ajustes del club (bot, worker, aviso de la web) desde el panel |
 | `worker_status` / `worker_tasks` | Estado del worker para el panel y migraciones hechas |
 
@@ -427,6 +425,7 @@ Cada club tiene su base (la de `MONGO_URL`). Además hay una **base compartida**
 | `link_requests` | Solicitudes de vinculación cuenta ↔ jugador |
 | `club_titles` | Títulos en juego de cada club, por mes y temporada |
 | `month_votes`, `month_awards` | Votos (60 días) y ganadores del jugador del mes |
+| `derby_matches`, `derby_totms`, `derby_totm_settings` | Derbis, el TOTM de cada mes y cuándo sale |
 
 La foto que ve la web es la del club si la tiene y, si no, la global. El api migra solo (una vez por base de club, al arrancar) el vínculo y las fotos que antes vivían en `members`; ver [docs/API.md](docs/API.md).
 
@@ -484,7 +483,7 @@ A comprehensive management system for Pro Clubs (EA FC).
 
 ### 📋 Overview
 
-Trueno Pro Club Services manages every aspect of a Pro Club: members, matches, per-player and per-position stats, achievements, team of the week (HOF / HOS), user accounts linked to players and Discord announcements.
+Trueno Pro Club Services manages every aspect of a Pro Club: members, matches, per-player and per-position stats, achievements, a derby team of the month (TOTM), user accounts linked to players and Discord announcements.
 
 This project is an **evolution** of [Caracantosmeaos](https://github.com/Caracantosmeaos).
 
@@ -548,7 +547,7 @@ About achievements:
 #### `/apps`
 
 - **api** — REST API.
-  - Express + Mongoose: club, members, matches, stats, achievements, TOTW, position averages, account ↔ player linking and the admin panel backend.
+  - Express + Mongoose: club, members, matches, stats, achievements, TOTM, position averages, account ↔ player linking and the admin panel backend.
   - Protected routes validate the session against auth.
   - Bridges to the ingest, the worker and the bot over RPC, and stores the **club settings**.
   - 📖 [Endpoints](docs/API.md)
@@ -558,12 +557,12 @@ About achievements:
   - Answers the panel over RPC: status and "Sync now".
 - **worker** — Computation.
   - Processes what the ingest stored **in date order**: registers members, accumulates stats and evaluates achievements.
-  - Announces over RabbitMQ: new matches (with their moments), achievements and the TOTW.
+  - Announces over RabbitMQ: new matches (with their moments), achievements and the TOTM.
   - Works out who holds the live titles and notifies whoever wins or loses one.
   - Opens the player of the month vote, counts it and announces the winner.
   - Account achievements are evaluated after processing and every `WORKER_INTERVAL`.
-  - Sunday TOTW (can be switched off from the panel).
-  - Answers the panel over RPC: recalculate, redo a TOTW and maintenance, as jobs followed until they finish.
+  - Derby TOTM: the best XI of the month counting only City vs United matches, on the last day at 21:00 (Madrid) or whenever the panel says.
+  - Answers the panel over RPC: recalculate, redo a TOTM and maintenance, as jobs followed until they finish.
   - Anything touching stats runs one at a time.
 - **auth** — Express + Better Auth + MongoDB.
   - Twitch login and follow/sub/role sync.
@@ -572,9 +571,9 @@ About achievements:
 - **web** — Club site.
   - Astro 7 + Vue 3 + Tailwind 4 + DaisyUI 5, **static**, on GitHub Pages.
   - **One club per build** (`PUBLIC_CLUB`); other clubs have a satellite repo that builds it with their club.
-  - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages, titles ranking and TOTW.
+  - Pages: home, squad, matches (list and calendar), player pages (stats, form, achievements, compare), match pages, titles ranking and TOTM.
   - **SEO**: no-JS summary with real data, JSON-LD and build-time share images.
-  - **Live** (with the notifier): the page updates itself on each match or TOTW, toasts, a bell with your notifications (achievements, matches, streaks, TOTW) in the account pill, "N watching" on match/player pages and the TOTW, and the site notice in a bottom bar.
+  - **Live** (with the notifier): the page updates itself on each match or TOTM, toasts, a bell with your notifications (achievements, matches, streaks, TOTM) in the account pill, "N watching" on match/player pages and the TOTM, and the site notice in a bottom bar.
   - **While live on Twitch**: the stream on top of the home page with the club's results during it, and an "En directo" badge in the menu.
   - 📖 [What each page has](docs/WEB.md#web-del-club)
 - **accounts-front** — Account and admin panel (`accounts.casemuro.stream`).
@@ -596,8 +595,8 @@ About achievements:
   - Detects when a Spanish ISP blocks the sites because of football, and tells whoever uses it.
   - 📖 [How it works and how to publish it](docs/STATUS.md)
 - **discordbot** — Discord bot.
-  - Announces matches (with their moments), the TOTW (best and worst) and achievements.
-  - What and where is set in the panel (**Bot & notices**) and applied without restarts; by default only the TOTW in the `config.js` channels.
+  - Announces matches (with their moments), the derby TOTM and achievements.
+  - What and where is set in the panel (**Bot & notices**) and applied without restarts; by default only the TOTM in the `config.js` channels.
   - Mentions come from the accounts.
   - No commands: on startup it removes any registered ones (the old `/stats`).
 - **imagerenderer** — Captures site pages with puppeteer for the images the bot posts.
@@ -607,7 +606,7 @@ About achievements:
   - `/presence`: who is watching each page.
   - `/alive`: the web is still there; stuck connections get dropped.
   - `/stream`: the current Twitch stream; notifies those who asked when one starts.
-  - **Per-account notifications**: achievements, your match, your and your team's streaks, the TOTW and your account.
+  - **Per-account notifications**: achievements, your match, your and your team's streaks, the TOTM and your account.
     - Stored (`/notifications`, the bell) and sent as **push** (through auth), as each user chose.
     - Read state syncs live across your tabs and devices.
   - 📖 [How it works](docs/RABBITMQ.md#notifier-directo-en-las-webs)
@@ -617,7 +616,7 @@ About achievements:
 A player is keyed by its **`playerId`** (EA id), never by name, so data survives gamertag changes. EA only exposes the id in `clubs/matches`, so **members are created from matches**: whoever plays, exists. `playerName` is the last seen name and each member keeps a `nameHistory`.
 
 Related rules:
-- **Minimum minutes**: a player with less than 15' is stored in the match, but it doesn't count for their stats, averages, achievements or TOTW (`MIN_SECONDS_PLAYED`).
+- **Minimum minutes**: a player with less than 15' is stored in the match, but it doesn't count for their stats, averages, achievements or TOTM (`MIN_SECONDS_PLAYED`).
 - **Void match**: if nobody reaches 15', the match is shown ("Nulo") but counts for nothing.
   - An admin can mark or unmark it by hand, and the worker recalculates right away.
 - **DNF**:
@@ -739,7 +738,6 @@ Each app ships a commented `.env.example`: [`apps/api`](apps/api/.env.example), 
 | `INGEST_INTERVAL` | ingest | Seconds between EA polls (falls back to `WORKER_INTERVAL`; default 300) |
 | `WORKER_INTERVAL` | worker | Seconds between worker rounds: anything left to process and account achievements |
 | `FORCE_RECALCULATE` | worker | Recompute all stats and achievements from match history on startup (also happens on its own when an achievement's conditions change) |
-| `TOTW_CRON_SCHEDULE`, `TZ` | api, worker | When the team of the week is computed |
 | `CLUB_CACHE_MS`, `CLUB_RETRY_MS` | api | `/club` cache TTL and cooldown after an EA failure |
 | `TWITCH_CLIENT_ID/SECRET`, `TWITCH_CHANNEL_ID` | auth | Twitch provider and channel to follow (`TWITCH_CHANNEL_ID` is the **numeric** channel id) |
 | `DISCORD_CLIENT_ID/SECRET` | auth | Discord app used to **link** Discord to an account (optional; the bot's app works). Add the redirect `<BETTER_AUTH_URL>/api/auth/callback/discord` to the app. Without them linking is unavailable |
@@ -760,8 +758,8 @@ MongoDB. Explicit collection names live in `packages/shared/src/models`.
 
 | Database | Collections |
 |---|---|
-| Each club's (`MONGO_URL`) | `clubs`, `members`, `matches`, `member_stats_officials` / `member_stats_friendlies`, `player_average_stats`, `achievements_*`, `totw`, `member_totw_appearances`, `club_settings`, `worker_status`, `worker_tasks` |
-| Shared (`SHARED_DB_NAME`, default `tpcs27_shared`) | What belongs to the person rather than the club: `players` (global identity per `playerId`: linked account and default photo), `link_requests`, account achievements, live titles (`club_titles`) and the player of the month (`month_votes`, `month_awards`) |
+| Each club's (`MONGO_URL`) | `clubs`, `members`, `matches`, `member_stats_officials` / `member_stats_friendlies`, `player_average_stats`, `achievements_*`, `club_settings`, `worker_status`, `worker_tasks` |
+| Shared (`SHARED_DB_NAME`, default `tpcs27_shared`) | What belongs to the person rather than the club: `players` (global identity per `playerId`: linked account and default photo), `link_requests`, account achievements, live titles (`club_titles`), the player of the month (`month_votes`, `month_awards`) and the derby TOTM (`derby_matches`, `derby_totms`, `derby_totm_settings`) |
 | Auth (Better Auth) | `user`, `session`, `account`, `verification` |
 
 A club can override a player's photo with its own (`members.imageUrl`).

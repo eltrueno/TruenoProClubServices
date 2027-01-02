@@ -5,7 +5,7 @@
  * - Partido nuevo: el resultado, con enlace al partido; y lo ya cargado en la visita (portada, lista
  *   de partidos, plantilla, stats…) se vuelve a pedir en silencio (refreshLiveData), así que la página
  *   en la que se está se pone al día sola.
- * - TOTW nuevo: con el mejor de la semana y enlace (la página del TOTW se actualiza sola).
+ * - TOTM del derbi nuevo: con su estrella y enlace (la página del TOTM se actualiza sola).
  * - Aviso puntual del panel (`broadcast`): con su enlace, si lo tiene; aguanta más (15 s).
  * - El de partido nuevo se puede apagar desde el panel (Directo en la web): la página se pone al día igual.
  * - Tu cuenta puede apagar todos estos (accounts › Notificaciones), menos los avisos del club.
@@ -16,7 +16,7 @@
  * Como mucho 3 a la vez; se van solas a los 8 s (no mientras el ratón está encima).
  */
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { casePoints, decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
+import { totmName, totmPath, casePoints, decimal, notifySettingsOf, type INotifySettings, type LiveEvent } from "@trueno-proclub-services/shared"
 import { CLUB } from "@/config/club"
 import { onLiveEvent, onLiveResync } from "@/composables/useLiveEvents"
 import { refreshLiveData, spreadLoad } from "@/composables/cachedResource"
@@ -80,8 +80,8 @@ function handle(e: LiveEvent) {
     } else if (e.type === "broadcast") {
         const external = !!e.url && new URL(e.url).origin !== window.location.origin
         push({ tone: "info", kicker: "Aviso del club", title: e.text, text: e.url ? (external ? new URL(e.url).hostname.replace(/^www\./, "") : "Ver") : "", href: e.url ?? undefined, external, ms: 15_000 })
-    } else if (e.type === "totw.new") {
-        if (toastsOn()) push({ tone: "info", title: `TOTW de la semana ${e.weekNumber}`, text: e.best ? `Mejor: ${e.best.playerName} (${decimal(e.best.avgRating)})` : "Ya está el once de la semana", href: routes.totw(e.weekIso) })
+    } else if (e.type === "totm.new") {
+        if (toastsOn()) push({ tone: "info", title: `Ya está el ${totmName(e.period)}`, text: e.star ? `Estrella: ${e.star.playerName} (${decimal(e.star.rating)})` : "Mira quién entra en el once", href: totmPath(e.period) })
     } else if (e.type === "achievement") {
         // Solo los propios
         if (!myPlayerId.value || e.playerId !== myPlayerId.value || !toastsOn()) return

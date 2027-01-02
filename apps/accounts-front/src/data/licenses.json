@@ -143,17 +143,6 @@
     ]
   },
   {
-    "name": "@types/node-cron",
-    "version": "3.0.11",
-    "license": "MIT",
-    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node-cron",
-    "description": "TypeScript definitions for node-cron",
-    "dev": true,
-    "areas": [
-      "desarrollo"
-    ]
-  },
-  {
     "name": "@types/web-push",
     "version": "3.6.4",
     "license": "MIT",
@@ -298,17 +287,6 @@
     ]
   },
   {
-    "name": "cron-parser",
-    "version": "5.5.0",
-    "license": "MIT",
-    "url": "https://github.com/harrisiirak/cron-parser",
-    "description": "Node.js library for parsing crontab instructions",
-    "dev": false,
-    "areas": [
-      "servidores"
-    ]
-  },
-  {
     "name": "daisyui",
     "version": "5.7.42",
     "license": "MIT",
@@ -317,28 +295,6 @@
     "dev": false,
     "areas": [
       "webs"
-    ]
-  },
-  {
-    "name": "date-fns",
-    "version": "4.1.0",
-    "license": "MIT",
-    "url": "https://github.com/date-fns/date-fns",
-    "description": "Modern JavaScript date utility library",
-    "dev": false,
-    "areas": [
-      "servidores"
-    ]
-  },
-  {
-    "name": "date-fns-tz",
-    "version": "3.2.0",
-    "license": "MIT",
-    "url": "https://github.com/marnusw/date-fns-tz",
-    "description": "Time zone support for date-fns v3 with the Intl API",
-    "dev": false,
-    "areas": [
-      "servidores"
     ]
   },
   {
@@ -578,17 +534,6 @@
     "license": "MIT",
     "url": "https://mongoosejs.com",
     "description": "Mongoose MongoDB ODM",
-    "dev": false,
-    "areas": [
-      "servidores"
-    ]
-  },
-  {
-    "name": "node-cron",
-    "version": "4.2.1",
-    "license": "ISC",
-    "url": "https://github.com/merencia/node-cron",
-    "description": "A Lightweight Task Scheduler for Node.js",
     "dev": false,
     "areas": [
       "servidores"

@@ -4,7 +4,7 @@ import { patchMember, uploadMemberImage, imageProxy, setMatchVoided } from "../c
 import { getPendingLinkRequests, approveLinkRequest, rejectLinkRequest } from "../controllers/linkRequest.controller.js"
 import { getHiddenPlayers, searchPlayers, setPlayerHidden } from "../controllers/hiddenPlayers.controller.js"
 import { getSettings, putSettings, getBot, testBotChannel } from "../controllers/adminSettings.controller.js"
-import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotwWeeks, regenerateTotw, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
+import { getStatus, getWorkerHealth, getIngestHealth, syncNow, recalculate, getJob, getFailedEvents, retryFailedEvents, discardFailedEvents, listMaintenance, previewMaintenance, applyMaintenance, getTotms, getTotmSchedule, putTotmSchedule, redoTotm, getAudit, getLinkRequestHistory } from "../controllers/adminSystem.controller.js"
 
 const router = Router()
 
@@ -49,9 +49,11 @@ router.post("/events/failed/discard", discardFailedEvents)
 router.get("/maintenance", listMaintenance)
 router.post("/maintenance/:name/preview", previewMaintenance)
 router.post("/maintenance/:name/apply", applyMaintenance)
-// TOTW: las últimas semanas y rehacer una (sin volver a anunciarla, salvo announce: true)
-router.get("/totw/weeks", getTotwWeeks)
-router.post("/totw/:week/regenerate", regenerateTotw)
+// TOTM del derbi: cuándo sale, los meses publicados y rehacer uno (sin volver a anunciarlo, salvo announce: true)
+router.get("/totm", getTotms)
+router.get("/totm/schedule", getTotmSchedule)
+router.put("/totm/schedule", putTotmSchedule)
+router.post("/totm/:period/redo", redoTotm)
 router.get("/audit", getAudit)
 
 // Bot y avisos: ajustes del club (bot, worker, aviso en la web), el bot en directo y mensajes de prueba

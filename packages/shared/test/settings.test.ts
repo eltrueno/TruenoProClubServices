@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest"
 import { DEFAULT_CLUB_SETTINGS, normalizeSettings, isCommunityClub } from "../src/index"
 
 describe("normalizeSettings", () => {
-    it("sin nada guardado: los de por defecto (solo el TOTW, como antes)", () => {
+    it("sin nada guardado: los de por defecto (solo el once, como antes)", () => {
         const s = normalizeSettings(undefined)
         expect(s.bot).toEqual(DEFAULT_CLUB_SETTINGS.bot)
-        expect(s.bot.totwBest.enabled).toBe(true)
+        expect(s.bot.totm.enabled).toBe(true)
         expect(s.bot.matches.enabled).toBe(false)
-        expect(s.worker).toEqual({ syncPaused: false, totwAuto: true })
+        expect(s.worker).toEqual({ syncPaused: false })
     })
 
     it("lo que no vale se queda por defecto; lo que vale, tal cual", () => {
@@ -17,14 +17,14 @@ describe("normalizeSettings", () => {
                 matches: { enabled: true, scope: "derby", channels: ["123456789012345678"] },
                 achievements: { minRarity: "mítico", unique: false },
             },
-            worker: { syncPaused: true, totwAuto: 0 },
+            worker: { syncPaused: true },
         })
         expect(s.bot.enabled).toBe(true)
         expect(s.bot.mentions).toBe(false)
         expect(s.bot.matches).toEqual({ enabled: true, scope: "derby", channels: ["123456789012345678"] })
         expect(s.bot.achievements.minRarity).toBe("epic")
         expect(s.bot.achievements.unique).toBe(false)
-        expect(s.worker).toEqual({ syncPaused: true, totwAuto: true })
+        expect(s.worker).toEqual({ syncPaused: true })
     })
 
     it("canales: solo IDs de Discord, sin repetir, como mucho 5", () => {

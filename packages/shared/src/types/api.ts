@@ -2,7 +2,7 @@ import type { IAccountAchievementUnlocked, IAchievementDefinition, IAchievementU
 import type { IAchievementProgressValue } from "../achievementMetrics.js"
 import type { IClubMember } from "./member.js"
 import type { IPlayerStats } from "./playerStats.js"
-import type { IMemberTotwAppearances } from "./totw.js"
+import type { ITotmAppearance } from "../totm.js"
 
 /** Envoltorio de respuesta que devuelve la REST API */
 export interface ApiResponse<T> {
@@ -26,7 +26,8 @@ export interface IPlayerProfile {
     progress: Record<string, IAchievementProgressValue>
     /** logros de cuenta y puntos (null si el jugador no tiene cuenta vinculada) */
     account: IAccountAchievements | null
-    totw: IMemberTotwAppearances[]
+    /** los TOTM del derbi en los que ha salido, del último al primero (de todos los clubes) */
+    totm: ITotmAppearance[]
 }
 
 /** Logros de cuenta de una persona y sus puntos (GET /members/:playerId y /members/me/achievements) */

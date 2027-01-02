@@ -42,7 +42,7 @@ export interface IAuthUser {
 
 /**
  * Lo de las webs que va en la propia cuenta (sale en la sesión, sin pedir nada más):
- * - `notifyToasts`: los avisos emergentes de partido nuevo, TOTW y tus logros (los avisos del club
+ * - `notifyToasts`: los avisos emergentes de partido nuevo, TOTM y tus logros (los avisos del club
  *   que manda un admin salen igual).
  * Qué notificaciones llegan (campana y push) va aparte: `INotifyPrefs`.
  */

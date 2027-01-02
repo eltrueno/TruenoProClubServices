@@ -23,6 +23,10 @@ const open = async (path: string, headers: Record<string, string> = { "user-agen
 }
 
 describe("Worker de vistas previas", () => {
+    it("un mes inventado no llega al api", async () => {
+        expect(await open("/totm?mes=../x")).toMatchObject({ path: "https://api.test/share/totm", canonical: `${WEB}/totm` })
+    })
+
     it("cada enlace, a su página del api", async () => {
         const cases: [string, string][] = [
             ["/jugador?id=1", "jugador/1"],
@@ -36,6 +40,8 @@ describe("Worker de vistas previas", () => {
             ["/ranking?titulo=muro", "ranking/mes/muro"],
             ["/ranking?titulo=mariscal", "ranking/mes/mariscal"],
             ["/ranking?ver=2026-12&titulo=jugador-del-mes", "ranking/2026-12/jugador-del-mes"],
+            ["/totm", "totm"],
+            ["/totm?mes=2027-01", "totm/2027-01"],
         ]
         for (const [from, to] of cases) {
             asked.length = 0

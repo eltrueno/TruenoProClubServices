@@ -1,6 +1,6 @@
 import type { IAchievementDefinition, IAchievementUnlocked } from "./achievement.js"
 import type { IMatch } from "./match.js"
-import type { ITOTW } from "./totw.js"
+import type { TotmJokeKey, TotmResult } from "../totm.js"
 import type { LinkRequestKind, PlayerPosition } from "../constants.js"
 import type { LevelKey } from "../levels.js"
 import type { EndedStreak, Streak } from "../streaks.js"
@@ -46,7 +46,8 @@ export interface IMatchAnnouncement {
     players: { playerId: string; playerName: string; goals: number; assists: number; rating: number; manOfTheMatch: boolean; counts?: boolean }[]
     moments: IMatchMoment[]
 }
-export type ITotwEventPayload = ITOTW
+/** `totm.new`: el once de un mes. `closedAt`, cuándo se publicó (ISO) */
+export interface ITotmEvent extends TotmResult { closedAt: string }
 
 /**
  * Del api al worker (exchange `events`, routing key `STATS_RECALCULATE_ROUTING_KEY`): un admin ha
@@ -161,13 +162,19 @@ export interface ITeamStreakEvent {
     ended: EndedStreak[]
 }
 
-/** worker → notifier (`totw.player`): un jugador vinculado sale en el equipo de la semana */
-export interface ITotwPlayerEvent {
+/** worker → notifier (`totm.player`): un jugador vinculado sale en el once del mes del derbi o se lleva un premio de la cara B */
+export interface ITotmPlayerEvent {
     userId: string
     playerId: string
     playerName: string
-    weekIso: string
-    weekNumber: number
-    position: PlayerPosition
-    avgRating: number
+    /** YYYY-MM */
+    period: string
+    /** sin él, en la cara B */
+    position?: PlayerPosition
+    /** nota media en ese puesto; en la cara B, en los derbis del mes */
+    rating: number
+    /** el mejor del once */
+    star: boolean
+    /** el premio de la cara B, si es lo que se lleva */
+    joke?: TotmJokeKey
 }

@@ -122,7 +122,7 @@ const notes = computed<Note[]>(() => {
     const tone: Note["tone"] = m.result === "win" ? "good" : m.result === "loose" ? "bad" : "neutral"
     if (m.voided) out.push({
         tone: "neutral", icon: ICONS.ban, title: "Partido nulo",
-        text: `Se puede ver, pero no cuenta para estadísticas, logros, medias, TOTW ni rachas. ${m.voidedBy === "admin" ? "Lo ha marcado un admin." : "Nadie llegó a jugar 15 minutos."}`,
+        text: `Se puede ver, pero no cuenta para estadísticas, logros, medias, TOTM del derbi ni rachas. ${m.voidedBy === "admin" ? "Lo ha marcado un admin." : "Nadie llegó a jugar 15 minutos."}`,
     })
     if (m.winnerByPen) {
         const tied = us.value.matchStats.goals === them.value.matchStats.goals

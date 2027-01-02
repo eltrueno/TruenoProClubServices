@@ -30,7 +30,7 @@ export interface Owned {
 
 const RARITY: AchievementRarity[] = ["legendary", "epic", "rare", "common"]
 /** Lo que se pierde al dejar de serlo */
-const whileNote = (u: Unlock) => ("sub" in u ? "Mientras seas sub" : "monthAward" in u || "race" in u ? "Mientras lo seas" : undefined)
+const whileNote = (u: Unlock) => ("sub" in u ? "Mientras seas sub" : "totm" in u ? "Hasta el siguiente once" : "monthAward" in u || "race" in u ? "Mientras lo seas" : undefined)
 
 export function styleShelves({ points, unlocked, months, held }: Owned): Record<StyleField, StyleShelf> {
     const split = <T extends { unlock: Unlock }>(list: readonly T[]) => {

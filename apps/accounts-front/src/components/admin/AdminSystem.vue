@@ -2,14 +2,15 @@
 /**
  * Sistema: cómo está cada club (api, worker en directo, último partido, RabbitMQ), botones para
  * sincronizar ya con EA o recalcular stats (trabajos que se siguen hasta que acaban), los
- * mantenimientos (arreglos de partidos guardados, con vista previa antes de aplicar) y el registro
+ * mantenimientos (arreglos de partidos guardados y borrados, con vista previa antes de aplicar), el TOTM del derbi y el registro
  * de acciones de admin (lo de los clubes y lo del servicio de cuentas, juntos y por fecha).
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
-import type { LiveEvent } from "@trueno-proclub-services/shared"
+import { totmName, type LiveEvent } from "@trueno-proclub-services/shared"
 import AdminLiveNow from "./AdminLiveNow.vue"
 import AdminFailedEvents from "./AdminFailedEvents.vue"
-import type { IAdminAuditEntry, IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, ITotwWeek, IWorkerJob } from "@trueno-proclub-services/shared"
+import AdminTotmSchedule from "./AdminTotmSchedule.vue"
+import type { IAdminAuditEntry, IAdminIngestHealth, IAdminStatus, IAdminWorkerHealth, IMaintenancePreview, IMaintenanceTask, IAdminTotm, IWorkerJob } from "@trueno-proclub-services/shared"
 import { ApiError, authApi, clubApi } from "@/lib/api"
 import { CLUBS, NOTIFIER_URL, type ClubLink } from "@/config/site"
 import { relativeTime, roleLabel } from "@/lib/format"
@@ -72,7 +73,7 @@ onBeforeUnmount(() => {
     if (pollTimer) clearInterval(pollTimer)
 })
 
-const TASK_LABEL: Record<string, string> = { process: "procesando partidos nuevos", periodic: "revisando pendientes y logros de cuenta", recalculate: "recalculando stats", totw: "calculando el TOTW", startup: "arrancando", maintenance: "aplicando un mantenimiento" }
+const TASK_LABEL: Record<string, string> = { process: "procesando partidos nuevos", periodic: "revisando pendientes y logros de cuenta", recalculate: "recalculando stats", totm: "calculando el TOTM", startup: "arrancando", maintenance: "aplicando un mantenimiento" }
 /** "sincronizando con EA (12 s) · 1 esperando" o "Libre" */
 function queueText(h: WorkerUp): string {
     const q = h.queue
@@ -108,7 +109,7 @@ const busy = ref<Record<string, boolean>>({})
 const confirmRecalc = ref<ClubLink | null>(null)
 const recalcDialog = ref<HTMLDialogElement | null>(null)
 
-// ── Trabajos (sincronizar: el ingest; recalcular, mantenimientos, TOTW: el worker): se aceptan al
+// ── Trabajos (sincronizar: el ingest; recalcular, mantenimientos, TOTM: el worker): se aceptan al
 //    momento, llegan en directo por el notifier y, por si acaso, se consultan cada 2 s hasta que acaban ──
 type Tracked = { club: ClubLink; job: IWorkerJob; lost?: boolean }
 const tracked = ref<Record<string, Tracked>>({})
@@ -154,7 +155,7 @@ function finished(c: ClubLink, job: IWorkerJob) {
     else toast(`${c.name} · ${job.label} ha fallado: ${job.error ?? "sin detalle"}`, "error")
     void loadStatus()
     void loadWorkers()
-    if (job.kind === "totw") void loadTotwWeeks(c)
+    if (job.kind === "totm") void loadTotms()
     refreshAuditSoon()
 }
 const secs = (from?: string | null, to?: string | null) => {
@@ -245,40 +246,43 @@ async function applyPreview() {
         applying.value = false
     }
 }
-// ── Herramientas (desplegable al final): TOTW y mantenimientos. Se cargan al abrirlo ──
+// ── Herramientas (desplegable al final): TOTM y mantenimientos. Se cargan al abrirlo ──
 const toolsLoaded = ref(false)
 function onToolsToggle(e: Event) {
     if (!(e.target as HTMLDetailsElement).open || toolsLoaded.value) return
     toolsLoaded.value = true
     void loadTasks()
-    for (const c of CLUBS) void loadTotwWeeks(c)
+    void loadTotms()
 }
-const totwWeeks = ref<Record<string, ITotwWeek[] | null>>({})
-const totwWeek = ref<Record<string, string>>({})
-const totwAnnounce = ref<Record<string, boolean>>({})
-async function loadTotwWeeks(c: ClubLink) {
-    try {
-        const weeks = await clubApi(c).admin.totwWeeks()
-        totwWeeks.value[c.id] = weeks
-        if (!weeks.some((w) => w.week === totwWeek.value[c.id])) totwWeek.value[c.id] = weeks[0]?.week ?? ""
-    } catch {
-        totwWeeks.value[c.id] = null
+/** El TOTM del derbi es uno para todos los clubes: vale con preguntar al primero que conteste */
+const totms = ref<IAdminTotm[] | null | undefined>(undefined)
+const totmPick = ref("")
+const totmAnnounce = ref(false)
+async function loadTotms() {
+    for (const c of shownClubs.value) {
+        try {
+            totms.value = await clubApi(c).admin.totms()
+            if (!totms.value.some((t) => t.period === totmPick.value)) totmPick.value = totms.value[0]?.period ?? ""
+            return
+        } catch { /* al siguiente */ }
     }
+    totms.value = null
 }
-const shortDay = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })
-const weekLabel = (w: ITotwWeek) => `Semana ${Number(w.week.slice(5))} · ${shortDay(w.start)} – ${shortDay(w.end)} · ${w.weekNumber ? `TOTW nº ${w.weekNumber}` : "sin TOTW"}`
-const totwLabel = (c: ClubLink) => `TOTW ${totwWeek.value[c.id] ?? ""}`
-async function regenerateTotw(c: ClubLink) {
-    const week = totwWeek.value[c.id]
-    if (!week) return
-    busy.value[`${c.id}-totw`] = true
-    try {
-        track(c, await clubApi(c).admin.regenerateTotw(week, !!totwAnnounce.value[c.id]))
-    } catch (e) {
-        toast(`${c.name}: no se ha podido (${errText(e)})`, "error")
-    } finally {
-        busy.value[`${c.id}-totw`] = false
+const totmOption = (t: IAdminTotm) => `${totmName(t.period)} · ${!t.closedAt ? "sin publicar" : t.players ? `${t.matches} derbis, estrella ${t.star ?? "sin decidir"}` : "sin once"}`
+const totmJobs = computed(() => shownClubs.value.map((c) => trackedFor(c, "totm", totmName(totmPick.value))).filter((t) => !!t))
+/** Lo rehace un worker; para anunciarlo otra vez, el de cada club en su Discord */
+async function redoTotm() {
+    const period = totmPick.value
+    if (!period) return
+    busy.value.totm = true
+    for (const c of totmAnnounce.value ? shownClubs.value : shownClubs.value.slice(0, 1)) {
+        try {
+            track(c, await clubApi(c).admin.redoTotm(period, totmAnnounce.value))
+        } catch (e) {
+            toast(`${c.name}: no se ha podido (${errText(e)})`, "error")
+        }
     }
+    busy.value.totm = false
 }
 const fmtDay = (ts: number) => new Date(ts * 1000).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "2-digit" })
 
@@ -346,7 +350,8 @@ const ACTION_TEXT: Record<string, string> = {
     "worker.sync": "pidió sincronizar con EA",
     "worker.recalculate": "pidió recalcular stats",
     "worker.maintenance": "aplicó el mantenimiento",
-    "worker.totw": "rehízo el",
+    "worker.totm": "rehízo el",
+    "totm.schedule": "cambió cuándo sale el",
     "events.retry": "reintentó tareas fallidas",
     "events.discard": "descartó tareas fallidas",
     "user.role": "cambió el rol de",
@@ -370,8 +375,8 @@ const KINDS: { id: Kind; label: string }[] = [
 ]
 /** Rutas cambiadas (bot.matches.channels…) → lo que se ve en la pestaña de ajustes, sin repetir */
 const SETTING_GROUPS: [string, string][] = [
-    ["bot.matches", "partidos"], ["bot.moments", "momentos"], ["bot.totwBest", "TOTW"], ["bot.totwWorst", "TOTW"],
-    ["bot.achievements", "logros"], ["bot", "bot"], ["worker.syncPaused", "sincronización"], ["worker.totwAuto", "TOTW automático"],
+    ["bot.matches", "partidos"], ["bot.moments", "momentos"], ["bot.totm", "TOTM"],
+    ["bot.achievements", "logros"], ["bot", "bot"], ["worker.syncPaused", "sincronización"],
     ["web.notice", "aviso de la web"], ["web.live", "directo"],
 ]
 const settingGroups = (paths: unknown[]) =>
@@ -385,6 +390,7 @@ function extra(e: IAdminAuditEntry): string {
     if (e.action === "linkRequest.reject" && d.kind === "hide") return `(ocultarse${d.userName ? `, cuenta ${d.userName}` : ""})`
     if (["linkRequest.approve", "linkRequest.reject", "player.hide"].includes(e.action)) return d.userName ? `(cuenta ${d.userName})` : ""
     if (e.action === "member.photo" || e.action === "member.photo.upload") return d.scope === "club" ? "(solo en este club)" : ""
+    if (e.action === "totm.schedule" && d.closesAt) return `(${new Date(String(d.closesAt)).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })})`
     if (e.action.startsWith("events.")) return `(${d.count})`
     if (e.action === "settings.update" && Array.isArray(d.changed)) return `(${settingGroups(d.changed)})`
     const via = d.via === "discord" ? "desde Discord" : d.via === "web" ? "desde la web" : ""
@@ -599,49 +605,47 @@ onMounted(() => {
         </section>
 
         <!-- Confirmación del recálculo (tarda y deja las stats a medias mientras dura) -->
-        <!-- Herramientas: lo que se usa poco (rehacer un TOTW, arreglos de datos), plegado al final -->
+        <!-- Herramientas: lo que se usa poco (cuándo sale el TOTM y rehacerlo, arreglos de datos), plegado al final -->
         <details class="group rounded-box bg-base-200/60" @toggle="onToolsToggle">
             <summary class="cursor-pointer list-none flex items-center gap-2 px-4 sm:px-5 py-4 font-black select-none">
                 <svg class="size-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
                 Herramientas
-                <span class="font-normal text-sm text-base-content/65">TOTW y arreglos de datos</span>
+                <span class="font-normal text-sm text-base-content/65">TOTM y arreglos de datos</span>
             </summary>
             <div class="flex flex-col gap-8 px-3 pb-3 sm:px-5 sm:pb-5">
-                <!-- Rehacer un TOTW -->
+                <AdminTotmSchedule v-if="toolsLoaded" :key="clubFilter" :clubs="shownClubs" @saved="refreshAuditSoon()" />
+
+                <!-- Rehacer un TOTM -->
                 <section>
-                    <h3 class="font-black mb-1">Rehacer un TOTW</h3>
-                    <p class="text-sm text-base-content/70 mb-3">Lo vuelve a calcular con los partidos de esa semana (p. ej. tras marcar un nulo), con el mismo número. No se anuncia otra vez en Discord salvo que lo marques.</p>
-                    <ul class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <li v-for="c in shownClubs" :key="c.id" class="rounded-box bg-base-200 p-3 sm:p-4 flex flex-col gap-2">
-                            <span class="flex items-center gap-2 font-bold text-sm"><ClubCrest :club="c" class="size-5" />{{ c.name }}</span>
-                            <div v-if="totwWeeks[c.id] === undefined" class="skeleton h-8"></div>
-                            <p v-else-if="totwWeeks[c.id] === null" class="text-sm text-error">El worker no contesta.</p>
-                            <template v-else>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <select v-model="totwWeek[c.id]" class="select select-sm flex-1 min-w-52" :aria-label="`Semana del TOTW de ${c.name}`">
-                                        <option v-for="w in totwWeeks[c.id]!" :key="w.week" :value="w.week">{{ weekLabel(w) }}</option>
-                                    </select>
-                                    <button type="button" class="btn btn-sm btn-outline" :disabled="!totwWeek[c.id] || busy[`${c.id}-totw`] || isLive(trackedFor(c, 'totw', totwLabel(c)))" @click="regenerateTotw(c)">
-                                        <span v-if="busy[`${c.id}-totw`] || isLive(trackedFor(c, 'totw', totwLabel(c)))" class="loading loading-spinner loading-xs"></span>
-                                        Rehacer
-                                    </button>
-                                </div>
-                                <label class="label cursor-pointer justify-start gap-2 text-sm">
-                                    <input v-model="totwAnnounce[c.id]" type="checkbox" class="checkbox checkbox-sm" />
-                                    Volver a anunciarlo en Discord
-                                </label>
-                                <p v-if="trackedFor(c, 'totw', totwLabel(c))" class="text-xs" :class="jobLine(trackedFor(c, 'totw', totwLabel(c))!).tone" aria-live="polite">
-                                    {{ jobLine(trackedFor(c, 'totw', totwLabel(c))!).text }}
-                                </p>
-                            </template>
-                        </li>
-                    </ul>
+                    <h3 class="font-black mb-1">Rehacer un TOTM del derbi</h3>
+                    <p class="text-sm text-base-content/70 mb-3">Vuelve a calcular el once de un mes ya publicado, por ejemplo tras marcar un derbi como nulo. Cambia en las webs de todos los clubes y solo se avisa a quien entre nuevo.</p>
+                    <div class="rounded-box bg-base-200 p-3 sm:p-4 flex flex-col gap-2 max-w-2xl">
+                        <div v-if="totms === undefined" class="skeleton h-8"></div>
+                        <p v-else-if="totms === null" class="text-sm text-error">El worker no contesta.</p>
+                        <p v-else-if="!totms.length" class="text-sm text-base-content/70">Aún no se ha publicado ninguno.</p>
+                        <template v-else>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select v-model="totmPick" class="select select-sm flex-1 min-w-52" aria-label="Mes del TOTM del derbi">
+                                    <option v-for="t in totms" :key="t.period" :value="t.period">{{ totmOption(t) }}</option>
+                                </select>
+                                <button type="button" class="btn btn-sm btn-outline" :disabled="!totmPick || busy.totm || totmJobs.some(isLive)" @click="redoTotm">
+                                    <span v-if="busy.totm || totmJobs.some(isLive)" class="loading loading-spinner loading-xs"></span>
+                                    Rehacer
+                                </button>
+                            </div>
+                            <label class="label cursor-pointer justify-start gap-2 text-sm">
+                                <input v-model="totmAnnounce" type="checkbox" class="checkbox checkbox-sm" />
+                                Volver a anunciarlo en Discord
+                            </label>
+                            <p v-for="t in totmJobs" :key="t.club.id" class="text-xs" :class="jobLine(t).tone" aria-live="polite">{{ t.club.name }}: {{ jobLine(t).text }}</p>
+                        </template>
+                    </div>
                 </section>
 
                 <!-- Mantenimientos -->
                 <section>
                     <h3 class="font-black mb-1">Mantenimientos</h3>
-                    <p class="text-sm text-base-content/70 mb-3">Arreglos de partidos ya guardados. Primero se revisa qué cambiaría (no toca nada) y luego se aplica.</p>
+                    <p class="text-sm text-base-content/70 mb-3">Arreglos de partidos ya guardados y borrado de lo que ya no se usa. Primero se revisa qué cambiaría (no toca nada) y luego se aplica.</p>
                     <div v-if="tasksLoading && !tasks.length" class="skeleton h-28 rounded-box"></div>
                     <p v-else-if="!tasks.length" class="text-sm text-error">No se han podido cargar ({{ tasksError ?? "ningún worker contesta" }}).</p>
                     <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -689,7 +693,12 @@ onMounted(() => {
         <dialog ref="previewDialog" class="modal" closedby="any" aria-labelledby="preview-title">
             <div v-if="preview" class="modal-box max-w-2xl text-left">
                 <h3 id="preview-title" class="font-black text-lg flex items-center gap-2"><ClubCrest :club="preview.club" class="size-6" />{{ preview.task.title }}</h3>
-                <p class="text-sm text-base-content/80 mt-2">
+                <template v-if="preview.task.deletes">
+                    <p class="text-sm text-base-content/80 mt-2">{{ preview.data.affected ? `Se borraría esto de ${preview.club.name}:` : `No queda nada que borrar en ${preview.club.name}.` }}</p>
+                    <ul v-if="preview.data.items?.length" class="mt-3 rounded-box bg-base-200 p-4 flex flex-col gap-1 font-bold"><li v-for="x in preview.data.items" :key="x">{{ x }}</li></ul>
+                    <p v-if="preview.data.affected" class="text-sm text-error mt-3">No se puede deshacer y no hay copia.</p>
+                </template>
+                <p v-else class="text-sm text-base-content/80 mt-2">
                     Revisados <b>{{ preview.data.scanned }}</b> partidos de {{ preview.club.name }}:
                     <template v-if="preview.data.affected"><b>{{ preview.data.affected }}</b> {{ preview.data.affected === 1 ? "cambiaría" : "cambiarían" }}.</template>
                     <template v-else>todo está bien, nada que arreglar.</template>
@@ -706,13 +715,14 @@ onMounted(() => {
                         </tbody>
                     </table>
                 </div>
-                <p v-if="preview.data.affected > preview.data.changes.length" class="text-xs text-base-content/65 mt-2">Y {{ preview.data.affected - preview.data.changes.length }} más.</p>
+                <p v-if="!preview.task.deletes && preview.data.affected > preview.data.changes.length" class="text-xs text-base-content/65 mt-2">Y {{ preview.data.affected - preview.data.changes.length }} más.</p>
                 <p v-if="preview.data.affected && preview.task.recalculates" class="text-sm text-warning mt-3">Después recalcula stats, logros y medias: tarda un poco y, mientras dura, las webs pueden enseñar números a medias.</p>
                 <div class="modal-action">
                     <form method="dialog"><button class="btn btn-ghost">{{ preview.data.affected ? "Cancelar" : "Cerrar" }}</button></form>
-                    <button v-if="preview.data.affected" type="button" class="btn btn-primary" :disabled="applying" @click="applyPreview">
+                    <button v-if="preview.data.affected" type="button" class="btn" :class="preview.task.deletes ? 'btn-error' : 'btn-primary'" :disabled="applying" @click="applyPreview">
                         <span v-if="applying" class="loading loading-spinner loading-xs"></span>
-                        Aplicar a {{ preview.data.affected }} {{ preview.data.affected === 1 ? "partido" : "partidos" }}
+                        <template v-if="preview.task.deletes">Borrar</template>
+                        <template v-else>Aplicar a {{ preview.data.affected }} {{ preview.data.affected === 1 ? "partido" : "partidos" }}</template>
                     </button>
                 </div>
             </div>

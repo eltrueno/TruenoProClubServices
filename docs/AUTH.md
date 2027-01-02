@@ -116,7 +116,7 @@ const { data } = await res.json()
 // data.member:   su ficha en este club (null si no ha jugado aquí)
 ```
 
-Con el `playerId`, el resto es público y no necesita sesión ni alta: `GET /members/:playerId` (ficha, stats, logros, TOTW), `GET /matches`… Ver [API.md](API#miembros).
+Con el `playerId`, el resto es público y no necesita sesión ni alta: `GET /members/:playerId` (ficha, stats, logros, TOTM), `GET /matches`… Ver [API.md](API#miembros).
 
 Al revés, de jugador a cuenta: los miembros traen `userId`, y `GET https://auth.casemuro.stream/api/public/users?ids=a,b` devuelve nombre y avatar públicos (respetando la privacidad del usuario).
 
@@ -229,10 +229,10 @@ const { data } = await res.json()
 Con el `playerId`, lo demás es la API pública de cada club, **sin token**:
 
 ```js
-// Ficha completa en un club: miembro, stats (oficiales y amistosos), logros y TOTW
+// Ficha completa en un club: miembro, stats (oficiales y amistosos), logros y TOTM
 const res = await fetch(`https://city.casemuro.stream/api/members/${playerId}`)
 if (res.status === 404) { /* ese jugador no ha jugado en este club */ }
-const { response } = await res.json() // { member, stats: { official, friendly }, achievements, totw }
+const { response } = await res.json() // { member, stats: { official, friendly }, achievements, totm }
 ```
 
 Cada club tiene su API (`https://city.casemuro.stream/api` es la de City) y un jugador puede estar en uno, en varios o en ninguno. Las stats vienen con un documento por posición. Todo el detalle, en [API.md](API#miembros).
@@ -277,7 +277,7 @@ Consejos: agrupa varias cuentas en una petición en vez de hacer una por persona
 
 ### Lo que es público sin token
 
-- Todo lo de solo lectura de la API de cada club: miembros, stats, partidos, logros, TOTW ([API.md](API#rest-api-appsapi)).
+- Todo lo de solo lectura de la API de cada club: miembros, stats, partidos, logros, TOTM ([API.md](API#rest-api-appsapi)).
 - `GET https://auth.casemuro.stream/api/public/users?ids=…`: nombre y avatar de una cuenta a partir de su id, aplicando su privacidad.
 - `GET https://city.casemuro.stream/api/members/by-user?ids=…`: jugador vinculado a una cuenta a partir de su id.
 
@@ -298,7 +298,7 @@ Para las webs de la comunidad, no para servicios externos. Cómo encaja todo: [R
 | `GET /api/v1/notify/admins` | Token de `PUSH_TOKEN_NAMES` | Los ids de las cuentas admin (`data: string[]`), para avisarles de las solicitudes |
 
 - Quien no ha guardado nada parte de lo de antes: `notifyAchievements` / `notifyStreaks` / `notifyTeamStreaks` de la cuenta y `push_prefs`. Al cambiar algo se guarda todo en `notify_prefs`.
-- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totw`, `account`, `market` y `stream` (un directo en Twitch; apagado por defecto en los dos sitios) y `admin` (solicitudes de vinculación; solo le llega a los admins).
+- Tipos: `achievement`, `match`, `streak`, `teamStreak`, `totm`, `account`, `market` y `stream` (un directo en Twitch; apagado por defecto en los dos sitios) y `admin` (solicitudes de vinculación; solo le llega a los admins).
 
 **Push, con sesión** (accounts › Ajustes › Notificaciones › «Push en tus dispositivos»):
 

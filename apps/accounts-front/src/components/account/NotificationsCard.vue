@@ -24,7 +24,7 @@ const ROWS: Row[] = [
     { kind: "achievement", title: "Mis logros", text: "Los que consigues y tus hitos." },
     { kind: "match", title: "Mis partidos", text: "Cada partido en el que juegas: resultado, tus goles y tu nota." },
     { kind: "streak", title: "Mis rachas", text: "Cuando crecen y cuándo se te cortan (por push, solo cuando crecen)." },
-    { kind: "totw", title: "Equipo de la semana", text: "Cuando sales en el TOTW." },
+    { kind: "totm", title: "TOTM del derbi", text: "Cuando sales en el once del mes." },
     { kind: "teamStreak", title: "Rachas del equipo", text: "Victorias seguidas, sin perder… de tu club." },
     { kind: "stream", title: "Directos", text: "Cuando Mr Casemuro empieza directo en Twitch." },
     { kind: "account", title: "Mi cuenta", text: "Subes de nivel, ganas o pierdes un título, se vota al jugador del mes, te vinculan a tu jugador, rechazan la solicitud o te cambian la foto." },
@@ -163,7 +163,7 @@ onMounted(() => {
         <label class="flex items-center justify-between gap-4 cursor-pointer rounded-box bg-base-100 p-3 sm:p-4 mt-4">
             <span>
                 <span class="block text-sm font-medium">Tarjetas emergentes en la web</span>
-                <span class="block text-xs text-base-content/70">La que sale abajo con un partido nuevo, el TOTW o un logro tuyo. Los avisos que manda el club salen igual.</span>
+                <span class="block text-xs text-base-content/70">La que sale abajo con un partido nuevo, el TOTM del derbi o un logro tuyo. Los avisos que manda el club salen igual.</span>
             </span>
             <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="toasts" :disabled="savingToasts"
                 @change="setToasts(($event.target as HTMLInputElement).checked)" />

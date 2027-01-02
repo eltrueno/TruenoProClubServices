@@ -20,7 +20,7 @@ import { useRanking } from "@/composables/useRanking"
 import { useTitles } from "@/composables/useTitles"
 import { navTop } from "@/lib/navOffset"
 import { RACE_ICONS, RACE_SHORT } from "@/lib/raceIcons"
-import { getQueryParam, monthWinnerUrl, routes, setQueryParams, shareUrls } from "@/lib/query"
+import { getQueryParam, communityPlayerUrl, routes, setQueryParams, shareUrls } from "@/lib/query"
 
 const { data, loaded, hasError, load, past } = useTitles()
 const { memberFor, imageFor, load: loadMembers } = useMembers()
@@ -173,10 +173,10 @@ watch(race, showRace, { flush: "post" })
                     <h3 class="font-black text-lg"><a :href="titleRankingPath(w.period)" class="hover:text-primary" :title="`Ver el ranking de ${periodName(w.period)}`" @click.exact.prevent="open(w.period)">{{ capital(periodName(w.period)) }}</a></h3>
                     <ul class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-3 mt-2 max-sm:text-sm">
                         <li v-for="a in [awardOf(w.period)].filter((x) => !!x)" :key="a.period" class="min-w-0 flex items-center gap-2.5">
-                            <a :href="monthWinnerUrl(a)" class="rounded-full" tabindex="-1" aria-hidden="true"><LevelAvatar :src="a.imageUrl" :look="a.look" class="size-11 sm:size-13" /></a>
+                            <a :href="communityPlayerUrl(a)" class="rounded-full" tabindex="-1" aria-hidden="true"><LevelAvatar :src="a.imageUrl" :look="a.look" class="size-11 sm:size-13" /></a>
                             <span class="min-w-0">
                                 <a :href="monthAwardPath(a.period)" class="block text-xs font-bold text-primary hover:underline" @click.exact.prevent="openAward(a.period)">{{ MONTH_AWARD.name }}</a>
-                                <a :href="monthWinnerUrl(a)" class="block font-bold truncate leading-tight hover:underline">{{ a.playerName }}</a>
+                                <a :href="communityPlayerUrl(a)" class="block font-bold truncate leading-tight hover:underline">{{ a.playerName }}</a>
                                 <span class="block text-xs text-base-content/75">{{ a.votes }} {{ a.votes === 1 ? "voto" : "votos" }}</span>
                             </span>
                         </li>

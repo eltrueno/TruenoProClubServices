@@ -21,9 +21,11 @@ describe("mapEvent", () => {
             .toMatchObject({ category: "goals", icon: "boot", at: "2026-11-28T20:00:00.000Z" })
     })
 
-    it("TOTW: con el mejor de la semana", () => {
-        const e = mapEvent("united", "totw.new", { weekIso: "2026-48", weekNumber: 9, bestPlayers: [{ playerId: "a", playerName: "A", avgRating: 7 }, { playerId: "b", playerName: "B", avgRating: 8.4 }] })
-        expect(e!.event).toEqual({ type: "totw.new", club: "united", weekIso: "2026-48", weekNumber: 9, best: { playerId: "b", playerName: "B", avgRating: 8.4 } })
+    it("TOTM del derbi: con su estrella; sin once, nada", () => {
+        const pick = (playerId: string, rating: number) => ({ playerId, playerName: playerId.toUpperCase(), stats: { rating } })
+        const e = mapEvent("united", "totm.new", { period: "2027-01", star: "b", eleven: [pick("a", 8.9), pick("b", 8.4)] })
+        expect(e).toEqual({ audience: "public", event: { type: "totm.new", club: "united", period: "2027-01", star: { playerId: "b", playerName: "B", rating: 8.4 } } })
+        expect(mapEvent("united", "totm.new", { period: "2027-01", star: null, eleven: [] })).toBeNull()
     })
 
     it("ajustes: solo el aviso de la web (los canales del bot no salen)", () => {
@@ -120,10 +122,10 @@ describe("Hub", () => {
         expect(u.counts).toEqual(["null:match:7=1"])
         expect(hub.watchers("city", "match:7")).toBe(2)
         // Sin un único club, temas raros o ids que no existen: no
-        expect(hub.setTopic(all.id, "totw")).toBe(false)
-        expect(hub.setTopic(admin.id, "totw")).toBe(false)
+        expect(hub.setTopic(all.id, "totm")).toBe(false)
+        expect(hub.setTopic(admin.id, "totm")).toBe(false)
         expect(hub.setTopic(a.id, "admin:1")).toBe(false)
-        expect(hub.setTopic("nope", "totw")).toBe(false)
+        expect(hub.setTopic("nope", "totm")).toBe(false)
         // Se va uno (cierra) y el otro cambia de página
         b.remove()
         flush()
@@ -140,13 +142,13 @@ describe("Hub", () => {
         let ended = 0
         const web = (alive: boolean) => hub.add({ clubs: new Set(["city"]), admin: false, alive, send: () => {}, end: () => { ended++ } }, null, t)
         const live = web(true), ghost = web(true), old = web(false)
-        hub.setTopic(ghost.id, "totw")
+        hub.setTopic(ghost.id, "totm")
         expect(hub.touch(live.id, t + 200_000)).toBe(true)
         expect(hub.sweep(210_000, t + 250_000)).toBe(1)
         expect(ended).toBe(1)
         // La fantasma ya no cuenta ni está mirando; la vieja (sin alive) sigue
         expect(hub.stats().clubs.city.clients).toBe(2)
-        expect(hub.watchers("city", "totw")).toBe(0)
+        expect(hub.watchers("city", "totm")).toBe(0)
         expect(hub.touch(ghost.id)).toBe(false)
         ghost.remove() // al cerrarse después: no rompe nada
         expect(hub.size).toBe(2)
@@ -207,13 +209,13 @@ describe("En directo ahora y avisos puntuales", () => {
         const person = { ...client(["city"]).c, info }, robot = { ...client(["city"]).c, info: { ...info, account: null, bot: true } }
         const p = hub.add(person, null, 1000), r = hub.add(robot, null, 2000)
         hub.add(client([], true).c)
-        hub.setTopic(p.id, "totw")
-        hub.setTopic(r.id, "totw")
-        expect(hub.stats().clubs.city).toEqual({ clients: 1, background: 0, bots: 1, watching: [{ topic: "totw", label: null, count: 1 }] })
+        hub.setTopic(p.id, "totm")
+        hub.setTopic(r.id, "totm")
+        expect(hub.stats().clubs.city).toEqual({ clients: 1, background: 0, bots: 1, watching: [{ topic: "totm", label: null, count: 1 }] })
         expect(hub.sendNow({ type: "broadcast", club: "city", text: "x", url: null }, "public", { webOnly: true })).toBe(1)
         const list = hub.list()
         expect(list).toHaveLength(2) // sin el panel
-        expect(list[1]).toEqual({ ...info, id: p.id.slice(0, 8), club: "city", hidden: false, topic: "totw", label: null, since: new Date(1000).toISOString() })
+        expect(list[1]).toEqual({ ...info, id: p.id.slice(0, 8), club: "city", hidden: false, topic: "totm", label: null, since: new Date(1000).toISOString() })
     })
 
     it("segundo plano: cuenta aparte y no mira nada, y al volver sigue donde estaba", () => {
@@ -226,10 +228,10 @@ describe("En directo ahora y avisos puntuales", () => {
         expect(hub.watchers("city", "match:7")).toBe(1)
         // Le sigue llegando todo, y si cambia de página en segundo plano no entra en el grupo
         expect(hub.publish({ type: "notice", club: "city", notice: null } as LiveEvent, "public")).toBe(2)
-        hub.setTopic(ia.id, "totw")
-        expect(hub.watchers("city", "totw")).toBe(0)
+        hub.setTopic(ia.id, "totm")
+        expect(hub.watchers("city", "totm")).toBe(0)
         hub.setHidden(ia.id, false)
-        expect(hub.watchers("city", "totw")).toBe(1)
+        expect(hub.watchers("city", "totm")).toBe(1)
         expect(hub.stats().clubs.city).toMatchObject({ clients: 2, background: 0 })
     })
 
@@ -237,9 +239,9 @@ describe("En directo ahora y avisos puntuales", () => {
         const hub = new Hub({ schedule: () => {} })
         let ended = 0
         const { id } = hub.add({ ...client(["city"]).c, end: () => { ended++ } })
-        hub.setTopic(id, "totw")
+        hub.setTopic(id, "totm")
         hub.disconnect(id); hub.disconnect(id); hub.disconnect("nope")
-        expect([ended, hub.size, hub.watchers("city", "totw")]).toEqual([1, 0, 0])
+        expect([ended, hub.size, hub.watchers("city", "totm")]).toEqual([1, 0, 0])
     })
 
     it("parseUserAgent: navegador, sistema y robots", () => {

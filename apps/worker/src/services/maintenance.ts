@@ -12,6 +12,8 @@ import { friendlyDnfPatch } from "./voidMatches.service.js"
  *
  * Para añadir uno: una entrada en TASKS con su `patch` (puro, testeable: de un partido guardado al
  * `$set` / `$unset` que lo arregla, o null si está bien) y el filtro de Mongo que acota dónde mirar.
+ *
+ * También hay borrados (WIPES): vacían colecciones que ya no usa nadie, con la misma vista previa.
  */
 
 export type MatchPatch = { $set: Record<string, unknown>; $unset?: Record<string, ""> }
@@ -43,6 +45,39 @@ const TASKS: MaintenanceDef[] = [
         },
     },
 ]
+
+/** Vacía colecciones enteras de la base de este club */
+interface WipeDef extends IMaintenanceTask {
+    collections: string[]
+    describe: () => Promise<string[]>
+}
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+/** La base del club, sin modelo: el de estas colecciones ya no existe */
+const rows = (name: string) => MatchModel.db.collection(name)
+
+const WIPES: WipeDef[] = [
+    {
+        name: "old-totw",
+        title: "Vaciar los TOTW antiguos",
+        description: "El equipo de la semana ya no existe, pero siguen guardados sus onces y las veces que salió cada jugador. Se borran todos los de este club. No toca el TOTM del derbi, que empieza de cero por su cuenta.",
+        recalculates: false,
+        deletes: true,
+        collections: ["totw", "member_totw_appearances"],
+        describe: async () => {
+            const [weeks, appearances, players] = await Promise.all([
+                rows("totw").countDocuments(), rows("member_totw_appearances").countDocuments(), rows("member_totw_appearances").distinct("playerId"),
+            ])
+            return [
+                weeks && plural(weeks, "equipo de la semana", "equipos de la semana"),
+                appearances && `${plural(appearances, "aparición", "apariciones")} de ${plural(players.length, "jugador", "jugadores")}`,
+            ].filter((x): x is string => !!x)
+        },
+    },
+]
+const wipeOf = (name: string) => WIPES.find((x) => x.name === name)
+async function countWipe(w: WipeDef): Promise<number> {
+    return (await Promise.all(w.collections.map((c) => rows(c).countDocuments()))).reduce((a, b) => a + b, 0)
+}
 
 const MAX_SAMPLE = 50
 
@@ -105,23 +140,38 @@ const findTask = (name: string): MaintenanceDef => {
 }
 
 export const listMaintenance = (): IMaintenanceTask[] =>
-    TASKS.map(({ name, title, description, recalculates }) => ({ name, title, description, recalculates }))
+    [...TASKS, ...WIPES].map(({ name, title, description, recalculates, deletes }) => ({ name, title, description, recalculates, ...(deletes ? { deletes } : {}) }))
 
 export async function previewMaintenance(name: string): Promise<IMaintenancePreview> {
+    const wipe = wipeOf(name)
+    if (wipe) {
+        const [affected, items] = await Promise.all([countWipe(wipe), wipe.describe()])
+        return { name, scanned: affected, affected, changes: [], items }
+    }
     const task = findTask(name)
     const matches = await MatchModel.find(task.filter).lean<IMatch[]>()
     const plan = planChanges(matches, task.patch)
     return { name, scanned: matches.length, affected: plan.length, changes: plan.slice(0, MAX_SAMPLE).map((x) => x.change) }
 }
 
-export const maintenanceTitle = (name: string) => findTask(name).title
-export const maintenanceRecalculates = (name: string) => findTask(name).recalculates
+export const maintenanceTitle = (name: string) => (wipeOf(name) ?? findTask(name)).title
+export const maintenanceRecalculates = (name: string) => (wipeOf(name) ?? findTask(name)).recalculates
+export const maintenanceDeletes = (name: string) => !!wipeOf(name)
 
 /**
  * Lo aplica (dentro de runExclusive: quien llama lo mete en la cola). Se vuelve a calcular aquí:
  * si ya no son `expected` partidos, no toca nada (algo ha cambiado desde la vista previa).
  */
 export async function applyMaintenance(name: string, expected: number): Promise<{ changed: number }> {
+    const wipe = wipeOf(name)
+    if (wipe) {
+        const now = await countWipe(wipe)
+        if (now !== expected) throw new Error(`Ha cambiado desde la vista previa (${expected} → ${now}): vuelve a mirarlo`)
+        const deleted = await Promise.all(wipe.collections.map((c) => rows(c).deleteMany({})))
+        const changed = deleted.reduce((sum, r) => sum + r.deletedCount, 0)
+        console.info(`[Maintenance] ${wipe.title}: ${changed} registros borrados`)
+        return { changed }
+    }
     const task = findTask(name)
     const matches = await MatchModel.find(task.filter).lean<IMatch[]>()
     const plan = planChanges(matches, task.patch)

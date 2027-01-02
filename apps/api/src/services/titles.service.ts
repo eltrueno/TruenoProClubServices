@@ -1,5 +1,5 @@
-import { SEASON, TITLE_RACES, addMonthAwards, emptyTitlePeriod, heldTitles, isClosed, isMonth, monthOf, type HeldTitle, type IClubTitles, type ITitlePeriod } from "@trueno-proclub-services/shared"
-import { ClubTitlesModel, MonthAwardModel } from "@trueno-proclub-services/shared/models"
+import { SEASON, TITLE_RACES, addMonthAwards, addTotms, emptyTitlePeriod, heldTitles, isClosed, isMonth, monthOf, type HeldTitle, type IClubTitles, type ITitlePeriod } from "@trueno-proclub-services/shared"
+import { ClubTitlesModel, MonthAwardModel, TotmModel } from "@trueno-proclub-services/shared/models"
 
 /** Títulos en juego (Pichichi, Mariscal, Zamora…): los calcula el worker de cada club y están en la base compartida */
 
@@ -27,12 +27,13 @@ export async function getClubPeriod(clubId: number, period: string): Promise<ITi
     return found && publicPeriod(found)
 }
 
-/** Los que tiene cada jugador, de todos los clubes, con los de jugador del mes */
+/** Los que tiene cada jugador, de todos los clubes, con los de jugador del mes y los del TOTM del derbi */
 export async function getHeldTitles(): Promise<Map<string, HeldTitle[]>> {
     const holders = Object.fromEntries(TITLE_RACES.map((r) => [`races.${r.key}.holder`, 1]))
-    const [periods, awards] = await Promise.all([
+    const [periods, awards, totms] = await Promise.all([
         ClubTitlesModel.find({}, { _id: 0, clubId: 1, clubName: 1, period: 1, ...holders }).lean(),
         MonthAwardModel.find({ closedAt: { $ne: null } }, { _id: 0, period: 1, winner: 1, closedAt: 1 }).lean(),
+        TotmModel.find({ closedAt: { $ne: null } }, { _id: 0, period: 1, star: 1, closedAt: 1, "eleven.playerId": 1, "eleven.stats.rating": 1, "jokes.key": 1, "jokes.playerId": 1, "jokes.stats.rating": 1 }).lean(),
     ])
-    return addMonthAwards(heldTitles(periods), awards)
+    return addTotms(addMonthAwards(heldTitles(periods), awards), totms)
 }

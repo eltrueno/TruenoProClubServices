@@ -86,9 +86,10 @@ const secondLargest = (values: number[]): number => [...values].sort((a, b) => b
 /**
  * Lo que miran los logros de cuenta. `account` es null si no se ha podido preguntar al auth:
  * entonces solo salen las métricas de juego y las de la cuenta se quedan sin valor (no se
- * desbloquean, pero tampoco se da por hecho que no es sub). `identity`: su jugador, para los primeros pasos.
+ * desbloquean, pero tampoco se da por hecho que no es sub). `identity`: su jugador, para los primeros pasos. `totms`: los TOTM
+ * del derbi en los que ha salido.
  */
-export function accountMetrics(account: AccountInfo | null, clubs: Pick<IPlayerClubTotals, "gamesPlayed" | "wins" | "goals" | "assists" | "lastDay" | "achievements" | "points">[], now = new Date(), identity?: Pick<IPlayerIdentity, "userId" | "style" | "steps">): Metrics {
+export function accountMetrics(account: AccountInfo | null, clubs: Pick<IPlayerClubTotals, "gamesPlayed" | "wins" | "goals" | "assists" | "lastDay" | "achievements" | "points">[], now = new Date(), identity?: Pick<IPlayerIdentity, "userId" | "style" | "steps">, totms = 0): Metrics {
     const sum = (f: "gamesPlayed" | "wins" | "goals" | "assists" | "achievements" | "points") => clubs.reduce((acc, c) => acc + (Number(c[f]) || 0), 0)
     const played = clubs.filter((c) => c.gamesPlayed > 0)
     const days = new Map<string, number>()
@@ -110,6 +111,7 @@ export function accountMetrics(account: AccountInfo | null, clubs: Pick<IPlayerC
         totalWins: sum("wins"),
         clubAchievements: sum("achievements"),
         clubPoints: sum("points"),
+        totmAppearances: totms,
     }
     if (!account) return metrics
 

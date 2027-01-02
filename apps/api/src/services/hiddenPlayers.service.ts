@@ -4,6 +4,7 @@ import * as ClubMemberService from "./clubMember.service.js"
 import * as LinkRequestService from "./linkRequest.service.js"
 import * as PlayerIdentityService from "./playerIdentity.service.js"
 import { clearMonthAwardCache } from "./monthAward.service.js"
+import { clearTotmCache } from "./totm.service.js"
 
 /**
  * Ocultar jugadores en las webs (shared/hiddenPlayers.ts). Quien tiene su jugador vinculado lo pide desde su
@@ -56,6 +57,7 @@ export async function setHidden(playerId: string, hidden: boolean, adminId: stri
     else await PlayerIdentityModel.updateOne({ playerId }, { $unset: { hidden: 1 } })
     clearHiddenPlayers()
     clearMonthAwardCache()
+    clearTotmCache()
     return { playerId, playerName }
 }
 

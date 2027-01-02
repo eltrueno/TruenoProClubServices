@@ -1,5 +1,5 @@
 /**
- * Vistas previas propias para las URLs normales de la web (/jugador?id=…, /partido?id=… y /ranking).
+ * Vistas previas propias para las URLs normales de la web (/jugador?id=…, /partido?id=…, /ranking y /totm).
  *
  * La web es estática (GitHub Pages detrás de Cloudflare): /jugador es la misma página para todos y
  * la ficha la pinta el navegador. Los bots de las vistas previas (WhatsApp, Discord, Twitter…) no
@@ -9,6 +9,7 @@
  *   Con `&tab=chemistry[&con=…]`, la de su química con ese compañero; con `&tab=compare&vs=…`, la de la
  *   comparación con ese jugador; y con `&logro=…`, la de ese logro.
  *   /ranking, con el periodo de `?ver=` y, con `&titulo=…`, la de ese título (o la del jugador del mes);
+ *   /totm, con el mes de `?mes=`;
  * - a todo lo demás (personas, Google…) le deja pasar la web tal cual, sin tocarla.
  * Si el api falla, también deja pasar la web: lo peor que pasa es la vista previa general.
  *
@@ -22,7 +23,9 @@
 const PREVIEW_BOTS =
     /facebookexternalhit|facebot|twitterbot|whatsapp\/|discordbot|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|pinterestbot|embedly|vkshare|mastodon|bluesky|iframely|opengraph|metainspector|google-pagerenderer|microsoftpreview/i
 
-const PAGES = { "/jugador": "jugador", "/partido": "partido", "/ranking": "ranking" }
+const PAGES = { "/jugador": "jugador", "/partido": "partido", "/ranking": "ranking", "/totm": "totm" }
+/** Las que no son de un jugador o un partido: no llevan id */
+const NO_ID = ["ranking", "totm"]
 
 /** El ranking no lleva id: el periodo (`ver`) y, si se comparte uno solo, el título */
 function rankingPage(params) {
@@ -48,7 +51,7 @@ export default {
 
         // Sec-Fetch-Mode solo lo mandan los navegadores de verdad: una persona pasa siempre a la web
         const browser = request.headers.has("sec-fetch-mode")
-        if (!kind || (kind !== "ranking" && !/^\d+$/.test(id || "")) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
+        if (!kind || (!NO_ID.includes(kind) && !/^\d+$/.test(id || "")) || !api || browser || !PREVIEW_BOTS.test(agent)) return fetch(request)
 
         try {
             // La pestaña Química tiene la suya: con el compañero de `con` o, sin él, con su mejor socio
@@ -63,6 +66,14 @@ export default {
             let path = `${kind}/${id}`
             if (kind === "ranking") {
                 ({ path, page } = rankingPage(url.searchParams))
+            } else if (kind === "totm") {
+                const month = url.searchParams.get("mes") || ""
+                page = new URLSearchParams()
+                path = "totm"
+                if (/^\d{4}-\d{2}$/.test(month)) {
+                    path += `/${month}`
+                    page.set("mes", month)
+                }
             } else if (chemistry) {
                 path = `quimica/${id}`
                 page.set("tab", "chemistry")

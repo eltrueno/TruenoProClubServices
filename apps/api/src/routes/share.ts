@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { Router, type Request, type Response, type NextFunction } from "express"
-import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, maskHidden, monthAwardPath, monthOf, raceBySlug, titleRace, titleRankingPath, toChemistryMatches, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
+import { ACCOUNT_ACHIEVEMENT_DEFINITIONS, MONTH_AWARD, SEASON, achievementPath, chemistry, emptyTitlePeriod, isMonth, isTotmPeriod, maskHidden, monthAwardPath, monthOf, raceBySlug, titleRace, titleRankingPath, toChemistryMatches, totmPath, type IAchievementProgressValue, type IMatch, type IPlayerStats } from "@trueno-proclub-services/shared"
 import { hiddenPlayerIds } from "@trueno-proclub-services/shared/models"
 import { publicBase } from "../services/publicBase.js"
 import { getRanking } from "../services/ranking.service.js"
@@ -15,7 +15,9 @@ import * as ShareCompare from "../services/shareCompare.service.js"
 import * as ShareAchievement from "../services/shareAchievement.service.js"
 import * as ShareRanking from "../services/shareRanking.service.js"
 import * as ShareMonthAward from "../services/shareMonthAward.service.js"
+import * as ShareTotm from "../services/shareTotm.service.js"
 import { getMonthAward } from "../services/monthAward.service.js"
+import { getTotm, getTotms } from "../services/totm.service.js"
 import { getClubPeriod } from "../services/titles.service.js"
 
 /**
@@ -30,6 +32,7 @@ import { getClubPeriod } from "../services/titles.service.js"
  *   /share/logro/:playerId/:achievementId → un logro en la ficha de un jugador;
  *   /share/ranking[/:periodo[/:titulo]] → el ranking de títulos del club, entero o uno solo (o, con
  *     jugador-del-mes, el ganador de ese mes);
+ *   /share/totm[/:mes] → el TOTM del derbi de ese mes o, sin mes, el último. El que se está jugando no tiene: va a la web;
  *   /og/… con la misma ruta y .jpg → la imagen de cada una (ver shareImage.service; .png sigue valiendo
  *     para enlaces viejos, pero es JPEG).
  * `?url=`: la URL de la web con la que se compartió (la manda el Worker de apps/share-preview cuando el
@@ -494,6 +497,47 @@ const rankingImage = async (req: Request, res: Response, next: NextFunction) => 
 }
 router.get("/og/ranking/:when", rankingImage)
 router.get("/og/ranking/:when/:race", rankingImage)
+
+// ── TOTM del derbi ──
+
+/** El de un mes; sin él, el último. null si no existe, no tiene once o aún se está jugando */
+const loadTotm = async (period?: string) => {
+    const found = period ? await getTotm(period) : (await getTotms()).latest
+    // El del mes en juego no tiene imagen propia: va la general de la web
+    if (!found?.closedAt || !found.eleven.length) return null
+    const totm = await masked(found)
+    return { totm, version: versionOf(totm) }
+}
+
+router.get("/share/totm/:period?", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { period } = req.params
+        const data = await loadTotm(period)
+        const target = `${Share.webUrl()}${totmPath(isTotmPeriod(period) ? period : null)}`
+        if (!data) return res.redirect(302, target)
+        const club = await Share.getClub()
+        const title = ShareTotm.totmTitle(data.totm)
+        sendHtml(res, sharePage({
+            title: `${title} · ${club.name}`, description: ShareTotm.describeTotm(data.totm),
+            image: `${publicBase(req)}/og/totm/${data.totm.period}.jpg?v=${data.version}`, imageAlt: title,
+            url: pageUrl(req), target, siteName: club.name, color: club.primary,
+        }))
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_TOTM"))
+    }
+})
+
+router.get("/og/totm/:file", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const data = await loadTotm(withoutExtension(String(req.params.file)))
+        if (!data) return next(new Error("ERROR_NOT_FOUND"))
+        sendImage(res, await cachedImage(`totm:${data.totm.period}:${data.version}`, () => ShareTotm.renderTotmImage(data.totm)), 600)
+    } catch (err) {
+        console.error(err)
+        next(new Error("ERROR_GETTING_TOTM"))
+    }
+})
 
 // ── Partido ──
 

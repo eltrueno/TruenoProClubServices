@@ -1,3 +1,4 @@
+import type { TotmJokeKey } from "../totm.js"
 import type { AchievementCategory, AchievementRarity, PlayerPosition } from "../constants.js"
 import type { LevelKey } from "../levels.js"
 import type { Streak } from "../streaks.js"
@@ -10,8 +11,8 @@ import type { AccountEventKind, IAccountEventTitle, IMatchAnnouncement } from ".
  */
 
 /** De qué es una notificación: cada tipo se enciende o apaga por separado en la web y por push */
-export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totw" | "account" | "market" | "stream" | "admin"
-export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totw", "account", "market", "stream", "admin"]
+export type NotifyKind = "achievement" | "streak" | "teamStreak" | "match" | "totm" | "account" | "market" | "stream" | "admin"
+export const NOTIFY_KINDS: readonly NotifyKind[] = ["achievement", "streak", "teamStreak", "match", "totm", "account", "market", "stream", "admin"]
 
 /**
  * El «club» de lo que es de toda la comunidad y no de un club (el mercado de fichajes): sale en la
@@ -31,16 +32,17 @@ export type INotifyPrefs = Record<NotifyChannel, Record<NotifyKind, boolean>>
  * (no es algo tuyo). Los de `admin` solo se mandan a los admins, y solo a ellos se les enseña el interruptor
  */
 export const NOTIFY_PREFS_DEFAULTS: INotifyPrefs = {
-    web: { achievement: true, streak: true, teamStreak: true, match: true, totw: true, account: true, market: true, stream: false, admin: true },
-    push: { achievement: true, streak: true, teamStreak: false, match: false, totw: true, account: true, market: true, stream: false, admin: true },
+    web: { achievement: true, streak: true, teamStreak: true, match: true, totm: true, account: true, market: true, stream: false, admin: true },
+    push: { achievement: true, streak: true, teamStreak: false, match: false, totm: true, account: true, market: true, stream: false, admin: true },
 }
 
-type PartialPrefs = Partial<Record<NotifyChannel, Partial<Record<NotifyKind, unknown>> | null | undefined>>
+/** `totw`: lo que eligió quien tocó el del equipo de la semana, al que sustituye `totm` */
+type PartialPrefs = Partial<Record<NotifyChannel, Partial<Record<NotifyKind | "totw", unknown>> | null | undefined>>
 
 /** Lo guardado (puede faltar algo o venir mal), con los valores por defecto donde no haya un sí o un no */
 export function notifyPrefsOf(saved: PartialPrefs | null | undefined): INotifyPrefs {
     const pick = (channel: NotifyChannel) => Object.fromEntries(NOTIFY_KINDS.map((k) => {
-        const v = saved?.[channel]?.[k]
+        const v = saved?.[channel]?.[k] ?? (k === "totm" ? saved?.[channel]?.totw : undefined)
         return [k, typeof v === "boolean" ? v : NOTIFY_PREFS_DEFAULTS[channel][k]]
     })) as Record<NotifyKind, boolean>
     return { web: pick("web"), push: pick("push") }
@@ -97,7 +99,20 @@ export interface INotificationMatch {
     mvp: boolean
 }
 
-/** Sales en el equipo de la semana */
+/** Sales en el once del mes del derbi, o te llevas un premio de la cara B (`joke`) */
+export interface INotificationTotm {
+    playerId: string
+    playerName: string
+    /** YYYY-MM */
+    period: string
+    position?: PlayerPosition
+    rating: number
+    /** el mejor del once */
+    star: boolean
+    joke?: TotmJokeKey
+}
+
+/** Salías en el equipo de la semana, que ya no existe: quedan las guardadas, hasta que caducan */
 export interface INotificationTotw {
     playerId: string
     playerName: string
@@ -180,6 +195,7 @@ export type NotificationBody =
     | { kind: "achievement"; data: INotificationAchievement }
     | { kind: "streak" | "teamStreak"; data: INotificationStreak }
     | { kind: "match"; data: INotificationMatch }
+    | { kind: "totm"; data: INotificationTotm }
     | { kind: "totw"; data: INotificationTotw }
     | { kind: "account"; data: INotificationAccount }
     | { kind: "market"; data: INotificationMarket }

@@ -34,7 +34,7 @@ import membersRouter from "./routes/members.js"
 import * as ImageStorage from "./services/imageStorage.service.js"
 import clubRouter from "./routes/club.js"
 import achievementRouter from "./routes/achievement.js"
-import totwRouter from "./routes/totw.js"
+import totmRouter from "./routes/totm.js"
 import playerAveragesRouter from "./routes/playeraverages.js"
 import adminRouter from "./routes/admin.js"
 import { getClubRanking } from "./controllers/ranking.controller.js"
@@ -45,7 +45,7 @@ import playerOfTheMonthRouter from "./routes/playerOfTheMonth.js"
 app.use("/club", clubRouter);
 app.use("/members", membersRouter);
 app.use("/achievements", achievementRouter)
-app.use("/totw", totwRouter)
+app.use("/totm", totmRouter)
 app.use("/playeraverages", playerAveragesRouter)
 app.use("/admin", adminRouter)
 app.get("/ranking", getClubRanking)
@@ -96,7 +96,7 @@ app.get("/", async function (req, res) {
                     { "/": "List of club members" },
                     { "/stats": "List of all players stats" },
                     { "/stats/{type}": "List of specific type of players stats" },
-                    { "/{playerId}": "Get member profile by EA player id (includes member info, stats, achievements and totw appearances)" }
+                    { "/{playerId}": "Get member profile by EA player id (includes member info, stats, achievements and derby TOTM appearances)" }
                 ]
             },
             {
@@ -139,13 +139,9 @@ app.get("/", async function (req, res) {
                 ]
             },
             {
-                "/totw": [
-                    { "/": "List of all Team of the Weeks" },
-                    { "/schedule": "Get Team of the Week UTC time for next calculation" },
-                    { "/latest": "Get latest Team of the Week" },
-                    { "/{weekNumber | ISOweek}": "Get Team of the Week by week number or ISO week" },
-                    { "/appearances": "List of all Team of the Weeks member appearances" },
-                    { "/appearances/{ISOweek}": "Get Team of the Weeks member appearances by ISO week" }
+                "/totm": [
+                    { "/": "Derby Team of the Month: latest one, how the current month is going and list of past months" },
+                    { "/{YYYY-MM}": "Derby Team of the Month of a month" }
                 ]
             },
             {

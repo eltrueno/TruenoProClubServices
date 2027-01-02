@@ -63,7 +63,7 @@ export interface IMatch {
     awayClub: IMatchClub
     /**
      * Partido nulo: se guarda y se enseña, pero no cuenta para nada (stats, logros, medias,
-     * TOTW, rachas de la web). Automático si nadie llega a `MIN_SECONDS_PLAYED`; un admin
+     * TOTM, rachas de la web). Automático si nadie llega a `MIN_SECONDS_PLAYED`; un admin
      * puede marcarlo o desmarcarlo a mano (`voidedBy: "admin"`, y el automático ya no lo toca).
      */
     voided?: boolean

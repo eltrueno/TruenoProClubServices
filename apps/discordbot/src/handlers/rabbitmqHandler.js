@@ -3,7 +3,7 @@ require('dotenv').config();
 
 const newMatchHook = require('../hook/newmatch.hook');
 const memberAchievementHook = require('../hook/memberachievement.hook');
-const totwHook = require('../hook/totw.hook');
+const totmHook = require('../hook/totm.hook');
 const settings = require('../settings');
 
 const EXCHANGE_NAME = 'events';
@@ -72,11 +72,13 @@ class RabbitMQManager {
         await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'match.new');
         // Logros: los de una vez y los hitos (player.achievement.unlock.onetime / .milestone)
         await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'player.achievement.unlock.*');
-        await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'totw.new');
+        await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'totm.new');
         // Ajustes del club cambiados desde el panel admin
         await this.channel.bindQueue(QUEUE_NAME, EXCHANGE_NAME, 'settings.changed');
         // La de antes, que no casaba con lo que publica el worker
         await this.channel.unbindQueue(QUEUE_NAME, EXCHANGE_NAME, 'player.achievement').catch(() => undefined);
+        // El equipo de la semana, al que sustituye totm.new
+        await this.channel.unbindQueue(QUEUE_NAME, EXCHANGE_NAME, 'totw.new').catch(() => undefined);
     }
 
     async startConsumption() {
@@ -102,8 +104,8 @@ class RabbitMQManager {
                     case 'settings.changed':
                         settings.set(content);
                         break;
-                    case 'totw.new':
-                        await totwHook.handle(this.client, content);
+                    case 'totm.new':
+                        await totmHook.handle(this.client, content);
                         break;
                     default:
                         console.warn(`[RabbitMQ] Unknown event type: ${routingKey}`);

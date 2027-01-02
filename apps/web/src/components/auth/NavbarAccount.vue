@@ -47,7 +47,7 @@ const levelNext = computed(() => {
 const onMenuOpen = () => { if (isLoggedIn.value) void loadRanking(); };
 
 // Campana (a la izquierda de la pastilla, con su propio menú): tus notificaciones de este club (logros,
-// partidos, rachas tuyas y del equipo, TOTW, tu cuenta; qué llega, en tu cuenta › Notificaciones). Las
+// partidos, rachas tuyas y del equipo, TOTM del derbi, tu cuenta; qué llega, en tu cuenta › Notificaciones). Las
 // guarda el notifier; abrir la campana no las marca: solo marcarlas o pulsarlas. Ver useNotifications
 const { items: bellItems, history: bellHistory, unread: newAchievements, available: bellAvailable, markRead, markAllRead } = useNotifications();
 const notifyHref = accountsUrl('notificaciones');
@@ -153,7 +153,7 @@ onUnmounted(() => {
         <ul class="flex flex-col gap-2 px-2 py-3 text-sm">
           <li class="bell-item flex items-start gap-2.5" style="--i: 1"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>Las rachas de {{ CLUB.name }}: victorias seguidas, partidos sin perder… y cuándo se cortan.</li>
           <li class="bell-item flex items-start gap-2.5" style="--i: 2"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>Si juegas en el club, tus partidos y tus rachas: marcando, con gol o asistencia, MVP…</li>
-          <li class="bell-item flex items-start gap-2.5" style="--i: 3"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>Cada logro que consigas y cuando salgas en el equipo de la semana.</li>
+          <li class="bell-item flex items-start gap-2.5" style="--i: 3"><span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>Cada logro que consigas y cuando salgas en el TOTM del derbi.</li>
         </ul>
         <a :href="loginHref" @click="closeDropdown" class="bell-item bell-cta btn btn-primary btn-sm w-full gap-2 relative overflow-hidden" style="--i: 4">
           <LogIn class="size-4" /> Entrar con Twitch

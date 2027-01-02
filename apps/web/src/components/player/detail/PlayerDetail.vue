@@ -394,7 +394,7 @@ import { reducedMotion } from "@/lib/fx"
         else setTimeout(prefetchTabs, 1500)
     })
 
-    // En directo: si juega un partido (o sale un TOTW) mientras se mira su ficha, se pone al día sola,
+    // En directo: si juega un partido (o sale un TOTM del derbi) mientras se mira su ficha, se pone al día sola,
     // sin esqueleto. Sus partidos, las medias y los miembros los recarga refreshLiveData (LiveToasts)
     let offLive: (() => void) | null = null
     onMounted(() => {
@@ -403,7 +403,7 @@ import { reducedMotion } from "@/lib/fx"
             const played = e.type === "match.new" && e.match.players.some((p) => p.playerId === playerId)
             // Repartido en el tiempo: el evento llega a todos a la vez
             if (played) spreadLoad(() => playerProfileService.fetch(true))
-            else if (e.type === "totw.new") spreadLoad(() => playerProfileService.fetch(true))
+            else if (e.type === "totm.new") spreadLoad(() => playerProfileService.fetch(true))
         })
     })
     onBeforeUnmount(() => offLive?.())

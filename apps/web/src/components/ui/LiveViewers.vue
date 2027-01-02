@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * «· 3 viendo ahora»: cuántos están en esta misma ficha (partido, jugador) o en el TOTW, contando con
+ * «· 3 viendo ahora»: cuántos están en esta misma ficha (partido, jugador) o en el TOTM, contando con
  * uno mismo (notifier, `watchTopic`). Va dentro de una línea de datos (fecha, «Jugó ayer»…) como un
  * dato más, con un punto que late. Solo sale si hay alguien más; sin notifier, nunca.
  * `sep`: pone « · » delante (cuando va detrás de otro dato). `label`: cómo se llama lo que se mira
